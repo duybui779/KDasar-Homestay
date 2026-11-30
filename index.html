@@ -191,7 +191,7 @@
                 </nav>
 
                 <div class="flex items-center gap-2">
-                    <a id="navHotlineLink" href="tel:0367079249" class="hidden xl:inline-flex items-center gap-2 text-xs font-extrabold text-pine-900 bg-pine-100 hover:bg-pine-200 px-3.5 py-2.5 rounded-xl transition">
+                    <a id="navHotlineLink" href="tel:0367079249" onclick="trackWebEvent('click_hotline', 'Bấm gọi Hotline (Thanh menu)')" class="hidden xl:inline-flex items-center gap-2 text-xs font-extrabold text-pine-900 bg-pine-100 hover:bg-pine-200 px-3.5 py-2.5 rounded-xl transition">
                         <i class="fa-solid fa-phone-volume text-pine-700"></i>
                         <span id="navHotlineText">0367.079.249</span>
                     </a>
@@ -561,7 +561,7 @@
                             <div>
                                 <p class="text-xs font-extrabold text-slate-400 uppercase">Địa chỉ Homestay</p>
                                 <p id="cntAddressDisplay" class="font-bold text-sm text-slate-900 mt-0.5">Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng</p>
-                                <a href="https://maps.google.com/?q=Da+Sar+Lac+Duong+Lam+Dong" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-extrabold text-pine-700 hover:underline mt-1.5">
+                                <a href="https://maps.google.com/?q=Da+Sar+Lac+Duong+Lam+Dong" target="_blank" rel="noopener noreferrer" onclick="trackWebEvent('click_map', 'Mở chỉ đường Google Maps')" class="inline-flex items-center gap-1 text-xs font-extrabold text-pine-700 hover:underline mt-1.5">
                                     <span>Mở chỉ đường Google Maps</span>
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                                 </a>
@@ -575,7 +575,7 @@
                                 </div>
                                 <div>
                                     <p class="text-xs font-extrabold text-slate-400 uppercase">Hotline / Zalo Tư Vấn 24/7</p>
-                                    <a id="cntHotlineLink" href="tel:0367079249" class="font-extrabold text-lg text-pine-950 hover:text-pine-700 block mt-0.5">0367.079.249</a>
+                                    <a id="cntHotlineLink" href="tel:0367079249" onclick="trackWebEvent('click_hotline', 'Bấm gọi Hotline (Mục Liên hệ)')" class="font-extrabold text-lg text-pine-950 hover:text-pine-700 block mt-0.5">0367.079.249</a>
                                     <a href="mailto:kdasarhomestay@gmail.com" class="text-xs font-bold text-pine-800 hover:underline mt-1 block">
                                         <i class="fa-solid fa-envelope text-pine-700 mr-1"></i>Email: kdasarhomestay@gmail.com
                                     </a>
@@ -1857,6 +1857,54 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Mục 11: Thống kê Lượt Truy Cập, Lượt Nhấp & Địa chỉ IP / Khu vực -->
+                    <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
+                        <button type="button" onclick="toggleAccordion('acc-fin-analytics')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 transition">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">11</span>
+                                <div>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Thống Kê Lượt Nhấp, IP &amp; Khu Vực Khách</h4>
+                                    <p class="text-[10px] text-indigo-700">Theo dõi lượt xem trang, bấm Đặt phòng, gọi Hotline &amp; tỉnh/thành phố</p>
+                                </div>
+                            </div>
+                            <i id="icon-acc-fin-analytics" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
+                        </button>
+                        <div id="acc-fin-analytics" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-xl border">
+                                <div class="flex gap-1">
+                                    <button type="button" id="anaBtn_TODAY" onclick="setAnalyticsFilter('TODAY')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Hôm nay</button>
+                                    <button type="button" id="anaBtn_MONTH" onclick="setAnalyticsFilter('MONTH')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Tháng này</button>
+                                    <button type="button" id="anaBtn_ALL" onclick="setAnalyticsFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
+                                </div>
+                                <button type="button" onclick="clearOldAnalyticsLogs()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">
+                                    🗑️ Dọn log cũ
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                                    <span class="text-[9px] font-extrabold text-indigo-700 uppercase block">Lượt truy cập</span>
+                                    <b id="statTotalVisits" class="text-base font-extrabold text-indigo-950">0</b>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                    <span class="text-[9px] font-extrabold text-emerald-700 uppercase block">Nhấp Đặt phòng</span>
+                                    <b id="statClickBook" class="text-base font-extrabold text-emerald-800">0</b>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                                    <span class="text-[9px] font-extrabold text-amber-800 uppercase block">Gọi SĐT / Bản đồ</span>
+                                    <b id="statClickContact" class="text-base font-extrabold text-amber-900">0</b>
+                                </div>
+                                <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+                                    <span class="text-[9px] font-extrabold text-purple-700 uppercase block">Khu vực nhiều nhất</span>
+                                    <b id="statTopRegion" class="text-xs font-extrabold text-purple-950 block truncate mt-0.5">Chưa có</b>
+                                </div>
+                            </div>
+
+                            <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
+                            <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -2219,46 +2267,26 @@
         let invoicesList = [];
         let staffList = [];
         let operationsList = [];
+        let analyticsList = [];
+        let analyticsFilterMode = 'ALL';
+        let cachedVisitorGeo = null;
+        let lastTrackedKey = '';
+        let lastTrackedTime = 0;
 
         let firebaseUser = null;
-        let isInternalSession = false;
-        let activeTab = 'calendar';
-        let maskRev = false;
-        let expandedWebBookingIds = new Set();
-
-        let priceMultiplier = 1;
-        let currentGalleryFilter = 'all';
-        let currentLightboxIndex = 0;
-        let lastReceiptText = '';
-
-        let calViewYear = Number(TODAY_STR.slice(0, 4));
-        let calViewMonth = Number(TODAY_STR.slice(5, 7));
-        let ledgerFilterYM = CURRENT_YM;
-        let ledgerShowAllMonths = false;
-        let ledgerTypeFilter = 'ALL';
-        let nxtPeriodMode = 'DAY';
-
-        let listenersAttached = false;
-        let legacyMediaMigrated = false;
-
-        // ================= HELPER FIRESTORE PATHS =================
-        function cfgDocRef() {
-            return doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
-        }
-        function pubCol(colName) {
-            return collection(db, 'artifacts', appId, 'public', 'data', colName);
-        }
-        function pubDoc(colName, id) {
-            return doc(db, 'artifacts', appId, 'public', 'data', colName, id);
-        }
-
+// ... existing code ... -->
         function rebuildEffectiveWebLists() {
             if (webMediaDocs.hero?.url) configState.hero.bgImage = webMediaDocs.hero.url;
             if (webMediaDocs.about1?.url) configState.about.img1 = webMediaDocs.about1.url;
             if (webMediaDocs.about2?.url) configState.about.img2 = webMediaDocs.about2.url;
 
             if (webRoomsDocs.length > 0) {
-                configState.webRooms = [...webRoomsDocs].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+                const byId = new Map(webRoomsDocs.map(r => [r.id, r]));
+                const merged = CLEAN_DEFAULT_CONFIG.webRooms.map(defR => byId.has(defR.id) ? { ...defR, ...byId.get(defR.id) } : defR);
+                webRoomsDocs.forEach(docR => {
+                    if (!CLEAN_DEFAULT_CONFIG.webRooms.some(d => d.id === docR.id)) merged.push(docR);
+                });
+                configState.webRooms = merged.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
             }
             if (webGalleryDocs.length > 0) {
                 configState.gallery = [...webGalleryDocs].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -2451,6 +2479,134 @@
                 operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
             }, err => console.warn('Snapshot operations:', err.code || err.message));
+
+            onSnapshot(pubCol('web_analytics'), snap => {
+                analyticsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (isInternalSession && activeTab === 'fin') renderAnalyticsSection();
+            }, err => console.warn('Snapshot analytics:', err.code || err.message));
+        }
+
+        // ================= THỐNG KÊ LƯỢT TRUY CẬP, LƯỢT NHẤP & IP KHU VỰC (AN TOÀN MỌI THIẾT BỊ) =================
+        function detectVisitorDevice() {
+            try {
+                const ua = navigator.userAgent || '';
+                if (/iPad/i.test(ua)) return '📱 iPad (iOS)';
+                if (/iPhone/i.test(ua)) return '📱 iPhone (iOS)';
+                if (/Android/i.test(ua)) return '🤖 Android';
+                if (/Macintosh|Mac OS X/i.test(ua)) return '💻 MacBook / macOS';
+                if (/Windows/i.test(ua)) return '💻 Máy tính Windows';
+                return '🌐 Trình duyệt Web';
+            } catch (e) {
+                return '🌐 Thiết bị khách';
+            }
+        }
+
+        function detectTrafficSource() {
+            try {
+                const ref = (document.referrer || '').toLowerCase();
+                if (!ref) return 'Truy cập trực tiếp';
+                if (ref.includes('zalo')) return 'Zalo';
+                if (ref.includes('facebook') || ref.includes('fb.')) return 'Facebook';
+                if (ref.includes('google')) return 'Google Search';
+                if (ref.includes('tiktok')) return 'TikTok';
+                return 'Liên kết ngoài';
+            } catch (e) {
+                return 'Truy cập trực tiếp';
+            }
+        }
+
+        async function resolveVisitorGeoSafe() {
+            if (cachedVisitorGeo) return cachedVisitorGeo;
+            try {
+                const saved = sessionStorage.getItem('kdasar_geo_cache_v1');
+                if (saved) {
+                    cachedVisitorGeo = JSON.parse(saved);
+                    return cachedVisitorGeo;
+                }
+            } catch (e) {}
+
+            const fetchWithTimeout = async (url, ms) => {
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), ms);
+                try {
+                    const res = await fetch(url, { signal: ctrl.signal });
+                    clearTimeout(timer);
+                    return await res.json();
+                } catch (err) {
+                    clearTimeout(timer);
+                    throw err;
+                }
+            };
+
+            let geo = { ip: 'Ẩn IP (Bảo mật)', city: 'Không xác định', region: '', country: 'Việt Nam' };
+            try {
+                const data = await fetchWithTimeout('https://ipwho.is/', 3500);
+                if (data && data.ip) {
+                    geo = {
+                        ip: data.ip,
+                        city: data.city || data.region || 'Không xác định',
+                        region: data.region || '',
+                        country: data.country || 'Việt Nam'
+                    };
+                }
+            } catch (e1) {
+                try {
+                    const fb = await fetchWithTimeout('https://api.ipify.org?format=json', 2500);
+                    if (fb && fb.ip) {
+                        geo.ip = fb.ip;
+                    }
+                } catch (e2) {}
+            }
+
+            cachedVisitorGeo = geo;
+            try {
+                sessionStorage.setItem('kdasar_geo_cache_v1', JSON.stringify(geo));
+            } catch (e) {}
+            return geo;
+        }
+
+        function trackWebEvent(eventType, label) {
+            try {
+                if (isInternalSession) return;
+                if (!db) return;
+
+                if (eventType === 'visit') {
+                    try {
+                        if (sessionStorage.getItem('kdasar_visit_logged_v1')) return;
+                        sessionStorage.setItem('kdasar_visit_logged_v1', '1');
+                    } catch (e) {}
+                } else {
+                    const dedupKey = `${eventType}:${label}`;
+                    const nowMs = Date.now();
+                    if (dedupKey === lastTrackedKey && (nowMs - lastTrackedTime) < 2500) return;
+                    lastTrackedKey = dedupKey;
+                    lastTrackedTime = nowMs;
+                }
+
+                (async () => {
+                    try {
+                        if (auth && !auth.currentUser) {
+                            await signInAnonymously(auth).catch(() => {});
+                        }
+                        const geo = await resolveVisitorGeoSafe();
+                        await addDoc(pubCol('web_analytics'), {
+                            eventType,
+                            label: label || eventType,
+                            ip: geo.ip,
+                            city: geo.city,
+                            region: geo.region,
+                            country: geo.country,
+                            device: detectVisitorDevice(),
+                            source: detectTrafficSource(),
+                            date: TODAY_STR,
+                            timeStr: new Date().toLocaleString('vi-VN'),
+                            createdAt: new Date().toISOString()
+                        });
+                    } catch (innerErr) {
+                        // Bỏ qua im lặng để không bao giờ ảnh hưởng trải nghiệm khách
+                    }
+                })();
+            } catch (outerErr) {}
         }
 
         // ================= XÁC THỰC FIREBASE AUTHENTICATION =================
@@ -3042,6 +3198,8 @@
         function openGuestBookingModal(optVal, customCi, customCo) {
             const sel = document.getElementById('mdlRoom');
             if (optVal) sel.value = optVal;
+            const chosenLabel = (optVal || sel.value || '').split('|')[0] || 'Trang chủ';
+            trackWebEvent('click_book', `Bấm Đặt phòng: ${chosenLabel}`);
             document.getElementById('mdlCheckIn').value = customCi || document.getElementById('heroCheckIn').value || TODAY_STR;
             document.getElementById('mdlCheckOut').value = customCo || document.getElementById('heroCheckOut').value || addDaysISO(TODAY_STR, 1);
             updateGuestModalCalc();
@@ -3225,6 +3383,7 @@
         }
 
         function copyHotline() {
+            trackWebEvent('click_hotline', 'Sao chép SĐT Hotline / Zalo');
             const cleanNum = String(configState.brand.phone || '0367079249').replace(/[^0-9]/g, '');
             copyTextSafe(cleanNum, `📋 Đã sao chép Hotline/Zalo: ${configState.brand.phone}`);
         }
@@ -4830,6 +4989,98 @@
                 <span><b class="font-mono text-indigo-700">${v.code}</b> (-${money(v.disc)}) • ${fmtShortVN(v.start)} ➔ ${fmtShortVN(v.end)}</span>
                 <b class="${v.used ? 'text-rose-600' : 'text-emerald-600'}">${v.used ? 'Đã dùng' : 'Chưa dùng'}</b>
             </div>`).join('');
+
+            if (exec) renderAnalyticsSection();
+        }
+
+        function setAnalyticsFilter(mode) {
+            analyticsFilterMode = mode;
+            ['TODAY', 'MONTH', 'ALL'].forEach(m => {
+                const btn = document.getElementById('anaBtn_' + m);
+                if (!btn) return;
+                btn.className = (m === mode)
+                    ? 'px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white'
+                    : 'px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700';
+            });
+            renderAnalyticsSection();
+        }
+
+        function renderAnalyticsSection() {
+            const logsBox = document.getElementById('analyticsLogsList');
+            const regionsBox = document.getElementById('analyticsTopRegionsBox');
+            if (!logsBox || !regionsBox) return;
+
+            const filtered = [...analyticsList]
+                .filter(item => {
+                    if (analyticsFilterMode === 'TODAY') return item.date === TODAY_STR;
+                    if (analyticsFilterMode === 'MONTH') return (item.date || '').slice(0, 7) === CURRENT_YM;
+                    return true;
+                })
+                .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+
+            const visits = filtered.filter(x => x.eventType === 'visit').length;
+            const clickBooks = filtered.filter(x => x.eventType === 'click_book').length;
+            const clickContacts = filtered.filter(x => x.eventType === 'click_hotline' || x.eventType === 'click_map').length;
+
+            const regionCounts = {};
+            filtered.forEach(x => {
+                const loc = [x.city, x.country].filter(v => v && v !== 'Không xác định').join(', ') || 'Không xác định';
+                regionCounts[loc] = (regionCounts[loc] || 0) + 1;
+            });
+            const sortedRegions = Object.entries(regionCounts).sort((a, b) => b[1] - a[1]);
+
+            document.getElementById('statTotalVisits').innerText = visits;
+            document.getElementById('statClickBook').innerText = clickBooks;
+            document.getElementById('statClickContact').innerText = clickContacts;
+            document.getElementById('statTopRegion').innerText = sortedRegions.length ? `${sortedRegions[0][0]} (${sortedRegions[0][1]})` : 'Chưa có';
+
+            regionsBox.innerHTML = sortedRegions.slice(0, 6).map(([loc, cnt]) =>
+                `<span class="text-[10px] font-bold bg-purple-50 text-purple-900 border border-purple-200 px-2.5 py-0.5 rounded-full">📍 ${loc}: <b>${cnt}</b></span>`
+            ).join('');
+
+            if (!filtered.length) {
+                logsBox.innerHTML = `<p class="p-4 text-center text-slate-400 italic bg-slate-50 rounded-xl border">Chưa có dữ liệu lượt truy cập hoặc nhấp chuột trong kỳ này.</p>`;
+                return;
+            }
+
+            const badgeMap = {
+                visit: { text: '👁️ Truy cập Web', cls: 'bg-indigo-100 text-indigo-800' },
+                click_book: { text: '📅 Nhấp Đặt phòng', cls: 'bg-emerald-100 text-emerald-800' },
+                click_hotline: { text: '📞 Nhấp Hotline/Zalo', cls: 'bg-amber-100 text-amber-900' },
+                click_map: { text: '🗺️ Xem Google Maps', cls: 'bg-sky-100 text-sky-800' }
+            };
+
+            logsBox.innerHTML = filtered.slice(0, 60).map(item => {
+                const b = badgeMap[item.eventType] || { text: '🖱️ Tương tác', cls: 'bg-slate-200 text-slate-800' };
+                const locText = [item.city, item.region, item.country].filter(Boolean).join(', ') || 'Không xác định';
+                return `<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md ${b.cls}">${b.text}</span>
+                        <span class="text-[10px] text-slate-400 font-semibold">${item.timeStr || fmtVNDate(item.date)}</span>
+                    </div>
+                    <p class="font-bold text-slate-800 text-[11px]">${item.label}</p>
+                    <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-slate-600 pt-0.5 border-t border-slate-200/60">
+                        <span>🌐 IP: <b class="font-mono text-indigo-800">${item.ip || 'Ẩn IP'}</b> • 📍 <b>${locText}</b></span>
+                        <span>${item.device || ''} • ${item.source || ''}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function clearOldAnalyticsLogs() {
+            openActionModal(
+                '🗑️ Dọn Dẹp Nhật Ký Truy Cập',
+                `Xóa toàn bộ ${analyticsList.length} dòng lịch sử lượt truy cập & IP cũ để làm mới bộ đếm?`,
+                '',
+                async () => {
+                    if (!db) return;
+                    const batchCopy = [...analyticsList];
+                    for (const row of batchCopy) {
+                        try { await deleteDoc(pubDoc('web_analytics', row.id)); } catch (e) {}
+                    }
+                    toast('✅ Đã dọn sạch dữ liệu thống kê cũ!');
+                }
+            );
         }
 
         function onNewStaffRoleChange() {
@@ -5478,7 +5729,10 @@
             cmsUploadGalleryPhoto,
             cmsSetHeroFromGal,
             cmsDeleteGal,
-            saveWebsiteCmsToFirestore
+            saveWebsiteCmsToFirestore,
+            trackWebEvent,
+            setAnalyticsFilter,
+            clearOldAnalyticsLogs
         });
 
         // ================= KHỞI ĐỘNG ỨNG DỤNG =================
@@ -5496,6 +5750,7 @@
 
             renderPublicWebsite();
             initFirebaseAuthSession();
+            setTimeout(() => trackWebEvent('visit', 'Truy cập Website K\'Dasar Homestay'), 800);
         }
 
         if (document.readyState === 'loading') {
