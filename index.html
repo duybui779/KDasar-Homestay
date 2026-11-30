@@ -1860,12 +1860,12 @@
                 </div>
             </section>
 
-            <!-- ================= TAB 6: SỬA GIAO DIỆN WEBSITE KHÁCH (WEBSITE CMS - NÉN <= 200KB) ================= -->
+            <!-- ================= TAB 6: SỬA GIAO DIỆN WEBSITE KHÁCH (TÁCH ĐỘC LẬP TỪNG ẢNH <= 200KB) ================= -->
             <section id="tab-webcms" class="tab-content hidden space-y-3 text-xs">
                 <div class="bg-pine-950 text-white p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <h3 class="font-extrabold text-sm uppercase text-amber-300"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Quản Trị Nội Dung Website Khách</h3>
-                        <p class="text-[11px] text-pine-200 mt-0.5">Ảnh tải lên tự động nén &le; 200KB và lưu trực tiếp lên Cloud hiển thị mọi thiết bị</p>
+                        <p class="text-[11px] text-pine-200 mt-0.5">Mỗi ảnh tự nén &le; 200KB và lưu thành bản ghi riêng trên Cloud (không giới hạn số lượng ảnh)</p>
                     </div>
                     <button type="button" onclick="switchToPublicWebsite()" class="bg-amber-500 text-pine-950 px-3 py-2 rounded-xl font-extrabold text-xs shrink-0">
                         Xem Website &raquo;
@@ -1932,7 +1932,10 @@
 
                 <!-- 4. Thư Viện Ảnh Thực Tế Website -->
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
-                    <h4 class="font-extrabold text-pine-950 uppercase">4. Thư Viện Ảnh Thực Tế Website</h4>
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-extrabold text-pine-950 uppercase">4. Thư Viện Ảnh Thực Tế Website</h4>
+                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Lưu từng ảnh độc lập</span>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border">
                         <input id="cmsNewGalTitle" type="text" placeholder="Chú thích ảnh..." class="border rounded-xl px-3 py-2 bg-white">
                         <select id="cmsNewGalCat" class="border rounded-xl px-3 py-2 bg-white font-bold">
@@ -2204,6 +2207,9 @@
         };
 
         let configState = JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG));
+        let webMediaDocs = {};
+        let webRoomsDocs = [];
+        let webGalleryDocs = [];
         let bookingsList = [];
         let ledgerList = [];
         let fnbList = [];
@@ -2233,6 +2239,7 @@
         let nxtPeriodMode = 'DAY';
 
         let listenersAttached = false;
+        let legacyMediaMigrated = false;
 
         // ================= HELPER FIRESTORE PATHS =================
         function cfgDocRef() {
@@ -2245,14 +2252,98 @@
             return doc(db, 'artifacts', appId, 'public', 'data', colName, id);
         }
 
+        function rebuildEffectiveWebLists() {
+            if (webMediaDocs.hero?.url) configState.hero.bgImage = webMediaDocs.hero.url;
+            if (webMediaDocs.about1?.url) configState.about.img1 = webMediaDocs.about1.url;
+            if (webMediaDocs.about2?.url) configState.about.img2 = webMediaDocs.about2.url;
+
+            if (webRoomsDocs.length > 0) {
+                configState.webRooms = [...webRoomsDocs].sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+            }
+            if (webGalleryDocs.length > 0) {
+                configState.gallery = [...webGalleryDocs].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+            }
+        }
+
+        async function migrateLegacyEmbeddedMediaIfNeeded(rawCfgData) {
+            if (legacyMediaMigrated || !db || !firebaseUser || firebaseUser.isAnonymous || !rawCfgData) return;
+            const hasInlineGallery = Array.isArray(rawCfgData.gallery) && rawCfgData.gallery.some(g => String(g.url || '').startsWith('data:'));
+            const hasInlineRooms = Array.isArray(rawCfgData.webRooms) && rawCfgData.webRooms.some(r => String(r.image || '').startsWith('data:'));
+            const hasInlineHero = String(rawCfgData.hero?.bgImage || '').startsWith('data:');
+
+            if (!hasInlineGallery && !hasInlineRooms && !hasInlineHero) return;
+            legacyMediaMigrated = true;
+
+            try {
+                if (hasInlineHero) {
+                    await setDoc(pubDoc('web_media', 'hero'), { url: rawCfgData.hero.bgImage });
+                }
+                if (String(rawCfgData.about?.img1 || '').startsWith('data:')) {
+                    await setDoc(pubDoc('web_media', 'about1'), { url: rawCfgData.about.img1 });
+                }
+                if (String(rawCfgData.about?.img2 || '').startsWith('data:')) {
+                    await setDoc(pubDoc('web_media', 'about2'), { url: rawCfgData.about.img2 });
+                }
+                if (hasInlineGallery && webGalleryDocs.length === 0) {
+                    for (let i = 0; i < rawCfgData.gallery.length; i++) {
+                        const item = rawCfgData.gallery[i];
+                        await addDoc(pubCol('web_gallery'), {
+                            cat: item.cat || 'nature',
+                            title: item.title || "Hình ảnh K'Dasar Homestay",
+                            sub: item.sub || 'Không gian & Rừng thông',
+                            url: item.url,
+                            createdAt: new Date(Date.now() - i * 1000).toISOString()
+                        });
+                    }
+                }
+                if (hasInlineRooms && webRoomsDocs.length === 0) {
+                    for (let i = 0; i < rawCfgData.webRooms.length; i++) {
+                        const rm = rawCfgData.webRooms[i];
+                        const rId = rm.id || ('room_' + i);
+                        await setDoc(pubDoc('web_rooms', rId), { ...rm, id: rId, order: i });
+                    }
+                }
+                await saveConfigToCloud();
+            } catch (e) {
+                console.warn('Tự động tách ảnh sang collection độc lập:', e.message);
+            }
+        }
+
         async function saveConfigToCloud() {
             if (!db) return false;
             try {
-                await setDoc(cfgDocRef(), configState, { merge: true });
+                const leanPayload = {
+                    brand: configState.brand,
+                    hero: {
+                        badge: configState.hero.badge,
+                        title: configState.hero.title,
+                        subtitle: configState.hero.subtitle,
+                        bgImage: String(configState.hero.bgImage || '').startsWith('data:') ? '' : configState.hero.bgImage
+                    },
+                    about: {
+                        tagline: configState.about.tagline,
+                        heading: configState.about.heading,
+                        para1: configState.about.para1,
+                        para2: configState.about.para2,
+                        statNum: configState.about.statNum,
+                        statTitle: configState.about.statTitle,
+                        statSub: configState.about.statSub,
+                        img1: String(configState.about.img1 || '').startsWith('data:') ? '' : configState.about.img1,
+                        img2: String(configState.about.img2 || '').startsWith('data:') ? '' : configState.about.img2
+                    },
+                    fullHomeName: configState.fullHomeName,
+                    fullHomePrice: configState.fullHomePrice,
+                    urgent: configState.urgent || null,
+                    partners: configState.partners,
+                    rooms: configState.rooms,
+                    gallery: [],
+                    webRooms: []
+                };
+                await setDoc(cfgDocRef(), leanPayload, { merge: true });
                 return true;
             } catch (e) {
                 console.error('Lỗi lưu cấu hình:', e);
-                toast('⚠️ Lỗi đồng bộ lên Cloud! Kiểm tra dung lượng ảnh hoặc quyền Firestore.');
+                toast('⚠️ Lỗi lưu cấu hình (' + (e.code || e.message) + ')');
                 return false;
             }
         }
@@ -2269,17 +2360,49 @@
                         ...JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG)),
                         ...data,
                         brand: { ...CLEAN_DEFAULT_CONFIG.brand, ...(data.brand || {}) },
-                        hero: { ...CLEAN_DEFAULT_CONFIG.hero, ...(data.hero || {}) },
-                        about: { ...CLEAN_DEFAULT_CONFIG.about, ...(data.about || {}) },
-                        webRooms: Array.isArray(data.webRooms) && data.webRooms.length ? data.webRooms : CLEAN_DEFAULT_CONFIG.webRooms,
-                        gallery: Array.isArray(data.gallery) && data.gallery.length ? data.gallery : CLEAN_DEFAULT_CONFIG.gallery,
+                        hero: {
+                            ...CLEAN_DEFAULT_CONFIG.hero,
+                            ...(data.hero || {}),
+                            bgImage: webMediaDocs.hero?.url || data.hero?.bgImage || CLEAN_DEFAULT_CONFIG.hero.bgImage
+                        },
+                        about: {
+                            ...CLEAN_DEFAULT_CONFIG.about,
+                            ...(data.about || {}),
+                            img1: webMediaDocs.about1?.url || data.about?.img1 || CLEAN_DEFAULT_CONFIG.about.img1,
+                            img2: webMediaDocs.about2?.url || data.about?.img2 || CLEAN_DEFAULT_CONFIG.about.img2
+                        },
+                        webRooms: webRoomsDocs.length ? webRoomsDocs : (Array.isArray(data.webRooms) && data.webRooms.length ? data.webRooms : CLEAN_DEFAULT_CONFIG.webRooms),
+                        gallery: webGalleryDocs.length ? webGalleryDocs : (Array.isArray(data.gallery) && data.gallery.length ? data.gallery : CLEAN_DEFAULT_CONFIG.gallery),
                         rooms: Array.isArray(data.rooms) && data.rooms.length ? data.rooms : CLEAN_DEFAULT_CONFIG.rooms,
                         partners: Array.isArray(data.partners) && data.partners.length ? data.partners : CLEAN_DEFAULT_CONFIG.partners
                     };
+                    migrateLegacyEmbeddedMediaIfNeeded(data);
                 }
+                rebuildEffectiveWebLists();
                 renderPublicWebsite();
                 if (isInternalSession) renderInternalApp();
             }, err => console.warn('Snapshot config:', err.code || err.message));
+
+            onSnapshot(pubCol('web_media'), snap => {
+                snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
+                rebuildEffectiveWebLists();
+                renderPublicWebsite();
+                if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
+            }, err => console.warn('Snapshot web_media:', err.code || err.message));
+
+            onSnapshot(pubCol('web_rooms'), snap => {
+                webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                rebuildEffectiveWebLists();
+                renderPublicWebsite();
+                if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
+            }, err => console.warn('Snapshot web_rooms:', err.code || err.message));
+
+            onSnapshot(pubCol('web_gallery'), snap => {
+                webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
+                rebuildEffectiveWebLists();
+                renderPublicWebsite();
+                if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
+            }, err => console.warn('Snapshot web_gallery:', err.code || err.message));
 
             onSnapshot(pubCol('bookings'), snap => {
                 bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2588,17 +2711,17 @@
 
         function compressImageUnder200KB(file, startMaxW, cb) {
             if (!file) { cb('', 0); return; }
-            const MAX_BYTES = 200 * 1024;
+            const TARGET_BYTES = 160 * 1024;
             const reader = new FileReader();
             reader.onload = e => {
                 const img = new Image();
                 img.onload = () => {
-                    let width = Math.min(img.width, startMaxW || 1200);
+                    let width = Math.min(img.width, startMaxW || 1100);
                     let height = Math.round(img.height * (width / img.width));
-                    let quality = 0.82;
+                    let quality = 0.78;
                     let dataUrl = '';
 
-                    for (let attempt = 0; attempt < 12; attempt++) {
+                    for (let attempt = 0; attempt < 14; attempt++) {
                         const cv = document.createElement('canvas');
                         cv.width = width;
                         cv.height = height;
@@ -2606,16 +2729,16 @@
                         ctx.drawImage(img, 0, 0, width, height);
                         dataUrl = cv.toDataURL('image/jpeg', quality);
                         const approxBytes = Math.round((dataUrl.length - 22) * 0.75);
-                        if (approxBytes <= MAX_BYTES) {
+                        if (approxBytes <= TARGET_BYTES) {
                             cb(dataUrl, Math.round(approxBytes / 1024));
                             return;
                         }
-                        if (quality > 0.42) {
+                        if (quality > 0.40) {
                             quality -= 0.12;
                         } else {
-                            width = Math.round(width * 0.8);
-                            height = Math.round(height * 0.8);
-                            quality = 0.65;
+                            width = Math.round(width * 0.78);
+                            height = Math.round(height * 0.78);
+                            quality = 0.62;
                         }
                     }
                     const finalKB = Math.round(((dataUrl.length - 22) * 0.75) / 1024);
@@ -2831,53 +2954,57 @@
 
         function directPublicImageUpload(inputEl, targetKey) {
             const file = inputEl.files[0];
-            if (!file) return;
-            toast('⏳ Đang nén ảnh xuống <= 200KB & lưu trực tiếp...');
-            compressImageUnder200KB(file, targetKey === 'hero' ? 1280 : 900, async (dataUrl, kb) => {
+            if (!file || !db) return;
+            toast('⏳ Đang nén ảnh <= 200KB & lưu trực tiếp lên Cloud...');
+            compressImageUnder200KB(file, targetKey === 'hero' ? 1200 : 880, async (dataUrl, kb) => {
                 if (!dataUrl) return;
-                if (targetKey === 'hero') configState.hero.bgImage = dataUrl;
-                else if (targetKey === 'about1') configState.about.img1 = dataUrl;
-                else if (targetKey === 'about2') configState.about.img2 = dataUrl;
-                const ok = await saveConfigToCloud();
-                if (ok) {
+                try {
+                    await setDoc(pubDoc('web_media', targetKey), { url: dataUrl });
+                    webMediaDocs[targetKey] = { url: dataUrl };
+                    rebuildEffectiveWebLists();
                     renderPublicWebsite();
-                    toast(`✅ Đã lưu ảnh (${kb}KB) trực tiếp lên Website!`);
+                    toast(`✅ Đã lưu ảnh (${kb}KB) trực tiếp lên Cloud!`);
+                } catch (e) {
+                    toast('⚠️ Lỗi tải ảnh: ' + (e.code || e.message));
                 }
             });
         }
 
         function directPublicRoomImageUpload(inputEl, roomIdx) {
             const file = inputEl.files[0];
-            if (!file || !configState.webRooms[roomIdx]) return;
-            toast('⏳ Đang nén ảnh phòng xuống <= 200KB & lưu trực tiếp...');
-            compressImageUnder200KB(file, 900, async (dataUrl, kb) => {
+            const rm = configState.webRooms[roomIdx];
+            if (!file || !rm || !db) return;
+            toast('⏳ Đang nén ảnh phòng <= 200KB & lưu trực tiếp...');
+            compressImageUnder200KB(file, 880, async (dataUrl, kb) => {
                 if (!dataUrl) return;
-                configState.webRooms[roomIdx].image = dataUrl;
-                const ok = await saveConfigToCloud();
-                if (ok) {
-                    renderPublicWebsite();
-                    toast(`✅ Đã lưu ảnh phòng (${kb}KB) lên Website!`);
+                try {
+                    const updatedRoom = { ...rm, image: dataUrl, order: roomIdx };
+                    await setDoc(pubDoc('web_rooms', rm.id), updatedRoom);
+                    toast(`✅ Đã lưu ảnh phòng (${kb}KB) lên Cloud!`);
+                } catch (e) {
+                    toast('⚠️ Lỗi tải ảnh phòng: ' + (e.code || e.message));
                 }
             });
         }
 
         function directPublicGalleryUpload(inputEl) {
             const file = inputEl.files[0];
-            if (!file) return;
-            toast('⏳ Đang nén ảnh thư viện xuống <= 200KB & lưu trực tiếp...');
-            compressImageUnder200KB(file, 960, async (dataUrl, kb) => {
+            if (!file || !db) return;
+            toast('⏳ Đang nén ảnh thư viện <= 200KB & lưu trực tiếp...');
+            compressImageUnder200KB(file, 920, async (dataUrl, kb) => {
                 if (!dataUrl) return;
-                configState.gallery.unshift({
-                    cat: 'nature',
-                    title: "Hình ảnh thực tế tại K'Dasar Homestay",
-                    sub: 'Không gian & Rừng thông',
-                    url: dataUrl
-                });
-                inputEl.value = '';
-                const ok = await saveConfigToCloud();
-                if (ok) {
-                    renderPublicWebsite();
+                try {
+                    await addDoc(pubCol('web_gallery'), {
+                        cat: 'nature',
+                        title: "Hình ảnh thực tế tại K'Dasar Homestay",
+                        sub: 'Không gian & Rừng thông',
+                        url: dataUrl,
+                        createdAt: new Date().toISOString()
+                    });
+                    inputEl.value = '';
                     toast(`✅ Đã tải ảnh (${kb}KB) lên Thư viện Website!`);
+                } catch (e) {
+                    toast('⚠️ Lỗi tải ảnh thư viện: ' + (e.code || e.message));
                 }
             });
         }
@@ -4986,7 +5113,7 @@
             toast('✅ Đã lưu thông tin thương hiệu!');
         }
 
-        // ================= TAB 6: QUẢN TRỊ GIAO DIỆN WEBSITE KHÁCH (NÉN <= 200KB & LƯU CLOUD) =================
+        // ================= TAB 6: QUẢN TRỊ GIAO DIỆN WEBSITE KHÁCH (TÁCH ĐỘC LẬP TỪNG ẢNH) =================
         function populateWebsiteCmsEditor() {
             document.getElementById('cmsHeroPrev').src = configState.hero.bgImage;
             document.getElementById('cmsHeroUrl').value = configState.hero.bgImage;
@@ -5043,7 +5170,7 @@
         }
 
         function handleCmsImageUpload(inputEl, key) {
-            compressImageUnder200KB(inputEl.files[0], key === 'hero' ? 1280 : 900, (dataUrl, kb) => {
+            compressImageUnder200KB(inputEl.files[0], key === 'hero' ? 1200 : 880, (dataUrl, kb) => {
                 if (!dataUrl) return;
                 if (key === 'hero') {
                     document.getElementById('cmsHeroPrev').src = dataUrl;
@@ -5061,7 +5188,7 @@
         }
 
         function handleCmsRoomImg(inputEl, idx) {
-            compressImageUnder200KB(inputEl.files[0], 900, (dataUrl, kb) => {
+            compressImageUnder200KB(inputEl.files[0], 880, (dataUrl, kb) => {
                 if (!dataUrl) return;
                 document.getElementById('cmsRmPrev_' + idx).src = dataUrl;
                 document.getElementById('cmsRmImg_' + idx).value = dataUrl;
@@ -5078,78 +5205,127 @@
             });
             populateWebsiteCmsEditor();
         }
-        function cmsRemoveRoomCard(idx) {
+        async function cmsRemoveRoomCard(idx) {
+            const removed = configState.webRooms[idx];
             configState.webRooms.splice(idx, 1);
+            if (removed && removed.id && db) {
+                try { await deleteDoc(pubDoc('web_rooms', removed.id)); } catch (e) {}
+            }
             populateWebsiteCmsEditor();
         }
 
         function cmsUploadGalleryPhoto(inputEl) {
+            const file = inputEl.files[0];
+            if (!file || !db) return;
             const title = document.getElementById('cmsNewGalTitle').value.trim() || "Góc bình yên tại K'Dasar Homestay";
             const cat = document.getElementById('cmsNewGalCat').value;
             const subMap = { nature: 'Không gian & Rừng thông', room: 'Nội thất Phòng nghỉ', activity: 'Sân BBQ & Giải trí' };
-            compressImageUnder200KB(inputEl.files[0], 960, async (dataUrl, kb) => {
+
+            toast('⏳ Đang nén ảnh <= 200KB & lưu thành bản ghi riêng lên Cloud...');
+            compressImageUnder200KB(file, 920, async (dataUrl, kb) => {
                 if (!dataUrl) return;
-                configState.gallery.unshift({ cat, title, sub: subMap[cat] || 'Không gian & Rừng thông', url: dataUrl });
-                document.getElementById('cmsNewGalTitle').value = '';
-                inputEl.value = '';
-                const ok = await saveConfigToCloud();
-                populateWebsiteCmsEditor();
-                if (ok) toast(`✅ Đã nén (${kb}KB) & lưu trực tiếp lên Thư viện Website!`);
+                try {
+                    await addDoc(pubCol('web_gallery'), {
+                        cat,
+                        title,
+                        sub: subMap[cat] || 'Không gian & Rừng thông',
+                        url: dataUrl,
+                        createdAt: new Date().toISOString()
+                    });
+                    document.getElementById('cmsNewGalTitle').value = '';
+                    inputEl.value = '';
+                    toast(`✅ Đã nén (${kb}KB) & lưu trực tiếp lên Thư viện Website!`);
+                } catch (e) {
+                    toast('⚠️ Lỗi lưu ảnh thư viện: ' + (e.code || e.message));
+                }
             });
         }
 
         async function cmsSetHeroFromGal(idx) {
             const item = configState.gallery[idx];
-            if (!item) return;
-            configState.hero.bgImage = item.url;
-            document.getElementById('cmsHeroPrev').src = item.url;
-            document.getElementById('cmsHeroUrl').value = item.url;
-            await saveConfigToCloud();
-            toast('🖼️ Đã đặt ảnh làm nền chính Trang chủ!');
+            if (!item || !db) return;
+            try {
+                await setDoc(pubDoc('web_media', 'hero'), { url: item.url });
+                webMediaDocs.hero = { url: item.url };
+                configState.hero.bgImage = item.url;
+                document.getElementById('cmsHeroPrev').src = item.url;
+                document.getElementById('cmsHeroUrl').value = item.url;
+                toast('🖼️ Đã đặt ảnh làm nền chính Trang chủ!');
+            } catch (e) {
+                toast('⚠️ Lỗi đặt nền Hero: ' + (e.code || e.message));
+            }
         }
 
         async function cmsDeleteGal(idx) {
             if (configState.gallery.length <= 1) return;
-            configState.gallery.splice(idx, 1);
-            await saveConfigToCloud();
-            populateWebsiteCmsEditor();
+            const item = configState.gallery[idx];
+            if (item?.docId && db) {
+                try {
+                    await deleteDoc(pubDoc('web_gallery', item.docId));
+                    toast('🗑️ Đã xóa ảnh khỏi thư viện!');
+                } catch (e) {
+                    toast('⚠️ Lỗi xóa ảnh: ' + (e.code || e.message));
+                }
+            } else {
+                configState.gallery.splice(idx, 1);
+                populateWebsiteCmsEditor();
+            }
         }
 
         async function saveWebsiteCmsToFirestore() {
+            if (!db) return;
             const btn = document.getElementById('btnSaveWebsiteCms');
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang lưu & xuất bản lên Cloud...';
             }
 
-            configState.hero.bgImage = document.getElementById('cmsHeroUrl').value.trim() || configState.hero.bgImage;
-            configState.hero.badge = document.getElementById('cmsHeroBadge').value.trim() || configState.hero.badge;
-            configState.hero.title = document.getElementById('cmsHeroTitle').value.trim() || configState.hero.title;
-            configState.hero.subtitle = document.getElementById('cmsHeroSub').value.trim() || configState.hero.subtitle;
+            try {
+                const heroUrl = document.getElementById('cmsHeroUrl').value.trim() || configState.hero.bgImage;
+                const aboutImg1Url = document.getElementById('cmsAboutImg1Url').value.trim() || configState.about.img1;
+                const aboutImg2Url = document.getElementById('cmsAboutImg2Url').value.trim() || configState.about.img2;
 
-            configState.about.heading = document.getElementById('cmsAboutHeading').value.trim() || configState.about.heading;
-            configState.about.para1 = document.getElementById('cmsAboutPara1').value.trim() || configState.about.para1;
-            configState.about.para2 = document.getElementById('cmsAboutPara2').value.trim() || configState.about.para2;
-            configState.about.img1 = document.getElementById('cmsAboutImg1Url').value.trim() || configState.about.img1;
-            configState.about.img2 = document.getElementById('cmsAboutImg2Url').value.trim() || configState.about.img2;
+                configState.hero.bgImage = heroUrl;
+                configState.hero.badge = document.getElementById('cmsHeroBadge').value.trim() || configState.hero.badge;
+                configState.hero.title = document.getElementById('cmsHeroTitle').value.trim() || configState.hero.title;
+                configState.hero.subtitle = document.getElementById('cmsHeroSub').value.trim() || configState.hero.subtitle;
 
-            configState.webRooms.forEach((rm, idx) => {
-                rm.name = document.getElementById('cmsRmName_' + idx)?.value.trim() || rm.name;
-                rm.price = Number(document.getElementById('cmsRmPrice_' + idx)?.value || rm.price);
-                rm.code = document.getElementById('cmsRmCode_' + idx)?.value.trim() || rm.code;
-                rm.capacity = document.getElementById('cmsRmCap_' + idx)?.value.trim() || rm.capacity;
-                rm.image = document.getElementById('cmsRmImg_' + idx)?.value.trim() || rm.image;
-                rm.desc = document.getElementById('cmsRmDesc_' + idx)?.value.trim() || rm.desc;
-            });
+                configState.about.heading = document.getElementById('cmsAboutHeading').value.trim() || configState.about.heading;
+                configState.about.para1 = document.getElementById('cmsAboutPara1').value.trim() || configState.about.para1;
+                configState.about.para2 = document.getElementById('cmsAboutPara2').value.trim() || configState.about.para2;
+                configState.about.img1 = aboutImg1Url;
+                configState.about.img2 = aboutImg2Url;
 
-            const ok = await saveConfigToCloud();
-            if (btn) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up text-amber-300 mr-1.5"></i>Lưu &amp; Xuất Bản Trực Tiếp Lên Website Khách';
-            }
-            if (ok) {
-                renderPublicWebsite();
-                toast('🎉 Đã lưu & xuất bản thành công! Mọi thiết bị đều xem được ngay.');
+                await Promise.all([
+                    setDoc(pubDoc('web_media', 'hero'), { url: heroUrl }),
+                    setDoc(pubDoc('web_media', 'about1'), { url: aboutImg1Url }),
+                    setDoc(pubDoc('web_media', 'about2'), { url: aboutImg2Url })
+                ]);
+
+                for (let idx = 0; idx < configState.webRooms.length; idx++) {
+                    const rm = configState.webRooms[idx];
+                    rm.name = document.getElementById('cmsRmName_' + idx)?.value.trim() || rm.name;
+                    rm.price = Number(document.getElementById('cmsRmPrice_' + idx)?.value || rm.price);
+                    rm.code = document.getElementById('cmsRmCode_' + idx)?.value.trim() || rm.code;
+                    rm.capacity = document.getElementById('cmsRmCap_' + idx)?.value.trim() || rm.capacity;
+                    rm.image = document.getElementById('cmsRmImg_' + idx)?.value.trim() || rm.image;
+                    rm.desc = document.getElementById('cmsRmDesc_' + idx)?.value.trim() || rm.desc;
+                    await setDoc(pubDoc('web_rooms', rm.id), { ...rm, order: idx });
+                }
+
+                const ok = await saveConfigToCloud();
+                if (ok) {
+                    renderPublicWebsite();
+                    toast('🎉 Đã lưu & xuất bản thành công! Mọi thiết bị đều xem được ngay.');
+                }
+            } catch (e) {
+                console.error('Lỗi lưu CMS:', e);
+                toast('⚠️ Lỗi xuất bản: ' + (e.code || e.message));
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up text-amber-300 mr-1.5"></i>Lưu &amp; Xuất Bản Trực Tiếp Lên Website Khách';
+                }
             }
         }
 
