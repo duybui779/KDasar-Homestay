@@ -2274,7 +2274,36 @@
         let lastTrackedTime = 0;
 
         let firebaseUser = null;
-// ... existing code ... -->
+        let isInternalSession = false;
+        let activeTab = 'calendar';
+        let maskRev = false;
+
+        let priceMultiplier = 1;
+        let currentGalleryFilter = 'all';
+        let currentLightboxIndex = 0;
+        let lastReceiptText = '';
+
+        let calViewYear = Number(TODAY_STR.slice(0, 4));
+        let calViewMonth = Number(TODAY_STR.slice(5, 7));
+        let ledgerFilterYM = CURRENT_YM;
+        let ledgerShowAllMonths = false;
+        let ledgerTypeFilter = 'ALL';
+        let nxtPeriodMode = 'DAY';
+
+        let listenersAttached = false;
+        let legacyMediaMigrated = false;
+        let expandedWebBookingIds = new Set();
+
+        function cfgDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
+        }
+        function pubCol(colName) {
+            return collection(db, 'artifacts', appId, 'public', 'data', colName);
+        }
+        function pubDoc(colName, id) {
+            return doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+        }
+
         function rebuildEffectiveWebLists() {
             if (webMediaDocs.hero?.url) configState.hero.bgImage = webMediaDocs.hero.url;
             if (webMediaDocs.about1?.url) configState.about.img1 = webMediaDocs.about1.url;
@@ -2602,9 +2631,7 @@
                             timeStr: new Date().toLocaleString('vi-VN'),
                             createdAt: new Date().toISOString()
                         });
-                    } catch (innerErr) {
-                        // Bỏ qua im lặng để không bao giờ ảnh hưởng trải nghiệm khách
-                    }
+                    } catch (innerErr) {}
                 })();
             } catch (outerErr) {}
         }
