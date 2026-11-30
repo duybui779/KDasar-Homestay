@@ -1,15 +1,12 @@
-
+```html
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>K'Dasar Homestay | Nghỉ Dưỡng Rừng Thông Đạ Sar &amp; Hệ Thống Quản Trị</title>
-    <!-- Tailwind CSS -->
+    <title>K'Dasar Homestay | Nghỉ Dưỡng Rừng Thông Đạ Sar</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -105,42 +102,35 @@
         </div>
     </div>
 
-    <!-- ================= MODAL ĐĂNG NHẬP FIREBASE AUTHENTICATION (NỘI BỘ) ================= -->
+    <!-- ================= MODAL ĐĂNG NHẬP NỘI BỘ ================= -->
     <div id="firebaseLoginModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-xs z-[110] hidden flex items-center justify-center p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 my-auto border border-pine-800/20">
-            <div class="flex items-start justify-between">
+            <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-pine-900 text-amber-300 flex items-center justify-center text-xl shadow-md">
+                    <div class="w-11 h-11 rounded-2xl bg-pine-900 text-amber-300 flex items-center justify-center text-lg shadow-md">
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
                     <div>
                         <h3 class="font-serif font-extrabold text-lg text-pine-950 leading-tight">Đăng Nhập Nội Bộ</h3>
-                        <p class="text-[11px] text-slate-500">Xác thực tài khoản Firebase Authentication</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeLoginModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 font-bold">✕</button>
             </div>
 
-            <!-- Trạng thái kết nối Firebase -->
-            <div id="fbConnStatusBanner" class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
-                <span><i class="fa-solid fa-cloud-check text-emerald-600 mr-1"></i><b>Firebase Auth &amp; Cloud:</b> Sẵn sàng</span>
-                <button type="button" onclick="openFirebaseConfigModal()" class="text-[10px] font-extrabold text-indigo-700 underline">Cấu hình SDK</button>
-            </div>
-
             <form onsubmit="event.preventDefault(); handleFirebaseEmailLogin();" class="space-y-3 text-xs">
                 <div>
-                    <label for="fbLoginEmail" class="text-[11px] font-bold text-slate-700 uppercase block mb-1">Email tài khoản Firebase *</label>
+                    <label for="fbLoginEmail" class="text-[11px] font-bold text-slate-700 uppercase block mb-1">Tên đăng nhập *</label>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                            <i class="fa-solid fa-envelope"></i>
+                            <i class="fa-solid fa-user"></i>
                         </span>
-                        <input id="fbLoginEmail" type="email" required autocomplete="email" placeholder="Nhập email đã tạo trên Firebase..." oninput="document.getElementById('fbLoginError').classList.add('hidden')" class="w-full border-2 border-slate-200 rounded-xl pl-10 pr-3 py-2.5 font-semibold bg-slate-50 text-slate-900 outline-none focus:bg-white focus:border-pine-800 transition">
+                        <input id="fbLoginEmail" type="email" required autocomplete="email" placeholder="Nhập tên đăng nhập..." oninput="document.getElementById('fbLoginError').classList.add('hidden')" class="w-full border-2 border-slate-200 rounded-xl pl-10 pr-3 py-2.5 font-semibold bg-slate-50 text-slate-900 outline-none focus:bg-white focus:border-pine-800 transition">
                     </div>
                 </div>
 
                 <div>
                     <div class="flex justify-between items-center mb-1">
-                        <label for="fbLoginPass" class="text-[11px] font-bold text-slate-700 uppercase">Mật khẩu Firebase *</label>
+                        <label for="fbLoginPass" class="text-[11px] font-bold text-slate-700 uppercase">Mật khẩu *</label>
                         <button type="button" onclick="handleFirebasePasswordReset()" class="text-[11px] text-pine-800 hover:underline font-bold">
                             Quên mật khẩu?
                         </button>
@@ -163,35 +153,6 @@
                     <span>Đăng nhập vào Hệ thống Quản lý</span>
                 </button>
             </form>
-
-            <div class="pt-2 border-t border-slate-100 text-[11px] text-slate-500 leading-relaxed">
-                <i class="fa-solid fa-circle-info text-pine-700 mr-1"></i>
-                Sử dụng trực tiếp <b>Email &amp; Mật khẩu</b> bạn đã khởi tạo trong mục <i>Authentication &rarr; Users</i> trên Firebase Console.
-            </div>
-        </div>
-    </div>
-
-    <!-- ================= MODAL CẤU HÌNH FIREBASE CHO GITHUB PAGES ================= -->
-    <div id="firebaseConfigModal" class="fixed inset-0 bg-slate-950/90 z-[118] hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-3 text-xs border border-slate-200">
-            <div class="flex justify-between items-center border-b pb-2.5">
-                <h3 class="font-extrabold text-sm text-pine-950 uppercase"><i class="fa-solid fa-fire text-amber-500 mr-1.5"></i>Kết Nối Dự Án Firebase Của Bạn</h3>
-                <button type="button" onclick="document.getElementById('firebaseConfigModal').classList.add('hidden')" class="text-slate-400 font-bold text-base">✕</button>
-            </div>
-            <p class="text-[11px] text-slate-600 leading-relaxed">
-                Khi tải file <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono text-rose-700">index.html</code> lên GitHub, hãy dán đối tượng <b>firebaseConfig</b> từ Firebase Console vào biến <code class="bg-slate-100 px-1.5 py-0.5 rounded font-mono">GITHUB_FIREBASE_CONFIG</code> ở đầu phần script của tệp này để kết nối cố định cho mọi thiết bị.
-            </p>
-            <div class="bg-slate-900 text-emerald-300 p-3 rounded-2xl font-mono text-[10px] overflow-x-auto leading-relaxed">
-const GITHUB_FIREBASE_CONFIG = {<br>
-&nbsp;&nbsp;apiKey: "AIzaSy...",<br>
-&nbsp;&nbsp;authDomain: "your-project.firebaseapp.com",<br>
-&nbsp;&nbsp;projectId: "your-project-id",<br>
-&nbsp;&nbsp;storageBucket: "your-project.appspot.com",<br>
-&nbsp;&nbsp;messagingSenderId: "123456789",<br>
-&nbsp;&nbsp;appId: "1:123456789:web:abcdef"<br>
-};
-            </div>
-            <button type="button" onclick="document.getElementById('firebaseConfigModal').classList.add('hidden')" class="w-full bg-pine-900 text-white py-2.5 rounded-xl font-extrabold">Đã hiểu</button>
         </div>
     </div>
 
@@ -199,6 +160,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
     <!-- PHẦN 1: GIAO DIỆN WEBSITE KHÁCH HÀNG (PUBLIC GUEST WEBSITE)               -->
     <!-- ========================================================================= -->
     <div id="publicWebsiteView" class="no-print">
+        <!-- THANH ĐIỀU HƯỚNG NHANH KHI ĐÃ ĐĂNG NHẬP NỘI BỘ -->
+        <div id="loggedAdminQuickBar" class="hidden fixed bottom-4 right-4 z-[85] flex items-center gap-2 bg-pine-950/95 text-white px-3.5 py-2.5 rounded-2xl shadow-2xl border border-amber-400/50 text-xs">
+            <span class="text-amber-300 font-bold"><i class="fa-solid fa-pen-ruler mr-1"></i>Chế độ Quản trị</span>
+            <button type="button" onclick="openInternalAppView()" class="bg-amber-500 text-pine-950 font-extrabold px-3 py-1.5 rounded-xl">Về Quản lý</button>
+        </div>
+
         <!-- NAVBAR -->
         <header class="fixed top-0 inset-x-0 z-50 glass-nav border-b border-pine-900/10 transition-all">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
@@ -212,12 +179,16 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     </div>
                 </a>
 
-                <nav class="hidden lg:flex items-center gap-7 text-sm font-bold text-slate-700">
+                <nav class="hidden lg:flex items-center gap-6 text-sm font-bold text-slate-700">
                     <a href="#about" class="hover:text-pine-700 transition py-2">Giới thiệu</a>
                     <a href="#gallery" class="hover:text-pine-700 transition py-2">Thư viện ảnh</a>
                     <a href="#rooms" class="hover:text-pine-700 transition py-2">Giá phòng</a>
                     <a href="#services" class="hover:text-pine-700 transition py-2">Dịch vụ</a>
                     <a href="#contact" class="hover:text-pine-700 transition py-2">Liên hệ</a>
+                    <button type="button" onclick="onClickInternalPortalBtn()" class="hover:text-pine-800 transition py-1.5 px-2.5 rounded-xl hover:bg-pine-50 text-left leading-tight">
+                        <span class="block font-bold text-slate-800">Hệ thống nội bộ</span>
+                        <span class="block text-[10px] italic text-rose-600 font-semibold">(dùng cho nhân viên)</span>
+                    </button>
                 </nav>
 
                 <div class="flex items-center gap-2">
@@ -225,13 +196,9 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                         <i class="fa-solid fa-phone-volume text-pine-700"></i>
                         <span id="navHotlineText">0367.079.249</span>
                     </a>
-                    <button type="button" onclick="openGuestBookingModal('')" class="bg-pine-900 hover:bg-pine-800 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-3.5 sm:px-5 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-pine-900/20 transition flex items-center gap-2">
+                    <button type="button" onclick="openGuestBookingModal('')" class="bg-pine-900 hover:bg-pine-800 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-pine-900/20 transition flex items-center gap-2">
                         <i class="fa-regular fa-calendar-check text-amber-400"></i>
                         <span>Đặt phòng</span>
-                    </button>
-                    <button type="button" id="btnSwitchInternal" onclick="onClickInternalPortalBtn()" class="bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-pine-950 text-xs font-extrabold px-3 py-2.5 sm:py-3 rounded-xl transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-lock text-amber-700" id="internalBtnIcon"></i>
-                        <span id="internalBtnLabel">Nội bộ</span>
                     </button>
                     <button type="button" onclick="toggleMobileMenu()" aria-label="Mở menu" class="lg:hidden w-10 h-10 rounded-xl bg-white border border-slate-200 text-pine-950 flex items-center justify-center text-lg shadow-2xs">
                         <i id="mobileMenuIcon" class="fa-solid fa-bars"></i>
@@ -246,15 +213,23 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 <a href="#rooms" onclick="closeMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-pine-50">3. Bảng giá phòng &amp; Nguyên căn</a>
                 <a href="#services" onclick="closeMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-pine-50">4. Dịch vụ &amp; Trải nghiệm</a>
                 <a href="#contact" onclick="closeMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-pine-50">5. Liên hệ &amp; Đặt giữ phòng</a>
-                <button type="button" onclick="closeMobileMenu();onClickInternalPortalBtn()" class="w-full text-left px-4 py-3 rounded-xl text-sm font-extrabold text-amber-950 bg-amber-50 border border-amber-300 flex items-center justify-between">
-                    <span><i class="fa-solid fa-shield-halved mr-2 text-amber-700"></i>Đăng nhập Hệ thống Nội bộ (Firebase)</span>
-                    <i class="fa-solid fa-arrow-right text-xs"></i>
+                <button type="button" onclick="closeMobileMenu();onClickInternalPortalBtn()" class="w-full text-left px-4 py-3 rounded-xl text-sm font-bold text-slate-900 bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="block">Hệ thống nội bộ</span>
+                        <span class="block text-[11px] italic text-rose-600 font-semibold">(dùng cho nhân viên)</span>
+                    </div>
+                    <i class="fa-solid fa-arrow-right text-xs text-slate-400"></i>
                 </button>
             </div>
         </header>
 
         <!-- HERO BANNER & THANH TÍNH GIÁ NHANH -->
         <section id="home" class="hero-bg min-h-[92vh] pt-28 pb-14 sm:pt-36 sm:pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-between relative">
+            <label id="pubQuickHeroUpload" class="hidden absolute top-24 right-4 z-20 bg-slate-950/80 hover:bg-slate-900 text-amber-300 border border-amber-400/50 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shadow-lg">
+                <i class="fa-solid fa-camera"></i><span>Đổi ảnh nền trực tiếp</span>
+                <input type="file" accept="image/*" onchange="directPublicImageUpload(this, 'hero')" class="hidden">
+            </label>
+
             <div class="max-w-7xl mx-auto w-full my-auto text-center lg:text-left grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-8 space-y-5">
                     <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-xs font-bold px-4 py-1.5 rounded-full">
@@ -343,12 +318,20 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
                 <div class="lg:col-span-6 relative">
                     <div class="grid grid-cols-12 gap-3 sm:gap-4 items-center">
-                        <div class="col-span-7 overflow-hidden rounded-3xl shadow-xl">
+                        <div class="col-span-7 overflow-hidden rounded-3xl shadow-xl relative">
                             <img id="aboutImg1" src="https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/600x800/144534/ffffff?text=KDasar+Homestay'" alt="Không gian gỗ K'Dasar Homestay" class="w-full h-72 sm:h-96 object-cover hover:scale-105 transition duration-500">
+                            <label class="pub-direct-edit hidden absolute bottom-3 left-3 bg-slate-950/85 text-amber-300 px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold cursor-pointer shadow">
+                                <i class="fa-solid fa-camera mr-1"></i>Đổi ảnh 1
+                                <input type="file" accept="image/*" onchange="directPublicImageUpload(this, 'about1')" class="hidden">
+                            </label>
                         </div>
                         <div class="col-span-5 space-y-3 sm:space-y-4">
-                            <div class="overflow-hidden rounded-3xl shadow-lg">
+                            <div class="overflow-hidden rounded-3xl shadow-lg relative">
                                 <img id="aboutImg2" src="https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&fit=crop&w=700&q=80" onerror="this.src='https://placehold.co/500x400/1f6e50/ffffff?text=Rung+Thong+Da+Sar'" alt="View rừng thông sáng sớm" class="w-full h-36 sm:h-48 object-cover hover:scale-105 transition duration-500">
+                                <label class="pub-direct-edit hidden absolute bottom-2 left-2 bg-slate-950/85 text-amber-300 px-2 py-1 rounded-lg text-[9px] font-extrabold cursor-pointer shadow">
+                                    <i class="fa-solid fa-camera mr-1"></i>Đổi ảnh 2
+                                    <input type="file" accept="image/*" onchange="directPublicImageUpload(this, 'about2')" class="hidden">
+                                </label>
                             </div>
                             <div class="bg-pine-900 text-white p-4 sm:p-5 rounded-3xl shadow-xl">
                                 <p id="aboutStatNum" class="font-serif text-2xl sm:text-3xl font-extrabold text-amber-300">100%</p>
@@ -444,6 +427,10 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     <button type="button" onclick="filterGallery('activity')" data-gal-btn="activity" class="gal-filter-btn bg-slate-100 text-slate-700 hover:bg-pine-50 px-4 py-2 rounded-xl text-xs font-bold transition">
                         🔥 Sân BBQ &amp; Giải trí
                     </button>
+                    <label class="pub-direct-edit hidden bg-amber-500 hover:bg-amber-400 text-pine-950 px-3.5 py-2 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1 shadow-sm">
+                        <i class="fa-solid fa-cloud-arrow-up"></i><span>+ Tải ảnh lên thư viện</span>
+                        <input type="file" accept="image/*" onchange="directPublicGalleryUpload(this)" class="hidden">
+                    </label>
                 </div>
 
                 <div id="galleryGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4"></div>
@@ -551,7 +538,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             </div>
         </section>
 
-        <!-- 5. LIÊN HỆ & GỬI YÊU CẦU ĐẶT PHÒNG (ĐỒNG BỘ TRỰC TIẾP LÊN FIRESTORE) -->
+        <!-- 5. LIÊN HỆ & GỬI YÊU CẦU ĐẶT PHÒNG -->
         <section id="contact" class="py-16 sm:py-24 bg-white border-t border-slate-200 px-4 sm:px-6 lg:px-8">
             <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
                 <div class="lg:col-span-5 space-y-6">
@@ -590,6 +577,9 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                                 <div>
                                     <p class="text-xs font-extrabold text-slate-400 uppercase">Hotline / Zalo Tư Vấn 24/7</p>
                                     <a id="cntHotlineLink" href="tel:0367079249" class="font-extrabold text-lg text-pine-950 hover:text-pine-700 block mt-0.5">0367.079.249</a>
+                                    <a href="mailto:kdasarhomestay@gmail.com" class="text-xs font-bold text-pine-800 hover:underline mt-1 block">
+                                        <i class="fa-solid fa-envelope text-pine-700 mr-1"></i>Email: kdasarhomestay@gmail.com
+                                    </a>
                                 </div>
                             </div>
                             <button type="button" onclick="copyHotline()" class="bg-white hover:bg-pine-50 border border-slate-300 text-pine-900 px-3 py-2 rounded-xl text-xs font-extrabold shadow-2xs shrink-0 transition">
@@ -663,7 +653,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                                 <span id="cntCalcTotal" class="text-xl sm:text-2xl font-extrabold text-white">400.000đ</span>
                             </div>
 
-                            <button type="submit" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-pine-950 font-extrabold py-4 rounded-2xl text-sm uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2">
+                            <button type="submit" id="cntSubmitBtn" class="w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-pine-950 font-extrabold py-4 rounded-2xl text-sm uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-paper-plane"></i>
                                 <span>Gửi Yêu Cầu Đặt Phòng Ngay</span>
                             </button>
@@ -700,14 +690,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Thông tin liên hệ</h4>
                     <p><i class="fa-solid fa-location-dot text-amber-400 mr-2"></i><span id="ftrAddress">Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng</span></p>
                     <p><i class="fa-solid fa-phone text-amber-400 mr-2"></i>Hotline / Zalo: <strong id="ftrHotline" class="text-white">0367.079.249</strong></p>
+                    <p><i class="fa-solid fa-envelope text-amber-400 mr-2"></i>Email: <strong class="text-white">kdasarhomestay@gmail.com</strong></p>
                     <p><i class="fa-solid fa-clock text-amber-400 mr-2"></i><span id="ftrCheckTimes">Check-in: 14:00 • Check-out: 12:00</span></p>
                 </div>
             </div>
-            <div class="max-w-7xl mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] text-pine-400 gap-2">
+            <div class="max-w-7xl mx-auto pt-6 text-center sm:text-left text-[11px] text-pine-400">
                 <p>© 2026 K'Dasar Homestay Đạ Sar - Lạc Dương. Bảo lưu mọi quyền.</p>
-                <button type="button" onclick="onClickInternalPortalBtn()" class="text-amber-300/90 hover:text-amber-300 font-bold underline">
-                    🔐 Đăng nhập Hệ thống Quản lý Nội bộ (Firebase)
-                </button>
             </div>
         </footer>
     </div>
@@ -766,7 +754,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
                 <div class="flex gap-2.5 pt-1">
                     <button type="button" onclick="closeGuestBookingModal()" class="w-1/3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 rounded-xl">Đóng</button>
-                    <button type="submit" class="w-2/3 bg-pine-900 hover:bg-pine-800 text-white font-extrabold py-3 rounded-xl shadow-lg">Gửi Yêu Cầu Đặt Phòng</button>
+                    <button type="submit" id="mdlSubmitBtn" class="w-2/3 bg-pine-900 hover:bg-pine-800 text-white font-extrabold py-3 rounded-xl shadow-lg">Gửi Yêu Cầu Đặt Phòng</button>
                 </div>
             </form>
         </div>
@@ -780,7 +768,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             </div>
             <h3 class="font-serif text-xl font-extrabold text-pine-950">Đã Gửi Yêu Cầu Lên Hệ Thống!</h3>
             <p class="text-xs text-slate-600 leading-relaxed">
-                Thông tin đặt phòng của quý khách đã được chuyển trực tiếp tới bộ phận Lễ tân <strong>K'Dasar Homestay</strong>. Bạn có thể sao chép phiếu dưới đây để nhắn Zalo xác nhận ngay.
+                Thông tin đặt phòng của quý khách đã được chuyển tới bộ phận Lễ tân &amp; Email <strong>K'Dasar Homestay</strong>. Bạn có thể sao chép phiếu dưới đây để nhắn Zalo xác nhận ngay.
             </p>
             <div id="receiptSummaryBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-left text-xs space-y-1 text-slate-700 font-medium"></div>
             <div class="grid grid-cols-2 gap-2.5 pt-1">
@@ -924,7 +912,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 <img id="hdrLogo" src="https://cdn-icons-png.flaticon.com/512/201/201623.png" onerror="this.src='https://placehold.co/80x80/144534/ffffff?text=KD'" class="w-9 h-9 rounded-xl bg-white p-1 object-contain shrink-0">
                 <div class="overflow-hidden">
                     <h2 id="topBrandName" class="font-extrabold text-xs sm:text-sm truncate">K'DASAR HOMESTAY</h2>
-                    <p id="topBrandSub" class="text-[10px] text-amber-300 truncate">Hệ thống Vận hành Thời gian thực (Firebase)</p>
+                    <p id="topBrandSub" class="text-[10px] text-amber-300 truncate">Hệ thống Vận hành Thời gian thực</p>
                 </div>
             </div>
             <div class="flex items-center space-x-1.5 shrink-0">
@@ -938,19 +926,19 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             </div>
         </header>
 
-        <!-- THANH CẢNH BÁO TỰ ĐỘNG -->
-        <div onclick="showTab('calendar')" class="bg-amber-600 text-white px-3 py-1.5 text-[11px] font-bold flex items-center justify-between cursor-pointer no-print">
-            <span id="topAlertBar" class="truncate">🟢 Hệ thống sẵn sàng vận hành thực tế • Dữ liệu đồng bộ đám mây</span>
-            <span class="underline ml-2 shrink-0">Kiểm tra &raquo;</span>
+        <!-- THANH CẢNH BÁO THU GỌN (NHẤP VÀO MỚI XEM CHI TIẾT) -->
+        <div id="topAlertBarWrap" onclick="onClickTopAlertBar()" class="bg-amber-600 text-white px-3 py-1.5 text-[11px] font-bold flex items-center justify-between cursor-pointer no-print">
+            <span id="topAlertBar" class="truncate">🟢 Hệ thống sẵn sàng vận hành thực tế</span>
+            <span class="underline ml-2 shrink-0">Chi tiết &raquo;</span>
         </div>
 
         <!-- NỘI DUNG 6 TAB QUẢN TRỊ -->
         <main class="p-3 max-w-5xl mx-auto space-y-3 no-print">
 
-            <!-- ================= TAB 1: LỊCH ĐẶT PHÒNG & ĐƠN TỪ WEBSITE ================= -->
+            <!-- ================= TAB 1: LỊCH ĐẶT PHÒNG & THÔNG BÁO ĐẶT PHÒNG TỪ WEBSITE ================= -->
             <section id="tab-calendar" class="tab-content space-y-3">
 
-                <!-- ĐƠN ĐẶT PHÒNG MỚI KHÁCH GỬI TỪ WEBSITE -->
+                <!-- CẢNH BÁO ĐẶT PHÒNG MỚI THU GỌN (NHẤP VÀO MỚI MỞ CHI TIẾT) -->
                 <div id="webPendingRequestsBox" class="space-y-2"></div>
 
                 <!-- Mục 1: Tạo Đặt Phòng Mới & Nhận Cọc (Ghi Thu) -->
@@ -1546,20 +1534,21 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             <!-- ================= TAB 5: QUẢN TRỊ / GĐ ================= -->
             <section id="tab-fin" class="tab-content hidden space-y-3">
 
-                <!-- Mục 1: Hộp thư Duyệt Đơn, Đồng Duyệt Xóa & Chat -->
+                <!-- Mục 1: Hộp thư Đặt Phòng Web, Duyệt Đơn, Đồng Duyệt Xóa & Chat -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <button type="button" onclick="toggleAccordion('acc-fin-inbox')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
                         <div class="flex items-center space-x-2.5">
                             <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
                             <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Hộp thư Duyệt Đơn, Trả Cọc &amp; Chat</h4>
-                                <p class="text-[10px] text-slate-500">Duyệt yêu cầu nhân viên, đồng duyệt xóa &amp; trao đổi nội bộ</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Hộp thư Đặt Phòng Web, Duyệt Đơn &amp; Chat</h4>
+                                <p class="text-[10px] text-slate-500">Lưu tin khách đặt phòng từ Website, duyệt yêu cầu &amp; trao đổi nội bộ</p>
                             </div>
                         </div>
                         <i id="icon-acc-fin-inbox" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200 rotate-180"></i>
                     </button>
 
                     <div id="acc-fin-inbox" class="px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+                        <div id="inboxWebBookingsSection" class="space-y-2"></div>
                         <div id="pendingDeleteSection" class="space-y-2"></div>
                         <div id="approvalBox" class="space-y-2"></div>
                         <div id="chatBox" class="h-28 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border space-y-1.5"></div>
@@ -1620,7 +1609,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     </div>
                 </div>
 
-                <!-- Mục 4: Danh Sách Nhân Sự, Vị Trí, Ngày Nhận Việc, Lương & Số Ngày Làm Việc -->
+                <!-- Mục 4: Danh Sách Nhân Sự, Vị Trí, Ngày Nhận Việc, Lương & Phân Quyền -->
                 <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xs overflow-hidden">
                     <button type="button" onclick="toggleAccordion('acc-fin-hr')" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/40 transition">
                         <div class="flex items-center space-x-2.5">
@@ -1667,7 +1656,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
                         <div id="addStaffFormBox" class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200 space-y-2.5">
                             <p class="font-extrabold text-indigo-950 uppercase text-[11px]">
-                                <i class="fa-solid fa-user-plus mr-1"></i>Thêm Hồ Sơ Nhân Sự (Gắn với Email đã tạo trên Firebase Auth)
+                                <i class="fa-solid fa-user-plus mr-1"></i>Thêm Hồ Sơ Nhân Sự &amp; Phân Quyền
                             </p>
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                 <div>
@@ -1697,7 +1686,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                                     <input id="newStfDays" type="number" min="0" max="31" value="26" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
                                 </div>
                                 <div>
-                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Email Firebase Auth *</label>
+                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Tên đăng nhập *</label>
                                     <input id="newStfEmail" type="email" placeholder="email@domain.com" class="w-full border rounded-xl p-2 bg-white font-semibold">
                                 </div>
                                 <div class="col-span-2 sm:col-span-3">
@@ -1707,7 +1696,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                             </div>
 
                             <div class="bg-white p-2.5 rounded-xl border border-indigo-100 space-y-1.5">
-                                <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Phân quyền truy cập từng hạng mục:</span>
+                                <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Phân quyền truy cập &amp; nhận cảnh báo:</span>
                                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] font-semibold text-slate-700">
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_calendar" checked class="accent-indigo-600"> Lịch &amp; Đặt phòng</label>
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_rooms" checked class="accent-indigo-600"> 6 Phòng &amp; F&amp;B</label>
@@ -1715,6 +1704,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_inv" checked class="accent-indigo-600"> Kho &amp; Tài sản</label>
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_fin" checked class="accent-indigo-600"> Quản trị / GĐ</label>
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_webcms" class="accent-indigo-600"> Sửa Website</label>
+                                    <label class="flex items-center gap-1.5 text-amber-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webNotify" checked class="accent-amber-600"> 🔔 Nhận cảnh báo &amp; xem hộp thư khách đặt phòng từ Web</label>
                                 </div>
                             </div>
 
@@ -1834,14 +1824,14 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                         </div>
                     </div>
 
-                    <!-- Mục 10: Thương hiệu & Đổi mật khẩu Firebase -->
+                    <!-- Mục 10: Thương hiệu & Đổi mật khẩu -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                         <button type="button" onclick="toggleAccordion('acc-fin-brand')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
                             <div class="flex items-center space-x-2.5">
                                 <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">10</span>
                                 <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Thương hiệu, Logo &amp; Mật khẩu Firebase</h4>
-                                    <p class="text-[10px] text-slate-500">Cập nhật thông tin hóa đơn A5 &amp; đổi mật khẩu tài khoản Firebase</p>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Thương hiệu, Logo &amp; Mật khẩu</h4>
+                                    <p class="text-[10px] text-slate-500">Cập nhật thông tin hóa đơn A5 &amp; đổi mật khẩu đăng nhập</p>
                                 </div>
                             </div>
                             <i id="icon-acc-fin-brand" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
@@ -1852,12 +1842,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                                 <input id="cfgPhone" type="text" placeholder="SĐT Hotline" class="border rounded-xl p-2">
                                 <input id="cfgAddr" type="text" placeholder="Địa chỉ hiển thị trên Hóa đơn A5" class="border rounded-xl p-2 sm:col-span-2">
                                 <label class="border border-dashed border-slate-400 rounded-xl p-2 text-center font-bold text-slate-600 cursor-pointer sm:col-span-2">
-                                    <i class="fa-solid fa-upload mr-1"></i> Tải lên ảnh Logo mới
+                                    <i class="fa-solid fa-upload mr-1"></i> Tải lên ảnh Logo mới (Tự nén &le; 200KB)
                                     <input type="file" accept="image/*" onchange="uploadBrandLogo(this)" class="hidden">
                                 </label>
                             </div>
                             <div class="bg-slate-50 p-2.5 rounded-xl border space-y-2">
-                                <label class="text-[10px] font-extrabold text-slate-600 uppercase block">Đổi mật khẩu đăng nhập Firebase của bạn:</label>
+                                <label class="text-[10px] font-extrabold text-slate-600 uppercase block">Đổi mật khẩu đăng nhập của bạn:</label>
                                 <div class="flex gap-2">
                                     <input id="cfgNewFbPass" type="password" placeholder="Nhập mật khẩu mới (>= 6 ký tự)..." class="flex-1 border rounded-lg p-2 bg-white">
                                     <button type="button" onclick="changeFirebaseAccountPassword()" class="bg-slate-800 text-white px-3 py-2 rounded-lg font-bold shrink-0">Đổi MK</button>
@@ -1871,12 +1861,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 </div>
             </section>
 
-            <!-- ================= TAB 6: SỬA GIAO DIỆN WEBSITE KHÁCH (WEBSITE CMS) ================= -->
+            <!-- ================= TAB 6: SỬA GIAO DIỆN WEBSITE KHÁCH (WEBSITE CMS - NÉN <= 200KB) ================= -->
             <section id="tab-webcms" class="tab-content hidden space-y-3 text-xs">
                 <div class="bg-pine-950 text-white p-4 rounded-2xl flex items-center justify-between">
                     <div>
                         <h3 class="font-extrabold text-sm uppercase text-amber-300"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>Quản Trị Nội Dung Website Khách</h3>
-                        <p class="text-[11px] text-pine-200 mt-0.5">Mọi chỉnh sửa tại đây cập nhật trực tiếp lên Trang chủ Website khách</p>
+                        <p class="text-[11px] text-pine-200 mt-0.5">Ảnh tải lên tự động nén &le; 200KB và lưu trực tiếp lên Cloud hiển thị mọi thiết bị</p>
                     </div>
                     <button type="button" onclick="switchToPublicWebsite()" class="bg-amber-500 text-pine-950 px-3 py-2 rounded-xl font-extrabold text-xs shrink-0">
                         Xem Website &raquo;
@@ -1887,12 +1877,13 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 <div class="bg-white p-4 rounded-2xl border border-slate-200 space-y-3">
                     <h4 class="font-extrabold text-pine-950 uppercase">1. Ảnh Nền Chính &amp; Tiêu Đề Banner Trang Chủ</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-                        <div class="sm:col-span-4">
+                        <div class="sm:col-span-4 space-y-1">
                             <img id="cmsHeroPrev" src="" class="w-full h-32 object-cover rounded-xl border">
+                            <span id="cmsHeroSizeBadge" class="text-[10px] font-bold text-emerald-700 block text-center">Chuẩn &le; 200KB</span>
                         </div>
                         <div class="sm:col-span-8 space-y-2">
                             <label class="w-full bg-pine-900 text-white font-bold py-2 px-3 rounded-xl cursor-pointer flex items-center justify-center gap-1.5">
-                                <i class="fa-solid fa-camera"></i><span>Tải ảnh nền Hero mới từ điện thoại/máy tính</span>
+                                <i class="fa-solid fa-camera"></i><span>Tải ảnh nền Hero mới (Tự nén &le; 200KB)</span>
                                 <input type="file" accept="image/*" onchange="handleCmsImageUpload(this, 'hero')" class="hidden">
                             </label>
                             <input id="cmsHeroUrl" type="text" oninput="document.getElementById('cmsHeroPrev').src=this.value" placeholder="Hoặc dán URL ảnh nền..." class="w-full border rounded-xl px-3 py-1.5 bg-slate-50">
@@ -1915,7 +1906,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                         <div class="space-y-1.5">
                             <img id="cmsAboutImg1Prev" src="" class="w-full h-28 object-cover rounded-xl border">
                             <label class="w-full bg-slate-800 text-white font-bold py-1.5 px-3 rounded-xl cursor-pointer flex items-center justify-center gap-1">
-                                <i class="fa-solid fa-upload"></i><span>Tải Ảnh Giới Thiệu 1</span>
+                                <i class="fa-solid fa-upload"></i><span>Tải Ảnh Giới Thiệu 1 (&le; 200KB)</span>
                                 <input type="file" accept="image/*" onchange="handleCmsImageUpload(this, 'about1')" class="hidden">
                             </label>
                             <input id="cmsAboutImg1Url" type="text" oninput="document.getElementById('cmsAboutImg1Prev').src=this.value" class="w-full border rounded-lg px-2 py-1 bg-slate-50">
@@ -1923,7 +1914,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                         <div class="space-y-1.5">
                             <img id="cmsAboutImg2Prev" src="" class="w-full h-28 object-cover rounded-xl border">
                             <label class="w-full bg-slate-800 text-white font-bold py-1.5 px-3 rounded-xl cursor-pointer flex items-center justify-center gap-1">
-                                <i class="fa-solid fa-upload"></i><span>Tải Ảnh Giới Thiệu 2</span>
+                                <i class="fa-solid fa-upload"></i><span>Tải Ảnh Giới Thiệu 2 (&le; 200KB)</span>
                                 <input type="file" accept="image/*" onchange="handleCmsImageUpload(this, 'about2')" class="hidden">
                             </label>
                             <input id="cmsAboutImg2Url" type="text" oninput="document.getElementById('cmsAboutImg2Prev').src=this.value" class="w-full border rounded-lg px-2 py-1 bg-slate-50">
@@ -1951,15 +1942,15 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                             <option value="activity">🔥 Sân BBQ &amp; Giải trí</option>
                         </select>
                         <label class="bg-pine-900 text-white font-bold py-2 px-3 rounded-xl cursor-pointer flex items-center justify-center gap-1.5">
-                            <i class="fa-solid fa-camera"></i><span>Chọn ảnh &amp; Thêm</span>
+                            <i class="fa-solid fa-camera"></i><span>Chọn ảnh &amp; Lưu (&le; 200KB)</span>
                             <input type="file" accept="image/*" onchange="cmsUploadGalleryPhoto(this)" class="hidden">
                         </label>
                     </div>
                     <div id="cmsGalleryEditorList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
                 </div>
 
-                <button type="button" onclick="saveWebsiteCmsToFirestore()" class="w-full bg-pine-900 hover:bg-pine-800 text-white font-extrabold py-3.5 rounded-2xl text-xs uppercase shadow-lg">
-                    <i class="fa-solid fa-cloud-arrow-up text-amber-300 mr-1.5"></i>Lưu &amp; Xuất Bản Lên Website Khách
+                <button type="button" id="btnSaveWebsiteCms" onclick="saveWebsiteCmsToFirestore()" class="w-full bg-pine-900 hover:bg-pine-800 text-white font-extrabold py-3.5 rounded-2xl text-xs uppercase shadow-lg">
+                    <i class="fa-solid fa-cloud-arrow-up text-amber-300 mr-1.5"></i>Lưu &amp; Xuất Bản Trực Tiếp Lên Website Khách
                 </button>
             </section>
 
@@ -2016,24 +2007,24 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
-        // CẤU HÌNH FIREBASE KHI TẢI LÊN GITHUB PAGES
-        // Dán thông số Project Firebase của bạn vào GITHUB_FIREBASE_CONFIG bên dưới
+        // CẤU HÌNH FIREBASE DỰ ÁN K'DASAR HOMESTAY
         // =========================================================================
         const GITHUB_FIREBASE_CONFIG = {
-            apiKey: "YOUR_API_KEY",
-            authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-            projectId: "YOUR_PROJECT_ID",
-            storageBucket: "YOUR_PROJECT_ID.appspot.com",
-            messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-            appId: "YOUR_APP_ID"
+            apiKey: "AIzaSyB2Ps3RsAFTqnyKmvrrg0dBTYBs5UqQQgw",
+            authDomain: "kdasarhomestay-3419a.firebaseapp.com",
+            projectId: "kdasarhomestay-3419a",
+            storageBucket: "kdasarhomestay-3419a.firebasestorage.app",
+            messagingSenderId: "1044121560827",
+            appId: "1:1044121560827:web:702e512c071682b520b25e"
         };
+
+        // Mã Web3Forms gửi email thông báo khi khách đặt phòng
+        const WEB3FORMS_ACCESS_KEY = "bae55124-4362-41bd-a981-18a840e2f11d";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'kdasar-homestay-prod';
         const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
             ? JSON.parse(__firebase_config)
             : GITHUB_FIREBASE_CONFIG;
-
-        const isPlaceholderConfig = !firebaseConfig.apiKey || firebaseConfig.apiKey === 'YOUR_API_KEY';
 
         let app = null;
         let auth = null;
@@ -2101,7 +2092,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             reception: '🛎️ Lễ tân'
         };
 
-        // ================= DỮ LIỆU KHỞI TẠO SẠCH 100% CHO VẬN HÀNH THỰC TẾ =================
+        // ================= DỮ LIỆU KHỞI TẠO SẠCH 100% =================
         const CLEAN_DEFAULT_CONFIG = {
             brand: {
                 name: "K'DASAR HOMESTAY",
@@ -2213,7 +2204,6 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             ]
         };
 
-        // Trạng thái dữ liệu thời gian thực (Khởi tạo rỗng 100% cho vận hành thực tế)
         let configState = JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG));
         let bookingsList = [];
         let ledgerList = [];
@@ -2223,15 +2213,14 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         let fnbLogsList = [];
         let invoicesList = [];
         let staffList = [];
-        let operationsList = []; // kind: 'asset' | 'lost' | 'advance' | 'ota' | 'debt' | 'voucher' | 'approval' | 'pending_delete' | 'chat' | 'report'
+        let operationsList = [];
 
-        // Trạng thái phiên làm việc
         let firebaseUser = null;
         let isInternalSession = false;
         let activeTab = 'calendar';
         let maskRev = false;
+        let expandedWebBookingIds = new Set();
 
-        // Trạng thái bộ lọc giao diện
         let priceMultiplier = 1;
         let currentGalleryFilter = 'all';
         let currentLightboxIndex = 0;
@@ -2246,7 +2235,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
         let listenersAttached = false;
 
-        // ================= HELPER FIRESTORE PATHS (TUÂN THỦ RULE 1) =================
+        // ================= HELPER FIRESTORE PATHS =================
         function cfgDocRef() {
             return doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
         }
@@ -2258,12 +2247,14 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
 
         async function saveConfigToCloud() {
-            if (!db || !firebaseUser) return;
+            if (!db || !firebaseUser) return false;
             try {
                 await setDoc(cfgDocRef(), configState, { merge: true });
+                return true;
             } catch (e) {
                 console.error('Lỗi lưu cấu hình:', e);
-                toast('⚠️ Lỗi đồng bộ cấu hình lên đám mây!');
+                toast('⚠️ Lỗi đồng bộ lên Cloud! Kiểm tra dung lượng ảnh hoặc kết nối mạng.');
+                return false;
             }
         }
 
@@ -2342,14 +2333,6 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
         // ================= XÁC THỰC FIREBASE AUTHENTICATION =================
         async function initFirebaseAuthSession() {
-            if (isPlaceholderConfig) {
-                const banner = document.getElementById('fbConnStatusBanner');
-                if (banner) {
-                    banner.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-950 flex items-center justify-between';
-                    banner.innerHTML = `<span><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i><b>Chưa dán Config Firebase:</b> Hãy dán Config để chạy GitHub</span>
-                        <button type="button" onclick="openFirebaseConfigModal()" class="text-[10px] font-extrabold text-indigo-700 underline">Xem mẫu</button>`;
-                }
-            }
             if (!auth) return;
 
             onAuthStateChanged(auth, async (user) => {
@@ -2358,9 +2341,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     attachFirestoreListeners();
                     if (!user.isAnonymous && user.email) {
                         isInternalSession = true;
-                        updateInternalNavButtonState();
+                        updatePublicAdminQuickTools();
                         await ensureLoggedStaffProfileExists();
                         openInternalAppView();
+                    } else {
+                        isInternalSession = false;
+                        updatePublicAdminQuickTools();
                     }
                 }
             });
@@ -2372,7 +2358,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     await signInAnonymously(auth);
                 }
             } catch (err) {
-                console.warn('Khởi tạo phiên ẩn danh cho khách:', err.message);
+                console.warn('Khởi tạo phiên khách:', err.message);
             }
         }
 
@@ -2389,12 +2375,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     name: displayName,
                     email: emailLow,
                     join: TODAY_STR,
-                    equip: 'Tài khoản Firebase Auth',
+                    equip: 'Tài khoản hệ thống',
                     days: 0,
                     base: isFirstAccount ? 15000000 : 7500000,
                     perms: isFirstAccount
-                        ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true }
-                        : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false }
+                        ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
+                        : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true }
                 });
             }
         }
@@ -2411,7 +2397,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 join: TODAY_STR,
                 days: 0,
                 base: 0,
-                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true }
+                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
             };
         }
 
@@ -2419,18 +2405,22 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         function isExecutive(user) { return user && (user.role === 'director' || user.role === 'vice_director'); }
         function countExecutives() { return staffList.filter(s => s.role === 'director' || s.role === 'vice_director').length; }
         function requiresMultiExecApproval() { return countExecutives() >= 2; }
+        function canSeeWebBookingAlerts(user) {
+            if (!user) return false;
+            if (isDirectorOnly(user)) return true;
+            return user.perms?.webNotify !== false;
+        }
 
-        function updateInternalNavButtonState() {
-            const lbl = document.getElementById('internalBtnLabel');
-            const ic = document.getElementById('internalBtnIcon');
-            if (!lbl || !ic) return;
-            if (isInternalSession && firebaseUser && !firebaseUser.isAnonymous) {
-                lbl.innerText = 'Vào Quản lý';
-                ic.className = 'fa-solid fa-gauge-high text-emerald-700';
-            } else {
-                lbl.innerText = 'Nội bộ';
-                ic.className = 'fa-solid fa-lock text-amber-700';
-            }
+        function updatePublicAdminQuickTools() {
+            const user = getCurrentStaffProfile();
+            const canEditWeb = isInternalSession && user && (isExecutive(user) || user.perms?.webcms);
+            const quickBar = document.getElementById('loggedAdminQuickBar');
+            const heroUp = document.getElementById('pubQuickHeroUpload');
+            if (quickBar) quickBar.classList.toggle('hidden', !(isInternalSession && user));
+            if (heroUp) heroUp.classList.toggle('hidden', !canEditWeb);
+            document.querySelectorAll('.pub-direct-edit').forEach(el => {
+                el.classList.toggle('hidden', !canEditWeb);
+            });
         }
 
         function onClickInternalPortalBtn() {
@@ -2444,9 +2434,6 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
         function closeLoginModal() {
             document.getElementById('firebaseLoginModal').classList.add('hidden');
-        }
-        function openFirebaseConfigModal() {
-            document.getElementById('firebaseConfigModal').classList.remove('hidden');
         }
 
         function toggleLoginPassEye() {
@@ -2462,12 +2449,6 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
 
         async function handleFirebaseEmailLogin() {
-            if (isPlaceholderConfig) {
-                const errEl = document.getElementById('fbLoginError');
-                errEl.innerText = '⚠️ Bạn chưa dán Firebase Config vào tệp index.html! Bấm "Cấu hình SDK" ở trên để xem hướng dẫn.';
-                errEl.classList.remove('hidden');
-                return;
-            }
             const email = document.getElementById('fbLoginEmail').value.trim();
             const pass = document.getElementById('fbLoginPass').value;
             const errEl = document.getElementById('fbLoginError');
@@ -2475,25 +2456,21 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
             if (!email || !pass) return;
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang xác thực Firebase...</span>';
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đăng nhập...</span>';
 
             try {
                 await signInWithEmailAndPassword(auth, email, pass);
                 isInternalSession = true;
                 closeLoginModal();
                 document.getElementById('fbLoginPass').value = '';
-                updateInternalNavButtonState();
+                updatePublicAdminQuickTools();
                 await ensureLoggedStaffProfileExists();
                 openInternalAppView();
-                toast(`✅ Đăng nhập Firebase thành công (${email})!`);
+                toast(`✅ Đăng nhập thành công (${email})!`);
             } catch (err) {
-                let msg = '❌ Email hoặc mật khẩu không đúng trên Firebase Authentication!';
-                if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
-                    msg = '❌ Tài khoản không tồn tại hoặc sai mật khẩu trên Firebase!';
-                } else if (err.code === 'auth/too-many-requests') {
+                let msg = '❌ Tên đăng nhập hoặc mật khẩu không đúng!';
+                if (err.code === 'auth/too-many-requests') {
                     msg = '⚠️ Đăng nhập sai quá nhiều lần. Vui lòng thử lại sau ít phút!';
-                } else if (err.message) {
-                    msg = '❌ Lỗi Firebase: ' + err.message;
                 }
                 errEl.innerText = msg;
                 errEl.classList.remove('hidden');
@@ -2506,14 +2483,14 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         async function handleFirebasePasswordReset() {
             const email = document.getElementById('fbLoginEmail').value.trim();
             if (!email) {
-                toast('⚠️ Vui lòng nhập Email vào ô phía trên trước khi bấm Quên mật khẩu!');
+                toast('⚠️ Vui lòng nhập Tên đăng nhập vào ô phía trên trước khi bấm Quên mật khẩu!');
                 return;
             }
             try {
                 await sendPasswordResetEmail(auth, email);
                 toast(`📧 Đã gửi email đặt lại mật khẩu tới ${email}!`);
             } catch (err) {
-                toast('❌ Không thể gửi email khôi phục: ' + (err.message || 'Kiểm tra lại địa chỉ email'));
+                toast('❌ Không thể gửi email khôi phục: ' + (err.message || 'Kiểm tra lại tên đăng nhập'));
             }
         }
 
@@ -2527,7 +2504,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             try {
                 await updatePassword(auth.currentUser, newPass);
                 document.getElementById('cfgNewFbPass').value = '';
-                toast('✅ Đã đổi mật khẩu Firebase Authentication thành công!');
+                toast('✅ Đã đổi mật khẩu thành công!');
             } catch (err) {
                 toast('⚠️ Vui lòng đăng xuất và đăng nhập lại trước khi đổi mật khẩu (' + err.code + ')');
             }
@@ -2541,7 +2518,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 }
             } catch (e) {}
             isInternalSession = false;
-            updateInternalNavButtonState();
+            updatePublicAdminQuickTools();
             switchToPublicWebsite();
             toast('🔒 Đã đăng xuất khỏi Hệ thống Nội bộ!');
         }
@@ -2551,7 +2528,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             document.getElementById('internalAppView').classList.remove('hidden');
 
             const user = getCurrentStaffProfile();
-            const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true };
+            const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true };
             ['calendar', 'rooms', 'dash', 'inv', 'fin', 'webcms'].forEach(t => {
                 const btn = document.querySelector(`.bnav[data-t="${t}"]`);
                 if (btn) btn.style.display = perms[t] !== false ? 'flex' : 'none';
@@ -2580,10 +2557,11 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         function switchToPublicWebsite() {
             document.getElementById('internalAppView').classList.add('hidden');
             document.getElementById('publicWebsiteView').classList.remove('hidden');
+            updatePublicAdminQuickTools();
             renderPublicWebsite();
         }
 
-        // ================= TOAST, MODAL & NÉN ẢNH =================
+        // ================= TOAST, MODAL & NÉN ẢNH <= 200KB =================
         let toastTimer = null;
         function toast(msg) {
             const box = document.getElementById('toastBox');
@@ -2607,19 +2585,40 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
         function closeActionModal() { document.getElementById('actionModal').classList.add('hidden'); }
 
-        function compressImageFile(file, maxW, cb) {
-            if (!file) { cb(''); return; }
+        function compressImageUnder200KB(file, startMaxW, cb) {
+            if (!file) { cb('', 0); return; }
+            const MAX_BYTES = 200 * 1024;
             const reader = new FileReader();
             reader.onload = e => {
                 const img = new Image();
                 img.onload = () => {
-                    const cv = document.createElement('canvas');
-                    const scale = Math.min(1, maxW / img.width);
-                    cv.width = Math.round(img.width * scale);
-                    cv.height = Math.round(img.height * scale);
-                    const ctx = cv.getContext('2d');
-                    ctx.drawImage(img, 0, 0, cv.width, cv.height);
-                    cb(cv.toDataURL('image/jpeg', 0.78));
+                    let width = Math.min(img.width, startMaxW || 1200);
+                    let height = Math.round(img.height * (width / img.width));
+                    let quality = 0.82;
+                    let dataUrl = '';
+
+                    for (let attempt = 0; attempt < 12; attempt++) {
+                        const cv = document.createElement('canvas');
+                        cv.width = width;
+                        cv.height = height;
+                        const ctx = cv.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+                        dataUrl = cv.toDataURL('image/jpeg', quality);
+                        const approxBytes = Math.round((dataUrl.length - 22) * 0.75);
+                        if (approxBytes <= MAX_BYTES) {
+                            cb(dataUrl, Math.round(approxBytes / 1024));
+                            return;
+                        }
+                        if (quality > 0.42) {
+                            quality -= 0.12;
+                        } else {
+                            width = Math.round(width * 0.8);
+                            height = Math.round(height * 0.8);
+                            quality = 0.65;
+                        }
+                    }
+                    const finalKB = Math.round(((dataUrl.length - 22) * 0.75) / 1024);
+                    cb(dataUrl, finalKB);
                 };
                 img.src = e.target.result;
             };
@@ -2642,7 +2641,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     ctx.fillStyle = '#fde047';
                     ctx.font = 'bold 11px sans-serif';
                     ctx.fillText('⏱ ' + new Date().toLocaleString('vi-VN') + ' | ' + configState.brand.name, 8, cv.height - 9);
-                    cb(cv.toDataURL('image/jpeg', 0.78));
+                    cb(cv.toDataURL('image/jpeg', 0.75));
                 };
                 img.src = e.target.result;
             };
@@ -2661,7 +2660,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
 
         // =========================================================================
-        // LOGIC PHẦN 1: GIAO DIỆN WEBSITE DÀNH CHO KHÁCH HÀNG
+        // LOGIC PHẦN 1: GIAO DIỆN WEBSITE DÀNH CHO KHÁCH HÀNG & GỬI WEB3FORMS
         // =========================================================================
         function toggleMobileMenu() {
             const menu = document.getElementById('mobileMenu');
@@ -2733,6 +2732,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             renderPublicGalleryGrid();
             updateHeroEstimate();
             updateContactPriceCalc();
+            updatePublicAdminQuickTools();
         }
 
         function setPriceMultiplier(n) {
@@ -2749,7 +2749,10 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         function renderPublicRoomsGrid() {
             const grid = document.getElementById('roomsShowcaseGrid');
             if (!grid) return;
-            grid.innerHTML = configState.webRooms.map(rm => {
+            const user = getCurrentStaffProfile();
+            const canEditWeb = isInternalSession && user && (isExecutive(user) || user.perms?.webcms);
+
+            grid.innerHTML = configState.webRooms.map((rm, idx) => {
                 const displayTotal = Number(rm.price || 0) * priceMultiplier;
                 const optVal = `${rm.name}|${rm.price}|${rm.id}`;
                 return `<article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm card-hover flex flex-col justify-between">
@@ -2759,6 +2762,10 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
                             <span class="absolute top-4 left-4 ${rm.badgeColor || 'bg-emerald-100 text-emerald-800'} text-[11px] font-extrabold px-3 py-1 rounded-full shadow">${rm.badge}</span>
                             <span class="absolute top-4 right-4 bg-slate-950/75 text-white text-[11px] font-bold px-3 py-1 rounded-full">${rm.code}</span>
+                            ${canEditWeb ? `<label class="absolute top-12 right-4 bg-amber-500 text-pine-950 px-2.5 py-1 rounded-xl text-[10px] font-extrabold cursor-pointer shadow-lg">
+                                <i class="fa-solid fa-camera mr-1"></i>Đổi ảnh phòng
+                                <input type="file" accept="image/*" onchange="directPublicRoomImageUpload(this, ${idx})" class="hidden">
+                            </label>` : ''}
                             <div class="absolute bottom-4 left-4 right-4 text-white">
                                 <h3 class="font-serif text-xl sm:text-2xl font-extrabold leading-tight">${rm.name}</h3>
                                 <p class="text-xs text-slate-200 mt-0.5"><i class="fa-solid fa-user-group mr-1 text-amber-300"></i>${rm.capacity} • ${rm.area}</p>
@@ -2821,6 +2828,59 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             }).join('');
         }
 
+        function directPublicImageUpload(inputEl, targetKey) {
+            const file = inputEl.files[0];
+            if (!file) return;
+            toast('⏳ Đang nén ảnh xuống <= 200KB & lưu trực tiếp...');
+            compressImageUnder200KB(file, targetKey === 'hero' ? 1280 : 900, async (dataUrl, kb) => {
+                if (!dataUrl) return;
+                if (targetKey === 'hero') configState.hero.bgImage = dataUrl;
+                else if (targetKey === 'about1') configState.about.img1 = dataUrl;
+                else if (targetKey === 'about2') configState.about.img2 = dataUrl;
+                const ok = await saveConfigToCloud();
+                if (ok) {
+                    renderPublicWebsite();
+                    toast(`✅ Đã lưu ảnh (${kb}KB) trực tiếp lên Website!`);
+                }
+            });
+        }
+
+        function directPublicRoomImageUpload(inputEl, roomIdx) {
+            const file = inputEl.files[0];
+            if (!file || !configState.webRooms[roomIdx]) return;
+            toast('⏳ Đang nén ảnh phòng xuống <= 200KB & lưu trực tiếp...');
+            compressImageUnder200KB(file, 900, async (dataUrl, kb) => {
+                if (!dataUrl) return;
+                configState.webRooms[roomIdx].image = dataUrl;
+                const ok = await saveConfigToCloud();
+                if (ok) {
+                    renderPublicWebsite();
+                    toast(`✅ Đã lưu ảnh phòng (${kb}KB) lên Website!`);
+                }
+            });
+        }
+
+        function directPublicGalleryUpload(inputEl) {
+            const file = inputEl.files[0];
+            if (!file) return;
+            toast('⏳ Đang nén ảnh thư viện xuống <= 200KB & lưu trực tiếp...');
+            compressImageUnder200KB(file, 960, async (dataUrl, kb) => {
+                if (!dataUrl) return;
+                configState.gallery.unshift({
+                    cat: 'nature',
+                    title: "Hình ảnh thực tế tại K'Dasar Homestay",
+                    sub: 'Không gian & Rừng thông',
+                    url: dataUrl
+                });
+                inputEl.value = '';
+                const ok = await saveConfigToCloud();
+                if (ok) {
+                    renderPublicWebsite();
+                    toast(`✅ Đã tải ảnh (${kb}KB) lên Thư viện Website!`);
+                }
+            });
+        }
+
         function openLightbox(idx) {
             currentLightboxIndex = idx;
             const item = configState.gallery[idx];
@@ -2877,7 +2937,33 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             document.getElementById('cntCalcTotal').innerText = money(nights * price);
         }
 
-        // Gửi yêu cầu đặt phòng từ Website lên thẳng Firestore!
+        async function sendBookingEmailViaWeb3Forms(payload) {
+            try {
+                await fetch('https://api.web3forms.com/submit', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        access_key: WEB3FORMS_ACCESS_KEY,
+                        subject: `🔔 Khách đặt phòng mới: ${payload.name} (${fmtVNDate(payload.ci)})`,
+                        from_name: "K'Dasar Homestay Website",
+                        "Tên khách hàng": payload.name,
+                        "Số điện thoại": payload.phone,
+                        "Ngày nhận phòng": fmtVNDate(payload.ci),
+                        "Ngày trả phòng": fmtVNDate(payload.co),
+                        "Số đêm lưu trú": `${payload.nights} đêm`,
+                        "Hạng phòng chọn": payload.roomName,
+                        "Tổng tiền tạm tính": money(payload.total),
+                        "Ghi chú của khách": payload.note || 'Không có ghi chú'
+                    })
+                });
+            } catch (err) {
+                console.warn('Web3Forms email notice:', err);
+            }
+        }
+
         async function saveGuestWebBookingRequest(payload) {
             if (!db || !firebaseUser) {
                 toast('⚠️ Đang kết nối máy chủ, vui lòng thử lại sau 2 giây!');
@@ -2885,6 +2971,8 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             }
             const isFull = payload.tierId === 'fullhome';
             const mappedRoomId = isFull ? 'FULL' : (configState.rooms[0]?.id || 'P.01');
+            const nowStr = new Date().toLocaleString('vi-VN');
+
             try {
                 await addDoc(pubCol('bookings'), {
                     roomId: mappedRoomId,
@@ -2899,7 +2987,9 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     dep: 0,
                     disc: 0,
                     status: 'web_pending',
+                    estimatedTotal: payload.total,
                     note: payload.note || '',
+                    submittedAtText: nowStr,
                     img: '',
                     orders: [],
                     createdAt: new Date().toISOString()
@@ -2907,6 +2997,8 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             } catch (e) {
                 console.error('Lỗi gửi đặt phòng từ web:', e);
             }
+
+            await sendBookingEmailViaWeb3Forms(payload);
 
             lastReceiptText = `ĐẶT PHÒNG ${configState.brand.name}\n- Khách hàng: ${payload.name}\n- SĐT/Zalo: ${payload.phone}\n- Hạng phòng: ${payload.roomName}\n- Nhận phòng: ${fmtVNDate(payload.ci)} | Trả phòng: ${fmtVNDate(payload.co)} (${payload.nights} đêm)\n- Tạm tính: ${money(payload.total)}${payload.note ? `\n- Ghi chú: ${payload.note}` : ''}`;
 
@@ -2918,7 +3010,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 ${payload.note ? `<p>📝 Ghi chú: <i>${payload.note}</i></p>` : ''}
             `;
             document.getElementById('receiptModal').classList.remove('hidden');
-            toast('✅ Yêu cầu đặt phòng đã gửi thẳng tới hệ thống Lễ tân!');
+            toast('✅ Đã gửi yêu cầu đặt phòng & thông báo email!');
         }
 
         async function confirmGuestModalBooking() {
@@ -2930,11 +3022,16 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             const note = document.getElementById('mdlNote').value.trim();
             if (co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng!'); return; }
             const nights = calcNights(ci, co);
+            const btn = document.getElementById('mdlSubmitBtn');
+            btn.disabled = true;
+            btn.innerText = 'Đang gửi...';
             closeGuestBookingModal();
             await saveGuestWebBookingRequest({
                 name, phone, roomName, tierId, ci, co, nights,
                 total: nights * Number(unitPriceStr || 400000), note
             });
+            btn.disabled = false;
+            btn.innerText = 'Gửi Yêu Cầu Đặt Phòng';
         }
 
         async function submitContactBooking() {
@@ -2947,10 +3044,13 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             const note = document.getElementById('cntNote').value.trim();
             if (co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng!'); return; }
             const nights = calcNights(ci, co);
+            const btn = document.getElementById('cntSubmitBtn');
+            btn.disabled = true;
             await saveGuestWebBookingRequest({
                 name, phone, roomName: `${roomName} (${guests} khách)`, tierId, ci, co, nights,
                 total: nights * Number(unitPriceStr || 400000), note
             });
+            btn.disabled = false;
         }
 
         function copyHotline() {
@@ -3048,38 +3148,95 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             return rm ? `${rm.id} (${rm.name})` : roomId;
         }
 
-        // ================= LỊCH ĐẶT PHÒNG & XỬ LÝ ĐƠN TỪ WEBSITE =================
+        // ================= CẢNH BÁO ĐẶT PHÒNG MỚI THU GỌN (NHẤP VÀO MỚI MỞ CHI TIẾT) =================
+        function toggleWebBookingExpand(bkId) {
+            if (expandedWebBookingIds.has(bkId)) expandedWebBookingIds.delete(bkId);
+            else expandedWebBookingIds.add(bkId);
+            renderWebPendingRequests();
+            renderInboxWebBookingsSection();
+        }
+
+        function onClickTopAlertBar() {
+            const user = getCurrentStaffProfile();
+            const pendingWeb = bookingsList.filter(b => b.status === 'web_pending');
+            if (pendingWeb.length > 0 && canSeeWebBookingAlerts(user)) {
+                showTab('fin');
+                openAccordion('acc-fin-inbox');
+                pendingWeb.forEach(b => expandedWebBookingIds.add(b.id));
+                renderInboxWebBookingsSection();
+            } else {
+                showTab('calendar');
+            }
+        }
+
+        function buildCompactWebBookingCards(pendingWeb) {
+            return pendingWeb.map(b => {
+                const isOpen = expandedWebBookingIds.has(b.id);
+                const nights = calcNights(b.checkIn, b.checkOut);
+                return `<div class="bg-white rounded-xl border border-amber-300 overflow-hidden shadow-2xs">
+                    <button type="button" onclick="toggleWebBookingExpand('${b.id}')" class="w-full px-3 py-2.5 flex items-center justify-between text-left bg-amber-50/80 hover:bg-amber-100/70 transition">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping shrink-0"></span>
+                            <span class="font-extrabold text-xs text-amber-950 truncate">🔔 Có khách đặt phòng mới</span>
+                        </div>
+                        <span class="text-[10px] font-extrabold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-amber-200 shrink-0 ml-2">
+                            ${isOpen ? 'Thu gọn ▲' : 'Nhấp xem chi tiết ▼'}
+                        </span>
+                    </button>
+                    ${isOpen ? `<div class="p-3 border-t border-amber-200 space-y-2 text-xs bg-white">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                            <p>👤 <b>Tên khách:</b> ${b.guest}</p>
+                            <p>📞 <b>SĐT / Zalo:</b> <a href="tel:${b.phone}" class="text-indigo-700 font-extrabold underline">${b.phone}</a></p>
+                            <p>🏡 <b>Hạng phòng:</b> ${b.requestedTierName || getRoomDisplayName(b.roomId, b.isFullHome)}</p>
+                            <p>📅 <b>Ngày đặt:</b> ${fmtVNDate(b.checkIn)} ➔ ${fmtVNDate(b.checkOut)} (${nights} đêm)</p>
+                            ${b.estimatedTotal ? `<p>💰 <b>Tạm tính:</b> <b class="text-emerald-700">${money(b.estimatedTotal)}</b></p>` : ''}
+                            ${b.submittedAtText ? `<p>🕒 <b>Gửi lúc:</b> ${b.submittedAtText}</p>` : ''}
+                            <p class="sm:col-span-2">📝 <b>Ghi chú khách để lại:</b> <span class="italic text-slate-700">${b.note || 'Không có ghi chú'}</span></p>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button type="button" onclick="openApproveWebBookingModal('${b.id}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-extrabold text-[11px]">✓ Xếp phòng &amp; Nhận cọc</button>
+                            <button type="button" onclick="rejectWebBooking('${b.id}')" class="bg-rose-100 text-rose-700 px-3 py-2 rounded-xl font-bold text-[11px]">Xóa / Hủy</button>
+                        </div>
+                    </div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
         function renderWebPendingRequests() {
             const box = document.getElementById('webPendingRequestsBox');
             if (!box) return;
+            const user = getCurrentStaffProfile();
+            if (!canSeeWebBookingAlerts(user)) {
+                box.innerHTML = '';
+                return;
+            }
             const pendingWeb = bookingsList.filter(b => b.status === 'web_pending');
             if (!pendingWeb.length) {
                 box.innerHTML = '';
                 return;
             }
-            box.innerHTML = `<div class="bg-amber-50 border-2 border-amber-400 rounded-2xl p-3 space-y-2 shadow-xs">
+            box.innerHTML = `<div class="space-y-1.5">${buildCompactWebBookingCards(pendingWeb)}</div>`;
+        }
+
+        function renderInboxWebBookingsSection() {
+            const box = document.getElementById('inboxWebBookingsSection');
+            if (!box) return;
+            const user = getCurrentStaffProfile();
+            if (!canSeeWebBookingAlerts(user)) {
+                box.innerHTML = '';
+                return;
+            }
+            const pendingWeb = bookingsList.filter(b => b.status === 'web_pending');
+            if (!pendingWeb.length) {
+                box.innerHTML = '';
+                return;
+            }
+            box.innerHTML = `<div class="p-2.5 rounded-2xl bg-amber-50/70 border border-amber-300 space-y-2">
                 <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-xs text-amber-950 uppercase">
-                        <i class="fa-solid fa-bell text-amber-600 mr-1 animate-bounce"></i>Đơn Đặt Phòng Mới Từ Website (${pendingWeb.length})
-                    </span>
-                    <span class="text-[10px] font-bold bg-amber-600 text-white px-2 py-0.5 rounded-full">Cần xác nhận</span>
+                    <span class="text-[10px] font-extrabold uppercase text-amber-950">📥 Hộp Thư Đặt Phòng Từ Website (${pendingWeb.length})</span>
+                    <span class="text-[10px] text-amber-800 font-semibold">Chạm vào từng tin để xem</span>
                 </div>
-                ${pendingWeb.map(b => `
-                    <div class="bg-white p-2.5 rounded-xl border border-amber-200 space-y-1.5 text-xs">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <p class="font-extrabold text-pine-950">🌐 ${b.requestedTierName || getRoomDisplayName(b.roomId, b.isFullHome)}</p>
-                                <p class="text-[11px] text-slate-700">Khách: <b>${b.guest}</b> • SĐT: <b class="text-indigo-700">${b.phone}</b></p>
-                                <p class="text-[11px] text-slate-600">Lịch: <b>${fmtVNDate(b.checkIn)}</b> ➔ <b>${fmtVNDate(b.checkOut)}</b> (${calcNights(b.checkIn, b.checkOut)} đêm)</p>
-                                ${b.note ? `<p class="text-[10px] text-slate-500 italic">📝 ${b.note}</p>` : ''}
-                            </div>
-                        </div>
-                        <div class="flex gap-1.5 pt-1 border-t border-slate-100">
-                            <button type="button" onclick="openApproveWebBookingModal('${b.id}')" class="flex-1 bg-emerald-600 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Xếp phòng &amp; Nhận cọc</button>
-                            <button type="button" onclick="rejectWebBooking('${b.id}')" class="bg-rose-100 text-rose-700 px-3 py-1.5 rounded-lg font-bold text-[11px]">Từ chối</button>
-                        </div>
-                    </div>
-                `).join('')}
+                ${buildCompactWebBookingCards(pendingWeb)}
             </div>`;
         }
 
@@ -3136,6 +3293,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             toast('🗑️ Đã hủy yêu cầu đặt phòng từ website.');
         }
 
+        // ================= LỊCH ĐẶT PHÒNG 1 THÁNG =================
         function changeCalMonth(delta) {
             calViewMonth += delta;
             if (calViewMonth < 1) { calViewMonth = 12; calViewYear--; }
@@ -4226,13 +4384,13 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     <p class="font-bold">${a.name} <span class="text-[10px] bg-purple-100 text-purple-800 px-1.5 py-0.5 rounded">${a.owner}</span></p>
                     <p class="text-[10px] text-slate-500">Vị trí: <b>${a.loc}</b> • <b>${a.status}</b></p>
                 </div>
-                ${a.status !== 'Đang sử dụng' && exec ? `<button type="button" onclick="updateDoc(pubDoc('operations','${a.id}'),{status:'Đang sử dụng'})" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt</button>` : ''}
+                ${a.status !== 'Đang sử dụng' && exec ? `<button type="button" onclick="approveAssetItem('${a.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt</button>` : ''}
             </div>`).join('');
 
             const losts = operationsList.filter(o => o.kind === 'lost');
             document.getElementById('lostContainer').innerHTML = losts.map(l => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
                 <div><p class="font-bold">${l.desc}</p><p class="text-[10px] text-slate-500">Người nhặt: ${l.by} (${l.time})</p></div>
-                ${!l.returned ? `<button type="button" onclick="updateDoc(pubDoc('operations','${l.id}'),{returned:true})" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Đã trả khách</button>` : '<span class="text-[10px] font-bold text-emerald-700">🟢 Đã trả</span>'}
+                ${!l.returned ? `<button type="button" onclick="markLostReturned('${l.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Đã trả khách</button>` : '<span class="text-[10px] font-bold text-emerald-700">🟢 Đã trả</span>'}
             </div>`).join('');
 
             document.getElementById('fnbLogContainer').innerHTML = fnbLogsList.length
@@ -4241,6 +4399,19 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     <p class="font-bold">${lg.type === 'RETURN' ? '+' : '-'}${lg.qty} ${lg.item} • Lý do: ${lg.reason}</p>
                 </div>`).join('')
                 : `<p class="text-center text-slate-400 italic py-2">Chưa có lịch sử xuất/trả kho.</p>`;
+        }
+
+        async function approveAssetItem(id) {
+            await updateDoc(pubDoc('operations', id), { status: 'Đang sử dụng' });
+            toast('✅ Đã duyệt tài sản!');
+        }
+        async function markLostReturned(id) {
+            await updateDoc(pubDoc('operations', id), { returned: true });
+            toast('✅ Đã xác nhận trả đồ khách quên!');
+        }
+        async function approveGeneralItem(id) {
+            await updateDoc(pubDoc('operations', id), { done: true });
+            toast('✅ Đã duyệt yêu cầu!');
         }
 
         function openRestockFnbModal(fnbId) {
@@ -4333,7 +4504,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             });
         }
 
-        // ================= QUẢN TRỊ, NHÂN SỰ, SETUP PHÒNG & PAR-STOCK =================
+        // ================= QUẢN TRỊ, NHÂN SỰ (CÓ PHÂN QUYỀN CẢNH BÁO WEB), SETUP PHÒNG =================
         function renderFinTab() {
             const user = getCurrentStaffProfile();
             const exec = isExecutive(user);
@@ -4345,8 +4516,10 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
             const pendingDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
             const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done);
-            const webReqs = bookingsList.filter(b => b.status === 'web_pending');
+            const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
             document.getElementById('navBadge').innerText = pendingDels.length + pendApps.length + webReqs.length;
+
+            renderInboxWebBookingsSection();
 
             document.getElementById('pendingDeleteSection').innerHTML = operationsList.filter(o => o.kind === 'pending_delete').map(d => {
                 const isPend = d.status === 'pending';
@@ -4360,7 +4533,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
 
             document.getElementById('approvalBox').innerHTML = operationsList.filter(o => o.kind === 'approval').map(a => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
                 <div><p class="font-bold">${a.text}</p><p class="text-[10px] text-slate-500">Người trình: ${a.by}</p></div>
-                ${!a.done && isDir ? `<button type="button" onclick="updateDoc(pubDoc('operations','${a.id}'),{done:true})" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt</button>` : ''}
+                ${!a.done && isDir ? `<button type="button" onclick="approveGeneralItem('${a.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt</button>` : ''}
             </div>`).join('');
 
             const chats = operationsList.filter(o => o.kind === 'chat');
@@ -4394,7 +4567,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 : 'p-2.5 rounded-xl border text-[11px] font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
             lockBanner.innerText = execCount >= 2
                 ? `🔒 Đang bật Đồng duyệt xóa Ban Lãnh Đạo (${execCount} Giám đốc / Phó GĐ).`
-                : `ℹ️ Hồ sơ nhân sự liên kết trực tiếp với tài khoản Firebase Authentication.`;
+                : `ℹ️ Giám đốc có thể bật/tắt quyền xem thông báo khách đặt phòng từ Web cho từng nhân sự bên dưới.`;
 
             const visibleStaff = exec ? staffList : staffList.filter(s => s.email === user?.email);
             const totalPayroll = visibleStaff.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)), 0);
@@ -4424,12 +4597,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             }).join('');
 
             document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
-                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true };
+                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true };
                 return `<div class="p-3 rounded-2xl border bg-slate-50 space-y-2">
                     <div class="flex justify-between">
                         <div>
                             <p class="font-extrabold text-indigo-700">${s.name} <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></p>
-                            <p class="text-[10px] text-slate-500">Email: <b>${s.email}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
+                            <p class="text-[10px] text-slate-500">Tài khoản: <b>${s.email}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
                         </div>
                     </div>
                     ${exec ? `<div class="bg-white p-2 rounded-xl border flex flex-wrap gap-2 text-[10px] font-bold">
@@ -4439,6 +4612,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.inv !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','inv',this.checked)"> Kho NXT</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.fin !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','fin',this.checked)"> Quản trị</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.webcms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webcms',this.checked)"> Sửa Web</label>
+                        <label class="flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"><input type="checkbox" ${p.webNotify !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webNotify',this.checked)" class="accent-amber-600"> 🔔 Cảnh báo đặt phòng Web</label>
                     </div>` : ''}
                 </div>`;
             }).join('');
@@ -4486,6 +4660,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             const isEx = (r === 'director' || r === 'vice_director');
             document.getElementById('permNew_dash').checked = isEx || r === 'manager';
             document.getElementById('permNew_webcms').checked = isEx;
+            document.getElementById('permNew_webNotify').checked = true;
         }
 
         async function addNewStaffMember() {
@@ -4496,7 +4671,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             const days = Number(document.getElementById('newStfDays').value || 26);
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
-            if (!name || !email) { toast('⚠️ Nhập Họ tên và Email đã tạo trên Firebase Auth!'); return; }
+            if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập!'); return; }
 
             await addDoc(pubCol('staff'), {
                 staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
@@ -4507,7 +4682,8 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     dash: document.getElementById('permNew_dash').checked,
                     inv: document.getElementById('permNew_inv').checked,
                     fin: document.getElementById('permNew_fin').checked,
-                    webcms: document.getElementById('permNew_webcms').checked
+                    webcms: document.getElementById('permNew_webcms').checked,
+                    webNotify: document.getElementById('permNew_webNotify').checked
                 }
             });
             document.getElementById('newStfName').value = '';
@@ -4744,7 +4920,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
 
         function uploadBrandLogo(inputEl) {
-            compressImageFile(inputEl.files[0], 300, async (dataUrl) => {
+            compressImageUnder200KB(inputEl.files[0], 300, async (dataUrl) => {
                 if (!dataUrl) return;
                 configState.brand.logo = dataUrl;
                 await saveConfigToCloud();
@@ -4760,7 +4936,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             toast('✅ Đã lưu thông tin thương hiệu!');
         }
 
-        // ================= TAB 6: QUẢN TRỊ GIAO DIỆN WEBSITE KHÁCH (WEBSITE CMS) =================
+        // ================= TAB 6: QUẢN TRỊ GIAO DIỆN WEBSITE KHÁCH (NÉN <= 200KB & LƯU CLOUD) =================
         function populateWebsiteCmsEditor() {
             document.getElementById('cmsHeroPrev').src = configState.hero.bgImage;
             document.getElementById('cmsHeroUrl').value = configState.hero.bgImage;
@@ -4786,7 +4962,7 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                         <div class="sm:col-span-4 space-y-1">
                             <img id="cmsRmPrev_${idx}" src="${rm.image}" class="w-full h-24 object-cover rounded-lg border">
                             <label class="w-full bg-pine-900 text-white font-bold py-1 px-2 rounded-lg cursor-pointer flex items-center justify-center gap-1 text-[10px]">
-                                <i class="fa-solid fa-camera"></i><span>Đổi ảnh phòng</span>
+                                <i class="fa-solid fa-camera"></i><span>Đổi ảnh (&le; 200KB)</span>
                                 <input type="file" accept="image/*" onchange="handleCmsRoomImg(this, ${idx})" class="hidden">
                             </label>
                             <input id="cmsRmImg_${idx}" type="text" value="${rm.image}" oninput="document.getElementById('cmsRmPrev_${idx}').src=this.value" class="w-full border rounded px-2 py-1 text-[10px] bg-white">
@@ -4817,11 +4993,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
 
         function handleCmsImageUpload(inputEl, key) {
-            compressImageFile(inputEl.files[0], key === 'hero' ? 1280 : 800, dataUrl => {
+            compressImageUnder200KB(inputEl.files[0], key === 'hero' ? 1280 : 900, (dataUrl, kb) => {
                 if (!dataUrl) return;
                 if (key === 'hero') {
                     document.getElementById('cmsHeroPrev').src = dataUrl;
                     document.getElementById('cmsHeroUrl').value = dataUrl;
+                    document.getElementById('cmsHeroSizeBadge').innerText = `Đã nén: ${kb}KB (≤ 200KB)`;
                 } else if (key === 'about1') {
                     document.getElementById('cmsAboutImg1Prev').src = dataUrl;
                     document.getElementById('cmsAboutImg1Url').value = dataUrl;
@@ -4829,15 +5006,16 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                     document.getElementById('cmsAboutImg2Prev').src = dataUrl;
                     document.getElementById('cmsAboutImg2Url').value = dataUrl;
                 }
-                toast('✅ Đã nạp ảnh mới! Nhấn "Lưu & Xuất Bản" bên dưới để cập nhật.');
+                toast(`✅ Đã nén ảnh còn ${kb}KB! Bấm "Lưu & Xuất Bản" để lưu lên Cloud.`);
             });
         }
 
         function handleCmsRoomImg(inputEl, idx) {
-            compressImageFile(inputEl.files[0], 800, dataUrl => {
+            compressImageUnder200KB(inputEl.files[0], 900, (dataUrl, kb) => {
                 if (!dataUrl) return;
                 document.getElementById('cmsRmPrev_' + idx).src = dataUrl;
                 document.getElementById('cmsRmImg_' + idx).value = dataUrl;
+                toast(`✅ Đã nén ảnh phòng còn ${kb}KB!`);
             });
         }
 
@@ -4859,14 +5037,14 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             const title = document.getElementById('cmsNewGalTitle').value.trim() || "Góc bình yên tại K'Dasar Homestay";
             const cat = document.getElementById('cmsNewGalCat').value;
             const subMap = { nature: 'Không gian & Rừng thông', room: 'Nội thất Phòng nghỉ', activity: 'Sân BBQ & Giải trí' };
-            compressImageFile(inputEl.files[0], 900, async (dataUrl) => {
+            compressImageUnder200KB(inputEl.files[0], 960, async (dataUrl, kb) => {
                 if (!dataUrl) return;
                 configState.gallery.unshift({ cat, title, sub: subMap[cat] || 'Không gian & Rừng thông', url: dataUrl });
                 document.getElementById('cmsNewGalTitle').value = '';
                 inputEl.value = '';
-                await saveConfigToCloud();
+                const ok = await saveConfigToCloud();
                 populateWebsiteCmsEditor();
-                toast('✅ Đã thêm ảnh lên thư viện Website!');
+                if (ok) toast(`✅ Đã nén (${kb}KB) & lưu trực tiếp lên Thư viện Website!`);
             });
         }
 
@@ -4888,6 +5066,12 @@ const GITHUB_FIREBASE_CONFIG = {<br>
         }
 
         async function saveWebsiteCmsToFirestore() {
+            const btn = document.getElementById('btnSaveWebsiteCms');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang lưu & xuất bản lên Cloud...';
+            }
+
             configState.hero.bgImage = document.getElementById('cmsHeroUrl').value.trim() || configState.hero.bgImage;
             configState.hero.badge = document.getElementById('cmsHeroBadge').value.trim() || configState.hero.badge;
             configState.hero.title = document.getElementById('cmsHeroTitle').value.trim() || configState.hero.title;
@@ -4908,8 +5092,15 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 rm.desc = document.getElementById('cmsRmDesc_' + idx)?.value.trim() || rm.desc;
             });
 
-            await saveConfigToCloud();
-            toast('🎉 Đã xuất bản toàn bộ nội dung mới lên Website khách!');
+            const ok = await saveConfigToCloud();
+            if (btn) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up text-amber-300 mr-1.5"></i>Lưu &amp; Xuất Bản Trực Tiếp Lên Website Khách';
+            }
+            if (ok) {
+                renderPublicWebsite();
+                toast('🎉 Đã lưu & xuất bản thành công! Mọi thiết bị đều xem được ngay.');
+            }
         }
 
         // ================= RENDER TỔNG HỢP NỘI BỘ =================
@@ -4933,10 +5124,11 @@ const GITHUB_FIREBASE_CONFIG = {<br>
                 um.classList.add('hidden');
             }
 
-            const webReqs = bookingsList.filter(b => b.status === 'web_pending').length;
+            const allowWebAlert = canSeeWebBookingAlerts(user);
+            const webReqs = allowWebAlert ? bookingsList.filter(b => b.status === 'web_pending').length : 0;
             const debtTotal = operationsList.filter(o => o.kind === 'debt' && !o.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
             document.getElementById('topAlertBar').innerText = webReqs > 0
-                ? `🔔 CÓ ${webReqs} ĐƠN ĐẶT PHÒNG MỚI TỪ WEBSITE CHỜ XÁC NHẬN!`
+                ? `🔔 Có khách đặt phòng mới (${webReqs}) — Nhấp để xem chi tiết`
                 : `🟢 Hệ thống vận hành thực tế • Khách nợ: ${money(debtTotal)}`;
 
             renderWebPendingRequests();
@@ -4954,17 +5146,20 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             closeActionModal,
             onClickInternalPortalBtn,
             closeLoginModal,
-            openFirebaseConfigModal,
             toggleLoginPassEye,
             handleFirebaseEmailLogin,
             handleFirebasePasswordReset,
             changeFirebaseAccountPassword,
             handleFirebaseSignOut,
+            openInternalAppView,
             switchToPublicWebsite,
             toggleMobileMenu,
             closeMobileMenu,
             setPriceMultiplier,
             filterGallery,
+            directPublicImageUpload,
+            directPublicRoomImageUpload,
+            directPublicGalleryUpload,
             openLightbox,
             closeLightbox,
             stepLightbox,
@@ -4981,6 +5176,8 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             toggleAccordion,
             openAccordion,
             showTab,
+            toggleWebBookingExpand,
+            onClickTopAlertBar,
             openApproveWebBookingModal,
             rejectWebBooking,
             changeCalMonth,
@@ -5021,6 +5218,9 @@ const GITHUB_FIREBASE_CONFIG = {<br>
             addFnbItem,
             addAssetItem,
             addLostFound,
+            approveAssetItem,
+            markLostReturned,
+            approveGeneralItem,
             onNewStaffRoleChange,
             addNewStaffMember,
             adjustStaffWorkDays,
@@ -5074,3 +5274,4 @@ const GITHUB_FIREBASE_CONFIG = {<br>
     </script>
 </body>
 </html>
+```
