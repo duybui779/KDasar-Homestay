@@ -3,7 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>K'Dasar Homestay | Nghỉ Dưỡng Rừng Thông Đạ Sar</title>
+    <title>K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar</title>
+    <meta name="description" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
+    <meta property="og:title" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar">
+    <meta property="og:description" content="Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1704,6 +1707,7 @@
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_fin" checked class="accent-indigo-600"> Quản trị / GĐ</label>
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_webcms" class="accent-indigo-600"> Sửa Website</label>
                                     <label class="flex items-center gap-1.5 text-amber-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webNotify" checked class="accent-amber-600"> 🔔 Nhận cảnh báo &amp; xem hộp thư khách đặt phòng từ Web</label>
+                                    <label class="flex items-center gap-1.5 text-indigo-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webAnalytics" class="accent-indigo-600"> 📊 Xem thống kê lượt nhấp &amp; IP khách</label>
                                 </div>
                             </div>
 
@@ -1857,53 +1861,53 @@
                             </button>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Mục 11: Thống kê Lượt Truy Cập, Lượt Nhấp & Địa chỉ IP / Khu vực -->
-                    <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
-                        <button type="button" onclick="toggleAccordion('acc-fin-analytics')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 transition">
-                            <div class="flex items-center space-x-2.5">
-                                <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">11</span>
-                                <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Thống Kê Lượt Nhấp, IP &amp; Khu Vực Khách</h4>
-                                    <p class="text-[10px] text-indigo-700">Theo dõi lượt xem trang, bấm Đặt phòng, gọi Hotline &amp; tỉnh/thành phố</p>
-                                </div>
+                <!-- Mục 11: Thống kê Lượt Truy Cập, Lượt Nhấp & Địa chỉ IP / Khu vực (CÓ PHÂN QUYỀN BẬT/TẮT) -->
+                <div id="analyticsSectionCard" class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
+                    <button type="button" onclick="toggleAccordion('acc-fin-analytics')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">11</span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Thống Kê Lượt Nhấp, IP &amp; Khu Vực Khách</h4>
+                                <p class="text-[10px] text-indigo-700">Theo dõi lượt xem trang, bấm Đặt phòng, gọi Hotline &amp; tỉnh/thành phố</p>
                             </div>
-                            <i id="icon-acc-fin-analytics" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
-                        </button>
-                        <div id="acc-fin-analytics" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-xl border">
-                                <div class="flex gap-1">
-                                    <button type="button" id="anaBtn_TODAY" onclick="setAnalyticsFilter('TODAY')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Hôm nay</button>
-                                    <button type="button" id="anaBtn_MONTH" onclick="setAnalyticsFilter('MONTH')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Tháng này</button>
-                                    <button type="button" id="anaBtn_ALL" onclick="setAnalyticsFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
-                                </div>
-                                <button type="button" onclick="clearOldAnalyticsLogs()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">
-                                    🗑️ Dọn log cũ
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                                    <span class="text-[9px] font-extrabold text-indigo-700 uppercase block">Lượt truy cập</span>
-                                    <b id="statTotalVisits" class="text-base font-extrabold text-indigo-950">0</b>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                                    <span class="text-[9px] font-extrabold text-emerald-700 uppercase block">Nhấp Đặt phòng</span>
-                                    <b id="statClickBook" class="text-base font-extrabold text-emerald-800">0</b>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                                    <span class="text-[9px] font-extrabold text-amber-800 uppercase block">Gọi SĐT / Bản đồ</span>
-                                    <b id="statClickContact" class="text-base font-extrabold text-amber-900">0</b>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
-                                    <span class="text-[9px] font-extrabold text-purple-700 uppercase block">Khu vực nhiều nhất</span>
-                                    <b id="statTopRegion" class="text-xs font-extrabold text-purple-950 block truncate mt-0.5">Chưa có</b>
-                                </div>
-                            </div>
-
-                            <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
-                            <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                         </div>
+                        <i id="icon-acc-fin-analytics" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
+                    </button>
+                    <div id="acc-fin-analytics" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-xl border">
+                            <div class="flex gap-1">
+                                <button type="button" id="anaBtn_TODAY" onclick="setAnalyticsFilter('TODAY')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Hôm nay</button>
+                                <button type="button" id="anaBtn_MONTH" onclick="setAnalyticsFilter('MONTH')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Tháng này</button>
+                                <button type="button" id="anaBtn_ALL" onclick="setAnalyticsFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
+                            </div>
+                            <button type="button" id="btnClearAnalyticsLogs" onclick="clearOldAnalyticsLogs()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">
+                                🗑️ Dọn log cũ
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                                <span class="text-[9px] font-extrabold text-indigo-700 uppercase block">Lượt truy cập</span>
+                                <b id="statTotalVisits" class="text-base font-extrabold text-indigo-950">0</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                <span class="text-[9px] font-extrabold text-emerald-700 uppercase block">Nhấp Đặt phòng</span>
+                                <b id="statClickBook" class="text-base font-extrabold text-emerald-800">0</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                                <span class="text-[9px] font-extrabold text-amber-800 uppercase block">Gọi SĐT / Bản đồ</span>
+                                <b id="statClickContact" class="text-base font-extrabold text-amber-900">0</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+                                <span class="text-[9px] font-extrabold text-purple-700 uppercase block">Khu vực nhiều nhất</span>
+                                <b id="statTopRegion" class="text-xs font-extrabold text-purple-950 block truncate mt-0.5">Chưa có</b>
+                            </div>
+                        </div>
+
+                        <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
+                        <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                     </div>
                 </div>
             </section>
@@ -2511,7 +2515,9 @@
 
             onSnapshot(pubCol('web_analytics'), snap => {
                 analyticsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession && activeTab === 'fin') renderAnalyticsSection();
+                if (isInternalSession && activeTab === 'fin' && canSeeWebAnalytics(getCurrentStaffProfile())) {
+                    renderAnalyticsSection();
+                }
             }, err => console.warn('Snapshot analytics:', err.code || err.message));
         }
 
@@ -2683,8 +2689,8 @@
                         days: 0,
                         base: isFirstAccount ? 15000000 : 7500000,
                         perms: isFirstAccount
-                            ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
-                            : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true }
+                            ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: true }
+                            : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true, webAnalytics: false }
                     });
                 } catch (e) {
                     console.warn('Không thể tự tạo hồ sơ nhân sự:', e.message);
@@ -2704,7 +2710,7 @@
                 join: TODAY_STR,
                 days: 0,
                 base: 0,
-                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
+                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: true }
             };
         }
 
@@ -2716,6 +2722,11 @@
             if (!user) return false;
             if (isDirectorOnly(user)) return true;
             return user.perms?.webNotify !== false;
+        }
+        function canSeeWebAnalytics(user) {
+            if (!user) return false;
+            if (isDirectorOnly(user)) return true;
+            return user.perms?.webAnalytics === true;
         }
 
         function updatePublicAdminQuickTools() {
@@ -2835,7 +2846,7 @@
             document.getElementById('internalAppView').classList.remove('hidden');
 
             const user = getCurrentStaffProfile();
-            const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true };
+            const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: isDirectorOnly(user) };
             ['calendar', 'rooms', 'dash', 'inv', 'fin', 'webcms'].forEach(t => {
                 const btn = document.querySelector(`.bnav[data-t="${t}"]`);
                 if (btn) btn.style.display = perms[t] !== false ? 'flex' : 'none';
@@ -3272,7 +3283,7 @@
                     body: JSON.stringify({
                         access_key: WEB3FORMS_ACCESS_KEY,
                         subject: `Khách đặt phòng mới: ${payload.name} - ${fmtVNDate(payload.ci)}`,
-                        from_name: "K'Dasar Homestay",
+                        from_name: "K' Dasar Homestay",
                         name: payload.name,
                         phone: payload.phone,
                         message: detailMessage,
@@ -4867,15 +4878,21 @@
             });
         }
 
-        // ================= QUẢN TRỊ, NHÂN SỰ (CÓ PHÂN QUYỀN CẢNH BÁO WEB), SETUP PHÒNG =================
+        // ================= QUẢN TRỊ, NHÂN SỰ (CÓ PHÂN QUYỀN CẢNH BÁO WEB & LƯỢT NHẤP IP), SETUP PHÒNG =================
         function renderFinTab() {
             const user = getCurrentStaffProfile();
             const exec = isExecutive(user);
             const isDir = isDirectorOnly(user);
+            const canAnal = canSeeWebAnalytics(user);
 
             document.getElementById('directorZone').style.display = exec ? 'block' : 'none';
             document.getElementById('addStaffFormBox').style.display = exec ? 'block' : 'none';
             document.getElementById('directExpenseCard').style.display = exec ? 'block' : 'none';
+
+            const analCard = document.getElementById('analyticsSectionCard');
+            if (analCard) analCard.style.display = canAnal ? 'block' : 'none';
+            const clearBtn = document.getElementById('btnClearAnalyticsLogs');
+            if (clearBtn) clearBtn.style.display = isDir ? 'inline-block' : 'none';
 
             const pendingDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
             const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done);
@@ -4930,7 +4947,7 @@
                 : 'p-2.5 rounded-xl border text-[11px] font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
             lockBanner.innerText = execCount >= 2
                 ? `🔒 Đang bật Đồng duyệt xóa Ban Lãnh Đạo (${execCount} Giám đốc / Phó GĐ).`
-                : `ℹ️ Giám đốc có thể bật/tắt quyền xem thông báo khách đặt phòng từ Web cho từng nhân sự bên dưới.`;
+                : `ℹ️ Giám đốc có thể bật/tắt quyền xem thông báo đặt phòng Web và thống kê lượt nhấp & IP cho từng người bên dưới.`;
 
             const visibleStaff = exec ? staffList : staffList.filter(s => s.email === user?.email);
             const totalPayroll = visibleStaff.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)), 0);
@@ -4960,7 +4977,9 @@
             }).join('');
 
             document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
-                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true };
+                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: false };
+                const isTargetDirector = (s.role === 'director');
+                const analChecked = isTargetDirector || p.webAnalytics === true;
                 return `<div class="p-3 rounded-2xl border bg-slate-50 space-y-2">
                     <div class="flex justify-between">
                         <div>
@@ -4976,6 +4995,7 @@
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.fin !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','fin',this.checked)"> Quản trị</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.webcms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webcms',this.checked)"> Sửa Web</label>
                         <label class="flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"><input type="checkbox" ${p.webNotify !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webNotify',this.checked)" class="accent-amber-600"> 🔔 Cảnh báo đặt phòng Web</label>
+                        ${isDir && !isTargetDirector ? `<label class="flex items-center gap-1 text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"><input type="checkbox" ${analChecked ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webAnalytics',this.checked)" class="accent-indigo-600"> 📊 Xem lượt nhấp &amp; IP</label>` : ''}
                     </div>` : ''}
                 </div>`;
             }).join('');
@@ -5017,7 +5037,7 @@
                 <b class="${v.used ? 'text-rose-600' : 'text-emerald-600'}">${v.used ? 'Đã dùng' : 'Chưa dùng'}</b>
             </div>`).join('');
 
-            if (exec) renderAnalyticsSection();
+            if (canAnal) renderAnalyticsSection();
         }
 
         function setAnalyticsFilter(mode) {
@@ -5033,6 +5053,8 @@
         }
 
         function renderAnalyticsSection() {
+            const user = getCurrentStaffProfile();
+            if (!canSeeWebAnalytics(user)) return;
             const logsBox = document.getElementById('analyticsLogsList');
             const regionsBox = document.getElementById('analyticsTopRegionsBox');
             if (!logsBox || !regionsBox) return;
@@ -5095,6 +5117,11 @@
         }
 
         function clearOldAnalyticsLogs() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền dọn nhật ký thống kê!');
+                return;
+            }
             openActionModal(
                 '🗑️ Dọn Dẹp Nhật Ký Truy Cập',
                 `Xóa toàn bộ ${analyticsList.length} dòng lịch sử lượt truy cập & IP cũ để làm mới bộ đếm?`,
@@ -5113,9 +5140,12 @@
         function onNewStaffRoleChange() {
             const r = document.getElementById('newStfRole').value;
             const isEx = (r === 'director' || r === 'vice_director');
+            const isDirRole = (r === 'director');
             document.getElementById('permNew_dash').checked = isEx || r === 'manager';
             document.getElementById('permNew_webcms').checked = isEx;
             document.getElementById('permNew_webNotify').checked = true;
+            const analChk = document.getElementById('permNew_webAnalytics');
+            if (analChk) analChk.checked = isDirRole;
         }
 
         async function addNewStaffMember() {
@@ -5128,6 +5158,7 @@
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
             if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập!'); return; }
 
+            const canAnal = (role === 'director') || (document.getElementById('permNew_webAnalytics')?.checked || false);
             await addDoc(pubCol('staff'), {
                 staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
                 role, name, email, join, equip, days, base,
@@ -5136,9 +5167,10 @@
                     rooms: document.getElementById('permNew_rooms').checked,
                     dash: document.getElementById('permNew_dash').checked,
                     inv: document.getElementById('permNew_inv').checked,
-                    fin: document.getElementById('permNew_fin').checked,
+                    fin: document.getElementById('permNew_fin').checked || canAnal,
                     webcms: document.getElementById('permNew_webcms').checked,
-                    webNotify: document.getElementById('permNew_webNotify').checked
+                    webNotify: document.getElementById('permNew_webNotify').checked,
+                    webAnalytics: canAnal
                 }
             });
             document.getElementById('newStfName').value = '';
@@ -5158,6 +5190,9 @@
             const stf = staffList.find(s => s.id === staffId);
             if (!stf) return;
             const perms = { ...(stf.perms || {}), [key]: val };
+            if (key === 'webAnalytics' && val === true) {
+                perms.fin = true;
+            }
             await updateDoc(pubDoc('staff', staffId), { perms });
             toast('✅ Đã cập nhật phân quyền!');
         }
@@ -5777,7 +5812,7 @@
 
             renderPublicWebsite();
             initFirebaseAuthSession();
-            setTimeout(() => trackWebEvent('visit', 'Truy cập Website K\'Dasar Homestay'), 800);
+            setTimeout(() => trackWebEvent('visit', "Truy cập Website K' Dasar Homestay"), 800);
         }
 
         if (document.readyState === 'loading') {
