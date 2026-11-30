@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
@@ -2259,7 +2260,7 @@
 
         // ================= LẮNG NGHE DỮ LIỆU FIRESTORE REALTIME =================
         function attachFirestoreListeners() {
-            if (!db || !firebaseUser || listenersAttached) return;
+            if (!db || listenersAttached) return;
             listenersAttached = true;
 
             onSnapshot(cfgDocRef(), snap => {
@@ -2279,42 +2280,42 @@
                 }
                 renderPublicWebsite();
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot config err:', err));
+            }, err => console.warn('Snapshot config:', err.code || err.message));
 
             onSnapshot(pubCol('bookings'), snap => {
                 bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot bookings err:', err));
+            }, err => console.warn('Snapshot bookings:', err.code || err.message));
 
             onSnapshot(pubCol('ledger'), snap => {
                 ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot ledger err:', err));
+            }, err => console.warn('Snapshot ledger:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_items'), snap => {
                 fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot fnb_items err:', err));
+            }, err => console.warn('Snapshot fnb_items:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_purchases'), snap => {
                 fnbPurchasesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot fnb_purchases err:', err));
+            }, err => console.warn('Snapshot fnb_purchases:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_movements'), snap => {
                 fnbMovementsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot fnb_movements err:', err));
+            }, err => console.warn('Snapshot fnb_movements:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_logs'), snap => {
                 fnbLogsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot fnb_logs err:', err));
+            }, err => console.warn('Snapshot fnb_logs:', err.code || err.message));
 
             onSnapshot(pubCol('invoices'), snap => {
                 invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot invoices err:', err));
+            }, err => console.warn('Snapshot invoices:', err.code || err.message));
 
             onSnapshot(pubCol('staff'), snap => {
                 staffList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -2322,31 +2323,29 @@
                     ensureLoggedStaffProfileExists();
                     renderInternalApp();
                 }
-            }, err => console.error('Snapshot staff err:', err));
+            }, err => console.warn('Snapshot staff:', err.code || err.message));
 
             onSnapshot(pubCol('operations'), snap => {
                 operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) renderInternalApp();
-            }, err => console.error('Snapshot operations err:', err));
+            }, err => console.warn('Snapshot operations:', err.code || err.message));
         }
 
         // ================= XÁC THỰC FIREBASE AUTHENTICATION =================
         async function initFirebaseAuthSession() {
+            if (db) attachFirestoreListeners();
             if (!auth) return;
 
             onAuthStateChanged(auth, async (user) => {
                 firebaseUser = user;
-                if (user) {
-                    attachFirestoreListeners();
-                    if (!user.isAnonymous && user.email) {
-                        isInternalSession = true;
-                        updatePublicAdminQuickTools();
-                        await ensureLoggedStaffProfileExists();
-                        openInternalAppView();
-                    } else {
-                        isInternalSession = false;
-                        updatePublicAdminQuickTools();
-                    }
+                if (user && !user.isAnonymous && user.email) {
+                    isInternalSession = true;
+                    updatePublicAdminQuickTools();
+                    await ensureLoggedStaffProfileExists();
+                    openInternalAppView();
+                } else {
+                    isInternalSession = false;
+                    updatePublicAdminQuickTools();
                 }
             });
 
@@ -2357,7 +2356,7 @@
                     await signInAnonymously(auth);
                 }
             } catch (err) {
-                console.warn('Khởi tạo phiên khách:', err.message);
+                console.warn('Phiên khách công khai (không dùng Anonymous Auth):', err.code || err.message);
             }
         }
 
@@ -2938,7 +2937,18 @@
 
         async function sendBookingEmailViaWeb3Forms(payload) {
             try {
-                await fetch('https://api.web3forms.com/submit', {
+                const detailMessage = [
+                    `Thông báo đặt phòng mới từ website ${configState.brand.name}:`,
+                    `- Tên khách hàng: ${payload.name}`,
+                    `- Số điện thoại: ${payload.phone}`,
+                    `- Ngày đặt / nhận phòng: ${fmtVNDate(payload.ci)}`,
+                    `- Ngày trả phòng: ${fmtVNDate(payload.co)} (${payload.nights} đêm)`,
+                    `- Hạng phòng: ${payload.roomName}`,
+                    `- Tổng tạm tính: ${money(payload.total)}`,
+                    `- Ghi chú: ${payload.note || 'Không có'}`
+                ].join('\n');
+
+                const response = await fetch('https://api.web3forms.com/submit', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2946,20 +2956,108 @@
                     },
                     body: JSON.stringify({
                         access_key: WEB3FORMS_ACCESS_KEY,
-                        subject: `🔔 Khách đặt phòng mới: ${payload.name} (${fmtVNDate(payload.ci)})`,
-                        from_name: "K'Dasar Homestay Website",
-                        "Tên khách hàng": payload.name,
+                        subject: `Khách đặt phòng mới: ${payload.name} - ${fmtVNDate(payload.ci)}`,
+                        from_name: "K'Dasar Homestay",
+                        name: payload.name,
+                        phone: payload.phone,
+                        message: detailMessage,
+                        "Tên khách": payload.name,
+                        "Ngày đặt phòng": `${fmtVNDate(payload.ci)} -> ${fmtVNDate(payload.co)} (${payload.nights} đêm)`,
                         "Số điện thoại": payload.phone,
-                        "Ngày nhận phòng": fmtVNDate(payload.ci),
-                        "Ngày trả phòng": fmtVNDate(payload.co),
-                        "Số đêm lưu trú": `${payload.nights} đêm`,
-                        "Hạng phòng chọn": payload.roomName,
-                        "Tổng tiền tạm tính": money(payload.total),
-                        "Ghi chú của khách": payload.note || 'Không có ghi chú'
+                        "Hạng phòng": payload.roomName,
+                        "Ghi chú": payload.note || 'Không có'
                     })
                 });
+                const resData = await response.json();
+                if (!resData.success) {
+                    console.error('Web3Forms trả về lỗi:', resData);
+                    return { ok: false, msg: resData.message || 'Lỗi gửi Web3Forms' };
+                }
+                return { ok: true, msg: 'Đã gửi email thành công' };
             } catch (err) {
-                console.warn('Web3Forms email notice:', err);
+                console.error('Lỗi kết nối Web3Forms:', err);
+                return { ok: false, msg: err.message || 'Lỗi mạng' };
+            }
+        }
+
+        async function saveGuestWebBookingRequest(payload) {
+            const isFull = payload.tierId === 'fullhome';
+            const mappedRoomId = isFull ? 'FULL' : (configState.rooms[0]?.id || 'P.01');
+            const nowStr = new Date().toLocaleString('vi-VN');
+
+            // Thử đăng nhập ẩn danh nếu chưa có user (bỏ qua nếu Firebase chưa bật Anonymous)
+            if (auth && !auth.currentUser) {
+                try {
+                    await signInAnonymously(auth);
+                } catch (e) {}
+            }
+
+            const writeFirestoreTask = async () => {
+                if (!db) throw new Error('Chưa kết nối Firestore');
+                await addDoc(pubCol('bookings'), {
+                    roomId: mappedRoomId,
+                    requestedTierName: payload.roomName,
+                    isFullHome: isFull,
+                    checkIn: payload.ci,
+                    checkOut: payload.co,
+                    guest: payload.name,
+                    year: '',
+                    phone: payload.phone,
+                    source: 'Website Khách',
+                    dep: 0,
+                    disc: 0,
+                    status: 'web_pending',
+                    estimatedTotal: payload.total,
+                    note: payload.note || '',
+                    submittedAtText: nowStr,
+                    img: '',
+                    orders: [],
+                    createdAt: new Date().toISOString()
+                });
+                return { ok: true };
+            };
+
+            const [dbResult, mailResult] = await Promise.allSettled([
+                writeFirestoreTask(),
+                sendBookingEmailViaWeb3Forms(payload)
+            ]);
+
+            const dbOk = dbResult.status === 'fulfilled' && dbResult.value?.ok;
+            const mailOk = mailResult.status === 'fulfilled' && mailResult.value?.ok;
+
+            if (!dbOk) {
+                console.error('Lỗi lưu đặt phòng lên Firestore:', dbResult.reason);
+            }
+
+            lastReceiptText = `ĐẶT PHÒNG ${configState.brand.name}\n- Khách hàng: ${payload.name}\n- SĐT/Zalo: ${payload.phone}\n- Hạng phòng: ${payload.roomName}\n- Nhận phòng: ${fmtVNDate(payload.ci)} | Trả phòng: ${fmtVNDate(payload.co)} (${payload.nights} đêm)\n- Tạm tính: ${money(payload.total)}${payload.note ? `\n- Ghi chú: ${payload.note}` : ''}`;
+
+            let statusNoticeHtml = '';
+            if (!dbOk) {
+                statusNoticeHtml += `<p class="text-[11px] text-rose-700 bg-rose-50 p-2 rounded-lg border border-rose-200 mt-1">⚠️ Lưu ý quản trị: Chưa ghi được vào Firestore (${dbResult.reason?.code || 'kiểm tra Firestore Rules / bật Anonymous Auth'}).</p>`;
+            }
+            if (!mailOk) {
+                const mErr = mailResult.status === 'fulfilled' ? mailResult.value?.msg : 'Lỗi kết nối';
+                statusNoticeHtml += `<p class="text-[11px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200 mt-1">⚠️ Trạng thái Email: ${mErr}</p>`;
+            }
+
+            document.getElementById('receiptSummaryBox').innerHTML = `
+                <p>👤 Khách hàng: <b>${payload.name}</b> (${payload.phone})</p>
+                <p>🏡 Hạng phòng: <b class="text-pine-900">${payload.roomName}</b></p>
+                <p>📅 Lịch lưu trú: <b>${fmtVNDate(payload.ci)}</b> ➔ <b>${fmtVNDate(payload.co)}</b> (${payload.nights} đêm)</p>
+                <p>💰 Tổng tạm tính: <b class="text-emerald-700 text-sm">${money(payload.total)}</b></p>
+                ${payload.note ? `<p>📝 Ghi chú: <i>${payload.note}</i></p>` : ''}
+                ${statusNoticeHtml}
+            `;
+            document.getElementById('receiptModal').classList.remove('hidden');
+
+            if (dbOk && mailOk) {
+                toast('✅ Đã gửi yêu cầu đặt phòng vào hệ thống & email!');
+            } else if (mailOk) {
+                toast('✅ Đã gửi email thông báo! (Kiểm tra Firestore Rules để đồng bộ vào App)');
+            } else if (dbOk) {
+                toast('✅ Đã lưu đơn vào hệ thống nội bộ!');
+            } else {
+                toast('⚠️ Có lỗi kết nối mạng/Firebase, bạn hãy bấm Copy gửi Zalo nhé!');
             }
         }
 
@@ -3195,10 +3293,10 @@
                         <div class="flex gap-1.5">
                             <button type="button" onclick="openApproveWebBookingModal('${b.id}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-extrabold text-[11px]">✓ Xếp phòng &amp; Nhận cọc</button>
                             <button type="button" onclick="rejectWebBooking('${b.id}')" class="bg-rose-100 text-rose-700 px-3 py-2 rounded-xl font-bold text-[11px]">Xóa / Hủy</button>
-                        </div>
-                    </div>` : ''}
-                </div>`;
-            }).join('');
+        function getSortedWebPendingBookings() {
+            return bookingsList
+                .filter(b => b.status === 'web_pending')
+                .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         }
 
         function renderWebPendingRequests() {
@@ -3209,7 +3307,7 @@
                 box.innerHTML = '';
                 return;
             }
-            const pendingWeb = bookingsList.filter(b => b.status === 'web_pending');
+            const pendingWeb = getSortedWebPendingBookings();
             if (!pendingWeb.length) {
                 box.innerHTML = '';
                 return;
@@ -3225,7 +3323,7 @@
                 box.innerHTML = '';
                 return;
             }
-            const pendingWeb = bookingsList.filter(b => b.status === 'web_pending');
+            const pendingWeb = getSortedWebPendingBookings();
             if (!pendingWeb.length) {
                 box.innerHTML = '';
                 return;
