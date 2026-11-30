@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
@@ -2247,13 +2246,13 @@
         }
 
         async function saveConfigToCloud() {
-            if (!db || !firebaseUser) return false;
+            if (!db) return false;
             try {
                 await setDoc(cfgDocRef(), configState, { merge: true });
                 return true;
             } catch (e) {
                 console.error('Lỗi lưu cấu hình:', e);
-                toast('⚠️ Lỗi đồng bộ lên Cloud! Kiểm tra dung lượng ảnh hoặc kết nối mạng.');
+                toast('⚠️ Lỗi đồng bộ lên Cloud! Kiểm tra dung lượng ảnh hoặc quyền Firestore.');
                 return false;
             }
         }
@@ -2356,7 +2355,7 @@
                     await signInAnonymously(auth);
                 }
             } catch (err) {
-                console.warn('Phiên khách công khai (không dùng Anonymous Auth):', err.code || err.message);
+                console.warn('Phiên khách công khai:', err.code || err.message);
             }
         }
 
@@ -2367,19 +2366,23 @@
             if (!existing) {
                 const isFirstAccount = staffList.length === 0;
                 const displayName = firebaseUser.displayName || emailLow.split('@')[0];
-                await setDoc(pubDoc('staff', firebaseUser.uid), {
-                    staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
-                    role: isFirstAccount ? 'director' : 'reception',
-                    name: displayName,
-                    email: emailLow,
-                    join: TODAY_STR,
-                    equip: 'Tài khoản hệ thống',
-                    days: 0,
-                    base: isFirstAccount ? 15000000 : 7500000,
-                    perms: isFirstAccount
-                        ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
-                        : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true }
-                });
+                try {
+                    await setDoc(pubDoc('staff', firebaseUser.uid), {
+                        staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
+                        role: isFirstAccount ? 'director' : 'reception',
+                        name: displayName,
+                        email: emailLow,
+                        join: TODAY_STR,
+                        equip: 'Tài khoản hệ thống',
+                        days: 0,
+                        base: isFirstAccount ? 15000000 : 7500000,
+                        perms: isFirstAccount
+                            ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
+                            : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true }
+                    });
+                } catch (e) {
+                    console.warn('Không thể tự tạo hồ sơ nhân sự:', e.message);
+                }
             }
         }
 
@@ -2970,12 +2973,10 @@
                 });
                 const resData = await response.json();
                 if (!resData.success) {
-                    console.error('Web3Forms trả về lỗi:', resData);
                     return { ok: false, msg: resData.message || 'Lỗi gửi Web3Forms' };
                 }
                 return { ok: true, msg: 'Đã gửi email thành công' };
             } catch (err) {
-                console.error('Lỗi kết nối Web3Forms:', err);
                 return { ok: false, msg: err.message || 'Lỗi mạng' };
             }
         }
@@ -2985,7 +2986,6 @@
             const mappedRoomId = isFull ? 'FULL' : (configState.rooms[0]?.id || 'P.01');
             const nowStr = new Date().toLocaleString('vi-VN');
 
-            // Thử đăng nhập ẩn danh nếu chưa có user (bỏ qua nếu Firebase chưa bật Anonymous)
             if (auth && !auth.currentUser) {
                 try {
                     await signInAnonymously(auth);
@@ -3025,10 +3025,6 @@
             const dbOk = dbResult.status === 'fulfilled' && dbResult.value?.ok;
             const mailOk = mailResult.status === 'fulfilled' && mailResult.value?.ok;
 
-            if (!dbOk) {
-                console.error('Lỗi lưu đặt phòng lên Firestore:', dbResult.reason);
-            }
-
             lastReceiptText = `ĐẶT PHÒNG ${configState.brand.name}\n- Khách hàng: ${payload.name}\n- SĐT/Zalo: ${payload.phone}\n- Hạng phòng: ${payload.roomName}\n- Nhận phòng: ${fmtVNDate(payload.ci)} | Trả phòng: ${fmtVNDate(payload.co)} (${payload.nights} đêm)\n- Tạm tính: ${money(payload.total)}${payload.note ? `\n- Ghi chú: ${payload.note}` : ''}`;
 
             let statusNoticeHtml = '';
@@ -3059,55 +3055,6 @@
             } else {
                 toast('⚠️ Có lỗi kết nối mạng/Firebase, bạn hãy bấm Copy gửi Zalo nhé!');
             }
-        }
-
-        async function saveGuestWebBookingRequest(payload) {
-            if (!db || !firebaseUser) {
-                toast('⚠️ Đang kết nối máy chủ, vui lòng thử lại sau 2 giây!');
-                return;
-            }
-            const isFull = payload.tierId === 'fullhome';
-            const mappedRoomId = isFull ? 'FULL' : (configState.rooms[0]?.id || 'P.01');
-            const nowStr = new Date().toLocaleString('vi-VN');
-
-            try {
-                await addDoc(pubCol('bookings'), {
-                    roomId: mappedRoomId,
-                    requestedTierName: payload.roomName,
-                    isFullHome: isFull,
-                    checkIn: payload.ci,
-                    checkOut: payload.co,
-                    guest: payload.name,
-                    year: '',
-                    phone: payload.phone,
-                    source: 'Website Khách',
-                    dep: 0,
-                    disc: 0,
-                    status: 'web_pending',
-                    estimatedTotal: payload.total,
-                    note: payload.note || '',
-                    submittedAtText: nowStr,
-                    img: '',
-                    orders: [],
-                    createdAt: new Date().toISOString()
-                });
-            } catch (e) {
-                console.error('Lỗi gửi đặt phòng từ web:', e);
-            }
-
-            await sendBookingEmailViaWeb3Forms(payload);
-
-            lastReceiptText = `ĐẶT PHÒNG ${configState.brand.name}\n- Khách hàng: ${payload.name}\n- SĐT/Zalo: ${payload.phone}\n- Hạng phòng: ${payload.roomName}\n- Nhận phòng: ${fmtVNDate(payload.ci)} | Trả phòng: ${fmtVNDate(payload.co)} (${payload.nights} đêm)\n- Tạm tính: ${money(payload.total)}${payload.note ? `\n- Ghi chú: ${payload.note}` : ''}`;
-
-            document.getElementById('receiptSummaryBox').innerHTML = `
-                <p>👤 Khách hàng: <b>${payload.name}</b> (${payload.phone})</p>
-                <p>🏡 Hạng phòng: <b class="text-pine-900">${payload.roomName}</b></p>
-                <p>📅 Lịch lưu trú: <b>${fmtVNDate(payload.ci)}</b> ➔ <b>${fmtVNDate(payload.co)}</b> (${payload.nights} đêm)</p>
-                <p>💰 Tổng tạm tính: <b class="text-emerald-700 text-sm">${money(payload.total)}</b></p>
-                ${payload.note ? `<p>📝 Ghi chú: <i>${payload.note}</i></p>` : ''}
-            `;
-            document.getElementById('receiptModal').classList.remove('hidden');
-            toast('✅ Đã gửi yêu cầu đặt phòng & thông báo email!');
         }
 
         async function confirmGuestModalBooking() {
@@ -3202,7 +3149,7 @@
 
         async function recordLedgerEntry(type, cat, desc, amt, refType, refId, customDate) {
             const val = Number(amt || 0);
-            if (val <= 0 || !db || !firebaseUser) return;
+            if (val <= 0 || !db) return;
             const user = getCurrentStaffProfile();
             await addDoc(pubCol('ledger'), {
                 date: customDate || TODAY_STR,
@@ -3219,7 +3166,7 @@
 
         async function recordFnbMovement(fnbId, type, qty, note, customDate) {
             const val = Number(qty || 0);
-            if (val <= 0 || !db || !firebaseUser) return;
+            if (val <= 0 || !db) return;
             await addDoc(pubCol('fnb_movements'), {
                 date: customDate || TODAY_STR,
                 fnbId,
@@ -3293,6 +3240,12 @@
                         <div class="flex gap-1.5">
                             <button type="button" onclick="openApproveWebBookingModal('${b.id}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-extrabold text-[11px]">✓ Xếp phòng &amp; Nhận cọc</button>
                             <button type="button" onclick="rejectWebBooking('${b.id}')" class="bg-rose-100 text-rose-700 px-3 py-2 rounded-xl font-bold text-[11px]">Xóa / Hủy</button>
+                        </div>
+                    </div>` : ''}
+                </div>`;
+            }).join('');
+        }
+
         function getSortedWebPendingBookings() {
             return bookingsList
                 .filter(b => b.status === 'web_pending')
@@ -5353,7 +5306,7 @@
         });
 
         // ================= KHỞI ĐỘNG ỨNG DỤNG =================
-        document.addEventListener('DOMContentLoaded', () => {
+        function bootstrapApp() {
             const today = TODAY_STR;
             const tomorrow = addDaysISO(TODAY_STR, 1);
             ['heroCheckIn', 'cntCheckIn'].forEach(id => {
@@ -5367,7 +5320,13 @@
 
             renderPublicWebsite();
             initFirebaseAuthSession();
-        });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootstrapApp);
+        } else {
+            bootstrapApp();
+        }
     </script>
 </body>
 </html>
