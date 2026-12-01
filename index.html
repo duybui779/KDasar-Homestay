@@ -5901,7 +5901,8 @@
             bootstrapApp();
         }
     </script>
-    <script>
+    
+<script>
 (function() {
   const bookingForm = document.getElementById('guestBookingForm') || document.querySelector('#booking form');
   if (!bookingForm) return;
@@ -5919,7 +5920,7 @@
     };
 
     const inputs = bookingForm.querySelectorAll('input, select, textarea');
-    const guestName = getVal(['bkGuestName', 'guestName', 'name']) || (inputs[0] ? inputs[0].value.trim() : 'Khách Web');
+    const guestName = getVal(['bkGuestName', 'guestName', 'name']) || (inputs[0] ? inputs[0].value.trim() : '');
     const guestPhone = getVal(['bkGuestPhone', 'guestPhone', 'phone']) || (inputs[1] ? inputs[1].value.trim() : '');
     const checkIn = getVal(['bkCheckIn', 'checkIn']) || (inputs[2] ? inputs[2].value : '');
     const checkOut = getVal(['bkCheckOut', 'checkOut']) || (inputs[3] ? inputs[3].value : '');
@@ -5934,24 +5935,7 @@
     }
 
     try {
-      // 1. Gửi email trực tiếp qua Web3Forms (không phụ thuộc trạng thái Firebase)
-      await fetch('https://api.web3forms.com/submit', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          access_key: 'bae55124-4362-41bd-a981-18a840e2f11d',
-          subject: `[Đặt Phòng Mới] ${guestName} - ${guestPhone}`,
-          from_name: "Website K' Dasar Homestay",
-          Khach_Hang: guestName,
-          So_Dien_Thoai: guestPhone,
-          Hang_Phong: roomType,
-          Nhan_Phong: checkIn,
-          Tra_Phong: checkOut,
-          Ghi_Chu: note || 'Không có'
-        })
-      });
-
-      // 2. Lưu vào Firestore nếu kết nối Cloud sẵn sàng
+      // 1. Lưu đơn vào Firestore nếu kết nối sẵn sàng
       if (window.db && window.addDoc && window.collection) {
         await window.addDoc(window.collection(window.db, 'bookings'), {
           guestName,
@@ -5968,10 +5952,32 @@
         });
       }
 
+      // 2. Gửi email qua Web3Forms và kiểm tra kết quả thực tế
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          access_key: 'bae55124-4362-41bd-a981-18a840e2f11d',
+          subject: `Dat phong moi: ${guestName} - ${guestPhone}`,
+          from_name: 'K Dasar Homestay Website',
+          Khach_Hang: guestName,
+          So_Dien_Thoai: guestPhone,
+          Hang_Phong: roomType,
+          Nhan_Phong: checkIn,
+          Tra_Phong: checkOut,
+          Ghi_Chu: note || 'Khong co'
+        })
+      });
+
+      const result = await res.json();
+      if (!result.success) {
+        throw new Error(result.message || 'Web3Forms từ chối gửi email');
+      }
+
       bookingForm.reset();
       alert("Đã gửi yêu cầu đặt phòng thành công! K' Dasar Homestay sẽ liên hệ xác nhận ngay.");
     } catch (err) {
-      alert('Có lỗi kết nối khi gửi đơn. Vui lòng thử lại hoặc gọi trực tiếp Hotline!');
+      alert('Lỗi gửi mail: ' + (err.message || 'Không kết nối được máy chủ mail'));
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;
