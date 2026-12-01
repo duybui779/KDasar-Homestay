@@ -1,10 +1,12 @@
-
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>K'Dasar Homestay | Nghỉ Dưỡng Rừng Thông Đạ Sar</title>
+    <title>K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar</title>
+    <meta name="description" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
+    <meta property="og:title" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar">
+    <meta property="og:description" content="Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,10 +50,11 @@
             -webkit-backdrop-filter: blur(12px);
         }
         .hero-bg {
-            background-image: linear-gradient(to bottom, rgba(7, 29, 21, 0.55), rgba(7, 29, 21, 0.42), rgba(7, 29, 21, 0.88)),
-                              url('https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1920&q=85');
+            background-color: #071d15;
+            background-image: linear-gradient(135deg, #071d15 0%, #0e3326 52%, #144534 100%);
             background-size: cover;
             background-position: center;
+            transition: background-image 0.35s ease-in-out;
         }
         .card-hover {
             transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.3s ease;
@@ -318,16 +321,16 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
                 <div class="lg:col-span-6 relative">
                     <div class="grid grid-cols-12 gap-3 sm:gap-4 items-center">
-                        <div class="col-span-7 overflow-hidden rounded-3xl shadow-xl relative">
-                            <img id="aboutImg1" src="https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80" onerror="this.src='https://placehold.co/600x800/144534/ffffff?text=KDasar+Homestay'" alt="Không gian gỗ K'Dasar Homestay" class="w-full h-72 sm:h-96 object-cover hover:scale-105 transition duration-500">
+                        <div class="col-span-7 overflow-hidden rounded-3xl shadow-xl relative bg-pine-950/10">
+                            <img id="aboutImg1" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.src='https://placehold.co/600x800/144534/ffffff?text=KDasar+Homestay'" alt="Không gian gỗ K'Dasar Homestay" class="w-full h-72 sm:h-96 object-cover hover:scale-105 transition duration-500">
                             <label class="pub-direct-edit hidden absolute bottom-3 left-3 bg-slate-950/85 text-amber-300 px-2.5 py-1.5 rounded-xl text-[10px] font-extrabold cursor-pointer shadow">
                                 <i class="fa-solid fa-camera mr-1"></i>Đổi ảnh 1
                                 <input type="file" accept="image/*" onchange="directPublicImageUpload(this, 'about1')" class="hidden">
                             </label>
                         </div>
                         <div class="col-span-5 space-y-3 sm:space-y-4">
-                            <div class="overflow-hidden rounded-3xl shadow-lg relative">
-                                <img id="aboutImg2" src="https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&fit=crop&w=700&q=80" onerror="this.src='https://placehold.co/500x400/1f6e50/ffffff?text=Rung+Thong+Da+Sar'" alt="View rừng thông sáng sớm" class="w-full h-36 sm:h-48 object-cover hover:scale-105 transition duration-500">
+                            <div class="overflow-hidden rounded-3xl shadow-lg relative bg-pine-950/10">
+                                <img id="aboutImg2" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.src='https://placehold.co/500x400/1f6e50/ffffff?text=Rung+Thong+Da+Sar'" alt="View rừng thông sáng sớm" class="w-full h-36 sm:h-48 object-cover hover:scale-105 transition duration-500">
                                 <label class="pub-direct-edit hidden absolute bottom-2 left-2 bg-slate-950/85 text-amber-300 px-2 py-1 rounded-lg text-[9px] font-extrabold cursor-pointer shadow">
                                     <i class="fa-solid fa-camera mr-1"></i>Đổi ảnh 2
                                     <input type="file" accept="image/*" onchange="directPublicImageUpload(this, 'about2')" class="hidden">
@@ -1705,6 +1708,7 @@
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_fin" checked class="accent-indigo-600"> Quản trị / GĐ</label>
                                     <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_webcms" class="accent-indigo-600"> Sửa Website</label>
                                     <label class="flex items-center gap-1.5 text-amber-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webNotify" checked class="accent-amber-600"> 🔔 Nhận cảnh báo &amp; xem hộp thư khách đặt phòng từ Web</label>
+                                    <label class="flex items-center gap-1.5 text-indigo-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webAnalytics" class="accent-indigo-600"> 📊 Xem thống kê lượt nhấp &amp; IP khách</label>
                                 </div>
                             </div>
 
@@ -1858,53 +1862,53 @@
                             </button>
                         </div>
                     </div>
+                </div>
 
-                    <!-- Mục 11: Thống kê Lượt Truy Cập, Lượt Nhấp & Địa chỉ IP / Khu vực -->
-                    <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
-                        <button type="button" onclick="toggleAccordion('acc-fin-analytics')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 transition">
-                            <div class="flex items-center space-x-2.5">
-                                <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">11</span>
-                                <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Thống Kê Lượt Nhấp, IP &amp; Khu Vực Khách</h4>
-                                    <p class="text-[10px] text-indigo-700">Theo dõi lượt xem trang, bấm Đặt phòng, gọi Hotline &amp; tỉnh/thành phố</p>
-                                </div>
+                <!-- Mục 11: Thống kê Lượt Truy Cập, Lượt Nhấp & Địa chỉ IP / Khu vực (CÓ PHÂN QUYỀN BẬT/TẮT) -->
+                <div id="analyticsSectionCard" class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
+                    <button type="button" onclick="toggleAccordion('acc-fin-analytics')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">11</span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Thống Kê Lượt Nhấp, IP &amp; Khu Vực Khách</h4>
+                                <p class="text-[10px] text-indigo-700">Theo dõi lượt xem trang, bấm Đặt phòng, gọi Hotline &amp; tỉnh/thành phố</p>
                             </div>
-                            <i id="icon-acc-fin-analytics" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
-                        </button>
-                        <div id="acc-fin-analytics" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
-                            <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-xl border">
-                                <div class="flex gap-1">
-                                    <button type="button" id="anaBtn_TODAY" onclick="setAnalyticsFilter('TODAY')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Hôm nay</button>
-                                    <button type="button" id="anaBtn_MONTH" onclick="setAnalyticsFilter('MONTH')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Tháng này</button>
-                                    <button type="button" id="anaBtn_ALL" onclick="setAnalyticsFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
-                                </div>
-                                <button type="button" onclick="clearOldAnalyticsLogs()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">
-                                    🗑️ Dọn log cũ
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
-                                    <span class="text-[9px] font-extrabold text-indigo-700 uppercase block">Lượt truy cập</span>
-                                    <b id="statTotalVisits" class="text-base font-extrabold text-indigo-950">0</b>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                                    <span class="text-[9px] font-extrabold text-emerald-700 uppercase block">Nhấp Đặt phòng</span>
-                                    <b id="statClickBook" class="text-base font-extrabold text-emerald-800">0</b>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-                                    <span class="text-[9px] font-extrabold text-amber-800 uppercase block">Gọi SĐT / Bản đồ</span>
-                                    <b id="statClickContact" class="text-base font-extrabold text-amber-900">0</b>
-                                </div>
-                                <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
-                                    <span class="text-[9px] font-extrabold text-purple-700 uppercase block">Khu vực nhiều nhất</span>
-                                    <b id="statTopRegion" class="text-xs font-extrabold text-purple-950 block truncate mt-0.5">Chưa có</b>
-                                </div>
-                            </div>
-
-                            <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
-                            <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                         </div>
+                        <i id="icon-acc-fin-analytics" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
+                    </button>
+                    <div id="acc-fin-analytics" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5 bg-slate-100 p-1.5 rounded-xl border">
+                            <div class="flex gap-1">
+                                <button type="button" id="anaBtn_TODAY" onclick="setAnalyticsFilter('TODAY')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Hôm nay</button>
+                                <button type="button" id="anaBtn_MONTH" onclick="setAnalyticsFilter('MONTH')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700">Tháng này</button>
+                                <button type="button" id="anaBtn_ALL" onclick="setAnalyticsFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
+                            </div>
+                            <button type="button" id="btnClearAnalyticsLogs" onclick="clearOldAnalyticsLogs()" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-lg text-[10px] font-bold">
+                                🗑️ Dọn log cũ
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <div class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200">
+                                <span class="text-[9px] font-extrabold text-indigo-700 uppercase block">Lượt truy cập</span>
+                                <b id="statTotalVisits" class="text-base font-extrabold text-indigo-950">0</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                                <span class="text-[9px] font-extrabold text-emerald-700 uppercase block">Nhấp Đặt phòng</span>
+                                <b id="statClickBook" class="text-base font-extrabold text-emerald-800">0</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200">
+                                <span class="text-[9px] font-extrabold text-amber-800 uppercase block">Gọi SĐT / Bản đồ</span>
+                                <b id="statClickContact" class="text-base font-extrabold text-amber-900">0</b>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200">
+                                <span class="text-[9px] font-extrabold text-purple-700 uppercase block">Khu vực nhiều nhất</span>
+                                <b id="statTopRegion" class="text-xs font-extrabold text-purple-950 block truncate mt-0.5">Chưa có</b>
+                            </div>
+                        </div>
+
+                        <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
+                        <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                     </div>
                 </div>
             </section>
@@ -2071,6 +2075,7 @@
 
         // Mã Web3Forms gửi email thông báo khi khách đặt phòng
         const WEB3FORMS_ACCESS_KEY = "bae55124-4362-41bd-a981-18a840e2f11d";
+        const WEB_LOCAL_CACHE_KEY = "KDASAR_WEB_PUBLIC_CACHE_V1";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'kdasar-homestay-prod';
         const firebaseConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
@@ -2256,6 +2261,8 @@
         };
 
         let configState = JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG));
+        let hasLocalWebCache = false;
+        let cloudWebLoaded = false;
         let webMediaDocs = {};
         let webRoomsDocs = [];
         let webGalleryDocs = [];
@@ -2275,7 +2282,80 @@
         let lastTrackedTime = 0;
 
         let firebaseUser = null;
-// ... existing code ... -->
+        let isInternalSession = false;
+        let activeTab = 'calendar';
+        let maskRev = false;
+
+        let priceMultiplier = 1;
+        let currentGalleryFilter = 'all';
+        let currentLightboxIndex = 0;
+        let lastReceiptText = '';
+
+        let calViewYear = Number(TODAY_STR.slice(0, 4));
+        let calViewMonth = Number(TODAY_STR.slice(5, 7));
+        let ledgerFilterYM = CURRENT_YM;
+        let ledgerShowAllMonths = false;
+        let ledgerTypeFilter = 'ALL';
+        let nxtPeriodMode = 'DAY';
+
+        let listenersAttached = false;
+        let legacyMediaMigrated = false;
+        let expandedWebBookingIds = new Set();
+
+        function loadWebCacheFromLocal() {
+            try {
+                const raw = localStorage.getItem(WEB_LOCAL_CACHE_KEY);
+                if (!raw) return false;
+                const cached = JSON.parse(raw);
+                if (!cached || typeof cached !== 'object') return false;
+                if (cached.brand) configState.brand = { ...configState.brand, ...cached.brand };
+                if (cached.hero) configState.hero = { ...configState.hero, ...cached.hero };
+                if (cached.about) configState.about = { ...configState.about, ...cached.about };
+                if (Array.isArray(cached.webRooms) && cached.webRooms.length > 0) configState.webRooms = cached.webRooms;
+                if (Array.isArray(cached.gallery) && cached.gallery.length > 0) configState.gallery = cached.gallery;
+                hasLocalWebCache = true;
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function saveWebCacheToLocal() {
+            try {
+                const payload = {
+                    brand: configState.brand,
+                    hero: configState.hero,
+                    about: configState.about,
+                    webRooms: configState.webRooms,
+                    gallery: configState.gallery
+                };
+                localStorage.setItem(WEB_LOCAL_CACHE_KEY, JSON.stringify(payload));
+                hasLocalWebCache = true;
+            } catch (e) {
+                try {
+                    const slimPayload = {
+                        brand: configState.brand,
+                        hero: configState.hero,
+                        about: configState.about,
+                        webRooms: configState.webRooms,
+                        gallery: configState.gallery.slice(0, 6)
+                    };
+                    localStorage.setItem(WEB_LOCAL_CACHE_KEY, JSON.stringify(slimPayload));
+                    hasLocalWebCache = true;
+                } catch (e2) {}
+            }
+        }
+
+        function cfgDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'config');
+        }
+        function pubCol(colName) {
+            return collection(db, 'artifacts', appId, 'public', 'data', colName);
+        }
+        function pubDoc(colName, id) {
+            return doc(db, 'artifacts', appId, 'public', 'data', colName, id);
+        }
+
         function rebuildEffectiveWebLists() {
             if (webMediaDocs.hero?.url) configState.hero.bgImage = webMediaDocs.hero.url;
             if (webMediaDocs.about1?.url) configState.about.img1 = webMediaDocs.about1.url;
@@ -2383,6 +2463,7 @@
             listenersAttached = true;
 
             onSnapshot(cfgDocRef(), snap => {
+                cloudWebLoaded = true;
                 if (snap.exists()) {
                     const data = snap.data();
                     configState = {
@@ -2408,27 +2489,38 @@
                     migrateLegacyEmbeddedMediaIfNeeded(data);
                 }
                 rebuildEffectiveWebLists();
+                saveWebCacheToLocal();
                 renderPublicWebsite();
                 if (isInternalSession) renderInternalApp();
-            }, err => console.warn('Snapshot config:', err.code || err.message));
+            }, err => {
+                cloudWebLoaded = true;
+                renderPublicWebsite();
+                console.warn('Snapshot config:', err.code || err.message);
+            });
 
             onSnapshot(pubCol('web_media'), snap => {
+                cloudWebLoaded = true;
                 snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
                 rebuildEffectiveWebLists();
+                saveWebCacheToLocal();
                 renderPublicWebsite();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_media:', err.code || err.message));
 
             onSnapshot(pubCol('web_rooms'), snap => {
+                cloudWebLoaded = true;
                 webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
                 rebuildEffectiveWebLists();
+                saveWebCacheToLocal();
                 renderPublicWebsite();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_rooms:', err.code || err.message));
 
             onSnapshot(pubCol('web_gallery'), snap => {
+                cloudWebLoaded = true;
                 webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
                 rebuildEffectiveWebLists();
+                saveWebCacheToLocal();
                 renderPublicWebsite();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_gallery:', err.code || err.message));
@@ -2483,7 +2575,9 @@
 
             onSnapshot(pubCol('web_analytics'), snap => {
                 analyticsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession && activeTab === 'fin') renderAnalyticsSection();
+                if (isInternalSession && activeTab === 'fin' && canSeeWebAnalytics(getCurrentStaffProfile())) {
+                    renderAnalyticsSection();
+                }
             }, err => console.warn('Snapshot analytics:', err.code || err.message));
         }
 
@@ -2603,9 +2697,7 @@
                             timeStr: new Date().toLocaleString('vi-VN'),
                             createdAt: new Date().toISOString()
                         });
-                    } catch (innerErr) {
-                        // Bỏ qua im lặng để không bao giờ ảnh hưởng trải nghiệm khách
-                    }
+                    } catch (innerErr) {}
                 })();
             } catch (outerErr) {}
         }
@@ -2657,8 +2749,8 @@
                         days: 0,
                         base: isFirstAccount ? 15000000 : 7500000,
                         perms: isFirstAccount
-                            ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
-                            : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true }
+                            ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: true }
+                            : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true, webAnalytics: false }
                     });
                 } catch (e) {
                     console.warn('Không thể tự tạo hồ sơ nhân sự:', e.message);
@@ -2678,7 +2770,7 @@
                 join: TODAY_STR,
                 days: 0,
                 base: 0,
-                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true }
+                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: true }
             };
         }
 
@@ -2690,6 +2782,11 @@
             if (!user) return false;
             if (isDirectorOnly(user)) return true;
             return user.perms?.webNotify !== false;
+        }
+        function canSeeWebAnalytics(user) {
+            if (!user) return false;
+            if (isDirectorOnly(user)) return true;
+            return user.perms?.webAnalytics === true;
         }
 
         function updatePublicAdminQuickTools() {
@@ -2809,7 +2906,7 @@
             document.getElementById('internalAppView').classList.remove('hidden');
 
             const user = getCurrentStaffProfile();
-            const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true };
+            const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: isDirectorOnly(user) };
             ['calendar', 'rooms', 'dash', 'inv', 'fin', 'webcms'].forEach(t => {
                 const btn = document.querySelector(`.bnav[data-t="${t}"]`);
                 if (btn) btn.style.display = perms[t] !== false ? 'flex' : 'none';
@@ -2975,8 +3072,9 @@
             document.getElementById('ftrHotline').innerText = b.phone;
             document.getElementById('ftrCheckTimes').innerText = `Check-in: ${b.checkInTime} • Check-out: ${b.checkOutTime}`;
 
+            const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
             const heroEl = document.getElementById('home');
-            if (heroEl && h.bgImage) {
+            if (heroEl && h.bgImage && readyToRenderImages) {
                 heroEl.style.backgroundImage = `linear-gradient(to bottom, rgba(7, 29, 21, 0.55), rgba(7, 29, 21, 0.42), rgba(7, 29, 21, 0.88)), url('${h.bgImage}')`;
             }
             document.getElementById('heroBadgeText').innerText = h.badge;
@@ -2994,8 +3092,10 @@
             document.getElementById('aboutHeading').innerText = ab.heading;
             document.getElementById('aboutPara1').innerText = ab.para1;
             document.getElementById('aboutPara2').innerText = ab.para2;
-            document.getElementById('aboutImg1').src = ab.img1;
-            document.getElementById('aboutImg2').src = ab.img2;
+            if (readyToRenderImages) {
+                document.getElementById('aboutImg1').src = ab.img1;
+                document.getElementById('aboutImg2').src = ab.img2;
+            }
             document.getElementById('aboutStatNum').innerText = ab.statNum;
             document.getElementById('aboutStatTitle').innerText = ab.statTitle;
             document.getElementById('aboutStatSub').innerText = ab.statSub;
@@ -3032,14 +3132,16 @@
             if (!grid) return;
             const user = getCurrentStaffProfile();
             const canEditWeb = isInternalSession && user && (isExecutive(user) || user.perms?.webcms);
+            const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
 
             grid.innerHTML = configState.webRooms.map((rm, idx) => {
                 const displayTotal = Number(rm.price || 0) * priceMultiplier;
                 const optVal = `${rm.name}|${rm.price}|${rm.id}`;
+                const roomImgSrc = readyToRenderImages ? rm.image : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
                 return `<article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm card-hover flex flex-col justify-between">
                     <div>
-                        <div class="relative h-60 sm:h-64 overflow-hidden group">
-                            <img src="${rm.image}" onerror="this.src='https://placehold.co/800x500/144534/ffffff?text=${encodeURIComponent(rm.name)}'" alt="${rm.name}" class="w-full h-full object-cover img-zoom">
+                        <div class="relative h-60 sm:h-64 overflow-hidden group bg-pine-950/15">
+                            <img src="${roomImgSrc}" onerror="this.src='https://placehold.co/800x500/144534/ffffff?text=${encodeURIComponent(rm.name)}'" alt="${rm.name}" class="w-full h-full object-cover img-zoom">
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
                             <span class="absolute top-4 left-4 ${rm.badgeColor || 'bg-emerald-100 text-emerald-800'} text-[11px] font-extrabold px-3 py-1 rounded-full shadow">${rm.badge}</span>
                             <span class="absolute top-4 right-4 bg-slate-950/75 text-white text-[11px] font-bold px-3 py-1 rounded-full">${rm.code}</span>
@@ -3093,13 +3195,15 @@
             if (galAllBtn) galAllBtn.innerText = `Tất cả ảnh (${configState.gallery.length})`;
             if (!grid) return;
 
+            const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
             const filtered = configState.gallery.map((item, idx) => ({ ...item, origIndex: idx }))
                 .filter(item => currentGalleryFilter === 'all' || item.cat === currentGalleryFilter);
 
             grid.innerHTML = filtered.map((item, i) => {
                 const spanClass = (currentGalleryFilter === 'all' && (i === 0 || i === 5)) ? 'md:col-span-2 md:row-span-2 h-52 sm:h-72 md:h-full' : 'h-44 sm:h-56';
-                return `<div onclick="openLightbox(${item.origIndex})" class="${spanClass} relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer group shadow-xs border border-slate-200/60">
-                    <img src="${item.url}" onerror="this.src='https://placehold.co/600x450/144534/ffffff?text=KDasar'" alt="${item.title}" class="w-full h-full object-cover img-zoom">
+                const galImgSrc = readyToRenderImages ? item.url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                return `<div onclick="openLightbox(${item.origIndex})" class="${spanClass} relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer group shadow-xs border border-slate-200/60 bg-pine-950/15">
+                    <img src="${galImgSrc}" onerror="this.src='https://placehold.co/600x450/144534/ffffff?text=KDasar'" alt="${item.title}" class="w-full h-full object-cover img-zoom">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent opacity-85"></div>
                     <div class="absolute bottom-3 left-3 right-3 text-white">
                         <span class="text-[10px] font-bold text-amber-300 uppercase tracking-wider block">${item.sub}</span>
@@ -3119,6 +3223,7 @@
                     await setDoc(pubDoc('web_media', targetKey), { url: dataUrl });
                     webMediaDocs[targetKey] = { url: dataUrl };
                     rebuildEffectiveWebLists();
+                    saveWebCacheToLocal();
                     renderPublicWebsite();
                     toast(`✅ Đã lưu ảnh (${kb}KB) trực tiếp lên Cloud!`);
                 } catch (e) {
@@ -3246,7 +3351,7 @@
                     body: JSON.stringify({
                         access_key: WEB3FORMS_ACCESS_KEY,
                         subject: `Khách đặt phòng mới: ${payload.name} - ${fmtVNDate(payload.ci)}`,
-                        from_name: "K'Dasar Homestay",
+                        from_name: "K' Dasar Homestay",
                         name: payload.name,
                         phone: payload.phone,
                         message: detailMessage,
@@ -4841,15 +4946,21 @@
             });
         }
 
-        // ================= QUẢN TRỊ, NHÂN SỰ (CÓ PHÂN QUYỀN CẢNH BÁO WEB), SETUP PHÒNG =================
+        // ================= QUẢN TRỊ, NHÂN SỰ (CÓ PHÂN QUYỀN CẢNH BÁO WEB & LƯỢT NHẤP IP), SETUP PHÒNG =================
         function renderFinTab() {
             const user = getCurrentStaffProfile();
             const exec = isExecutive(user);
             const isDir = isDirectorOnly(user);
+            const canAnal = canSeeWebAnalytics(user);
 
             document.getElementById('directorZone').style.display = exec ? 'block' : 'none';
             document.getElementById('addStaffFormBox').style.display = exec ? 'block' : 'none';
             document.getElementById('directExpenseCard').style.display = exec ? 'block' : 'none';
+
+            const analCard = document.getElementById('analyticsSectionCard');
+            if (analCard) analCard.style.display = canAnal ? 'block' : 'none';
+            const clearBtn = document.getElementById('btnClearAnalyticsLogs');
+            if (clearBtn) clearBtn.style.display = isDir ? 'inline-block' : 'none';
 
             const pendingDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
             const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done);
@@ -4904,7 +5015,7 @@
                 : 'p-2.5 rounded-xl border text-[11px] font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
             lockBanner.innerText = execCount >= 2
                 ? `🔒 Đang bật Đồng duyệt xóa Ban Lãnh Đạo (${execCount} Giám đốc / Phó GĐ).`
-                : `ℹ️ Giám đốc có thể bật/tắt quyền xem thông báo khách đặt phòng từ Web cho từng nhân sự bên dưới.`;
+                : `ℹ️ Giám đốc có thể bật/tắt quyền xem thông báo đặt phòng Web và thống kê lượt nhấp & IP cho từng người bên dưới.`;
 
             const visibleStaff = exec ? staffList : staffList.filter(s => s.email === user?.email);
             const totalPayroll = visibleStaff.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)), 0);
@@ -4934,7 +5045,9 @@
             }).join('');
 
             document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
-                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true };
+                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: false };
+                const isTargetDirector = (s.role === 'director');
+                const analChecked = isTargetDirector || p.webAnalytics === true;
                 return `<div class="p-3 rounded-2xl border bg-slate-50 space-y-2">
                     <div class="flex justify-between">
                         <div>
@@ -4950,6 +5063,7 @@
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.fin !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','fin',this.checked)"> Quản trị</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.webcms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webcms',this.checked)"> Sửa Web</label>
                         <label class="flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"><input type="checkbox" ${p.webNotify !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webNotify',this.checked)" class="accent-amber-600"> 🔔 Cảnh báo đặt phòng Web</label>
+                        ${isDir && !isTargetDirector ? `<label class="flex items-center gap-1 text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"><input type="checkbox" ${analChecked ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webAnalytics',this.checked)" class="accent-indigo-600"> 📊 Xem lượt nhấp &amp; IP</label>` : ''}
                     </div>` : ''}
                 </div>`;
             }).join('');
@@ -4991,7 +5105,7 @@
                 <b class="${v.used ? 'text-rose-600' : 'text-emerald-600'}">${v.used ? 'Đã dùng' : 'Chưa dùng'}</b>
             </div>`).join('');
 
-            if (exec) renderAnalyticsSection();
+            if (canAnal) renderAnalyticsSection();
         }
 
         function setAnalyticsFilter(mode) {
@@ -5007,6 +5121,8 @@
         }
 
         function renderAnalyticsSection() {
+            const user = getCurrentStaffProfile();
+            if (!canSeeWebAnalytics(user)) return;
             const logsBox = document.getElementById('analyticsLogsList');
             const regionsBox = document.getElementById('analyticsTopRegionsBox');
             if (!logsBox || !regionsBox) return;
@@ -5069,6 +5185,11 @@
         }
 
         function clearOldAnalyticsLogs() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền dọn nhật ký thống kê!');
+                return;
+            }
             openActionModal(
                 '🗑️ Dọn Dẹp Nhật Ký Truy Cập',
                 `Xóa toàn bộ ${analyticsList.length} dòng lịch sử lượt truy cập & IP cũ để làm mới bộ đếm?`,
@@ -5087,9 +5208,12 @@
         function onNewStaffRoleChange() {
             const r = document.getElementById('newStfRole').value;
             const isEx = (r === 'director' || r === 'vice_director');
+            const isDirRole = (r === 'director');
             document.getElementById('permNew_dash').checked = isEx || r === 'manager';
             document.getElementById('permNew_webcms').checked = isEx;
             document.getElementById('permNew_webNotify').checked = true;
+            const analChk = document.getElementById('permNew_webAnalytics');
+            if (analChk) analChk.checked = isDirRole;
         }
 
         async function addNewStaffMember() {
@@ -5102,6 +5226,7 @@
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
             if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập!'); return; }
 
+            const canAnal = (role === 'director') || (document.getElementById('permNew_webAnalytics')?.checked || false);
             await addDoc(pubCol('staff'), {
                 staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
                 role, name, email, join, equip, days, base,
@@ -5110,9 +5235,10 @@
                     rooms: document.getElementById('permNew_rooms').checked,
                     dash: document.getElementById('permNew_dash').checked,
                     inv: document.getElementById('permNew_inv').checked,
-                    fin: document.getElementById('permNew_fin').checked,
+                    fin: document.getElementById('permNew_fin').checked || canAnal,
                     webcms: document.getElementById('permNew_webcms').checked,
-                    webNotify: document.getElementById('permNew_webNotify').checked
+                    webNotify: document.getElementById('permNew_webNotify').checked,
+                    webAnalytics: canAnal
                 }
             });
             document.getElementById('newStfName').value = '';
@@ -5132,6 +5258,9 @@
             const stf = staffList.find(s => s.id === staffId);
             if (!stf) return;
             const perms = { ...(stf.perms || {}), [key]: val };
+            if (key === 'webAnalytics' && val === true) {
+                perms.fin = true;
+            }
             await updateDoc(pubDoc('staff', staffId), { perms });
             toast('✅ Đã cập nhật phân quyền!');
         }
@@ -5362,6 +5491,7 @@
             configState.brand.phone = document.getElementById('cfgPhone').value.trim() || configState.brand.phone;
             configState.brand.address = document.getElementById('cfgAddr').value.trim() || configState.brand.address;
             await saveConfigToCloud();
+            saveWebCacheToLocal();
             toast('✅ Đã lưu thông tin thương hiệu!');
         }
 
@@ -5500,6 +5630,7 @@
                 await setDoc(pubDoc('web_media', 'hero'), { url: item.url });
                 webMediaDocs.hero = { url: item.url };
                 configState.hero.bgImage = item.url;
+                saveWebCacheToLocal();
                 document.getElementById('cmsHeroPrev').src = item.url;
                 document.getElementById('cmsHeroUrl').value = item.url;
                 toast('🖼️ Đã đặt ảnh làm nền chính Trang chủ!');
@@ -5567,6 +5698,7 @@
 
                 const ok = await saveConfigToCloud();
                 if (ok) {
+                    saveWebCacheToLocal();
                     renderPublicWebsite();
                     toast('🎉 Đã lưu & xuất bản thành công! Mọi thiết bị đều xem được ngay.');
                 }
@@ -5749,9 +5881,18 @@
                 if (el) el.value = tomorrow;
             });
 
+            loadWebCacheFromLocal();
             renderPublicWebsite();
             initFirebaseAuthSession();
-            setTimeout(() => trackWebEvent('visit', 'Truy cập Website K\'Dasar Homestay'), 800);
+
+            setTimeout(() => {
+                if (!cloudWebLoaded && !hasLocalWebCache) {
+                    cloudWebLoaded = true;
+                    renderPublicWebsite();
+                }
+            }, 2200);
+
+            setTimeout(() => trackWebEvent('visit', "Truy cập Website K' Dasar Homestay"), 800);
         }
 
         if (document.readyState === 'loading') {
