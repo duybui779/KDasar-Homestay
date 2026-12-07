@@ -1634,10 +1634,21 @@
                         <i id="icon-acc-fin-ota" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
                     </button>
 
-                    <div id="acc-fin-ota" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
+                                        <div id="acc-fin-ota" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-3 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-purple-50 p-2.5 rounded-xl border border-purple-200">
+                            <div>
+                                <span class="text-[10px] font-extrabold text-purple-950 uppercase block">💳 Công Nợ Tiền Treo Trên OTA (Agoda, Booking...)</span>
+                                <span id="otaPendingTotalBadge" class="text-xs font-extrabold text-purple-700">Đang treo chưa rút: 0đ</span>
+                            </div>
+                            <div class="flex gap-1">
+                                <button type="button" onclick="setOtaLedgerFilter('PENDING')" id="otaFlt_PENDING" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-purple-700 text-white">Chưa rút về TK</button>
+                                <button type="button" onclick="setOtaLedgerFilter('ALL')" id="otaFlt_ALL" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white text-slate-700 border">Tất cả</button>
+                            </div>
+                        </div>
                         <div id="otaContainer" class="space-y-2"></div>
                         <div id="debtContainer" class="space-y-2 pt-2 border-t"></div>
                     </div>
+
                 </div>
 
                 <!-- Mục 4: Danh Sách Nhân Sự, Vị Trí, Ngày Nhận Việc, Lương & Phân Quyền -->
