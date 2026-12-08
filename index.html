@@ -3977,10 +3977,13 @@
             const co = document.getElementById('bookCheckOut').value;
             if (!ci || !co) return;
             const nights = calcNights(ci, co);
-            let unitPrice = Number(configState.fullHomePrice || 2700000);
-            if (rid !== 'FULL') {
-                const rm = configState.rooms.find(r => r.id === rid);
-                unitPrice = rm ? Number(rm.price) : 400000;
+            let unitPrice = Number(document.getElementById('bookCustomPrice')?.value || 0);
+            if (!unitPrice) {
+                if (rid === 'FULL') unitPrice = Number(configState.fullHomePrice || 2700000);
+                else {
+                    const rm = configState.rooms.find(r => r.id === rid);
+                    unitPrice = rm ? Number(rm.price) : 400000;
+                }
             }
             document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * unitPrice)}`;
         }
@@ -4022,14 +4025,37 @@
                 await updateDoc(pubDoc('operations', vc.id), { used: true });
             }
 
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user);
+            const nights = calcNights(ci, co);
+
+            let standardUnit = rid === 'FULL'
+                ? Number(configState.fullHomePrice || 2700000)
+                : Number(configState.rooms.find(r => r.id === rid)?.price || 400000);
+            const chosenUnit = isDir
+                ? Number(document.getElementById('bookCustomPrice')?.value || standardUnit)
+                : standardUnit;
+
+            const isOta = isOtaSourceName(src);
+            const otaSellPrice = isOta ? Number(document.getElementById('bookOtaSellPrice')?.value || (chosenUnit * nights)) : 0;
+            const otaCommPct = isOta ? Number(document.getElementById('bookOtaCommPct')?.value || 0) : 0;
+            const otaNetReceive = isOta ? Number(document.getElementById('bookOtaNetReceive')?.value || Math.round(otaSellPrice * (1 - otaCommPct / 100))) : 0;
+
             stampPhoto(file, async (imgData) => {
                 const docRef = await addDoc(pubCol('bookings'), {
                     roomId: rid,
                     isFullHome: (rid === 'FULL'),
+                    customUnitPrice: chosenUnit,
                     checkIn: ci,
                     checkOut: co,
                     guest, year, phone,
-                    source: src, dep, disc,
+                    source: src,
+                    dep,
+                    disc,
+                    isOtaPrepaid: isOta,
+                    otaSellPrice,
+                    otaCommPct,
+                    otaNetReceive,
                     status: initStatus,
                     note,
                     img: imgData,
@@ -4038,6 +4064,7 @@
                 });
 
                 const roomLabel = rid === 'FULL' ? configState.fullHomeName : getRoomDisplayName(rid, false);
+
                 if (dep > 0) {
                     await recordLedgerEntry(
                         'IN',
@@ -4050,17 +4077,22 @@
                     );
                 }
 
-                const partnerObj = configState.partners.find(p => p.name === src);
-                const ratePercent = partnerObj ? Number(partnerObj.rate) : 0;
-                if (ratePercent > 0) {
-                    const nights = calcNights(ci, co);
-                    const unitP = rid === 'FULL' ? Number(configState.fullHomePrice) : Number(configState.rooms.find(r => r.id === rid)?.price || 400000);
+                if (isOta) {
                     await addDoc(pubCol('operations'), {
                         kind: 'ota',
-                        room: rid === 'FULL' ? configState.fullHomeName : rid,
+                        bkId: docRef.id,
+                        room: roomLabel,
+                        guest: guest,
+                        phone: phone,
+                        checkIn: ci,
+                        checkOut: co,
                         source: src,
-                        fee: Math.round(nights * unitP * (ratePercent / 100)),
+                        otaSellPrice: otaSellPrice,
+                        commPct: otaCommPct,
+                        fee: Math.max(0, otaSellPrice - otaNetReceive),
+                        netReceive: otaNetReceive,
                         date: ci,
+                        settled: false,
                         approved: false
                     });
                 }
@@ -4074,9 +4106,12 @@
                 calViewYear = Number(ci.slice(0, 4));
                 calViewMonth = Number(ci.slice(5, 7));
                 openAccordion('acc-cal-matrix');
-                toast(`✅ Đã đặt phòng & ghi THU tiền cọc ${money(dep)} lên đám mây!`);
+                toast(isOta
+                    ? `✅ Đã đặt phòng & treo công nợ ${src}: ${money(otaNetReceive)} chờ rút!`
+                    : `✅ Đã đặt phòng giá ${money(chosenUnit)}/đêm & cọc ${money(dep)}!`);
             });
         }
+
 
         function openBookingDetail(bkId) {
             const bk = bookingsList.find(b => b.id === bkId);
