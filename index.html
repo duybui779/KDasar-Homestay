@@ -1024,11 +1024,18 @@
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá phòng/đêm <span id="lblLockPrice" class="text-[9px] text-slate-400"></span></label>
-                                <input id="bookCustomPrice" type="text" inputmode="numeric" oninput="updateBookingPreview(true)" class="w-full border border-indigo-300 rounded-xl p-2 font-extrabold text-indigo-800 bg-indigo-50/40">
+                                <div id="bookPriceDisplayBox" class="w-full border border-indigo-200 rounded-xl px-2.5 py-2 bg-indigo-50/50 flex items-center justify-between gap-1.5">
+                                    <span id="bookPriceDisplayVal" class="font-extrabold text-indigo-900 text-xs">400.000đ</span>
+                                    <button type="button" id="btnEditBookPrice" onclick="toggleCreateBookPriceEdit(true)" class="hidden bg-white border border-indigo-300 text-indigo-800 px-2 py-0.5 rounded-lg font-extrabold text-[10px] hover:bg-indigo-100 shrink-0">✏️ Sửa giá</button>
+                                </div>
+                                <div id="bookPriceEditBox" class="hidden flex items-center gap-1">
+                                    <input id="bookCustomPrice" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập giá..." oninput="updateBookingPreview(true)" class="w-full border-2 border-indigo-400 rounded-xl p-2 font-extrabold text-indigo-800 bg-white">
+                                    <button type="button" onclick="toggleCreateBookPriceEdit(false)" class="bg-indigo-700 text-white px-2.5 py-2 rounded-xl font-bold text-[10px] shrink-0">Xong</button>
+                                </div>
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiền cọc nhận (Ghi THU)</label>
-                                <input id="bookDep" type="text" inputmode="numeric" value="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
+                                <input id="bookDep" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Mã Voucher ID</label>
@@ -1301,7 +1308,7 @@
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số tiền chi (VNĐ)</label>
-                                <input id="expAmt" type="number" placeholder="Nhập số tiền..." class="w-full border rounded-xl p-2 font-extrabold text-rose-700">
+                                <input id="expAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập số tiền..." class="w-full border rounded-xl p-2 font-extrabold text-rose-700">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày</label>
@@ -1388,11 +1395,11 @@
                             </div>
                             <div>
                                 <label class="text-[9px] font-bold text-rose-700 uppercase block mb-0.5">Đơn giá nhập</label>
-                                <input id="newFnbUnitCost" type="number" placeholder="4500" oninput="calcNewFnbPurchaseTotal()" class="w-full border border-rose-200 rounded-lg p-1.5 bg-rose-50/40 font-bold text-rose-700">
+                                <input id="newFnbUnitCost" type="text" inputmode="numeric" data-vnd="1" placeholder="4.500" oninput="calcNewFnbPurchaseTotal()" class="w-full border border-rose-200 rounded-lg p-1.5 bg-rose-50/40 font-bold text-rose-700">
                             </div>
                             <div>
                                 <label class="text-[9px] font-bold text-indigo-700 uppercase block mb-0.5">Giá bán khách</label>
-                                <input id="newFnbPrice" type="number" placeholder="15000" class="w-full border border-indigo-200 rounded-lg p-1.5 bg-indigo-50/30 font-bold text-indigo-700">
+                                <input id="newFnbPrice" type="text" inputmode="numeric" data-vnd="1" placeholder="15.000" class="w-full border border-indigo-200 rounded-lg p-1.5 bg-indigo-50/30 font-bold text-indigo-700">
                             </div>
                             <div class="col-span-1 sm:col-span-3">
                                 <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">Hạn sử dụng (HSD)</label>
@@ -1623,7 +1630,7 @@
                     <div id="acc-fin-adv" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-50 p-2.5 rounded-xl border">
                             <input id="advText" type="text" placeholder="Mục đích tạm ứng..." class="col-span-2 border rounded-xl p-2 bg-white">
-                            <input id="advAmt" type="number" placeholder="Số tiền (VNĐ)" class="border rounded-xl p-2 bg-white font-bold text-amber-800">
+                            <input id="advAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Số tiền (VNĐ)" class="border rounded-xl p-2 bg-white font-bold text-amber-800">
                             <button type="button" onclick="addAdvance()" class="bg-indigo-600 text-white px-3 py-2 rounded-xl font-bold">+ Lập phiếu</button>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày</label>
@@ -1727,7 +1734,7 @@
                                 </div>
                                 <div>
                                     <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Mức lương cơ bản (VNĐ)</label>
-                                    <input id="newStfSalary" type="number" value="8500000" class="w-full border rounded-xl p-2 bg-white font-extrabold text-indigo-800">
+                                    <input id="newStfSalary" type="text" inputmode="numeric" data-vnd="1" value="8.500.000" class="w-full border rounded-xl p-2 bg-white font-extrabold text-indigo-800">
                                 </div>
                                 <div>
                                     <label class="text-[9px] font-bold text-amber-800 uppercase block mb-0.5">Số ngày làm việc tại home</label>
@@ -1804,7 +1811,7 @@
                         <div id="acc-fin-voucher" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                                 <input id="vcPhone" type="tel" placeholder="SĐT khách nhận" class="border rounded-xl p-2">
-                                <input id="vcDisc" type="number" value="100000" placeholder="Mức giảm" class="border rounded-xl p-2">
+                                <input id="vcDisc" type="text" inputmode="numeric" data-vnd="1" value="100.000" placeholder="Mức giảm" class="border rounded-xl p-2">
                                 <input id="vcStart" type="date" class="border rounded-xl p-2">
                                 <input id="vcEnd" type="date" class="border rounded-xl p-2">
                             </div>
@@ -2192,6 +2199,40 @@
             const digitsOnly = str.replace(/[^0-9-]/g, '');
             return Number(digitsOnly) || 0;
         }
+
+        function formatVndDots(val) {
+            const digits = String(val ?? '').replace(/\D/g, '');
+            if (!digits) return '';
+            return Number(digits).toLocaleString('vi-VN');
+        }
+
+        function formatVndInput(el) {
+            if (!el) return;
+            const raw = el.value;
+            const digits = raw.replace(/\D/g, '');
+            if (!digits) {
+                el.value = '';
+                return;
+            }
+            const selStart = el.selectionStart || 0;
+            const digitsBeforeCursor = raw.slice(0, selStart).replace(/\D/g, '').length;
+            const formatted = Number(digits).toLocaleString('vi-VN');
+            el.value = formatted;
+            if (document.activeElement === el && typeof el.setSelectionRange === 'function') {
+                let pos = 0, seen = 0;
+                while (pos < formatted.length && seen < digitsBeforeCursor) {
+                    if (/\d/.test(formatted[pos])) seen++;
+                    pos++;
+                }
+                el.setSelectionRange(pos, pos);
+            }
+        }
+
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.matches && e.target.matches('input[data-vnd="1"]')) {
+                formatVndInput(e.target);
+            }
+        });
         function money(v) { return Math.round(Number(v || 0)).toLocaleString('vi-VN') + 'đ'; }
         function mask(n) { if (!n) return ''; const p = n.trim().split(' '); return p.length > 1 ? '*** ' + p[p.length - 1] : n; }
         function fmtVNDate(iso) { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
@@ -3800,7 +3841,7 @@
                  </div>
                  <div>
                     <label class="text-[10px] font-bold text-emerald-700 uppercase block mb-0.5">Tiền cọc đã nhận (Ghi THU):</label>
-                    <input id="webAppDepInp" type="text" inputmode="numeric" value="0" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-extrabold text-emerald-800">
+                    <input id="webAppDepInp" type="text" inputmode="numeric" data-vnd="1" value="0" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-extrabold text-emerald-800">
                  </div>`,
                 async () => {
                     const chosenRoom = document.getElementById('webAppRoomSel').value;
@@ -4382,6 +4423,32 @@
             document.getElementById('bookingFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
+        function toggleCreateBookPriceEdit(isEdit) {
+            const isDir = isDirectorOnly(getCurrentStaffProfile());
+            if (isEdit && !isDir) {
+                toast('⛔ Chỉ Giám đốc mới được quyền sửa giá phòng!');
+                return;
+            }
+            const dispBox = document.getElementById('bookPriceDisplayBox');
+            const editBox = document.getElementById('bookPriceEditBox');
+            const priceInp = document.getElementById('bookCustomPrice');
+            if (!dispBox || !editBox || !priceInp) return;
+
+            if (isEdit) {
+                dispBox.classList.add('hidden');
+                editBox.classList.remove('hidden');
+                if (!priceInp.value) {
+                    const rid = document.getElementById('bookRoomId').value;
+                    priceInp.value = formatVndDots(getDefaultRoomUnitPrice(rid, rid === 'FULL'));
+                }
+                setTimeout(() => { priceInp.focus(); priceInp.select(); }, 30);
+            } else {
+                editBox.classList.add('hidden');
+                dispBox.classList.remove('hidden');
+                updateBookingPreview(true);
+            }
+        }
+
         function updateBookingPreview(keepCustom) {
             const rid = document.getElementById('bookRoomId').value;
             const ci = document.getElementById('bookCheckIn').value;
@@ -4392,19 +4459,27 @@
             const isDir = isDirectorOnly(getCurrentStaffProfile());
             const priceInp = document.getElementById('bookCustomPrice');
             const lockLbl = document.getElementById('lblLockPrice');
-            if (priceInp) {
-                priceInp.readOnly = !isDir;
-                if (!isDir) {
-                    priceInp.value = defaultUnit;
-                    priceInp.classList.add('opacity-75', 'bg-slate-100');
-                    if (lockLbl) lockLbl.innerText = '🔒 Mặc định';
-                } else {
-                    priceInp.classList.remove('opacity-75', 'bg-slate-100');
-                    if (!keepCustom || !priceInp.value) priceInp.value = defaultUnit;
-                    if (lockLbl) lockLbl.innerText = '(GĐ sửa giá)';
+            const btnEdit = document.getElementById('btnEditBookPrice');
+            const dispVal = document.getElementById('bookPriceDisplayVal');
+
+            if (btnEdit) btnEdit.classList.toggle('hidden', !isDir);
+            if (!isDir) {
+                document.getElementById('bookPriceEditBox')?.classList.add('hidden');
+                document.getElementById('bookPriceDisplayBox')?.classList.remove('hidden');
+                if (priceInp) priceInp.value = formatVndDots(defaultUnit);
+                if (lockLbl) lockLbl.innerText = '🔒 Mặc định';
+            } else {
+                if (priceInp && !keepCustom) {
+                    priceInp.value = formatVndDots(defaultUnit);
+                    document.getElementById('bookPriceEditBox')?.classList.add('hidden');
+                    document.getElementById('bookPriceDisplayBox')?.classList.remove('hidden');
                 }
+                if (lockLbl) lockLbl.innerText = '(Bấm Sửa giá để chỉnh)';
             }
-            const effectiveUnit = (isDir && priceInp && priceInp.value !== '') ? parseVndNumber(priceInp.value) : defaultUnit;
+
+            const hasCustomVal = isDir && priceInp && String(priceInp.value).trim() !== '';
+            const effectiveUnit = hasCustomVal ? parseVndNumber(priceInp.value) : defaultUnit;
+            if (dispVal) dispVal.innerText = money(effectiveUnit);
             const diffNote = (effectiveUnit !== defaultUnit) ? ` (Gốc: ${money(defaultUnit)})` : '';
             document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * effectiveUnit)}${diffNote}`;
         }
@@ -4558,11 +4633,21 @@
                 </div>` : ''}
                 ${bk.img ? `<img src="${bk.img}" class="w-full h-24 object-cover rounded-xl border mt-1">` : ''}
                 ${isDir && bk.status !== 'checked_out' && bk.status !== 'cancelled' ? `
-                <div class="pt-1.5 border-t space-y-1">
-                    <label class="text-[10px] font-bold text-indigo-700 uppercase block">👑 Giám đốc điều chỉnh giá phòng/đêm:</label>
-                    <div class="flex gap-1.5">
-                        <input id="editBkPriceInp" type="text" inputmode="numeric" value="${unitPrice}" class="flex-1 border border-indigo-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-900 bg-indigo-50/40">
-                        <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
+                <div class="pt-1.5 border-t space-y-1.5">
+                    <div id="editBkPriceViewBox" class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2">
+                        <div>
+                            <span class="text-[10px] font-bold text-indigo-700 uppercase block">👑 Giá phòng/đêm hiện tại</span>
+                            <b class="text-sm font-extrabold text-indigo-950">${money(unitPrice)}</b>
+                        </div>
+                        <button type="button" onclick="toggleEditBkPriceMode(true)" class="bg-white border border-indigo-300 text-indigo-800 px-3 py-1.5 rounded-lg font-extrabold text-[11px] hover:bg-indigo-100">✏️ Sửa giá</button>
+                    </div>
+                    <div id="editBkPriceEditBox" class="hidden space-y-1">
+                        <label class="text-[10px] font-bold text-indigo-700 uppercase block">Nhập giá phòng/đêm mới:</label>
+                        <div class="flex gap-1.5">
+                            <input id="editBkPriceInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(unitPrice)}" placeholder="Nhập giá mới..." class="flex-1 border-2 border-indigo-400 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-950 bg-white">
+                            <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
+                            <button type="button" onclick="toggleEditBkPriceMode(false)" class="bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl font-bold text-[11px]">Hủy</button>
+                        </div>
                     </div>
                 </div>` : ''}
                 ${(bk.roomHistory && bk.roomHistory.length) ? `
@@ -4693,7 +4778,7 @@
                  </div>
                  <div id="refundAmtBox">
                     <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Số tiền trả lại cho khách (Ghi CHI):</label>
-                    <input id="refundDepAmtInp" type="text" inputmode="numeric" value="${depAmt}" class="w-full border-2 border-rose-300 rounded-xl p-2.5 bg-rose-50/40 font-extrabold text-rose-700">
+                    <input id="refundDepAmtInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(depAmt)}" class="w-full border-2 border-rose-300 rounded-xl p-2.5 bg-rose-50/40 font-extrabold text-rose-700">
                  </div>
                  <div>
                     <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do khách hủy:</label>
@@ -4797,6 +4882,21 @@
             await updateDoc(pubDoc('bookings', bkId), { note: noteVal });
             toast('✅ Đã lưu ghi chú đặt phòng!');
         }
+        function toggleEditBkPriceMode(isEdit) {
+            const viewBox = document.getElementById('editBkPriceViewBox');
+            const editBox = document.getElementById('editBkPriceEditBox');
+            const inp = document.getElementById('editBkPriceInp');
+            if (!viewBox || !editBox) return;
+            if (isEdit) {
+                viewBox.classList.add('hidden');
+                editBox.classList.remove('hidden');
+                if (inp) setTimeout(() => { inp.focus(); inp.select(); }, 30);
+            } else {
+                editBox.classList.add('hidden');
+                viewBox.classList.remove('hidden');
+            }
+        }
+
         async function saveBookingCustomPrice(bkId) {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới được quyền điều chỉnh giá phòng!'); return; }
@@ -5176,7 +5276,7 @@
         async function addCustomCharge(bkId) {
             const bk = bookingsList.find(b => b.id === bkId);
             const name = document.getElementById('cName_' + bkId).value.trim();
-            const price = Number(document.getElementById('cPrice_' + bkId).value || 0);
+            const price = parseVndNumber(document.getElementById('cPrice_' + bkId).value || 0);
             if (!bk || !name || price <= 0) { toast('⚠️ Nhập tên phụ thu và số tiền!'); return; }
             const orders = [...(bk.orders || []), { fnbId: 'CUST_' + Date.now(), name, price, qty: 1 }];
             await updateDoc(pubDoc('bookings', bk.id), { orders });
@@ -5264,7 +5364,7 @@
                         <div class="grid grid-cols-2 gap-1.5">${fnbBtns}</div>
                         <div class="flex gap-1 pt-1">
                             <input id="cName_${activeBk.id}" type="text" placeholder="Phụ thu (Than BBQ...)" class="w-1/2 border rounded-lg px-2 py-1 text-[11px] bg-white">
-                            <input id="cPrice_${activeBk.id}" type="number" placeholder="Tiền" class="w-1/3 border rounded-lg px-2 py-1 text-[11px] bg-white">
+                            <input id="cPrice_${activeBk.id}" type="text" inputmode="numeric" data-vnd="1" placeholder="Tiền" class="w-1/3 border rounded-lg px-2 py-1 text-[11px] bg-white">
                             <button type="button" onclick="addCustomCharge('${activeBk.id}')" class="w-1/6 bg-amber-600 text-white rounded-lg font-bold text-[11px]">+ Cộng</button>
                         </div>
                         <div class="space-y-1 pt-1 border-t border-amber-200">${ordersHtml}</div>
@@ -5761,7 +5861,7 @@
 
         async function addDirectExpense() {
             const cat = document.getElementById('expCat').value;
-            const amt = Number(document.getElementById('expAmt').value || 0);
+            const amt = parseVndNumber(document.getElementById('expAmt').value || 0);
             const from = document.getElementById('expFrom').value || TODAY_STR;
             const to = document.getElementById('expTo').value || from;
             const note = document.getElementById('expNote').value.trim();
@@ -5813,7 +5913,7 @@
         // ================= KHO F&B & NHẬP XUẤT TỒN =================
         function calcNewFnbPurchaseTotal() {
             const q = Number(document.getElementById('newFnbQty')?.value || 0);
-            const uc = Number(document.getElementById('newFnbUnitCost')?.value || 0);
+            const uc = parseVndNumber(document.getElementById('newFnbUnitCost')?.value || 0);
             const el = document.getElementById('newFnbTotalCostPreview');
             if (el) el.innerText = money(q * uc);
         }
@@ -6202,11 +6302,11 @@
                     <div><label class="text-[10px] font-bold uppercase block mb-0.5">Ngày mua:</label><input id="restockDateInp" type="date" value="${TODAY_STR}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold"></div>
                     <div><label class="text-[10px] font-bold uppercase block mb-0.5">Số lượng mua:</label><input id="restockQtyInp" type="number" value="24" class="w-full border rounded-xl p-2 bg-slate-50 font-bold text-center"></div>
                  </div>
-                 <div><label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Đơn giá nhập (VNĐ):</label><input id="restockUnitCostInp" type="number" value="${item.unitCost || 0}" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-rose-700"></div>`,
+                 <div><label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Đơn giá nhập (VNĐ):</label><input id="restockUnitCostInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(item.unitCost || 0)}" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-rose-700"></div>`,
                 async () => {
                     const buyDate = document.getElementById('restockDateInp').value || TODAY_STR;
                     const addQty = Number(document.getElementById('restockQtyInp').value || 0);
-                    const unitCost = Number(document.getElementById('restockUnitCostInp').value || 0);
+                    const unitCost = parseVndNumber(document.getElementById('restockUnitCostInp').value || 0);
                     if (addQty <= 0) return false;
                     const totalCost = addQty * unitCost;
                     const user = getCurrentStaffProfile();
@@ -6229,8 +6329,8 @@
             const name = document.getElementById('newFnbName').value.trim();
             const buyDate = document.getElementById('newFnbBuyDate').value || TODAY_STR;
             const qty = Number(document.getElementById('newFnbQty').value || 0);
-            const unitCost = Number(document.getElementById('newFnbUnitCost').value || 0);
-            const price = Number(document.getElementById('newFnbPrice').value || 15000);
+            const unitCost = parseVndNumber(document.getElementById('newFnbUnitCost').value || 0);
+            const price = parseVndNumber(document.getElementById('newFnbPrice').value || 15000);
             const exp = document.getElementById('newFnbExp').value || addDaysISO(TODAY_STR, 90);
             if (!name || qty <= 0) { toast('⚠️ Nhập tên mặt hàng và số lượng > 0!'); return; }
 
@@ -6471,7 +6571,7 @@
                     <div class="grid grid-cols-12 gap-1.5">
                         <input id="rmIdInp_${idx}" type="text" value="${rm.id}" class="col-span-3 border rounded-lg px-2 py-1.5 font-extrabold text-indigo-700 bg-white text-center">
                         <input id="rmNameInp_${idx}" type="text" value="${rm.name}" class="col-span-5 border rounded-lg px-2 py-1.5 font-semibold bg-white">
-                        <input id="rmPriceInp_${idx}" type="number" value="${rm.price}" class="col-span-4 border rounded-lg px-2 py-1.5 font-extrabold text-emerald-700 bg-white text-right">
+                        <input id="rmPriceInp_${idx}" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(rm.price)}" class="col-span-4 border rounded-lg px-2 py-1.5 font-extrabold text-emerald-700 bg-white text-right">
                     </div>
                 </div>
             `).join('') + `
@@ -6479,7 +6579,7 @@
                     <span class="text-[10px] font-extrabold text-purple-900 uppercase block">Gói Thuê Nguyên Căn:</span>
                     <div class="grid grid-cols-12 gap-1.5">
                         <input id="fhNameInp" type="text" value="${configState.fullHomeName}" class="col-span-7 border rounded-lg px-2.5 py-1.5 font-extrabold text-purple-900 bg-white">
-                        <input id="fhPriceInp" type="number" value="${configState.fullHomePrice}" class="col-span-5 border rounded-lg px-2.5 py-1.5 font-extrabold text-purple-800 bg-white text-right">
+                        <input id="fhPriceInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(configState.fullHomePrice)}" class="col-span-5 border rounded-lg px-2.5 py-1.5 font-extrabold text-purple-800 bg-white text-right">
                     </div>
                 </div>
             `;
@@ -6607,7 +6707,7 @@
             const name = document.getElementById('newStfName').value.trim();
             const role = document.getElementById('newStfRole').value;
             const join = document.getElementById('newStfJoin').value || TODAY_STR;
-            const base = Number(document.getElementById('newStfSalary').value || 8500000);
+            const base = parseVndNumber(document.getElementById('newStfSalary').value || 8500000);
             const days = Number(document.getElementById('newStfDays').value || 26);
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
@@ -6778,17 +6878,17 @@
             configState.rooms.forEach((rm, idx) => {
                 rm.id = document.getElementById('rmIdInp_' + idx)?.value.trim() || rm.id;
                 rm.name = document.getElementById('rmNameInp_' + idx)?.value.trim() || rm.name;
-                rm.price = Number(document.getElementById('rmPriceInp_' + idx)?.value || rm.price);
+                rm.price = parseVndNumber(document.getElementById('rmPriceInp_' + idx)?.value || rm.price);
             });
             configState.fullHomeName = document.getElementById('fhNameInp')?.value.trim() || configState.fullHomeName;
-            configState.fullHomePrice = Number(document.getElementById('fhPriceInp')?.value || configState.fullHomePrice);
+            configState.fullHomePrice = parseVndNumber(document.getElementById('fhPriceInp')?.value || configState.fullHomePrice);
             await saveConfigToCloud();
             toast('✅ Đã lưu Tên phòng & Bảng giá đêm!');
         }
 
         async function addAdvance() {
             const t = document.getElementById('advText').value.trim();
-            const m = Number(document.getElementById('advAmt').value || 0);
+            const m = parseVndNumber(document.getElementById('advAmt').value || 0);
             const from = document.getElementById('advFrom').value || TODAY_STR;
             const to = document.getElementById('advTo').value || from;
             const user = getCurrentStaffProfile();
@@ -6802,8 +6902,8 @@
         function settleAdvanceModal(advId) {
             const adv = operationsList.find(o => o.id === advId);
             if (!adv) return;
-            openActionModal('Quyết toán Tạm Ứng (Ghi Chi)', `Nhập số tiền thực chi cho "${adv.text}":`, `<input id="advSpentInp" type="number" value="${adv.amt}" class="w-full border rounded-xl p-2 font-extrabold text-emerald-700">`, async () => {
-                const spentVal = Number(document.getElementById('advSpentInp').value || adv.amt);
+            openActionModal('Quyết toán Tạm Ứng (Ghi Chi)', `Nhập số tiền thực chi cho "${adv.text}":`, `<input id="advSpentInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(adv.amt)}" class="w-full border rounded-xl p-2 font-extrabold text-emerald-700">`, async () => {
+                const spentVal = parseVndNumber(document.getElementById('advSpentInp').value || adv.amt);
                 await updateDoc(pubDoc('operations', advId), { settled: true, spent: spentVal });
                 await recordLedgerEntry('OUT', 'Tạm ứng quyết toán', `Quyết toán tạm ứng (${adv.by}): ${adv.text}`, spentVal, 'advance', advId, TODAY_STR);
                 toast('✅ Đã quyết toán & ghi CHI vào Bảng kê!');
@@ -6855,7 +6955,7 @@
 
         async function issueVoucher() {
             const p = document.getElementById('vcPhone').value.trim();
-            const d = Number(document.getElementById('vcDisc').value || 100000);
+            const d = parseVndNumber(document.getElementById('vcDisc').value || 100000);
             const s = document.getElementById('vcStart').value;
             const e = document.getElementById('vcEnd').value;
             if (!p || !s || !e) return;
@@ -6915,7 +7015,7 @@
                         </div>
                         <div class="sm:col-span-8 grid grid-cols-2 gap-1.5">
                             <input id="cmsRmName_${idx}" type="text" value="${rm.name}" placeholder="Tên hạng phòng" class="border rounded-lg px-2 py-1.5 font-bold bg-white">
-                            <input id="cmsRmPrice_${idx}" type="number" value="${rm.price}" placeholder="Giá/đêm" class="border rounded-lg px-2 py-1.5 font-extrabold text-emerald-700 bg-white">
+                            <input id="cmsRmPrice_${idx}" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(rm.price)}" placeholder="Giá/đêm" class="border rounded-lg px-2 py-1.5 font-extrabold text-emerald-700 bg-white">
                             <input id="cmsRmCode_${idx}" type="text" value="${rm.code}" placeholder="Ký hiệu" class="border rounded-lg px-2 py-1 bg-white">
                             <input id="cmsRmCap_${idx}" type="text" value="${rm.capacity}" placeholder="Sức chứa" class="border rounded-lg px-2 py-1 bg-white">
                             <textarea id="cmsRmDesc_${idx}" rows="2" class="col-span-2 border rounded-lg px-2 py-1 bg-white">${rm.desc}</textarea>
@@ -7075,7 +7175,7 @@
                 for (let idx = 0; idx < configState.webRooms.length; idx++) {
                     const rm = configState.webRooms[idx];
                     rm.name = document.getElementById('cmsRmName_' + idx)?.value.trim() || rm.name;
-                    rm.price = Number(document.getElementById('cmsRmPrice_' + idx)?.value || rm.price);
+                    rm.price = parseVndNumber(document.getElementById('cmsRmPrice_' + idx)?.value || rm.price);
                     rm.code = document.getElementById('cmsRmCode_' + idx)?.value.trim() || rm.code;
                     rm.capacity = document.getElementById('cmsRmCap_' + idx)?.value.trim() || rm.capacity;
                     rm.image = document.getElementById('cmsRmImg_' + idx)?.value.trim() || rm.image;
@@ -7197,6 +7297,10 @@
             openRefundCancelDepositModal,
             requestRefundFromStaff,
             saveBookingNote,
+            formatVndDots,
+            formatVndInput,
+            toggleCreateBookPriceEdit,
+            toggleEditBkPriceMode,
             saveBookingCustomPrice,
             checkInFromCal,
             openExtendStayModal,
