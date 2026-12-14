@@ -871,6 +871,21 @@
             </div>
         </div>
 
+        <!-- MODAL / TAB CHI TIẾT YÊU CẦU CHỜ DUYỆT TRONG HỘP THƯ -->
+        <div id="approvalDetailModal" class="fixed inset-0 bg-slate-950/85 z-[65] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
+            <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-500 overflow-hidden my-auto">
+                <div id="appDetailHeader" class="p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
+                    <div>
+                        <h3 class="font-extrabold text-sm sm:text-base uppercase tracking-wide"><i class="fa-solid fa-file-circle-check mr-1.5"></i>Chi Tiết Đơn Chờ Duyệt</h3>
+                        <p id="appDetailSub" class="text-[11px] text-white/90 mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                </div>
+                <div id="appDetailBody" class="p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-50"></div>
+                <div id="appDetailFooter" class="p-3.5 bg-white border-t border-slate-200 flex gap-2 shrink-0"></div>
+            </div>
+        </div>
+
         <!-- MODAL CHI TIẾT ĐẶT PHÒNG -->
         <div id="bookingDetailModal" class="fixed inset-0 bg-slate-950/80 z-[60] hidden flex items-center justify-center p-4 no-print">
             <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 text-xs">
@@ -5971,6 +5986,114 @@
             await updateDoc(pubDoc('operations', id), { returned: true });
             toast('✅ Đã xác nhận trả đồ khách quên!');
         }
+        function openApprovalDetailModal(id) {
+            const a = operationsList.find(o => o.id === id);
+            if (!a) return;
+            const user = getCurrentStaffProfile();
+            const exec = isExecutive(user);
+            const isSender = (user?.id && a.requestedById && user.id === a.requestedById)
+                || (user?.email && a.requestedByEmail && user.email.toLowerCase() === a.requestedByEmail.toLowerCase());
+            const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
+            const isRejected = a.status === 'rejected';
+            const canApproveNow = isPending && exec && (!requiresMultiExecApproval() || !isSender);
+
+            const header = document.getElementById('appDetailHeader');
+            if (isPending) {
+                header.className = 'p-4 bg-rose-700 text-white flex items-center justify-between shrink-0';
+            } else if (isRejected) {
+                header.className = 'p-4 bg-slate-700 text-white flex items-center justify-between shrink-0';
+            } else {
+                header.className = 'p-4 bg-emerald-700 text-white flex items-center justify-between shrink-0';
+            }
+
+            let statusText = '⏳ Đang chờ duyệt';
+            if (isPending && isSender) statusText = '📤 Đã gửi — Chờ Giám đốc còn lại duyệt';
+            else if (isPending && canApproveNow) statusText = '⏳ Cần bạn xem xét duyệt';
+            else if (isRejected) statusText = `❌ Đã từ chối bởi ${a.approvedByName || 'Giám đốc'}`;
+            else if (!isPending) statusText = `✅ Đã duyệt bởi ${a.approvedByName || 'Giám đốc'}`;
+            document.getElementById('appDetailSub').innerText = statusText;
+
+            const bk = a.bkId ? bookingsList.find(b => b.id === a.bkId) : null;
+            let bookingHtml = '';
+            if (bk) {
+                const nights = calcNights(bk.checkIn, bk.checkOut);
+                const roomLabel = bk.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(bk.roomId, false);
+                const guestName = exec ? (bk.guest || 'Khách') : mask(bk.guest);
+                const bookedAt = bk.createdAtText || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('vi-VN') : 'Chưa ghi nhận');
+                const depVal = parseVndNumber(bk.dep || 0);
+                const unitPrice = getBookingUnitPrice(bk);
+                const roomTotal = bookingRoomTotal(bk);
+
+                bookingHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-indigo-200 space-y-2.5">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-indigo-900 text-xs uppercase">📋 Thông Tin Đơn Đặt Phòng</span>
+                            <span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${bk.source || 'Trực tiếp'}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Phòng</span>
+                                <b class="text-slate-900">${roomLabel}</b>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Tên khách</span>
+                                <b class="text-slate-900">${guestName}</b>
+                            </div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200">
+                                <span class="text-[10px] font-bold text-slate-500 uppercase block">Số điện thoại khách</span>
+                                ${bk.phone ? `<a href="tel:${bk.phone}" class="font-extrabold text-indigo-700 underline">📞 ${bk.phone}</a>` : `<span class="text-slate-400 italic">Chưa cập nhật</span>`}
+                            </div>
+                            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200">
+                                <span class="text-[10px] font-bold text-emerald-700 uppercase block">Số tiền cọc đã nhận</span>
+                                <b class="text-emerald-700 text-sm">${money(depVal)}</b>
+                            </div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[11px]">
+                            <p>📅 <b>Ngày đặt phòng (Nhận ➔ Trả):</b> 14:00 ${fmtVNDate(bk.checkIn)} ➔ 12:00 ${fmtVNDate(bk.checkOut)} (<b>${nights} đêm</b>)</p>
+                            <p>💵 <b>Giá phòng:</b> ${money(unitPrice)}/đêm • <b>Tổng tiền phòng:</b> ${money(roomTotal)}</p>
+                            <p>🕒 <b>Đã đặt lúc:</b> ${bookedAt}</p>
+                            <p>🧑‍💼 <b>Nhân sự bấm đặt:</b> ${bk.createdByName || 'Chưa ghi nhận'}${bk.createdByEmail ? ` (${bk.createdByEmail})` : ''}</p>
+                            ${bk.note ? `<p class="pt-1 border-t border-slate-200 text-slate-700">📝 <b>Ghi chú đơn:</b> ${bk.note}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            } else if (a.bkId) {
+                bookingHtml = `<div class="p-3 rounded-2xl bg-white border border-slate-200 text-slate-500 italic">Không tìm thấy dữ liệu phòng chi tiết (có thể đơn đã bị xóa khỏi danh sách).</div>`;
+            }
+
+            let reqDecisionHtml = '';
+            if (a.isRefundReq && (a.decision === 'yes' || a.decision === 'no')) {
+                reqDecisionHtml = a.decision === 'yes'
+                    ? `<p class="text-[11px] font-extrabold text-rose-700">💸 Đề xuất: Trả lại cọc ${money(a.refundAmt || 0)} cho khách (Ghi CHI)</p>`
+                    : `<p class="text-[11px] font-extrabold text-emerald-700">💰 Đề xuất: Không trả cọc — Giữ ${money(a.depAmt || 0)} vào Doanh thu</p>`;
+            }
+
+            document.getElementById('appDetailBody').innerHTML = `
+                <div class="p-3.5 rounded-2xl bg-white border-2 ${isPending ? 'border-rose-300' : (isRejected ? 'border-slate-300' : 'border-emerald-300')} space-y-1.5">
+                    <p class="font-extrabold text-slate-900 text-xs sm:text-sm">${a.text}</p>
+                    ${reqDecisionHtml}
+                    ${a.reason ? `<p class="text-[11px] text-slate-700">📌 <b>Lý do:</b> ${a.reason}</p>` : ''}
+                    <p class="text-[11px] text-slate-600">👤 <b>Người gửi yêu cầu:</b> ${a.by}${a.requestedAtText ? ` • <b>Lúc:</b> ${a.requestedAtText}` : ''}</p>
+                    ${!isPending ? `<p class="text-[11px] font-extrabold ${isRejected ? 'text-slate-700' : 'text-emerald-700'}">${isRejected ? '❌ Từ chối bởi' : '✅ Đã duyệt bởi'}: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>` : ''}
+                </div>
+                ${bookingHtml}
+            `;
+
+            const footer = document.getElementById('appDetailFooter');
+            if (canApproveNow) {
+                footer.innerHTML = `
+                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✓ Duyệt ngay</button>
+                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');rejectGeneralItem('${a.id}')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✕ Từ chối</button>
+                `;
+            } else {
+                footer.innerHTML = `
+                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden')" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-extrabold text-xs">Đóng</button>
+                `;
+            }
+
+            document.getElementById('approvalDetailModal').classList.remove('hidden');
+        }
+
         async function approveGeneralItem(id) {
             const user = getCurrentStaffProfile();
             if (!isExecutive(user)) {
@@ -6226,14 +6349,17 @@
                     }
                 }
 
-                return `<div class="p-3 rounded-xl border-2 ${cardCls} space-y-1.5">
+                return `<div onclick="openApprovalDetailModal('${a.id}')" class="p-3 rounded-xl border-2 ${cardCls} space-y-1.5 cursor-pointer hover:shadow-md transition">
                     <div class="flex justify-between items-start gap-2">
                         <p class="font-extrabold text-slate-900 text-xs">${a.text}</p>
                         ${badgeHtml}
                     </div>
                     <p class="text-[10px] text-slate-600 font-semibold">👤 Người gửi: <b>${a.by}</b>${a.requestedAtText ? ` • Lúc: ${a.requestedAtText}` : ''}</p>
                     ${statusDetailHtml}
-                    ${canApproveNow ? `<div class="flex gap-2 pt-1">
+                    <div class="flex items-center justify-between pt-0.5">
+                        <span class="text-[10px] font-bold text-indigo-700 underline">👁️ Bấm để xem chi tiết khách, phòng, tiền cọc &amp; duyệt</span>
+                    </div>
+                    ${canApproveNow ? `<div class="flex gap-2 pt-1" onclick="event.stopPropagation()">
                         <button type="button" onclick="approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Duyệt ngay</button>
                         <button type="button" onclick="rejectGeneralItem('${a.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✕ Từ chối</button>
                     </div>` : ''}
@@ -7098,6 +7224,7 @@
             addLostFound,
             approveAssetItem,
             markLostReturned,
+            openApprovalDetailModal,
             approveGeneralItem,
             rejectGeneralItem,
             onNewStaffRoleChange,
