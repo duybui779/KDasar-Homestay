@@ -4216,6 +4216,15 @@
                         <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
                     </div>
                 </div>` : ''}
+                ${(bk.roomHistory && bk.roomHistory.length) ? `
+                <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-2 space-y-1 text-[10px]">
+                    <span class="font-extrabold text-purple-900 uppercase block">📜 Lưu vết Ở thêm / Chuyển phòng:</span>
+                    ${bk.roomHistory.map(h => `
+                        <div class="bg-white/90 px-2 py-1 rounded-lg border border-purple-100">
+                            <p class="font-extrabold text-purple-950">${h.summary}</p>
+                            <p class="text-slate-600">Lý do: ${h.reason || 'Không'} • <b>${h.by}</b> (${h.at})</p>
+                        </div>`).join('')}
+                </div>` : ''}
                 <div class="pt-1.5 border-t space-y-1">
                     <label class="text-[10px] font-bold text-slate-500 uppercase block">Ghi chú đặt phòng:</label>
                     <div class="flex gap-1.5">
@@ -4228,10 +4237,11 @@
             let actionHtml = '';
             if (bk.status !== 'checked_out' && bk.status !== 'cancelled') {
                 if (isBeforeCheckIn) {
-                    actionHtml += `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-bold">⏳ Chưa tới ngày nhận phòng (${fmtVNDate(bk.checkIn)}). Chỉ hiển thị nút xử lý trả cọc.</p>`;
-                    actionHtml += `<div class="grid grid-cols-1 gap-2">`;
+                    actionHtml += `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-bold">⏳ Chưa tới ngày nhận phòng (${fmtVNDate(bk.checkIn)}). Chỉ hiển thị nút xử lý trả cọc${isDir ? ' &amp; chuyển phòng' : ''}.</p>`;
+                    actionHtml += `<div class="grid ${isDir ? 'grid-cols-2' : 'grid-cols-1'} gap-2">`;
                     if (isDir) {
-                        actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="bg-rose-600 text-white py-2.5 rounded-xl font-extrabold">💸 Trả cọc / Hủy đặt phòng</button>`;
+                        actionHtml += `<button type="button" onclick="openTransferRoomModal('${bk.id}')" class="bg-purple-700 text-white py-2.5 rounded-xl font-extrabold">🔄 Chuyển phòng</button>`;
+                        actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="bg-rose-600 text-white py-2.5 rounded-xl font-extrabold">💸 Trả cọc</button>`;
                     } else {
                         actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="bg-amber-100 text-amber-900 border border-amber-300 py-2.5 rounded-xl font-bold text-[11px]">📨 Trình GĐ xử lý trả cọc</button>`;
                     }
@@ -4244,11 +4254,15 @@
                         actionHtml += `<button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden');showTab('rooms')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🍜 Mở tab 6 Phòng</button>`;
                     }
                     actionHtml += `<button type="button" onclick="openCheckoutModal('${bk.id}')" class="bg-emerald-600 text-white py-2 rounded-xl font-extrabold">✅ Trả phòng</button>`;
+                    actionHtml += `<button type="button" onclick="openExtendStayModal('${bk.id}')" class="bg-amber-500 text-slate-950 py-2 rounded-xl font-extrabold">➕ Ở thêm ngày</button>`;
+                    if (isDir) {
+                        actionHtml += `<button type="button" onclick="openTransferRoomModal('${bk.id}')" class="bg-purple-700 text-white py-2 rounded-xl font-extrabold">🔄 Chuyển phòng</button>`;
+                    } else {
+                        actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="bg-amber-100 text-amber-900 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">📨 Trình GĐ trả cọc</button>`;
+                    }
 
                     if (isDir) {
                         actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="col-span-2 bg-rose-600 text-white py-2 rounded-xl font-extrabold">💸 Hủy &amp; Trả cọc</button>`;
-                    } else {
-                        actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="col-span-2 bg-amber-100 text-amber-900 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">📨 Trình GĐ trả cọc</button>`;
                     }
                     actionHtml += `</div>`;
                 }
@@ -4360,6 +4374,271 @@
             await updateDoc(pubDoc('bookings', bkId), { status: 'checked_in' });
             document.getElementById('bookingDetailModal').classList.add('hidden');
             toast('✅ Đã chuyển sang trạng thái Đang ở!');
+        }
+
+        function isRoomFreeBetween(roomId, startDate, endDate, ignoreBookingIds) {
+            const ignoreSet = new Set(ignoreBookingIds || []);
+            return !bookingsList.some(other => {
+                if (ignoreSet.has(other.id) || other.status === 'checked_out' || other.status === 'cancelled' || other.status === 'web_pending') return false;
+                const sameRoom = other.isFullHome || other.roomId === roomId;
+                return sameRoom && (startDate < other.checkOut && endDate > other.checkIn);
+            });
+        }
+
+        function openExtendStayModal(bkId) {
+            document.getElementById('bookingDetailModal').classList.add('hidden');
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) return;
+            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+
+            openActionModal(
+                '➕ Ở Thêm Ngày (Gia Hạn Lưu Trú)',
+                `Khách ${mask(bk.guest)} đang ở ${roomLabel} (Trả hiện tại: 12:00 ${fmtVNDate(bk.checkOut)}). Chọn số ngày muốn ở thêm:`,
+                `<div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số ngày ở thêm:</label>
+                        <input id="extDaysInp" type="number" min="1" max="30" value="1" oninput="document.getElementById('extNewDatePrev').innerText = fmtVNDate(addDaysISO('${bk.checkOut}', Number(this.value || 1)))" class="w-full border-2 border-amber-400 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <div class="bg-slate-100 rounded-xl p-2 text-center border">
+                            <span class="text-[9px] text-slate-500 uppercase block">Ngày trả mới (12:00)</span>
+                            <b id="extNewDatePrev" class="text-xs text-indigo-800">${fmtVNDate(addDaysISO(bk.checkOut, 1))}</b>
+                        </div>
+                    </div>
+                 </div>
+                 <div>
+                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ghi chú lý do:</label>
+                    <input id="extNoteInp" type="text" placeholder="VD: Khách xin ở thêm lúc 7h sáng..." class="w-full border rounded-xl p-2 bg-slate-50">
+                 </div>`,
+                async () => {
+                    const extraDays = Math.max(1, parseInt(document.getElementById('extDaysInp').value || '1', 10));
+                    const extNote = document.getElementById('extNoteInp').value.trim() || 'Khách yêu cầu ở thêm ngày';
+                    const newCheckOut = addDaysISO(bk.checkOut, extraDays);
+
+                    const conflicts = bookingsList.filter(other => {
+                        if (other.id === bk.id || other.status === 'checked_out' || other.status === 'cancelled' || other.status === 'web_pending') return false;
+                        const sameRoom = bk.isFullHome || other.isFullHome || (other.roomId === bk.roomId);
+                        return sameRoom && (bk.checkOut < other.checkOut && newCheckOut > other.checkIn);
+                    });
+
+                    const user = getCurrentStaffProfile();
+                    const staffName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
+                    const nowStr = new Date().toLocaleString('vi-VN');
+
+                    if (conflicts.length === 0) {
+                        const history = [...(bk.roomHistory || []), {
+                            type: 'extend',
+                            summary: `➕ Ở thêm ${extraDays} ngày (${fmtShortVN(bk.checkOut)} ➔ ${fmtShortVN(newCheckOut)})`,
+                            reason: `${extNote} (Không trùng lịch — duyệt ngay)`,
+                            by: staffName,
+                            at: nowStr
+                        }];
+                        await updateDoc(pubDoc('bookings', bk.id), {
+                            checkOut: newCheckOut,
+                            roomHistory: history
+                        });
+                        bk.checkOut = newCheckOut;
+                        bk.roomHistory = history;
+                        renderCalendarMatrix();
+                        renderRoomsTab();
+                        toast(`✅ Không trùng lịch! Đã duyệt ở thêm ${extraDays} ngày đến ${fmtVNDate(newCheckOut)}.`);
+                        return true;
+                    } else {
+                        closeActionModal();
+                        setTimeout(() => openConflictExtendTransferModal(bk, extraDays, newCheckOut, extNote, conflicts), 80);
+                        return false;
+                    }
+                }
+            );
+        }
+
+        function openConflictExtendTransferModal(bk, extraDays, newCheckOut, extNote, conflicts) {
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user);
+            const conflict = conflicts[0];
+            const conflictRoomLabel = conflict.isFullHome ? configState.fullHomeName : getRoomDisplayName(conflict.roomId, false);
+
+            if (!isDir) {
+                openActionModal(
+                    '⚠️ Trùng Lịch Khách Đặt Trước!',
+                    `Không thể tự duyệt ở thêm đến ${fmtVNDate(newCheckOut)} vì trùng lịch với khách ${mask(conflict.guest)} (${conflictRoomLabel}: ${fmtShortVN(conflict.checkIn)} ➔ ${fmtShortVN(conflict.checkOut)}). Vui lòng báo Giám đốc thực hiện lệnh chuyển phòng cho đoàn khách này!`,
+                    '',
+                    () => true
+                );
+                const yesBtn = document.getElementById('actModalConfirmBtn');
+                if (yesBtn) yesBtn.innerText = 'Đã hiểu';
+                return;
+            }
+
+            if (conflict.isFullHome || bk.isFullHome) {
+                openActionModal(
+                    '⛔ Trùng Lịch Thuê Nguyên Căn',
+                    `Trùng lịch với đơn Thuê Nguyên Căn của khách ${mask(conflict.guest)} (${fmtShortVN(conflict.checkIn)} ➔ ${fmtShortVN(conflict.checkOut)}). Không thể chuyển sang 1 phòng lẻ.`,
+                    '',
+                    () => true
+                );
+                return;
+            }
+
+            const freeTargetRooms = configState.rooms.filter(rm => {
+                if (rm.id === bk.roomId) return false;
+                return isRoomFreeBetween(rm.id, conflict.checkIn, conflict.checkOut, [conflict.id]);
+            });
+
+            if (!freeTargetRooms.length) {
+                openActionModal(
+                    '⛔ Hết Phòng Trống Để Chuyển!',
+                    `Trùng lịch với khách ${mask(conflict.guest)} (${conflictRoomLabel}: ${fmtShortVN(conflict.checkIn)} ➔ ${fmtShortVN(conflict.checkOut)}). Tất cả các phòng khác trong khoảng ngày này đều đã kín lịch nên không thể chuyển phòng.`,
+                    '',
+                    () => true
+                );
+                return;
+            }
+
+            const roomOpts = freeTargetRooms.map(r => `<option value="${r.id}">🟢 ${r.id} - ${r.name} (${money(r.price)}/đêm)</option>`).join('');
+            openActionModal(
+                '⚠️ Trùng Lịch — Chuyển Phòng Đoàn Khách?',
+                `Gia hạn cho ${mask(bk.guest)} (${bk.roomId}) đến ${fmtVNDate(newCheckOut)} bị trùng với đoàn ${mask(conflict.guest)} (${conflict.roomId}: ${fmtShortVN(conflict.checkIn)} ➔ ${fmtShortVN(conflict.checkOut)}). Giám đốc có muốn chuyển đoàn ${mask(conflict.guest)} sang phòng khác không?`,
+                `<div>
+                    <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Chọn phòng mới cho đoàn ${mask(conflict.guest)}:</label>
+                    <select id="extConflictNewRoomSel" class="w-full border-2 border-purple-300 rounded-xl p-2 bg-purple-50/40 font-extrabold text-purple-950">${roomOpts}</select>
+                 </div>
+                 <div>
+                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do lưu vết lịch sử:</label>
+                    <input id="extConflictReasonInp" type="text" value="Khách ${bk.roomId} ở thêm ${extraDays} ngày nên chuyển đoàn sang phòng mới" class="w-full border rounded-xl p-2 bg-slate-50">
+                 </div>`,
+                async () => {
+                    const newRoomId = document.getElementById('extConflictNewRoomSel').value;
+                    const reason = document.getElementById('extConflictReasonInp').value.trim() || `Chuyển phòng do ${bk.roomId} ở thêm ngày`;
+                    const dirName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                    const nowStr = new Date().toLocaleString('vi-VN');
+                    const oldConflictRoom = conflict.roomId;
+
+                    const conflictHistory = [...(conflict.roomHistory || []), {
+                        type: 'transfer',
+                        summary: `🔄 Chuyển phòng ${oldConflictRoom} ➔ ${newRoomId} (${fmtShortVN(conflict.checkIn)} ➔ ${fmtShortVN(conflict.checkOut)})`,
+                        reason,
+                        by: dirName,
+                        at: nowStr
+                    }];
+                    const bkHistory = [...(bk.roomHistory || []), {
+                        type: 'extend',
+                        summary: `➕ Ở thêm ${extraDays} ngày (${fmtShortVN(bk.checkOut)} ➔ ${fmtShortVN(newCheckOut)})`,
+                        reason: `${extNote} • Đã chuyển đoàn ${mask(conflict.guest)} từ ${oldConflictRoom} ➔ ${newRoomId}`,
+                        by: dirName,
+                        at: nowStr
+                    }];
+
+                    await updateDoc(pubDoc('bookings', conflict.id), {
+                        roomId: newRoomId,
+                        isFullHome: false,
+                        roomHistory: conflictHistory
+                    });
+                    await updateDoc(pubDoc('bookings', bk.id), {
+                        checkOut: newCheckOut,
+                        roomHistory: bkHistory
+                    });
+
+                    conflict.roomId = newRoomId;
+                    conflict.isFullHome = false;
+                    conflict.roomHistory = conflictHistory;
+                    bk.checkOut = newCheckOut;
+                    bk.roomHistory = bkHistory;
+
+                    renderCalendarMatrix();
+                    renderRoomsTab();
+                    toast(`✅ Đã chuyển ${mask(conflict.guest)} sang ${newRoomId} & gia hạn ${bk.roomId} thêm ${extraDays} ngày!`);
+                    return true;
+                }
+            );
+            const yesBtn = document.getElementById('actModalConfirmBtn');
+            if (yesBtn) yesBtn.innerText = '🔄 Chuyển phòng & Duyệt ở thêm';
+        }
+
+        function openTransferRoomModal(bkId) {
+            document.getElementById('bookingDetailModal').classList.add('hidden');
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền ra lệnh chuyển phòng!');
+                return;
+            }
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) return;
+
+            const currentRoomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const currentUnitPrice = getBookingUnitPrice(bk);
+            const candidateRooms = configState.rooms.filter(r => bk.isFullHome || r.id !== bk.roomId);
+            const freeRooms = candidateRooms.filter(r => isRoomFreeBetween(r.id, bk.checkIn, bk.checkOut, [bk.id]));
+
+            if (!freeRooms.length) {
+                toast(`⛔ Không còn phòng nào trống từ ${fmtShortVN(bk.checkIn)} đến ${fmtShortVN(bk.checkOut)} để chuyển!`);
+                return;
+            }
+
+            const opts = candidateRooms.map(r => {
+                const isFree = isRoomFreeBetween(r.id, bk.checkIn, bk.checkOut, [bk.id]);
+                return `<option value="${r.id}" ${!isFree ? 'disabled' : ''}>${isFree ? '🟢' : '🔴 (Kín)'} ${r.id} - ${r.name} (${money(r.price)}/đêm)</option>`;
+            }).join('');
+
+            openActionModal(
+                '🔄 Lệnh Chuyển Phòng (Giám Đốc)',
+                `Chuyển khách ${mask(bk.guest)} từ ${currentRoomLabel} (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)}) sang phòng mới và lưu vết lịch sử:`,
+                `<div>
+                    <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Chọn phòng muốn chuyển đến:</label>
+                    <select id="trNewRoomSel" class="w-full border-2 border-purple-300 rounded-xl p-2 bg-purple-50/40 font-extrabold text-purple-950">${opts}</select>
+                 </div>
+                 <div>
+                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Giá phòng áp dụng sau khi chuyển:</label>
+                    <select id="trPriceModeSel" class="w-full border rounded-xl p-2 bg-white font-bold text-slate-800">
+                        <option value="keep">Giữ nguyên giá cũ (${money(currentUnitPrice)}/đêm)</option>
+                        <option value="new_room">Áp dụng theo giá niêm yết phòng mới</option>
+                    </select>
+                 </div>
+                 <div>
+                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do chuyển phòng:</label>
+                    <input id="trReasonInp" type="text" value="Khách yêu cầu đổi phòng khi nhận phòng" class="w-full border rounded-xl p-2 bg-slate-50">
+                 </div>`,
+                async () => {
+                    const newRoomId = document.getElementById('trNewRoomSel').value;
+                    if (!newRoomId || !isRoomFreeBetween(newRoomId, bk.checkIn, bk.checkOut, [bk.id])) {
+                        toast('⚠️ Vui lòng chọn phòng đang còn trống!');
+                        return false;
+                    }
+                    const priceMode = document.getElementById('trPriceModeSel').value;
+                    const reason = document.getElementById('trReasonInp').value.trim() || 'Khách yêu cầu đổi phòng';
+                    const newRoomObj = configState.rooms.find(r => r.id === newRoomId);
+                    const nextUnitPrice = (priceMode === 'new_room' && newRoomObj) ? Number(newRoomObj.price) : currentUnitPrice;
+                    const dirName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                    const nowStr = new Date().toLocaleString('vi-VN');
+                    const oldRoomTag = bk.isFullHome ? configState.fullHomeName : bk.roomId;
+
+                    const history = [...(bk.roomHistory || []), {
+                        type: 'transfer',
+                        summary: `🔄 Lệnh chuyển phòng ${oldRoomTag} ➔ ${newRoomId}`,
+                        reason,
+                        by: dirName,
+                        at: nowStr
+                    }];
+
+                    await updateDoc(pubDoc('bookings', bk.id), {
+                        roomId: newRoomId,
+                        isFullHome: false,
+                        customPrice: nextUnitPrice,
+                        roomHistory: history
+                    });
+                    bk.roomId = newRoomId;
+                    bk.isFullHome = false;
+                    bk.customPrice = nextUnitPrice;
+                    bk.roomHistory = history;
+
+                    renderCalendarMatrix();
+                    renderRoomsTab();
+                    toast(`✅ Đã lập lệnh chuyển phòng ${oldRoomTag} ➔ ${newRoomId} và lưu vết!`);
+                    return true;
+                }
+            );
+            const yesBtn = document.getElementById('actModalConfirmBtn');
+            if (yesBtn) yesBtn.innerText = '🔄 Xác nhận Chuyển phòng';
         }
 
         // ================= 6 PHÒNG & GỌI THÊM MÌ LY / NƯỚC SUỐI =================
@@ -4563,7 +4842,9 @@
                     </div>
 
                     <div class="grid grid-cols-2 gap-1.5 pt-1">
-                        <button type="button" onclick="openA5Modal('${activeBk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold text-[11px]"><i class="fa-solid fa-print mr-1"></i>In HĐ A5 2 Liên</button>
+                        <button type="button" onclick="openExtendStayModal('${activeBk.id}')" class="bg-amber-500 text-slate-950 py-2 rounded-xl font-extrabold text-[11px]">➕ Ở thêm ngày</button>
+                        ${isDir ? `<button type="button" onclick="openTransferRoomModal('${activeBk.id}')" class="bg-purple-700 text-white py-2 rounded-xl font-extrabold text-[11px]">🔄 Chuyển phòng</button>` : `<button type="button" onclick="openA5Modal('${activeBk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold text-[11px]"><i class="fa-solid fa-print mr-1"></i>In HĐ A5 2 Liên</button>`}
+                        ${isDir ? `<button type="button" onclick="openA5Modal('${activeBk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold text-[11px]"><i class="fa-solid fa-print mr-1"></i>In HĐ A5 2 Liên</button>` : ''}
                         ${isDir
                             ? `<button type="button" onclick="openRefundCancelDepositModal('${activeBk.id}')" class="bg-amber-100 text-amber-950 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">💸 Hủy &amp; Trả cọc</button>`
                             : `<button type="button" onclick="requestRefundFromStaff('${activeBk.id}')" class="bg-amber-100 text-amber-900 py-2 rounded-xl font-bold text-[11px]">Trình GĐ trả cọc</button>`
@@ -4607,6 +4888,10 @@
                         <p class="sm:col-span-2">📅 <b>Lịch:</b> 14:00 ${fmtVNDate(bk.checkIn)} ➔ 12:00 ${fmtVNDate(bk.checkOut)} (<b>${nights} đêm</b>)</p>
                         <p class="sm:col-span-2 text-[11px] text-slate-600">🧑‍💼 <b>Nhân sự đặt:</b> ${bk.createdByName || 'Hệ thống'} • <b>Lúc:</b> ${bk.createdAtText || bk.submittedAtText || fmtVNDate(bk.checkIn)}</p>
                         ${bk.note ? `<p class="sm:col-span-2 bg-amber-50 text-amber-900 px-2 py-1 rounded-lg border border-amber-200">📝 <b>Ghi chú:</b> ${bk.note}</p>` : ''}
+                        ${(bk.roomHistory && bk.roomHistory.length) ? `<div class="sm:col-span-2 bg-purple-50 text-purple-950 px-2.5 py-1.5 rounded-xl border border-purple-200 space-y-0.5">
+                            <span class="text-[10px] font-extrabold uppercase block">📜 Lịch sử Ở thêm / Chuyển phòng:</span>
+                            ${bk.roomHistory.map(h => `<p class="text-[10px]">• <b>${h.summary}</b> (${h.reason || ''} — ${h.by}, ${h.at})</p>`).join('')}
+                        </div>` : ''}
                     </div>
                 </div>
 
@@ -6221,6 +6506,9 @@
             saveBookingNote,
             saveBookingCustomPrice,
             checkInFromCal,
+            openExtendStayModal,
+            openTransferRoomModal,
+            addDaysISO,
             addFnbToRoom,
             openReturnFnbModal,
             addCustomCharge,
