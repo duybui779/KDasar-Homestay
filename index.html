@@ -1069,15 +1069,21 @@
                                 </div>
                             </button>
 
-                            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300 text-left flex flex-col justify-between">
+                            <button type="button" onclick="openMonthDepositDetailModal()" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left transition flex flex-col justify-between">
                                 <div class="flex items-center justify-between w-full">
                                     <span class="text-[9px] font-extrabold text-emerald-800 uppercase">Tiền cọc tháng này</span>
+                                    <span class="text-[9px] font-extrabold text-emerald-700 bg-white px-1.5 py-0.2 rounded border border-emerald-200">Chi tiết &raquo;</span>
+                                </div>
+                                <div class="mt-0.5 flex items-baseline justify-between">
+                                    <span id="calTotalDepositReceived" class="text-sm sm:text-base font-extrabold text-emerald-700">0đ</span>
                                     <i class="fa-solid fa-hand-holding-dollar text-emerald-600 text-[11px]"></i>
                                 </div>
-                                <div class="mt-0.5">
-                                    <span id="calTotalDepositReceived" class="text-sm sm:text-base font-extrabold text-emerald-700">0đ</span>
-                                </div>
-                            </div>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-center gap-2 text-[9px] font-bold bg-slate-50 px-2 py-1 rounded-xl border border-slate-200">
+                            <span class="flex items-center gap-1 text-emerald-800"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span>Đang ở (Nhận phòng)</span>
+                            <span class="flex items-center gap-1 text-rose-800"><span class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></span>Mới nhận cọc</span>
+                            <span class="flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded bg-white border border-slate-300 inline-block"></span>Trống / Đã trả</span>
                         </div>
 
                         <div class="flex items-center justify-between gap-1 bg-slate-100 p-1 rounded-xl border">
@@ -3861,7 +3867,7 @@
             const roomSet = new Set();
             let monthDepTotal = 0;
             monthBookings.forEach(b => {
-                monthDepTotal += Number(b.dep || 0);
+                monthDepTotal += parseVndNumber(b.dep || 0);
                 if (b.isFullHome) configState.rooms.forEach(r => roomSet.add(r.id));
                 else roomSet.add(b.roomId);
             });
@@ -3882,26 +3888,59 @@
                 const isToday = (dStr === TODAY_STR);
                 const isPast = (dStr < TODAY_STR);
                 const dayBookings = getBookingsOnDate(dStr);
-                const hasFullHome = dayBookings.some(b => b.isFullHome);
 
-                const bookedIds = new Set();
+                const checkedInIds = new Set();
+                const depositIds = new Set();
+                const allActiveIds = new Set();
+                let fullCheckedIn = false;
+                let fullDeposit = false;
+
                 dayBookings.forEach(b => {
-                    if (b.isFullHome) configState.rooms.forEach(r => bookedIds.add(r.id));
-                    else bookedIds.add(b.roomId);
+                    const isStay = (b.status === 'checked_in');
+                    if (b.isFullHome) {
+                        if (isStay) fullCheckedIn = true; else fullDeposit = true;
+                        configState.rooms.forEach(r => {
+                            allActiveIds.add(r.id);
+                            if (isStay) checkedInIds.add(r.id); else depositIds.add(r.id);
+                        });
+                    } else {
+                        allActiveIds.add(b.roomId);
+                        if (isStay) checkedInIds.add(b.roomId); else depositIds.add(b.roomId);
+                    }
                 });
-                const bookedCount = bookedIds.size;
 
+                const stayCount = checkedInIds.size;
+                const depCount = depositIds.size;
+                const activeCount = allActiveIds.size;
+
+                // Mặc định: Trống / Đã trả phòng -> màu trắng bình thường
                 let cellStyle = isPast
-                    ? 'bg-slate-50 border-slate-200 text-slate-500 opacity-80'
-                    : 'bg-white border-emerald-300 text-slate-800 hover:border-indigo-500';
-                let badgeHtml = `<span class="text-[8px] font-bold ${isPast ? 'text-slate-400' : 'text-emerald-700'}">0/${totalRooms}</span>`;
+                    ? 'bg-white border-slate-200 text-slate-400'
+                    : 'bg-white border-slate-300 text-slate-800 hover:border-indigo-500';
+                let badgeHtml = `<span class="text-[8px] font-bold text-slate-400">0/${totalRooms}</span>`;
 
-                if (hasFullHome || (bookedCount === totalRooms && totalRooms > 0)) {
-                    cellStyle = `bg-rose-600 border-rose-700 text-white ${isPast ? 'opacity-80' : 'shadow-2xs'}`;
-                    badgeHtml = `<span class="text-[8px] font-extrabold text-white">${hasFullHome ? 'Nguyên căn' : `${bookedCount}/${totalRooms}`}</span>`;
-                } else if (bookedCount > 0) {
-                    cellStyle = `bg-rose-100 border-rose-400 text-rose-950 ${isPast ? 'opacity-80' : ''}`;
-                    badgeHtml = `<span class="text-[8px] font-extrabold text-rose-700">${bookedCount}/${totalRooms}</span>`;
+                if (stayCount > 0 && depCount === 0) {
+                    // Đang ở (nhận phòng) -> màu xanh lá cây
+                    if (fullCheckedIn || (stayCount === totalRooms && totalRooms > 0)) {
+                        cellStyle = `bg-emerald-600 border-emerald-700 text-white ${isPast ? 'opacity-85' : 'shadow-2xs'}`;
+                        badgeHtml = `<span class="text-[8px] font-extrabold text-white">${fullCheckedIn ? 'Ở hết' : `${stayCount}/${totalRooms}`}</span>`;
+                    } else {
+                        cellStyle = `bg-emerald-100 border-emerald-500 text-emerald-950 ${isPast ? 'opacity-85' : ''}`;
+                        badgeHtml = `<span class="text-[8px] font-extrabold text-emerald-800">🟢 ${stayCount}/${totalRooms}</span>`;
+                    }
+                } else if (depCount > 0 && stayCount === 0) {
+                    // Đặt cọc -> màu đỏ
+                    if (fullDeposit || (depCount === totalRooms && totalRooms > 0)) {
+                        cellStyle = `bg-rose-600 border-rose-700 text-white ${isPast ? 'opacity-85' : 'shadow-2xs'}`;
+                        badgeHtml = `<span class="text-[8px] font-extrabold text-white">${fullDeposit ? 'Nguyên căn' : `${depCount}/${totalRooms}`}</span>`;
+                    } else {
+                        cellStyle = `bg-rose-100 border-rose-400 text-rose-950 ${isPast ? 'opacity-85' : ''}`;
+                        badgeHtml = `<span class="text-[8px] font-extrabold text-rose-700">🔴 ${depCount}/${totalRooms}</span>`;
+                    }
+                } else if (stayCount > 0 && depCount > 0) {
+                    // Vừa có phòng đang ở (xanh lá) vừa có phòng đặt cọc (đỏ)
+                    cellStyle = `bg-gradient-to-br from-emerald-100 via-white to-rose-100 border-emerald-500 text-slate-900 ${isPast ? 'opacity-85' : ''}`;
+                    badgeHtml = `<span class="text-[7px] font-extrabold text-slate-900">🟢${stayCount} 🔴${depCount}</span>`;
                 }
 
                 html += `<button type="button" onclick="openDayDetailModal('${dStr}')" class="min-h-[42px] p-1 rounded-lg border ${cellStyle} flex flex-col justify-between items-center transition active:scale-95 relative ${isToday ? 'ring-2 ring-indigo-600' : ''}">
@@ -3951,8 +3990,64 @@
             document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
         }
 
+        function openMonthDepositDetailModal() {
+            const ymStr = `${calViewYear}-${String(calViewMonth).padStart(2, '0')}`;
+            const monthStart = `${ymStr}-01`;
+            const daysInMonth = new Date(calViewYear, calViewMonth, 0).getDate();
+            const monthEnd = `${ymStr}-${String(daysInMonth).padStart(2, '0')}`;
+
+            const list = bookingsList
+                .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.checkIn <= monthEnd && b.checkOut > monthStart)
+                .filter(b => parseVndNumber(b.dep || 0) > 0)
+                .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+
+            const totalDep = list.reduce((s, b) => s + parseVndNumber(b.dep || 0), 0);
+
+            document.getElementById('bookedSummaryModalSub').innerText = `Chi tiết Tiền Cọc ${fmtYMText(ymStr)} • ${list.length} đơn • Tổng: ${money(totalDep)}`;
+            const body = document.getElementById('bookedSummaryModalBody');
+            if (!list.length) {
+                body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">Chưa có khoản tiền cọc nào trong ${fmtYMText(ymStr)}.</div>`;
+            } else {
+                body.innerHTML = list.map(b => {
+                    const depVal = parseVndNumber(b.dep || 0);
+                    const roomLabel = b.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(b.roomId, false);
+                    let stBadge = `<span class="bg-rose-100 text-rose-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔴 Mới nhận cọc</span>`;
+                    let cardCls = 'bg-rose-50/70 border-rose-300';
+                    if (b.status === 'checked_in') {
+                        stBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">🟢 Đang ở</span>`;
+                        cardCls = 'bg-emerald-50/70 border-emerald-300';
+                    } else if (b.status === 'checked_out') {
+                        stBadge = `<span class="bg-slate-100 text-slate-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">⚪ Đã trả phòng</span>`;
+                        cardCls = 'bg-white border-slate-300';
+                    }
+                    return `<div class="p-3 rounded-2xl border-2 ${cardCls} space-y-1.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-extrabold text-slate-900 text-xs block">${roomLabel}</span>
+                                <span class="text-[11px] font-bold text-slate-700">Khách: ${mask(b.guest)} • ${b.source || 'Trực tiếp'}</span>
+                            </div>
+                            ${stBadge}
+                        </div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-200 flex items-center justify-between text-[11px]">
+                            <span>📅 ${fmtShortVN(b.checkIn)} ➔ ${fmtShortVN(b.checkOut)}</span>
+                            <b class="text-emerald-700 text-xs">Cọc: +${money(depVal)}</b>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] text-slate-500">
+                            <span>${b.createdByName ? `👤 ${b.createdByName}` : ''}</span>
+                            <button type="button" onclick="document.getElementById('bookedRoomsSummaryModal').classList.add('hidden');openBookingDetail('${b.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold">Xem chi tiết &raquo;</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+            document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
+        }
+
         function openDayDetailModal(dateStr) {
             const dayBookings = getBookingsOnDate(dateStr);
+            const checkedOutBookings = bookingsList.filter(b =>
+                b.status === 'checked_out' && dateStr >= b.checkIn && dateStr <= b.checkOut
+            );
+
             const bookedMap = {};
             configState.rooms.forEach(r => { bookedMap[r.id] = []; });
             dayBookings.forEach(b => {
@@ -3965,39 +4060,95 @@
                 }
             });
 
-            const bookedRooms = configState.rooms.filter(r => bookedMap[r.id].length > 0);
+            const stayingEntries = [];
+            const depositEntries = [];
+            configState.rooms.forEach(rm => {
+                bookedMap[rm.id].forEach(bk => {
+                    if (bk.status === 'checked_in') stayingEntries.push({ rm, bk });
+                    else depositEntries.push({ rm, bk });
+                });
+            });
+
+            const checkedOutEntries = [];
+            configState.rooms.forEach(rm => {
+                checkedOutBookings.forEach(bk => {
+                    if (bk.isFullHome || bk.roomId === rm.id) {
+                        checkedOutEntries.push({ rm, bk });
+                    }
+                });
+            });
+
             const canBookFrom14h = (r) => !bookedMap[r.id].some(b => dateStr >= b.checkIn && dateStr < b.checkOut);
             const freeAfter14hRooms = configState.rooms.filter(canBookFrom14h);
 
             document.getElementById('dayModalTitle').innerText = `Lịch ngày ${fmtVNDate(dateStr)}`;
-            document.getElementById('dayModalSubtitle').innerText = `Có lịch trong ngày: ${bookedRooms.length}/${configState.rooms.length} phòng • Nhận từ 14h: ${freeAfter14hRooms.length} phòng`;
+            document.getElementById('dayModalSubtitle').innerText = `Đang ở: ${stayingEntries.length} • Mới nhận cọc: ${depositEntries.length} • Đã trả: ${checkedOutEntries.length} • Trống từ 14h: ${freeAfter14hRooms.length}`;
 
-            let bodyHtml = `<div class="space-y-2">
-                <span class="font-extrabold text-[11px] text-rose-700 uppercase block">Phòng Có Lịch Trong Ngày (${bookedRooms.length})</span>`;
-            if (!bookedRooms.length) {
-                bodyHtml += `<p class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic">Chưa có phòng đặt trong ngày này.</p>`;
+            let bodyHtml = '';
+
+            // 1. Phòng Đang Ở (Màu xanh lá cây)
+            bodyHtml += `<div class="space-y-1.5">
+                <span class="font-extrabold text-[11px] text-emerald-800 uppercase block">🟢 Phòng Đang Ở (${stayingEntries.length})</span>`;
+            if (!stayingEntries.length) {
+                bodyHtml += `<p class="p-2 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic text-[11px]">Không có phòng nào đang ở trong ngày này.</p>`;
             } else {
-                bodyHtml += bookedRooms.map(rm => {
-                    const bks = bookedMap[rm.id];
-                    const cards = bks.map(bk => {
-                        const isCheckoutToday = (bk.checkOut === dateStr);
-                        return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-rose-50 border-2 border-rose-400 cursor-pointer flex justify-between items-center gap-2">
-                            <div>
-                                <p class="font-extrabold text-rose-900">🔴 ${rm.id} - ${rm.name}</p>
-                                <p class="text-[11px] text-rose-800">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ 12h ${fmtShortVN(bk.checkOut)})</p>
-                                ${isCheckoutToday ? `<p class="text-[10px] font-extrabold text-amber-800 mt-0.5">⏰ Trả phòng 12:00 trưa • Đặt tiếp từ 14:00</p>` : ''}
-                            </div>
-                            <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
-                        </div>`;
-                    }).join('');
-                    return cards;
+                bodyHtml += stayingEntries.map(({ rm, bk }) => {
+                    const isCheckoutToday = (bk.checkOut === dateStr);
+                    return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-500 cursor-pointer flex justify-between items-center gap-2">
+                        <div>
+                            <p class="font-extrabold text-emerald-950">🟢 ${rm.id} - ${rm.name}</p>
+                            <p class="text-[11px] text-emerald-900">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ 12h ${fmtShortVN(bk.checkOut)})</p>
+                            ${isCheckoutToday ? `<p class="text-[10px] font-extrabold text-amber-800 mt-0.5">⏰ Trả phòng 12:00 trưa • Nhận mới từ 14:00</p>` : ''}
+                        </div>
+                        <span class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
+                    </div>`;
                 }).join('');
             }
             bodyHtml += `</div>`;
 
-            bodyHtml += `<div class="space-y-2 pt-2 border-t border-slate-200">
+            // 2. Phòng Mới Nhận Cọc (Màu đỏ)
+            bodyHtml += `<div class="space-y-1.5 pt-2 border-t border-slate-200">
+                <span class="font-extrabold text-[11px] text-rose-700 uppercase block">🔴 Phòng Mới Nhận Cọc (${depositEntries.length})</span>`;
+            if (!depositEntries.length) {
+                bodyHtml += `<p class="p-2 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic text-[11px]">Không có đơn đặt cọc mới trong ngày này.</p>`;
+            } else {
+                bodyHtml += depositEntries.map(({ rm, bk }) => {
+                    const isCheckoutToday = (bk.checkOut === dateStr);
+                    const depVal = parseVndNumber(bk.dep || 0);
+                    return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-rose-50 border-2 border-rose-400 cursor-pointer flex justify-between items-center gap-2">
+                        <div>
+                            <p class="font-extrabold text-rose-900">🔴 ${rm.id} - ${rm.name}</p>
+                            <p class="text-[11px] text-rose-800">Khách: <b>${mask(bk.guest)}</b> • Cọc: <b>${money(depVal)}</b> (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
+                            ${isCheckoutToday ? `<p class="text-[10px] font-extrabold text-amber-800 mt-0.5">⏰ Trả phòng 12:00 trưa • Đặt tiếp từ 14:00</p>` : ''}
+                        </div>
+                        <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
+                    </div>`;
+                }).join('');
+            }
+            bodyHtml += `</div>`;
+
+            // 3. Phòng Đã Trả (Màu trắng bình thường)
+            bodyHtml += `<div class="space-y-1.5 pt-2 border-t border-slate-200">
+                <span class="font-extrabold text-[11px] text-slate-600 uppercase block">⚪ Phòng Đã Trả (${checkedOutEntries.length})</span>`;
+            if (!checkedOutEntries.length) {
+                bodyHtml += `<p class="p-2 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic text-[11px]">Chưa có phòng nào đã trả trong ngày này.</p>`;
+            } else {
+                bodyHtml += checkedOutEntries.map(({ rm, bk }) => `
+                    <div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer flex justify-between items-center gap-2">
+                        <div>
+                            <p class="font-extrabold text-slate-800">⚪ ${rm.id} - ${rm.name} <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded">Đã trả phòng</span></p>
+                            <p class="text-[11px] text-slate-600">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
+                        </div>
+                        <span class="bg-slate-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Xem lại</span>
+                    </div>
+                `).join('');
+            }
+            bodyHtml += `</div>`;
+
+            // 4. Phòng Trống / Đặt từ 14:00
+            bodyHtml += `<div class="space-y-1.5 pt-2 border-t border-slate-200">
                 <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-[11px] text-emerald-700 uppercase">Phòng Trống / Đặt Từ 14:00 (${freeAfter14hRooms.length})</span>
+                    <span class="font-extrabold text-[11px] text-indigo-800 uppercase">✨ Phòng Trống / Đặt Từ 14:00 (${freeAfter14hRooms.length})</span>
                     ${freeAfter14hRooms.length === configState.rooms.length && configState.rooms.length > 0 ? `<button type="button" onclick="pickRoomFromDayModal('FULL', '${dateStr}')" class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">+ ${configState.fullHomeName}</button>` : ''}
                 </div>`;
             if (!freeAfter14hRooms.length) {
@@ -4005,12 +4156,12 @@
             } else {
                 bodyHtml += freeAfter14hRooms.map(rm => {
                     const hadCheckoutToday = bookedMap[rm.id].some(b => b.checkOut === dateStr);
-                    return `<div class="p-2.5 rounded-xl bg-white border border-emerald-300 flex justify-between items-center gap-2">
+                    return `<div class="p-2.5 rounded-xl bg-white border border-slate-300 flex justify-between items-center gap-2">
                         <div>
-                            <p class="font-extrabold text-slate-800">🟢 ${rm.id} - ${rm.name}</p>
+                            <p class="font-extrabold text-slate-800">⚪ ${rm.id} - ${rm.name}</p>
                             <p class="text-[11px] text-emerald-700 font-bold">${money(rm.price)}/đêm ${hadCheckoutToday ? '<span class="text-amber-700">• Trống sau 12h (nhận từ 14h)</span>' : ''}</p>
                         </div>
-                        <button type="button" onclick="pickRoomFromDayModal('${rm.id}', '${dateStr}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0">${hadCheckoutToday ? '+ Đặt từ 14h' : '+ Đặt phòng'}</button>
+                        <button type="button" onclick="pickRoomFromDayModal('${rm.id}', '${dateStr}')" class="bg-indigo-600 text-white px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0">${hadCheckoutToday ? '+ Đặt từ 14h' : '+ Đặt phòng'}</button>
                     </div>`;
                 }).join('');
             }
@@ -6495,6 +6646,7 @@
             onCalMonthPickerChange,
             resetCalToToday,
             openBookedRoomsSummaryModal,
+            openMonthDepositDetailModal,
             openDayDetailModal,
             pickRoomFromDayModal,
             pickCalendarSlot,
