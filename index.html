@@ -170,51 +170,47 @@
         </div>
 
         <!-- NAVBAR -->
-        <header id="mainPublicNavbar" class="fixed top-0 inset-x-0 z-[60] glass-nav border-b border-pine-900/10 transition-all">
-            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
-                <a href="#home" class="flex items-center gap-2.5 sm:gap-3 group shrink-0">
-                    <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-pine-900 text-amber-400 flex items-center justify-center text-base sm:text-xl shadow-md group-hover:bg-pine-800 transition">
+        <header class="fixed top-0 inset-x-0 z-50 glass-nav border-b border-pine-900/10 transition-all">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+                <a href="#home" class="flex items-center gap-3 group">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-pine-900 text-amber-400 flex items-center justify-center text-lg sm:text-xl shadow-md group-hover:bg-pine-800 transition">
                         <i class="fa-solid fa-tree"></i>
                     </div>
                     <div>
-                        <span id="navBrandTitle" class="font-serif font-extrabold text-sm sm:text-xl tracking-wide text-pine-950 block leading-none">K'DASAR HOMESTAY</span>
-                        <span id="navBrandSub" class="text-[9px] sm:text-[11px] font-semibold text-pine-700 tracking-wider sm:tracking-widest uppercase mt-1 block">Đạ Sar • Lạc Dương • Đà Lạt</span>
+                        <span id="navBrandTitle" class="font-serif font-extrabold text-base sm:text-xl tracking-wide text-pine-950 block leading-none">K'DASAR HOMESTAY</span>
+                        <span id="navBrandSub" class="text-[10px] sm:text-[11px] font-semibold text-pine-700 tracking-widest uppercase mt-1 block">Đạ Sar • Lạc Dương • Đà Lạt</span>
                     </div>
                 </a>
 
-                <nav class="hidden md:flex items-center gap-3 lg:gap-6 text-xs lg:text-sm font-bold text-slate-700">
-                    <a href="#about" class="hover:text-pine-700 transition py-2 whitespace-nowrap">Giới thiệu</a>
-                    <a href="#gallery" class="hover:text-pine-700 transition py-2 whitespace-nowrap">Thư viện ảnh</a>
-                    <a href="#rooms" class="hover:text-pine-700 transition py-2 whitespace-nowrap">Giá phòng</a>
-                    <a href="#services" class="hover:text-pine-700 transition py-2 whitespace-nowrap">Dịch vụ</a>
-                    <a href="#contact" class="hover:text-pine-700 transition py-2 whitespace-nowrap">Liên hệ</a>
-                    <button type="button" onclick="onClickInternalPortalBtn()" class="hover:text-pine-800 transition py-1.5 px-2.5 rounded-xl bg-slate-100/80 hover:bg-pine-50 border border-slate-200/80 text-left leading-tight shrink-0">
+                <nav class="hidden lg:flex items-center gap-6 text-sm font-bold text-slate-700">
+                    <a href="#about" class="hover:text-pine-700 transition py-2">Giới thiệu</a>
+                    <a href="#gallery" class="hover:text-pine-700 transition py-2">Thư viện ảnh</a>
+                    <a href="#rooms" class="hover:text-pine-700 transition py-2">Giá phòng</a>
+                    <a href="#services" class="hover:text-pine-700 transition py-2">Dịch vụ</a>
+                    <a href="#contact" class="hover:text-pine-700 transition py-2">Liên hệ</a>
+                    <button type="button" onclick="onClickInternalPortalBtn()" class="hover:text-pine-800 transition py-1.5 px-2.5 rounded-xl hover:bg-pine-50 text-left leading-tight">
                         <span class="block font-bold text-slate-800">Hệ thống nội bộ</span>
                         <span class="block text-[10px] italic text-rose-600 font-semibold">(dùng cho nhân viên)</span>
                     </button>
                 </nav>
 
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div class="flex items-center gap-2">
                     <a id="navHotlineLink" href="tel:0367079249" onclick="trackWebEvent('click_hotline', 'Bấm gọi Hotline (Thanh menu)')" class="hidden xl:inline-flex items-center gap-2 text-xs font-extrabold text-pine-900 bg-pine-100 hover:bg-pine-200 px-3.5 py-2.5 rounded-xl transition">
                         <i class="fa-solid fa-phone-volume text-pine-700"></i>
                         <span id="navHotlineText">0367.079.249</span>
                     </a>
-                    <button type="button" onclick="onClickInternalPortalBtn()" class="md:hidden bg-slate-100 hover:bg-slate-200 active:scale-95 text-pine-950 border border-slate-300 text-[11px] font-extrabold px-2.5 py-2 rounded-xl transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-shield-halved text-pine-800"></i>
-                        <span>Nội bộ</span>
-                    </button>
-                    <button type="button" onclick="openGuestBookingModal('')" class="bg-pine-900 hover:bg-pine-800 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-3 sm:px-5 py-2 sm:py-3 rounded-xl shadow-lg shadow-pine-900/20 transition flex items-center gap-1.5 sm:gap-2">
+                    <button type="button" onclick="openGuestBookingModal('')" class="bg-pine-900 hover:bg-pine-800 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-pine-900/20 transition flex items-center gap-2">
                         <i class="fa-regular fa-calendar-check text-amber-400"></i>
                         <span>Đặt phòng</span>
                     </button>
-                    <button type="button" onclick="toggleMobileMenu()" aria-label="Mở menu" class="md:hidden w-9 h-9 rounded-xl bg-white border border-slate-200 text-pine-950 flex items-center justify-center text-base shadow-sm">
+                    <button type="button" onclick="toggleMobileMenu()" aria-label="Mở menu" class="lg:hidden w-10 h-10 rounded-xl bg-white border border-slate-200 text-pine-950 flex items-center justify-center text-lg shadow-2xs">
                         <i id="mobileMenuIcon" class="fa-solid fa-bars"></i>
                     </button>
                 </div>
             </div>
 
             <!-- Mobile Dropdown Menu -->
-            <div id="mobileMenu" class="hidden md:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 space-y-2 shadow-xl">
+            <div id="mobileMenu" class="hidden lg:hidden bg-white border-t border-slate-200 px-4 pt-3 pb-5 space-y-2 shadow-xl">
                 <a href="#about" onclick="closeMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-pine-50">1. Giới thiệu về K'Dasar</a>
                 <a href="#gallery" onclick="closeMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-pine-50">2. Thư viện ảnh thực tế</a>
                 <a href="#rooms" onclick="closeMobileMenu()" class="block px-4 py-3 rounded-xl text-sm font-bold text-slate-800 hover:bg-pine-50">3. Bảng giá phòng &amp; Nguyên căn</a>
@@ -1307,18 +1303,9 @@
                     </div>
 
                     <div class="bg-white p-3 rounded-2xl border border-amber-200 shadow-xs">
-                        <span class="text-[10px] text-amber-700 font-bold uppercase">Tạm ứng vận hành treo</span>
+                        <span class="text-[10px] text-amber-700 font-bold uppercase">Tạm ứng treo &amp; Khách nợ</span>
                         <p id="dashAdv" class="text-base font-extrabold text-amber-600 mt-1">0đ</p>
-                        <p id="dashDebtSub" class="text-[10px] text-slate-400 mt-0.5">Đang chờ quyết toán</p>
-                    </div>
-
-                    <div onclick="openTotalDebtSummaryModal()" class="col-span-2 bg-white p-3 rounded-2xl border-2 border-purple-300 hover:border-purple-600 shadow-xs cursor-pointer transition">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] text-purple-800 font-extrabold uppercase"><i class="fa-solid fa-file-invoice-dollar mr-1"></i>Tổng Công Nợ Cần Thu (OTA + Khách nợ)</span>
-                            <span class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">Xem chi tiết &raquo;</span>
-                        </div>
-                        <p id="dashTotalReceivable" class="text-lg font-extrabold text-purple-700 mt-1">0đ</p>
-                        <p id="dashReceivableBreak" class="text-[11px] text-slate-600 font-semibold mt-0.5">🌐 OTA: 0đ • 👤 Khách nợ trực tiếp: 0đ</p>
+                        <p id="dashDebtSub" class="text-[10px] text-slate-400 mt-0.5">Khách nợ: 0đ</p>
                     </div>
                 </div>
 
@@ -4612,8 +4599,7 @@
             const file = document.getElementById('bookPhoto').files[0];
 
             if (!ci || !co || co <= ci) { toast('⚠️ Ngày Check-out phải sau ngày Check-in!'); return; }
-            const isOtaSrcCheck = isOtaSource(src);
-            if (!isOtaSrcCheck && (!guest || !phone)) { toast('⚠️ Vui lòng nhập Họ tên khách và SĐT!'); return; }
+            if (!guest || !phone) { toast('⚠️ Vui lòng nhập Họ tên khách và SĐT!'); return; }
 
             const conflict = bookingsList.find(b => {
                 if (b.status === 'checked_out' || b.status === 'cancelled' || b.status === 'web_pending') return false;
@@ -4646,7 +4632,6 @@
                 : defaultUnitPrice;
             const isOta = isOtaSource(src);
             const otaCode = isOta ? (document.getElementById('bookOtaCode')?.value.trim().toUpperCase() || '') : '';
-            const finalGuest = guest || (isOta ? `Khách ${src}${otaCode ? ' #' + otaCode : ''}` : '');
             const otaDiscount = isOta ? parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0) : 0;
             const otaCommission = isOta ? parseVndNumber(document.getElementById('bookOtaComm')?.value || 0) : 0;
             const otaTax = isOta ? parseVndNumber(document.getElementById('bookOtaTax')?.value || 0) : 0;
@@ -4657,7 +4642,7 @@
                     isFullHome: (rid === 'FULL'),
                     checkIn: ci,
                     checkOut: co,
-                    guest: finalGuest, year, phone,
+                    guest, year, phone,
                     source: src, dep, disc,
                     isOta, otaCode, otaDiscount, otaCommission, otaTax,
                     customPrice: effectiveUnitPrice,
@@ -4677,7 +4662,7 @@
                     await recordLedgerEntry(
                         'IN',
                         'Nhận cọc',
-                        `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)})`,
+                        `Nhận cọc đặt phòng ${roomLabel} - ${mask(guest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)})`,
                         dep,
                         'booking',
                         docRef.id,
@@ -4822,11 +4807,11 @@
                     actionHtml += `<button type="button" onclick="openExtendStayModal('${bk.id}')" class="bg-amber-500 text-slate-950 py-2 rounded-xl font-extrabold">➕ Ở thêm ngày</button>`;
                     if (isDir) {
                         actionHtml += `<button type="button" onclick="openTransferRoomModal('${bk.id}')" class="bg-purple-700 text-white py-2 rounded-xl font-extrabold">🔄 Chuyển phòng</button>`;
-                    } else if (bk.status === 'booked') {
+                    } else {
                         actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="bg-amber-100 text-amber-900 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">📨 Trình GĐ trả cọc</button>`;
                     }
 
-                    if (isDir && bk.status === 'booked') {
+                    if (isDir) {
                         actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="col-span-2 bg-rose-600 text-white py-2 rounded-xl font-extrabold">💸 Hủy &amp; Trả cọc</button>`;
                     }
                     actionHtml += `</div>`;
@@ -4877,10 +4862,6 @@
             }
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
-            if (bk.status === 'checked_in') {
-                toast('⛔ Khách đã nhận phòng, không thể thao tác Trả cọc nữa!');
-                return;
-            }
 
             const existingPend = operationsList.find(o => o.kind === 'approval' && o.isRefundReq && o.bkId === bk.id && !o.done && o.status !== 'rejected');
             if (existingPend) {
@@ -4980,10 +4961,6 @@
             const user = getCurrentStaffProfile();
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
-            if (bk.status === 'checked_in') {
-                toast('⛔ Khách đã nhận phòng, không thể trình Trả cọc nữa!');
-                return;
-            }
 
             const existingPend = operationsList.find(o => o.kind === 'approval' && o.isRefundReq && o.bkId === bk.id && !o.done && o.status !== 'rejected');
             if (existingPend) {
@@ -5078,59 +5055,26 @@
             if (!bk) return;
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const curPre = parseVndNumber(bk.prepaid || 0);
-            const isOtaBk = !!(bk.isOta || isOtaSource(bk.source));
-            const needsGuestInfo = isOtaBk || !bk.phone || String(bk.guest || '').startsWith('Khách ');
-            const prefillGuest = String(bk.guest || '').startsWith('Khách ') ? '' : (bk.guest || '');
-
             openActionModal(
                 '🔑 Xác Nhận Nhận Phòng',
-                `${roomLabel} (${bk.source || 'Trực tiếp'}${bk.otaCode ? ' #' + bk.otaCode : ''}). ${needsGuestInfo ? 'Nhập đầy đủ thông tin khách khi nhận phòng để đồng bộ hệ thống:' : `Khách ${mask(bk.guest)} nhận phòng:`}`,
-                `${needsGuestInfo ? `
-                 <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
-                    <span class="text-[10px] font-extrabold text-indigo-900 uppercase block">👤 Thông tin khách nhận phòng (${bk.source || 'OTA'})</span>
-                    <div>
-                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên khách *</label>
-                        <input id="checkInGuestInp" type="text" value="${prefillGuest}" placeholder="Nguyễn Văn A" class="w-full border rounded-xl p-2 text-xs font-bold bg-white">
-                    </div>
-                    <div class="grid grid-cols-2 gap-2">
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Năm sinh / Tuổi</label>
-                            <input id="checkInYearInp" type="number" value="${bk.year || ''}" placeholder="1995" class="w-full border rounded-xl p-2 text-xs bg-white">
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">SĐT khách *</label>
-                            <input id="checkInPhoneInp" type="tel" value="${bk.phone || ''}" placeholder="09xxxxxxxx" class="w-full border rounded-xl p-2 text-xs font-bold bg-white">
-                        </div>
-                    </div>
-                 </div>` : ''}
-                 <div>
+                `Khách ${mask(bk.guest)} nhận ${roomLabel}. Nếu khách chưa cọc hoặc đóng tiền phòng trước khi ở, nhập bên dưới (chưa ghi doanh thu cho tới lúc trả phòng):`,
+                `<div>
                     <label class="text-[10px] font-bold text-sky-800 uppercase block mb-0.5">Thu trước khi nhận phòng (VNĐ — để 0 nếu chưa thu):</label>
                     <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="400.000" class="w-full border-2 border-sky-300 rounded-xl p-2.5 font-extrabold text-sky-900 bg-sky-50/30">
                  </div>`,
                 async () => {
-                    const patch = { status: 'checked_in' };
-                    if (needsGuestInfo) {
-                        const gName = document.getElementById('checkInGuestInp')?.value.trim() || '';
-                        const gYear = document.getElementById('checkInYearInp')?.value.trim() || '';
-                        const gPhone = document.getElementById('checkInPhoneInp')?.value.trim() || '';
-                        if (!gName || !gPhone) {
-                            toast('⚠️ Vui lòng nhập Họ tên và SĐT khách khi nhận phòng!');
-                            return false;
-                        }
-                        patch.guest = gName;
-                        patch.year = gYear;
-                        patch.phone = gPhone;
-                    }
                     const addAmt = parseVndNumber(document.getElementById('checkInPrepaidInp')?.value || 0);
                     const newPrepaid = curPre + addAmt;
+                    const patch = { status: 'checked_in' };
                     if (addAmt > 0) patch.prepaid = newPrepaid;
                     await updateDoc(pubDoc('bookings', bk.id), patch);
-                    Object.assign(bk, patch);
+                    bk.status = 'checked_in';
+                    if (addAmt > 0) bk.prepaid = newPrepaid;
                     renderCalendarMatrix();
                     renderRoomsTab();
                     toast(addAmt > 0
                         ? `✅ Đã nhận phòng & ghi nhận thu trước ${money(addAmt)} (chưa tính doanh thu)!`
-                        : '✅ Đã nhận phòng & đồng bộ thông tin khách!');
+                        : '✅ Đã chuyển sang trạng thái Đang ở!');
                 }
             );
         }
@@ -5622,10 +5566,10 @@
                         <button type="button" onclick="openExtendStayModal('${activeBk.id}')" class="bg-amber-500 text-slate-950 py-2 rounded-xl font-extrabold text-[11px]">➕ Ở thêm ngày</button>
                         ${isDir ? `<button type="button" onclick="openTransferRoomModal('${activeBk.id}')" class="bg-purple-700 text-white py-2 rounded-xl font-extrabold text-[11px]">🔄 Chuyển phòng</button>` : `<button type="button" onclick="openA5Modal('${activeBk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold text-[11px]"><i class="fa-solid fa-print mr-1"></i>In HĐ A5 2 Liên</button>`}
                         ${isDir ? `<button type="button" onclick="openA5Modal('${activeBk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold text-[11px]"><i class="fa-solid fa-print mr-1"></i>In HĐ A5 2 Liên</button>` : ''}
-                        ${activeBk.status === 'booked' ? (isDir
+                        ${isDir
                             ? `<button type="button" onclick="openRefundCancelDepositModal('${activeBk.id}')" class="bg-amber-100 text-amber-950 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">💸 Hủy &amp; Trả cọc</button>`
                             : `<button type="button" onclick="requestRefundFromStaff('${activeBk.id}')" class="bg-amber-100 text-amber-900 py-2 rounded-xl font-bold text-[11px]">Trình GĐ trả cọc</button>`
-                        ) : ''}
+                        }
                         ${!isBeforeCheckInRoom ? `<button type="button" onclick="openRecordPrepaidModal('${activeBk.id}')" class="col-span-2 bg-sky-600 hover:bg-sky-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💵 Ghi nhận thu trước (chưa ghi doanh thu)</button>` : ''}
                         ${!isBeforeCheckInRoom ? `<button type="button" onclick="openCheckoutModal('${activeBk.id}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">✅ Trả phòng &amp; Thanh toán chi tiết</button>` : ''}
                     </div>
@@ -6111,20 +6055,13 @@
             document.getElementById('cumTotalOut').innerText = canSee ? `-${money(cumOut)}` : '******';
 
             const advHold = operationsList.filter(o => o.kind === 'advance' && !o.settled).reduce((s, a) => s + Number(a.amt || 0), 0);
-            const unpaidDebts = operationsList.filter(o => o.kind === 'debt' && !o.paid);
-            const otaDebtHold = unpaidDebts.filter(d => d.debtType === 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
-            const directDebtHold = unpaidDebts.filter(d => d.debtType !== 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
-            const totalDebtHold = otaDebtHold + directDebtHold;
+            const debtHold = operationsList.filter(o => o.kind === 'debt' && !o.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
 
             document.getElementById('dashRev').innerText = canSee ? money(monthIn) : '****** đ';
             document.getElementById('dashExp').innerText = canSee ? money(monthOut) : '****** đ';
             document.getElementById('dashMonthNet').innerText = canSee ? money(monthNet) : '****** đ';
             document.getElementById('dashAdv').innerText = money(advHold);
-            document.getElementById('dashDebtSub').innerText = `Đang chờ quyết toán`;
-            const recEl = document.getElementById('dashTotalReceivable');
-            const recBreakEl = document.getElementById('dashReceivableBreak');
-            if (recEl) recEl.innerText = money(totalDebtHold);
-            if (recBreakEl) recBreakEl.innerText = `🌐 OTA (${unpaidDebts.filter(d => d.debtType === 'ota').length} đơn): ${money(otaDebtHold)} • 👤 Khách nợ (${unpaidDebts.filter(d => d.debtType !== 'ota').length} đơn): ${money(directDebtHold)}`;
+            document.getElementById('dashDebtSub').innerText = `Khách nợ: ${money(debtHold)}`;
 
             let filteredRows = allWithCum.filter(tx => {
                 const matchMonth = ledgerShowAllMonths || ((tx.date || '').slice(0, 7) === ledgerFilterYM);
@@ -6266,69 +6203,6 @@
             if (inp) inp.value = ledgerFilterYM || CURRENT_YM;
             renderExpenseDetailBody();
             document.getElementById('expenseDetailModal').classList.remove('hidden');
-        }
-
-        function openTotalDebtSummaryModal(filterMode = 'pending') {
-            const header = document.getElementById('bookedSummaryModalHeader');
-            header.className = 'p-4 bg-purple-700 text-white flex items-center justify-between shrink-0';
-            document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Chi Tiết Công Nợ Cần Thu (OTA &amp; Khách Nợ)';
-
-            const allDebts = operationsList.filter(o => o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-            const otaPend = allDebts.filter(d => !d.paid && d.debtType === 'ota');
-            const dirPend = allDebts.filter(d => !d.paid && d.debtType !== 'ota');
-            const paidList = allDebts.filter(d => !!d.paid);
-
-            const otaSum = otaPend.reduce((s, d) => s + Number(d.amt || 0), 0);
-            const dirSum = dirPend.reduce((s, d) => s + Number(d.amt || 0), 0);
-            const totalPend = otaSum + dirSum;
-
-            document.getElementById('bookedSummaryModalSub').innerText = `Tổng cần thu: ${money(totalPend)} (OTA: ${money(otaSum)} • Khách nợ: ${money(dirSum)})`;
-
-            const mkBtn = (k, lbl, actCls) => `<button type="button" onclick="openTotalDebtSummaryModal('${k}')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${filterMode === k ? actCls : 'bg-slate-50 text-slate-600 border-slate-200'}">${lbl}</button>`;
-            document.getElementById('bookedSummaryModalFilter').innerHTML = `
-                <div class="flex flex-wrap gap-1.5">
-                    ${mkBtn('pending', `⏳ Tất cả cần thu (${otaPend.length + dirPend.length})`, 'bg-slate-800 text-white border-slate-800')}
-                    ${mkBtn('ota', `🌐 Công nợ OTA (${otaPend.length})`, 'bg-purple-600 text-white border-purple-600')}
-                    ${mkBtn('direct', `👤 Khách nợ (${dirPend.length})`, 'bg-rose-600 text-white border-rose-600')}
-                    ${mkBtn('paid', `✅ Đã thu (${paidList.length})`, 'bg-emerald-600 text-white border-emerald-600')}
-                </div>
-            `;
-
-            const list = allDebts.filter(d => {
-                if (filterMode === 'ota') return !d.paid && d.debtType === 'ota';
-                if (filterMode === 'direct') return !d.paid && d.debtType !== 'ota';
-                if (filterMode === 'paid') return !!d.paid;
-                return !d.paid;
-            });
-
-            const body = document.getElementById('bookedSummaryModalBody');
-            if (!list.length) {
-                body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">Không có khoản công nợ nào trong mục này.</div>`;
-            } else {
-                body.innerHTML = list.map(d => {
-                    const isOtaDebt = d.debtType === 'ota';
-                    const cardCls = d.paid ? 'bg-slate-50 border-slate-200' : (isOtaDebt ? 'bg-purple-50/70 border-purple-300' : 'bg-rose-50/70 border-rose-300');
-                    return `<div class="p-3 rounded-2xl border-2 ${cardCls} space-y-1.5">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <span class="font-extrabold text-xs ${isOtaDebt ? 'text-purple-950' : 'text-rose-950'} block">${isOtaDebt ? `🌐 ${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}` : '👤 Khách nợ trực tiếp'}</span>
-                                <span class="text-[11px] font-bold text-slate-800">${d.guest}</span>
-                            </div>
-                            <b class="text-xs ${d.paid ? 'text-emerald-700' : (isOtaDebt ? 'text-purple-800' : 'text-rose-700')}">${money(d.amt)}</b>
-                        </div>
-                        <div class="bg-white p-2 rounded-xl border border-slate-200 text-[11px] space-y-0.5">
-                            ${d.checkIn ? `<p>📅 ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)}</p>` : ''}
-                            ${d.phone ? `<p>📞 ${d.phone}</p>` : ''}
-                            ${isOtaDebt ? `<p class="text-[10px] text-slate-600">Giá gốc: ${money(d.roomCost || d.amt)}${d.otaDiscount ? ` • Giảm: -${money(d.otaDiscount)}` : ''}${d.otaCommission ? ` • HH: -${money(d.otaCommission)}` : ''}${d.otaTax ? ` • Thuế: -${money(d.otaTax)}` : ''}</p>` : ''}
-                            ${d.paid ? `<p class="text-emerald-700 font-bold">✅ Đã nhận tiền về (${d.paidDate ? fmtVNDate(d.paidDate) : ''})</p>` : ''}
-                        </div>
-                        <div class="flex justify-end gap-1.5">
-                            ${!d.paid ? `<button type="button" onclick="markDebtPaid('${d.id}').then(() => openTotalDebtSummaryModal('${filterMode}'))" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã nhận tiền về</button>` : ''}
-                        </div>
-                    </div>`;
-                }).join('');
-            }
-            document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
         }
 
         async function submitDaily() {
@@ -7881,7 +7755,6 @@
             renderExpenseDetailBody,
             openRevenueDetailModal,
             openExpenseDetailModal,
-            openTotalDebtSummaryModal,
             submitDaily,
             calcNewFnbPurchaseTotal,
             setNxtPeriodMode,
@@ -8058,74 +7931,5 @@
 })();
 </script>
 
-
-<script>
-// Fallback đảm bảo thanh điều hướng, menu mobile và nút Đăng nhập Nội bộ luôn hoạt động ngay cả khi mở offline/file:// hoặc module chưa tải xong
-(function() {
-  if (typeof window.toggleMobileMenu !== 'function') {
-    window.toggleMobileMenu = function() {
-      var m = document.getElementById('mobileMenu');
-      var ic = document.getElementById('mobileMenuIcon');
-      if (!m) return;
-      m.classList.toggle('hidden');
-      if (ic) ic.className = m.classList.contains('hidden') ? 'fa-solid fa-bars' : 'fa-solid fa-xmark';
-    };
-  }
-  if (typeof window.closeMobileMenu !== 'function') {
-    window.closeMobileMenu = function() {
-      var m = document.getElementById('mobileMenu');
-      var ic = document.getElementById('mobileMenuIcon');
-      if (m) m.classList.add('hidden');
-      if (ic) ic.className = 'fa-solid fa-bars';
-    };
-  }
-  if (typeof window.closeLoginModal !== 'function') {
-    window.closeLoginModal = function() {
-      var modal = document.getElementById('firebaseLoginModal');
-      if (modal) modal.classList.add('hidden');
-    };
-  }
-  if (typeof window.toggleLoginPassEye !== 'function') {
-    window.toggleLoginPassEye = function() {
-      var inp = document.getElementById('fbLoginPass');
-      var ic = document.getElementById('fbPassEyeIcon');
-      if (!inp) return;
-      if (inp.type === 'password') {
-        inp.type = 'text';
-        if (ic) ic.classList.replace('fa-eye', 'fa-eye-slash');
-      } else {
-        inp.type = 'password';
-        if (ic) ic.classList.replace('fa-eye-slash', 'fa-eye');
-      }
-    };
-  }
-  if (typeof window.onClickInternalPortalBtn !== 'function') {
-    window.onClickInternalPortalBtn = function() {
-      var modal = document.getElementById('firebaseLoginModal');
-      var errEl = document.getElementById('fbLoginError');
-      if (modal) modal.classList.remove('hidden');
-      if (errEl) {
-        if (window.location.protocol === 'file:') {
-          errEl.innerText = '⚠️ Bạn đang mở file trực tiếp (file://). Trình duyệt chặn kết nối Firebase ở chế độ này — vui lòng mở qua đường dẫn web (GitHub Pages / HTTPS) để đăng nhập.';
-          errEl.classList.remove('hidden');
-        } else {
-          errEl.classList.add('hidden');
-        }
-      }
-    };
-  }
-  if (typeof window.handleFirebaseEmailLogin !== 'function') {
-    window.handleFirebaseEmailLogin = function() {
-      var errEl = document.getElementById('fbLoginError');
-      if (errEl) {
-        errEl.innerText = window.location.protocol === 'file:'
-          ? '⚠️ Không thể đăng nhập khi mở trực tiếp file://. Hãy mở trang web trên GitHub Pages (https://...)!'
-          : '⏳ Hệ thống Firebase đang tải hoặc bị chặn mạng. Vui lòng tải lại trang và thử lại.';
-        errEl.classList.remove('hidden');
-      }
-    };
-  }
-})();
-</script>
 </body>
 </html>
