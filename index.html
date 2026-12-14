@@ -1305,8 +1305,11 @@
                         <p id="dashReceivableBreak" class="text-[10px] text-slate-500 font-semibold mt-0.5 leading-tight">🌐 OTA: 0đ • 👤 Khách nợ: 0đ</p>
                     </div>
 
-                    <div class="bg-white p-3 rounded-2xl border border-amber-200 shadow-xs">
-                        <span class="text-[10px] text-amber-700 font-bold uppercase">Tạm ứng vận hành treo</span>
+                    <div onclick="openAdvanceSummaryModal()" class="bg-white p-3 rounded-2xl border-2 border-amber-200 hover:border-amber-500 shadow-xs cursor-pointer transition">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] text-amber-700 font-extrabold uppercase">Tạm ứng vận hành treo</span>
+                            <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded">Xem &raquo;</span>
+                        </div>
                         <p id="dashAdv" class="text-base font-extrabold text-amber-600 mt-1">0đ</p>
                         <p id="dashDebtSub" class="text-[10px] text-slate-400 mt-0.5">Đang chờ quyết toán</p>
                     </div>
@@ -3702,10 +3705,25 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        async function recordLedgerEntry(type, cat, desc, amt, refType, refId, customDate) {
+        function fmtLedgerDateTime(item) {
+            if (!item) return '';
+            if (item.createdAtText) return item.createdAtText;
+            if (item.createdAt) {
+                const d = new Date(item.createdAt);
+                if (!isNaN(d.getTime())) return d.toLocaleString('vi-VN', { hour12: false });
+            }
+            if (item.createdAtMs) {
+                const d = new Date(item.createdAtMs);
+                if (!isNaN(d.getTime())) return d.toLocaleString('vi-VN', { hour12: false });
+            }
+            return fmtVNDate(item.date || item.from || '');
+        }
+
+        async function recordLedgerEntry(type, cat, desc, amt, refType, refId, customDate, extraFields = {}) {
             const val = Number(amt || 0);
             if (val <= 0 || !db) return;
             const user = getCurrentStaffProfile();
+            const now = new Date();
             await addDoc(pubCol('ledger'), {
                 date: customDate || TODAY_STR,
                 type,
@@ -3714,8 +3732,12 @@
                 amt: val,
                 refType: refType || '',
                 refId: refId || '',
-                by: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}` : 'Hệ thống',
-                createdAt: new Date().toISOString()
+                by: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Hệ thống',
+                createdByName: user ? user.name : 'Hệ thống',
+                createdAt: now.toISOString(),
+                createdAtText: now.toLocaleString('vi-VN', { hour12: false }),
+                createdAtMs: now.getTime(),
+                ...extraFields
             });
         }
 
@@ -4181,6 +4203,123 @@
 
             renderBookedRoomsSummaryBody();
             document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
+        }
+
+        function openDebtInvoiceModal(debtId) {
+            const d = operationsList.find(o => o.id === debtId);
+            if (!d) return;
+            const linkedInv = d.bookingId ? invoicesList.find(i => i.bookingId === d.bookingId || i.id === d.bookingId) : null;
+            if (linkedInv) { openSavedInvoiceModal(linkedInv.id); return; }
+            const linkedBk = d.bookingId ? bookingsList.find(b => b.id === d.bookingId) : null;
+            if (linkedBk) { openA5Modal(linkedBk.id); return; }
+
+            const isOta = d.debtType === 'ota';
+            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-purple-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
+                <div class="flex items-center space-x-2 border-b pb-2">
+                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
+                    <div>
+                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
+                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
+                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
+                    </div>
+                </div>
+                <div class="text-center font-extrabold text-sm uppercase text-purple-800">HÓA ĐƠN CÔNG NỢ CẦN THU</div>
+                <div class="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200 space-y-1 text-[11px]">
+                    <p><b>Khách / Nguồn:</b> ${d.guest}${isOta ? ` (${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''})` : ''}</p>
+                    ${d.phone ? `<p><b>SĐT:</b> ${d.phone}</p>` : ''}
+                    ${d.checkIn ? `<p><b>Lưu trú:</b> ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)}</p>` : ''}
+                    <p><b>Trạng thái:</b> ${d.paid ? `✅ Đã thu (${fmtVNDate(d.paidDate || '')})` : '⏳ Chưa thu tiền'}</p>
+                    <p><b>Ngày giờ ghi nhận:</b> ${fmtLedgerDateTime(d)}</p>
+                </div>
+                <div class="border-t border-b py-2 space-y-1 text-[11px]">
+                    ${isOta ? `
+                        <div class="flex justify-between"><span>Giá gốc phòng:</span><b>${money(d.roomCost || d.amt)}</b></div>
+                        ${d.otaDiscount ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(d.otaDiscount)}</b></div>` : ''}
+                        ${d.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA:</span><b>-${money(d.otaCommission)}</b></div>` : ''}
+                        ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
+                    ` : ''}
+                    <div class="flex justify-between font-extrabold text-sm pt-1 border-t text-purple-800">
+                        <span>SỐ TIỀN CÔNG NỢ:</span><span>${money(d.amt)}</span>
+                    </div>
+                </div>
+            </div>`;
+            document.getElementById('invoiceModal').classList.remove('hidden');
+        }
+
+        function openAdvanceSummaryModal(filterMode = 'pending') {
+            const header = document.getElementById('bookedSummaryModalHeader');
+            header.className = 'p-4 bg-amber-600 text-white flex items-center justify-between shrink-0';
+            document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-receipt mr-1.5"></i>Chi Tiết Tạm Ứng Vận Hành';
+
+            const allAdv = operationsList.filter(o => o.kind === 'advance').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const pendList = allAdv.filter(a => !a.settled);
+            const settledList = allAdv.filter(a => !!a.settled);
+            const pendSum = pendList.reduce((s, a) => s + Number(a.amt || 0), 0);
+
+            document.getElementById('bookedSummaryModalSub').innerText = `Đang treo: ${money(pendSum)} (${pendList.length} phiếu) • Đã quyết toán: ${settledList.length} phiếu`;
+
+            const mkBtn = (k, lbl, actCls) => `<button type="button" onclick="openAdvanceSummaryModal('${k}')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${filterMode === k ? actCls : 'bg-slate-50 text-slate-600 border-slate-200'}">${lbl}</button>`;
+            document.getElementById('bookedSummaryModalFilter').innerHTML = `
+                <div class="flex flex-wrap gap-1.5">
+                    ${mkBtn('pending', `⏳ Đang treo (${pendList.length})`, 'bg-amber-600 text-white border-amber-600')}
+                    ${mkBtn('settled', `✅ Đã quyết toán (${settledList.length})`, 'bg-emerald-600 text-white border-emerald-600')}
+                    ${mkBtn('all', `📋 Tất cả (${allAdv.length})`, 'bg-slate-800 text-white border-slate-800')}
+                </div>
+            `;
+
+            const list = allAdv.filter(a => filterMode === 'settled' ? !!a.settled : (filterMode === 'all' ? true : !a.settled));
+            const body = document.getElementById('bookedSummaryModalBody');
+            if (!list.length) {
+                body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">Không có phiếu tạm ứng nào trong mục này.</div>`;
+            } else {
+                body.innerHTML = list.map(a => `<div onclick="openAdvanceSlipDetailModal('${a.id}')" class="p-3 rounded-2xl border-2 cursor-pointer transition space-y-1.5 ${a.settled ? 'bg-slate-50 border-slate-200 hover:border-slate-400' : 'bg-amber-50/70 border-amber-300 hover:border-amber-500'}">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <span class="font-extrabold text-xs text-amber-950 block">${a.text}</span>
+                            <span class="text-[10px] text-slate-600">👤 Người ứng: <b>${a.by || 'NV'}</b> • 🕒 ${fmtLedgerDateTime(a)}</span>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <b class="text-xs text-amber-800 block">${money(a.amt)}</b>
+                            <span class="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Xem phiếu &raquo;</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-[10px] text-slate-600 pt-1 border-t border-amber-200/60">
+                        <span>📅 ${fmtVNDate(a.from)} ➔ ${fmtVNDate(a.to)}</span>
+                        <span class="font-bold ${a.settled ? 'text-emerald-700' : 'text-amber-700'}">${a.settled ? `✅ Đã QT: ${money(a.spent || a.amt)}` : '⏳ Đang treo'}</span>
+                    </div>
+                </div>`).join('');
+            }
+            document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
+        }
+
+        function openAdvanceSlipDetailModal(advId) {
+            const a = operationsList.find(o => o.id === advId);
+            if (!a) return;
+            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-amber-600 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
+                <div class="flex items-center space-x-2 border-b pb-2">
+                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
+                    <div>
+                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
+                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
+                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
+                    </div>
+                </div>
+                <div class="text-center font-extrabold text-sm uppercase text-amber-800">PHIẾU TẠM ỨNG VẬN HÀNH</div>
+                <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200 space-y-1 text-[11px]">
+                    <p><b>Người lập / Ứng tiền:</b> ${a.by || 'NV'}</p>
+                    <p><b>Ngày giờ lập phiếu:</b> ${fmtLedgerDateTime(a)}</p>
+                    <p><b>Thời gian áp dụng:</b> ${fmtVNDate(a.from)} ➔ ${fmtVNDate(a.to)}</p>
+                    <p><b>Trạng thái:</b> ${a.settled ? '✅ Đã quyết toán' : '⏳ Đang treo chờ quyết toán'}</p>
+                </div>
+                <div class="border-t border-b py-2 space-y-1 text-[11px]">
+                    <p class="text-[10px] font-bold text-slate-500 uppercase">Mục đích tạm ứng:</p>
+                    <p class="font-bold text-slate-800 text-xs">${a.text}</p>
+                    <div class="flex justify-between pt-1.5 border-t border-dashed"><span>Số tiền tạm ứng:</span><b class="text-amber-800">${money(a.amt)}</b></div>
+                    ${a.settled ? `<div class="flex justify-between"><span>Số tiền thực chi quyết toán:</span><b class="text-emerald-700">${money(a.spent || a.amt)}</b></div>` : ''}
+                </div>
+                ${!a.settled ? `<button type="button" onclick="document.getElementById('invoiceModal').classList.add('hidden');settleAdvanceModal('${a.id}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2 rounded-xl font-extrabold text-xs">✓ Quyết toán phiếu tạm ứng này</button>` : ''}
+            </div>`;
+            document.getElementById('invoiceModal').classList.remove('hidden');
         }
 
         function renderBookedRoomsSummaryBody() {
@@ -6130,7 +6269,7 @@
             } else {
                 listBox.innerHTML = filteredRows.map(tx => {
                     const isIn = tx.type === 'IN';
-                    return `<div class="p-2.5 rounded-xl border ${isIn ? 'bg-emerald-50/40 border-emerald-200' : 'bg-rose-50/40 border-rose-200'} space-y-1">
+                    return `<div onclick="openLedgerItemDetailModal('${tx.id}')" class="p-2.5 rounded-xl border cursor-pointer hover:shadow-sm transition ${isIn ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400' : 'bg-rose-50/40 border-rose-200 hover:border-rose-400'} space-y-1">
                         <div class="flex justify-between items-start gap-2">
                             <div>
                                 <div class="flex items-center gap-1.5 flex-wrap">
@@ -6139,6 +6278,7 @@
                                     <span class="text-[10px] text-slate-400">• ${fmtVNDate(tx.date)}</span>
                                 </div>
                                 <p class="text-[11px] font-semibold text-slate-700 mt-0.5">${tx.desc}</p>
+                                <p class="text-[10px] text-slate-500 mt-0.5">👤 ${tx.by || 'Hệ thống'} • 🕒 ${fmtLedgerDateTime(tx)}</p>
                             </div>
                             <div class="text-right shrink-0">
                                 <span class="font-extrabold text-xs ${isIn ? 'text-emerald-700' : 'text-rose-700'} block">${isIn ? '+' : '-'}${money(tx.amt)}</span>
@@ -6163,13 +6303,26 @@
             const from = document.getElementById('expFrom').value || TODAY_STR;
             const to = document.getElementById('expTo').value || from;
             const note = document.getElementById('expNote').value.trim();
+            const photoInp = document.getElementById('expPhoto');
+            const file = photoInp?.files?.[0] || null;
             if (amt <= 0) { toast('⚠️ Nhập số tiền chi hợp lệ!'); return; }
 
-            await recordLedgerEntry('OUT', cat, `${cat}${note ? ': ' + note : ''} (${fmtShortVN(from)} ➔ ${fmtShortVN(to)})`, amt, 'expense', '', from);
-            document.getElementById('expAmt').value = '';
-            document.getElementById('expNote').value = '';
-            document.getElementById('lblExpImg').innerText = 'Ảnh HĐ';
-            toast(`✅ Đã ghi CHI ${cat}: ${money(amt)} vào Bảng kê!`);
+            const saveExpense = async (photoDataUrl) => {
+                const extra = { fromDate: from, toDate: to, note };
+                if (photoDataUrl) extra.photo = photoDataUrl;
+                await recordLedgerEntry('OUT', cat, `${cat}${note ? ': ' + note : ''} (${fmtShortVN(from)} ➔ ${fmtShortVN(to)})`, amt, 'expense', '', from, extra);
+                document.getElementById('expAmt').value = '';
+                document.getElementById('expNote').value = '';
+                if (photoInp) photoInp.value = '';
+                document.getElementById('lblExpImg').innerText = 'Ảnh HĐ';
+                toast(`✅ Đã ghi CHI ${cat}: ${money(amt)} vào Bảng kê!`);
+            };
+
+            if (file) {
+                compressImageUnder200KB(file, 880, async (dataUrl) => { await saveExpense(dataUrl); });
+            } else {
+                await saveExpense('');
+            }
         }
 
         let revModalAllMode = false;
@@ -6218,7 +6371,17 @@
             document.getElementById('revModalSubtitle').innerText = `${revModalAllMode ? 'Toàn bộ khoản Thu' : fmtYMText(ym)} • ${rows.length} giao dịch`;
             document.getElementById('revModalSummary').innerHTML = `<div class="bg-white p-2 rounded-xl border col-span-3"><span class="text-[9px] font-bold text-slate-400 uppercase block">Tổng đã Thu</span><b class="text-sm text-emerald-700">+${money(sumIn)}</b></div>`;
             document.getElementById('revModalBody').innerHTML = rows.length
-                ? rows.map(r => `<div class="p-2.5 bg-white rounded-xl border border-emerald-200 flex justify-between items-center gap-2"><div><span class="text-[10px] font-extrabold text-emerald-700">${r.cat} • ${fmtVNDate(r.date)}</span><p class="font-bold text-slate-800">${r.desc}</p></div><b class="text-emerald-700 shrink-0">+${money(r.amt)}</b></div>`).join('')
+                ? rows.map(r => `<div onclick="openLedgerItemDetailModal('${r.id}')" class="p-2.5 bg-white rounded-xl border border-emerald-200 hover:border-emerald-500 flex justify-between items-center gap-2 cursor-pointer transition">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-extrabold text-emerald-700">${r.cat} • ${fmtVNDate(r.date)}</span>
+                        <p class="font-bold text-slate-800">${r.desc}</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">👤 ${r.by || 'Hệ thống'} • 🕒 ${fmtLedgerDateTime(r)}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <b class="text-emerald-700 block">+${money(r.amt)}</b>
+                        <span class="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Xem HĐ &raquo;</span>
+                    </div>
+                </div>`).join('')
                 : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Thu nào trong ${revModalAllMode ? 'lịch sử' : fmtYMText(ym)}.</p>`;
         }
 
@@ -6245,8 +6408,59 @@
             document.getElementById('expModalSubtitle').innerText = `${expModalAllMode ? 'Toàn bộ khoản Chi' : fmtYMText(ym)} • ${rows.length} giao dịch`;
             document.getElementById('expModalSummary').innerHTML = `<div class="bg-white p-2 rounded-xl border col-span-3"><span class="text-[9px] font-bold text-slate-400 uppercase block">Tổng đã Chi</span><b class="text-sm text-rose-700">-${money(sumOut)}</b></div>`;
             document.getElementById('expModalBody').innerHTML = rows.length
-                ? rows.map(r => `<div class="p-2.5 bg-white rounded-xl border border-rose-200 flex justify-between items-center gap-2"><div><span class="text-[10px] font-extrabold text-rose-700">${r.cat} • ${fmtVNDate(r.date)}</span><p class="font-bold text-slate-800">${r.desc}</p></div><b class="text-rose-700 shrink-0">-${money(r.amt)}</b></div>`).join('')
+                ? rows.map(r => `<div onclick="openLedgerItemDetailModal('${r.id}')" class="p-2.5 bg-white rounded-xl border border-rose-200 hover:border-rose-500 flex justify-between items-center gap-2 cursor-pointer transition">
+                    <div class="min-w-0">
+                        <span class="text-[10px] font-extrabold text-rose-700">${r.cat} • ${fmtVNDate(r.date)}</span>
+                        <p class="font-bold text-slate-800">${r.desc}</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">👤 Người nhập: <b>${r.by || 'Hệ thống'}</b> • 🕒 ${fmtLedgerDateTime(r)}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <b class="text-rose-700 block">-${money(r.amt)}</b>
+                        <span class="text-[9px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Xem HĐ &raquo;</span>
+                    </div>
+                </div>`).join('')
                 : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Chi nào trong ${expModalAllMode ? 'lịch sử' : fmtYMText(ym)}.</p>`;
+        }
+
+        function openLedgerItemDetailModal(txId) {
+            const tx = ledgerList.find(x => x.id === txId);
+            if (!tx) return;
+            const isIn = tx.type === 'IN';
+            const linkedInv = tx.refId ? invoicesList.find(i => i.bookingId === tx.refId || i.id === tx.refId || i.invCode === tx.refId) : null;
+            const linkedBk = tx.refId ? bookingsList.find(b => b.id === tx.refId) : null;
+
+            const receiptHtml = `<div class="border-2 ${isIn ? 'border-emerald-700' : 'border-rose-700'} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
+                <div class="flex items-center space-x-2 border-b pb-2">
+                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
+                    <div>
+                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
+                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
+                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
+                    </div>
+                </div>
+                <div class="text-center font-extrabold text-sm uppercase ${isIn ? 'text-emerald-800' : 'text-rose-800'}">
+                    ${isIn ? 'PHIẾU THU / HÓA ĐƠN THU' : 'PHIẾU CHI / CHI TIẾT KHOẢN CHI'}
+                </div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1 text-[11px]">
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Danh mục:</span><b class="text-slate-900">${tx.cat}</b></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Ngày chứng từ:</span><b class="text-slate-900">${fmtVNDate(tx.date)}</b></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Người nhập:</span><b class="text-slate-900">${tx.by || tx.createdByName || 'Hệ thống'}</b></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Ngày giờ nhập:</span><b class="text-slate-900">${fmtLedgerDateTime(tx)}</b></div>
+                </div>
+                <div class="border-t border-b py-2 space-y-1">
+                    <p class="text-[10px] font-bold text-slate-500 uppercase">Nội dung chi tiết:</p>
+                    <p class="font-bold text-slate-800 text-xs">${tx.desc}</p>
+                    <div class="flex justify-between items-center pt-1.5 border-t border-dashed">
+                        <span class="font-extrabold text-xs">SỐ TIỀN ${isIn ? 'THU' : 'CHI'}:</span>
+                        <b class="text-base ${isIn ? 'text-emerald-700' : 'text-rose-700'}">${isIn ? '+' : '-'}${money(tx.amt)}</b>
+                    </div>
+                </div>
+                ${tx.photo ? `<div class="space-y-1"><p class="text-[10px] font-bold text-slate-500 uppercase">Ảnh hóa đơn đính kèm:</p><img src="${tx.photo}" class="w-full max-h-60 object-contain rounded-xl border"></div>` : ''}
+                ${linkedInv ? `<button type="button" onclick="openSavedInvoiceModal('${linkedInv.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-extrabold text-xs">📄 Mở Hóa Đơn A5 Phòng (${linkedInv.room || ''})</button>` : (linkedBk ? `<button type="button" onclick="openA5Modal('${linkedBk.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-extrabold text-xs">📄 Mở Hóa Đơn A5 Đặt Phòng</button>` : '')}
+            </div>`;
+
+            document.getElementById('invoicePrintArea').innerHTML = receiptHtml;
+            document.getElementById('invoiceModal').classList.remove('hidden');
         }
 
         function openExpenseDetailModal() {
@@ -6312,6 +6526,7 @@
                             ${d.paid ? `<p class="text-emerald-700 font-bold">✅ Đã nhận tiền về (${d.paidDate ? fmtVNDate(d.paidDate) : ''})</p>` : ''}
                         </div>
                         <div class="flex justify-end gap-1.5">
+                            <button type="button" onclick="openDebtInvoiceModal('${d.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-lg font-extrabold text-[10px]">📄 Xem hóa đơn</button>
                             ${!d.paid ? `<button type="button" onclick="markDebtPaid('${d.id}').then(() => openTotalDebtSummaryModal('${filterMode}'))" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã nhận tiền về</button>` : ''}
                         </div>
                     </div>`;
@@ -7313,7 +7528,7 @@
             const to = document.getElementById('advTo').value || from;
             const user = getCurrentStaffProfile();
             if (!t || m <= 0) return;
-            await addDoc(pubCol('operations'), { kind: 'advance', by: user ? user.name : 'NV', text: t, amt: m, from, to, settled: false });
+            await addDoc(pubCol('operations'), { kind: 'advance', by: user ? user.name : 'NV', createdByName: user ? user.name : 'NV', createdAt: new Date().toISOString(), createdAtText: new Date().toLocaleString('vi-VN', { hour12: false }), createdAtMs: Date.now(), text: t, amt: m, from, to, settled: false });
             document.getElementById('advText').value = '';
             document.getElementById('advAmt').value = '';
             toast('✅ Đã lập phiếu tạm ứng!');
@@ -7871,6 +8086,10 @@
             openRevenueDetailModal,
             openExpenseDetailModal,
             openTotalDebtSummaryModal,
+            openLedgerItemDetailModal,
+            openDebtInvoiceModal,
+            openAdvanceSummaryModal,
+            openAdvanceSlipDetailModal,
             submitDaily,
             calcNewFnbPurchaseTotal,
             setNxtPeriodMode,
