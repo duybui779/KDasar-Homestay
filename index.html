@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
@@ -3717,11 +3716,19 @@
                         return false;
                     }
 
+                    const staffUser = getCurrentStaffProfile();
+                    const approvedByName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
+                    const approvedByEmail = staffUser?.email || '';
+                    const approvedAtText = new Date().toLocaleString('vi-VN');
+
                     await updateDoc(pubDoc('bookings', bk.id), {
                         roomId: chosenRoom,
                         isFullHome: isFull,
                         dep: depVal,
-                        status: 'booked'
+                        status: 'booked',
+                        approvedByName,
+                        approvedByEmail,
+                        approvedAtText
                     });
 
                     if (depVal > 0) {
@@ -3761,7 +3768,7 @@
         function getBookingsOnDate(dateStr) {
             return bookingsList.filter(b =>
                 b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out' &&
-                dateStr >= b.checkIn && dateStr < b.checkOut
+                dateStr >= b.checkIn && dateStr <= b.checkOut
             );
         }
 
@@ -3874,48 +3881,66 @@
         function openDayDetailModal(dateStr) {
             const dayBookings = getBookingsOnDate(dateStr);
             const bookedMap = {};
+            configState.rooms.forEach(r => { bookedMap[r.id] = []; });
             dayBookings.forEach(b => {
-                if (b.isFullHome) configState.rooms.forEach(r => { bookedMap[r.id] = b; });
-                else bookedMap[b.roomId] = b;
+                if (b.isFullHome) {
+                    configState.rooms.forEach(r => {
+                        if (!bookedMap[r.id].some(x => x.id === b.id)) bookedMap[r.id].push(b);
+                    });
+                } else if (bookedMap[b.roomId]) {
+                    if (!bookedMap[b.roomId].some(x => x.id === b.id)) bookedMap[b.roomId].push(b);
+                }
             });
 
-            const bookedRooms = configState.rooms.filter(r => bookedMap[r.id]);
-            const freeRooms = configState.rooms.filter(r => !bookedMap[r.id]);
+            const bookedRooms = configState.rooms.filter(r => bookedMap[r.id].length > 0);
+            const canBookFrom14h = (r) => !bookedMap[r.id].some(b => dateStr >= b.checkIn && dateStr < b.checkOut);
+            const freeAfter14hRooms = configState.rooms.filter(canBookFrom14h);
 
             document.getElementById('dayModalTitle').innerText = `Lịch ngày ${fmtVNDate(dateStr)}`;
-            document.getElementById('dayModalSubtitle').innerText = `Đã đặt: ${bookedRooms.length}/${configState.rooms.length} phòng • Còn trống: ${freeRooms.length} phòng`;
+            document.getElementById('dayModalSubtitle').innerText = `Có lịch trong ngày: ${bookedRooms.length}/${configState.rooms.length} phòng • Nhận từ 14h: ${freeAfter14hRooms.length} phòng`;
 
             let bodyHtml = `<div class="space-y-2">
-                <span class="font-extrabold text-[11px] text-rose-700 uppercase block">Phòng Đã Đặt (${bookedRooms.length})</span>`;
+                <span class="font-extrabold text-[11px] text-rose-700 uppercase block">Phòng Có Lịch Trong Ngày (${bookedRooms.length})</span>`;
             if (!bookedRooms.length) {
                 bodyHtml += `<p class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic">Chưa có phòng đặt trong ngày này.</p>`;
             } else {
                 bodyHtml += bookedRooms.map(rm => {
-                    const bk = bookedMap[rm.id];
-                    return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-rose-50 border-2 border-rose-400 cursor-pointer flex justify-between items-center gap-2">
-                        <div>
-                            <p class="font-extrabold text-rose-900">🔴 ${rm.id} - ${rm.name}</p>
-                            <p class="text-[11px] text-rose-800">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
-                        </div>
-                        <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg">Chi tiết</span>
-                    </div>`;
+                    const bks = bookedMap[rm.id];
+                    const cards = bks.map(bk => {
+                        const isCheckoutToday = (bk.checkOut === dateStr);
+                        return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-rose-50 border-2 border-rose-400 cursor-pointer flex justify-between items-center gap-2">
+                            <div>
+                                <p class="font-extrabold text-rose-900">🔴 ${rm.id} - ${rm.name}</p>
+                                <p class="text-[11px] text-rose-800">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ 12h ${fmtShortVN(bk.checkOut)})</p>
+                                ${isCheckoutToday ? `<p class="text-[10px] font-extrabold text-amber-800 mt-0.5">⏰ Trả phòng 12:00 trưa • Đặt tiếp từ 14:00</p>` : ''}
+                            </div>
+                            <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
+                        </div>`;
+                    }).join('');
+                    return cards;
                 }).join('');
             }
             bodyHtml += `</div>`;
 
             bodyHtml += `<div class="space-y-2 pt-2 border-t border-slate-200">
                 <div class="flex items-center justify-between">
-                    <span class="font-extrabold text-[11px] text-emerald-700 uppercase">Phòng Còn Trống (${freeRooms.length})</span>
-                    ${freeRooms.length === configState.rooms.length && configState.rooms.length > 0 ? `<button type="button" onclick="pickRoomFromDayModal('FULL', '${dateStr}')" class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">+ ${configState.fullHomeName}</button>` : ''}
+                    <span class="font-extrabold text-[11px] text-emerald-700 uppercase">Phòng Trống / Đặt Từ 14:00 (${freeAfter14hRooms.length})</span>
+                    ${freeAfter14hRooms.length === configState.rooms.length && configState.rooms.length > 0 ? `<button type="button" onclick="pickRoomFromDayModal('FULL', '${dateStr}')" class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">+ ${configState.fullHomeName}</button>` : ''}
                 </div>`;
-            bodyHtml += freeRooms.map(rm => `
-                <div class="p-2.5 rounded-xl bg-white border border-emerald-300 flex justify-between items-center gap-2">
-                    <div>
-                        <p class="font-extrabold text-slate-800">🟢 ${rm.id} - ${rm.name}</p>
-                        <p class="text-[11px] text-emerald-700 font-bold">${money(rm.price)}/đêm</p>
-                    </div>
-                    <button type="button" onclick="pickRoomFromDayModal('${rm.id}', '${dateStr}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">+ Đặt phòng</button>
-                </div>`).join('');
+            if (!freeAfter14hRooms.length) {
+                bodyHtml += `<p class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic">Tất cả phòng đều kín lịch đêm nay.</p>`;
+            } else {
+                bodyHtml += freeAfter14hRooms.map(rm => {
+                    const hadCheckoutToday = bookedMap[rm.id].some(b => b.checkOut === dateStr);
+                    return `<div class="p-2.5 rounded-xl bg-white border border-emerald-300 flex justify-between items-center gap-2">
+                        <div>
+                            <p class="font-extrabold text-slate-800">🟢 ${rm.id} - ${rm.name}</p>
+                            <p class="text-[11px] text-emerald-700 font-bold">${money(rm.price)}/đêm ${hadCheckoutToday ? '<span class="text-amber-700">• Trống sau 12h (nhận từ 14h)</span>' : ''}</p>
+                        </div>
+                        <button type="button" onclick="pickRoomFromDayModal('${rm.id}', '${dateStr}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0">${hadCheckoutToday ? '+ Đặt từ 14h' : '+ Đặt phòng'}</button>
+                    </div>`;
+                }).join('');
+            }
             bodyHtml += `</div>`;
 
             document.getElementById('dayModalBody').innerHTML = bodyHtml;
@@ -3986,6 +4011,11 @@
                 await updateDoc(pubDoc('operations', vc.id), { used: true });
             }
 
+            const staffUser = getCurrentStaffProfile();
+            const createdByName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
+            const createdByEmail = staffUser?.email || '';
+            const createdAtText = new Date().toLocaleString('vi-VN');
+
             stampPhoto(file, async (imgData) => {
                 const docRef = await addDoc(pubCol('bookings'), {
                     roomId: rid,
@@ -3998,6 +4028,9 @@
                     note,
                     img: imgData,
                     orders: [],
+                    createdByName,
+                    createdByEmail,
+                    createdAtText,
                     createdAt: new Date().toISOString()
                 });
 
@@ -4054,9 +4087,14 @@
             document.getElementById('bookingDetailBody').innerHTML = `
                 <p>Phòng: <b class="text-rose-700">${roomLabel}</b> • Nguồn: <b>${bk.source}</b></p>
                 <p>Khách (Che họ đệm): <b>${mask(bk.guest)} ${bk.year ? `(${bk.year})` : ''}</b></p>
-                <p>Từ ngày: <b>${fmtVNDate(bk.checkIn)}</b> ➔ Đến ngày: <b>${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
+                <p>Từ: <b>14:00 ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>12:00 ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
                 <p>Trạng thái: <b class="text-rose-600">🔴 ${bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng')}</b></p>
                 <p>Tổng tiền: <b>${money(total)}</b> • Đã cọc: <b class="text-emerald-600">${money(bk.dep)}</b></p>
+                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2 space-y-0.5 text-[11px]">
+                    <p>👤 <b>Nhân sự bấm đặt:</b> ${bk.createdByName || (bk.source === 'Website Khách' ? 'Khách đặt qua Website' : 'Chưa ghi nhận')}${bk.createdByEmail ? ` <span class="text-slate-500">(${bk.createdByEmail})</span>` : ''}</p>
+                    <p>🕒 <b>Thời gian ghi nhận:</b> ${bk.createdAtText || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('vi-VN') : (bk.submittedAtText || 'Chưa ghi nhận'))}</p>
+                    ${bk.approvedByName ? `<p>✅ <b>Duyệt xếp phòng:</b> ${bk.approvedByName}${bk.approvedByEmail ? ` (${bk.approvedByEmail})` : ''} lúc <b>${bk.approvedAtText || ''}</b></p>` : ''}
+                </div>
                 ${bk.img ? `<img src="${bk.img}" class="w-full h-24 object-cover rounded-xl border mt-1">` : ''}
                 <div class="pt-1.5 border-t space-y-1">
                     <label class="text-[10px] font-bold text-slate-500 uppercase block">Ghi chú đặt phòng:</label>
@@ -4267,6 +4305,10 @@
                     b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'web_pending' &&
                     (b.isFullHome || b.roomId === rm.id) &&
                     TODAY_STR >= b.checkIn && TODAY_STR < b.checkOut
+                ) || bookingsList.find(b =>
+                    b.status === 'checked_in' &&
+                    (b.isFullHome || b.roomId === rm.id) &&
+                    b.checkOut === TODAY_STR
                 );
 
                 const parText = (rm.parStock && rm.parStock.length)
