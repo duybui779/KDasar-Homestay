@@ -3868,7 +3868,9 @@
             const roomSet = new Set();
             let monthDepTotal = 0;
             monthBookings.forEach(b => {
-                monthDepTotal += parseVndNumber(b.dep || 0);
+                if (b.status !== 'checked_out') {
+                    monthDepTotal += parseVndNumber(b.dep || 0);
+                }
                 if (b.isFullHome) configState.rooms.forEach(r => roomSet.add(r.id));
                 else roomSet.add(b.roomId);
             });
@@ -4173,13 +4175,13 @@
             }
 
             const list = bookingsList
-                .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.checkIn <= toDate && (fromDate === toDate ? b.checkOut >= fromDate : b.checkOut > fromDate))
+                .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out' && b.checkIn <= toDate && (fromDate === toDate ? b.checkOut >= fromDate : b.checkOut > fromDate))
                 .filter(b => parseVndNumber(b.dep || 0) > 0)
                 .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
 
             const totalDep = list.reduce((s, b) => s + parseVndNumber(b.dep || 0), 0);
 
-            document.getElementById('bookedSummaryModalSub').innerText = `${fmtShortVN(fromDate)} ➔ ${fmtShortVN(toDate)} • ${list.length} đơn • Tổng cọc: ${money(totalDep)}`;
+            document.getElementById('bookedSummaryModalSub').innerText = `${fmtShortVN(fromDate)} ➔ ${fmtShortVN(toDate)} • ${list.length} đơn (Mới cọc & Đang ở) • Tổng cọc: ${money(totalDep)}`;
             if (!list.length) {
                 body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">Không có khoản tiền cọc nào trong khoảng ${fmtShortVN(fromDate)} – ${fmtShortVN(toDate)}.</div>`;
                 return;
