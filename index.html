@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
@@ -822,6 +821,20 @@
                     </div>
                     <button type="button" onclick="document.getElementById('revenueDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/15 text-white font-bold flex items-center justify-center">✕</button>
                 </div>
+                <div id="revModalFilter" class="p-2.5 bg-white border-b border-indigo-100 shrink-0 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="shiftLedgerDetailMonth('rev', -1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700" title="Tháng trước">◀</button>
+                            <input type="month" id="revModalMonthInp" onchange="setLedgerDetailAll('rev', false)" class="border border-indigo-200 rounded-lg px-2 py-1 text-xs font-extrabold text-slate-800 bg-slate-50">
+                            <button type="button" onclick="shiftLedgerDetailMonth('rev', 1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700" title="Tháng sau">▶</button>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="setLedgerDetailMonthOffset('rev', -1)" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-[10px]">Tháng trước</button>
+                            <button type="button" onclick="setLedgerDetailMonthOffset('rev', 0)" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[10px]">Tháng này</button>
+                            <button type="button" id="btnRevModalAll" onclick="setLedgerDetailAll('rev', true)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[10px]">Tất cả</button>
+                        </div>
+                    </div>
+                </div>
                 <div id="revModalSummary" class="p-3 bg-indigo-50 border-b border-indigo-100 grid grid-cols-3 gap-1.5 text-center shrink-0"></div>
                 <div id="revModalBody" class="p-3.5 overflow-y-auto space-y-2.5 text-xs flex-1 bg-slate-50"></div>
             </div>
@@ -836,6 +849,20 @@
                         <p id="expModalSubtitle" class="text-[11px] text-rose-200 mt-0.5"></p>
                     </div>
                     <button type="button" onclick="document.getElementById('expenseDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/15 text-white font-bold flex items-center justify-center">✕</button>
+                </div>
+                <div id="expModalFilter" class="p-2.5 bg-white border-b border-rose-100 shrink-0 space-y-1.5 text-xs">
+                    <div class="flex items-center justify-between gap-1.5">
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="shiftLedgerDetailMonth('exp', -1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700" title="Tháng trước">◀</button>
+                            <input type="month" id="expModalMonthInp" onchange="setLedgerDetailAll('exp', false)" class="border border-rose-200 rounded-lg px-2 py-1 text-xs font-extrabold text-slate-800 bg-slate-50">
+                            <button type="button" onclick="shiftLedgerDetailMonth('exp', 1)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 font-extrabold text-slate-700" title="Tháng sau">▶</button>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <button type="button" onclick="setLedgerDetailMonthOffset('exp', -1)" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 font-bold text-[10px]">Tháng trước</button>
+                            <button type="button" onclick="setLedgerDetailMonthOffset('exp', 0)" class="px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-bold text-[10px]">Tháng này</button>
+                            <button type="button" id="btnExpModalAll" onclick="setLedgerDetailAll('exp', true)" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[10px]">Tất cả</button>
+                        </div>
+                    </div>
                 </div>
                 <div id="expModalSummary" class="p-3 bg-rose-50 border-b border-rose-100 grid grid-cols-3 gap-1.5 text-center shrink-0"></div>
                 <div id="expModalBody" class="p-3.5 overflow-y-auto space-y-2.5 text-xs flex-1 bg-slate-50"></div>
@@ -5945,25 +5972,88 @@
             toast(`✅ Đã ghi CHI ${cat}: ${money(amt)} vào Bảng kê!`);
         }
 
-        function openRevenueDetailModal() {
-            const rows = computeLedgerWithRunningBalance().filter(tx => tx.type === 'IN' && (ledgerShowAllMonths || (tx.date || '').slice(0, 7) === ledgerFilterYM)).reverse();
+        let revModalAllMode = false;
+        let expModalAllMode = false;
+
+        function shiftLedgerDetailMonth(kind, delta) {
+            const inpId = kind === 'rev' ? 'revModalMonthInp' : 'expModalMonthInp';
+            const inp = document.getElementById(inpId);
+            if (!inp) return;
+            const curYM = inp.value || ledgerFilterYM || CURRENT_YM;
+            const [y, m] = curYM.split('-').map(Number);
+            const d = new Date(y, m - 1 + delta, 1);
+            inp.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            if (kind === 'rev') { revModalAllMode = false; renderRevenueDetailBody(); }
+            else { expModalAllMode = false; renderExpenseDetailBody(); }
+        }
+
+        function setLedgerDetailMonthOffset(kind, offset) {
+            const inpId = kind === 'rev' ? 'revModalMonthInp' : 'expModalMonthInp';
+            const inp = document.getElementById(inpId);
+            if (!inp) return;
+            const [ty, tm] = TODAY_STR.split('-').map(Number);
+            const d = new Date(ty, tm - 1 + offset, 1);
+            inp.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+            if (kind === 'rev') { revModalAllMode = false; renderRevenueDetailBody(); }
+            else { expModalAllMode = false; renderExpenseDetailBody(); }
+        }
+
+        function setLedgerDetailAll(kind, isAll) {
+            if (kind === 'rev') { revModalAllMode = !!isAll; renderRevenueDetailBody(); }
+            else { expModalAllMode = !!isAll; renderExpenseDetailBody(); }
+        }
+
+        function renderRevenueDetailBody() {
+            const ym = document.getElementById('revModalMonthInp')?.value || ledgerFilterYM || CURRENT_YM;
+            const btnAll = document.getElementById('btnRevModalAll');
+            if (btnAll) {
+                btnAll.className = revModalAllMode
+                    ? 'px-2 py-1 rounded-lg bg-indigo-600 text-white font-bold text-[10px]'
+                    : 'px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[10px]';
+            }
+            const rows = computeLedgerWithRunningBalance()
+                .filter(tx => tx.type === 'IN' && (revModalAllMode || (tx.date || '').slice(0, 7) === ym))
+                .reverse();
             const sumIn = rows.reduce((s, r) => s + Number(r.amt || 0), 0);
-            document.getElementById('revModalSubtitle').innerText = ledgerShowAllMonths ? 'Toàn bộ khoản Thu' : fmtYMText(ledgerFilterYM);
+            document.getElementById('revModalSubtitle').innerText = `${revModalAllMode ? 'Toàn bộ khoản Thu' : fmtYMText(ym)} • ${rows.length} giao dịch`;
             document.getElementById('revModalSummary').innerHTML = `<div class="bg-white p-2 rounded-xl border col-span-3"><span class="text-[9px] font-bold text-slate-400 uppercase block">Tổng đã Thu</span><b class="text-sm text-emerald-700">+${money(sumIn)}</b></div>`;
             document.getElementById('revModalBody').innerHTML = rows.length
-                ? rows.map(r => `<div class="p-2.5 bg-white rounded-xl border border-emerald-200 flex justify-between items-center"><div><span class="text-[10px] font-extrabold text-emerald-700">${r.cat} • ${fmtVNDate(r.date)}</span><p class="font-bold text-slate-800">${r.desc}</p></div><b class="text-emerald-700">+${money(r.amt)}</b></div>`).join('')
-                : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Thu nào.</p>`;
+                ? rows.map(r => `<div class="p-2.5 bg-white rounded-xl border border-emerald-200 flex justify-between items-center gap-2"><div><span class="text-[10px] font-extrabold text-emerald-700">${r.cat} • ${fmtVNDate(r.date)}</span><p class="font-bold text-slate-800">${r.desc}</p></div><b class="text-emerald-700 shrink-0">+${money(r.amt)}</b></div>`).join('')
+                : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Thu nào trong ${revModalAllMode ? 'lịch sử' : fmtYMText(ym)}.</p>`;
+        }
+
+        function openRevenueDetailModal() {
+            revModalAllMode = !!ledgerShowAllMonths;
+            const inp = document.getElementById('revModalMonthInp');
+            if (inp) inp.value = ledgerFilterYM || CURRENT_YM;
+            renderRevenueDetailBody();
             document.getElementById('revenueDetailModal').classList.remove('hidden');
         }
 
-        function openExpenseDetailModal() {
-            const rows = computeLedgerWithRunningBalance().filter(tx => tx.type === 'OUT' && (ledgerShowAllMonths || (tx.date || '').slice(0, 7) === ledgerFilterYM)).reverse();
+        function renderExpenseDetailBody() {
+            const ym = document.getElementById('expModalMonthInp')?.value || ledgerFilterYM || CURRENT_YM;
+            const btnAll = document.getElementById('btnExpModalAll');
+            if (btnAll) {
+                btnAll.className = expModalAllMode
+                    ? 'px-2 py-1 rounded-lg bg-rose-600 text-white font-bold text-[10px]'
+                    : 'px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 font-bold text-[10px]';
+            }
+            const rows = computeLedgerWithRunningBalance()
+                .filter(tx => tx.type === 'OUT' && (expModalAllMode || (tx.date || '').slice(0, 7) === ym))
+                .reverse();
             const sumOut = rows.reduce((s, r) => s + Number(r.amt || 0), 0);
-            document.getElementById('expModalSubtitle').innerText = ledgerShowAllMonths ? 'Toàn bộ khoản Chi' : fmtYMText(ledgerFilterYM);
+            document.getElementById('expModalSubtitle').innerText = `${expModalAllMode ? 'Toàn bộ khoản Chi' : fmtYMText(ym)} • ${rows.length} giao dịch`;
             document.getElementById('expModalSummary').innerHTML = `<div class="bg-white p-2 rounded-xl border col-span-3"><span class="text-[9px] font-bold text-slate-400 uppercase block">Tổng đã Chi</span><b class="text-sm text-rose-700">-${money(sumOut)}</b></div>`;
             document.getElementById('expModalBody').innerHTML = rows.length
-                ? rows.map(r => `<div class="p-2.5 bg-white rounded-xl border border-rose-200 flex justify-between items-center"><div><span class="text-[10px] font-extrabold text-rose-700">${r.cat} • ${fmtVNDate(r.date)}</span><p class="font-bold text-slate-800">${r.desc}</p></div><b class="text-rose-700">-${money(r.amt)}</b></div>`).join('')
-                : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Chi nào.</p>`;
+                ? rows.map(r => `<div class="p-2.5 bg-white rounded-xl border border-rose-200 flex justify-between items-center gap-2"><div><span class="text-[10px] font-extrabold text-rose-700">${r.cat} • ${fmtVNDate(r.date)}</span><p class="font-bold text-slate-800">${r.desc}</p></div><b class="text-rose-700 shrink-0">-${money(r.amt)}</b></div>`).join('')
+                : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Chi nào trong ${expModalAllMode ? 'lịch sử' : fmtYMText(ym)}.</p>`;
+        }
+
+        function openExpenseDetailModal() {
+            expModalAllMode = !!ledgerShowAllMonths;
+            const inp = document.getElementById('expModalMonthInp');
+            if (inp) inp.value = ledgerFilterYM || CURRENT_YM;
+            renderExpenseDetailBody();
             document.getElementById('expenseDetailModal').classList.remove('hidden');
         }
 
@@ -7393,6 +7483,11 @@
             setLedgerTypeFilter,
             toggleRevMask,
             addDirectExpense,
+            shiftLedgerDetailMonth,
+            setLedgerDetailMonthOffset,
+            setLedgerDetailAll,
+            renderRevenueDetailBody,
+            renderExpenseDetailBody,
             openRevenueDetailModal,
             openExpenseDetailModal,
             submitDaily,
