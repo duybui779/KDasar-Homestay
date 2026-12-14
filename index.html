@@ -1048,7 +1048,7 @@
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nguồn đặt phòng</label>
-                                <select id="bookSource" class="w-full border rounded-xl p-2 font-semibold bg-slate-50"></select>
+                                <select id="bookSource" onchange="toggleOtaCreateFields()" class="w-full border rounded-xl p-2 font-semibold bg-slate-50"></select>
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá phòng/đêm <span id="lblLockPrice" class="text-[9px] text-slate-400"></span></label>
@@ -1081,6 +1081,33 @@
                                     <i class="fa-solid fa-camera mr-1"></i><span id="lblCccd">CCCD/Cọc</span>
                                     <input id="bookPhoto" type="file" accept="image/*" capture="environment" onchange="document.getElementById('lblCccd').innerText='Đã lưu ✓'" class="hidden">
                                 </label>
+                            </div>
+                            <div id="bookOtaFieldsBox" class="hidden col-span-2 sm:col-span-4 bg-purple-50/80 border-2 border-purple-300 rounded-2xl p-3 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-extrabold text-purple-900 uppercase">🌐 Chi tiết đơn sàn OTA (Sàn giữ tiền — Ghi Công nợ phải thu khi trả phòng)</span>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Mã đơn OTA *</label>
+                                        <input id="bookOtaCode" type="text" placeholder="VD: AGD-123456" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-extrabold bg-white uppercase">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Giảm giá OTA</label>
+                                        <input id="bookOtaDisc" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Hoa hồng OTA trừ</label>
+                                        <input id="bookOtaComm" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Thuế OTA trừ</label>
+                                        <input id="bookOtaTax" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
+                                    </div>
+                                </div>
+                                <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-[11px]">
+                                    <span class="font-bold text-slate-600">Tiền thực nhận từ OTA (Net phải thu):</span>
+                                    <b id="bookOtaNetPreview" class="text-purple-800 text-xs">0đ</b>
+                                </div>
                             </div>
                             <div class="col-span-2 sm:col-span-4">
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ghi chú đặt phòng</label>
@@ -3720,6 +3747,50 @@
         function bookingFnbTotal(bk) {
             return (bk.orders || []).reduce((s, o) => s + (Number(o.price || 0) * Number(o.qty || 0)), 0);
         }
+        function isOtaSource(src) {
+            const s = String(src || '').toLowerCase();
+            return ['agoda', 'booking', 'airbnb', 'traveloka', 'expedia', 'trip.com', 'ctrip', 'klook', 'mytour', 'luxstay'].some(k => s.includes(k));
+        }
+
+        function toggleOtaCreateFields() {
+            const src = document.getElementById('bookSource')?.value || '';
+            const box = document.getElementById('bookOtaFieldsBox');
+            if (!box) return;
+            const ota = isOtaSource(src);
+            box.classList.toggle('hidden', !ota);
+            if (ota) {
+                const partner = configState.partners.find(p => p.name === src);
+                const commInp = document.getElementById('bookOtaComm');
+                if (commInp && parseVndNumber(commInp.value || 0) === 0 && partner && Number(partner.rate || 0) > 0) {
+                    const rid = document.getElementById('bookRoomId')?.value || 'P.01';
+                    const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
+                    const co = document.getElementById('bookCheckOut')?.value || addDaysISO(TODAY_STR, 1);
+                    const nights = calcNights(ci, co);
+                    const unit = parseVndNumber(document.getElementById('bookCustomPrice')?.value || 0) || getDefaultRoomUnitPrice(rid, rid === 'FULL');
+                    const estComm = Math.round((nights * unit * Number(partner.rate)) / 100);
+                    commInp.value = formatVndDots(estComm);
+                }
+                updateOtaNetPreview();
+            }
+        }
+
+        function updateOtaNetPreview() {
+            const el = document.getElementById('bookOtaNetPreview');
+            if (!el) return;
+            const rid = document.getElementById('bookRoomId')?.value || 'P.01';
+            const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
+            const co = document.getElementById('bookCheckOut')?.value || addDaysISO(TODAY_STR, 1);
+            const nights = calcNights(ci, co);
+            const rawCustom = document.getElementById('bookCustomPrice')?.value;
+            const unit = (rawCustom && String(rawCustom).trim() !== '') ? parseVndNumber(rawCustom) : getDefaultRoomUnitPrice(rid, rid === 'FULL');
+            const roomCost = nights * unit;
+            const otaDisc = parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0);
+            const otaComm = parseVndNumber(document.getElementById('bookOtaComm')?.value || 0);
+            const otaTax = parseVndNumber(document.getElementById('bookOtaTax')?.value || 0);
+            const net = Math.max(0, roomCost - otaDisc - otaComm - otaTax);
+            el.innerText = `${money(net)} (Giá phòng ${money(roomCost)})`;
+        }
+
         function calcBookingBilling(bk) {
             const nights = calcNights(bk.checkIn, bk.checkOut);
             const unitPrice = getBookingUnitPrice(bk);
@@ -3729,9 +3800,14 @@
             const disc = parseVndNumber(bk.disc || 0);
             const dep = parseVndNumber(bk.dep || 0);
             const prepaid = parseVndNumber(bk.prepaid || 0);
+            const isOta = !!(bk.isOta || isOtaSource(bk.source));
+            const otaDiscount = parseVndNumber(bk.otaDiscount || 0);
+            const otaCommission = parseVndNumber(bk.otaCommission || 0);
+            const otaTax = parseVndNumber(bk.otaTax || 0);
+            const otaNetRoom = isOta ? Math.max(0, roomCost - otaDiscount - otaCommission - otaTax) : roomCost;
             const grandTotal = Math.max(0, roomCost + fnbSum - disc);
             const remain = Math.max(0, grandTotal - dep - prepaid);
-            return { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, prepaid, grandTotal, remain };
+            return { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom };
         }
         function renderFnbQuickOrderHtml(bk, ctx = 'rm') {
             if (!fnbList.length) {
@@ -4505,7 +4581,7 @@
             const effectiveUnit = hasCustomVal ? parseVndNumber(priceInp.value) : defaultUnit;
             if (dispVal) dispVal.innerText = money(effectiveUnit);
             const diffNote = (effectiveUnit !== defaultUnit) ? ` (Gốc: ${money(defaultUnit)})` : '';
-            document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * effectiveUnit)}${diffNote}`;
+            document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * effectiveUnit)}${diffNote}`; updateOtaNetPreview();
         }
 
         async function createCalendarBooking() {
@@ -4554,6 +4630,11 @@
             const effectiveUnitPrice = (isDirectorOnly(staffUser) && rawCustomPrice !== '' && parseVndNumber(rawCustomPrice) >= 0)
                 ? parseVndNumber(rawCustomPrice)
                 : defaultUnitPrice;
+            const isOta = isOtaSource(src);
+            const otaCode = isOta ? (document.getElementById('bookOtaCode')?.value.trim().toUpperCase() || '') : '';
+            const otaDiscount = isOta ? parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0) : 0;
+            const otaCommission = isOta ? parseVndNumber(document.getElementById('bookOtaComm')?.value || 0) : 0;
+            const otaTax = isOta ? parseVndNumber(document.getElementById('bookOtaTax')?.value || 0) : 0;
 
             stampPhoto(file, async (imgData) => {
                 const docRef = await addDoc(pubCol('bookings'), {
@@ -4563,6 +4644,7 @@
                     checkOut: co,
                     guest, year, phone,
                     source: src, dep, disc,
+                    isOta, otaCode, otaDiscount, otaCommission, otaTax,
                     customPrice: effectiveUnitPrice,
                     defaultPrice: defaultUnitPrice,
                     status: initStatus,
@@ -4576,7 +4658,7 @@
                 });
 
                 const roomLabel = rid === 'FULL' ? configState.fullHomeName : getRoomDisplayName(rid, false);
-                if (dep > 0) {
+                if (dep > 0 && !isOta) {
                     await recordLedgerEntry(
                         'IN',
                         'Nhận cọc',
@@ -4622,7 +4704,7 @@
             const user = getCurrentStaffProfile();
             const isDir = isDirectorOnly(user);
             const roomLabel = bk.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(bk.roomId, false);
-            const { nights, unitPrice, defPrice, fnbSum, dep, prepaid, grandTotal, remain } = calcBookingBilling(bk);
+            const { nights, unitPrice, defPrice, roomCost, fnbSum, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom } = calcBookingBilling(bk);
             const todayNow = getTodayISO();
             const isBeforeCheckIn = todayNow < bk.checkIn;
 
@@ -4635,7 +4717,7 @@
                 : '';
 
             document.getElementById('bookingDetailBody').innerHTML = `
-                <p>Phòng: <b class="text-rose-700">${roomLabel}</b> • Nguồn: <b>${bk.source}</b></p>
+                <p>Phòng: <b class="text-rose-700">${roomLabel}</b> • Nguồn: <b>${bk.source}</b>${bk.otaCode ? ` • Mã OTA: <b class="text-purple-700">${bk.otaCode}</b>` : ''}</p>
                 <p>Khách (Che họ đệm): <b>${mask(bk.guest)} ${bk.year ? `(${bk.year})` : ''}</b></p>
                 <p>Từ: <b>14:00 ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>12:00 ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
                 <p>Trạng thái: <b class="text-rose-600">🔴 ${bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng')}</b></p>
@@ -4646,6 +4728,12 @@
                     <p>🕒 <b>Thời gian ghi nhận:</b> ${bk.createdAtText || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('vi-VN') : (bk.submittedAtText || 'Chưa ghi nhận'))}</p>
                     ${bk.approvedByName ? `<p>✅ <b>Duyệt xếp phòng:</b> ${bk.approvedByName}${bk.approvedByEmail ? ` (${bk.approvedByEmail})` : ''} lúc <b>${bk.approvedAtText || ''}</b></p>` : ''}
                 </div>
+                ${isOta ? `
+                <div class="bg-purple-50/80 border border-purple-200 rounded-xl p-2 text-[11px] space-y-0.5">
+                    <p class="font-extrabold text-purple-900">🌐 Đơn sàn OTA (${bk.source}${bk.otaCode ? ` • Mã: ${bk.otaCode}` : ''})</p>
+                    <p>Giá phòng: <b>${money(roomCost)}</b> • Giảm OTA: <b>-${money(otaDiscount)}</b> • HH OTA: <b>-${money(otaCommission)}</b> • Thuế: <b>-${money(otaTax)}</b></p>
+                    <p>💰 Thực nhận từ OTA (Chuyển Công nợ phải thu khi trả phòng): <b class="text-purple-800">${money(otaNetRoom)}</b></p>
+                </div>` : ''}
                 ${bk.status === 'checked_in' ? `
                 <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200 space-y-1.5">
                     <div class="flex justify-between items-center">
@@ -5499,7 +5587,8 @@
                 return;
             }
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
-            const { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, prepaid, grandTotal, remain } = calcBookingBilling(bk);
+            const { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom } = calcBookingBilling(bk);
+            const otaLocalExtra = isOta ? Math.max(0, fnbSum - disc - prepaid) : remain;
             const isAdjusted = unitPrice !== defPrice;
 
             const fnbItemsHtml = (bk.orders && bk.orders.length)
@@ -5565,7 +5654,26 @@
                     </div>
                 </div>
 
-                ${remain > 0 ? `
+                ${isOta ? `
+                <div class="bg-purple-50 p-3.5 rounded-2xl border-2 border-purple-300 space-y-1.5 text-xs">
+                    <span class="text-[10px] font-extrabold text-purple-900 uppercase block">🌐 Đối soát sàn OTA (${bk.source}${bk.otaCode ? ` • Mã: ${bk.otaCode}` : ''})</span>
+                    <div class="flex justify-between"><span>Giá phòng gốc:</span><b>${money(roomCost)}</b></div>
+                    ${otaDiscount > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(otaDiscount)}</b></div>` : ''}
+                    ${otaCommission > 0 ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><b>-${money(otaCommission)}</b></div>` : ''}
+                    ${otaTax > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(otaTax)}</b></div>` : ''}
+                    <div class="flex justify-between pt-1 border-t border-purple-200 font-extrabold text-purple-950">
+                        <span>Thực nhận từ OTA (Ghi Công nợ phải thu):</span>
+                        <span>${money(otaNetRoom)}</span>
+                    </div>
+                    ${otaLocalExtra > 0 ? `<div class="flex justify-between font-bold text-amber-800"><span>Phí dịch vụ thu tại quầy:</span><span>+${money(otaLocalExtra)}</span></div>` : ''}
+                </div>
+                <div class="bg-white p-3 rounded-2xl border border-purple-200 space-y-2">
+                    <label class="text-[10px] font-bold text-purple-800 uppercase block">Hình thức ghi nhận trả phòng OTA:</label>
+                    <select id="coPayModeSel" onchange="document.getElementById('coDebtWrap').classList.toggle('hidden', this.value !== 'debt')" class="w-full border border-purple-300 rounded-xl p-2 bg-purple-50/40 font-bold text-slate-800">
+                        <option value="ota_receivable">🌐 Tiền nằm trên ${bk.source} — Ghi Công nợ phải thu (${money(otaNetRoom)})${otaLocalExtra > 0 ? ` + Thu DV ${money(otaLocalExtra)}` : ''}</option>
+                        <option value="paid">💰 Đã nhận đủ tiền về NH &amp; Hoàn tất</option>
+                    </select>
+                </div>` : (remain > 0 ? `
                 <div class="bg-white p-3 rounded-2xl border border-slate-200 space-y-2">
                     <label class="text-[10px] font-bold text-slate-600 uppercase block">Hình thức thanh toán:</label>
                     <select id="coPayModeSel" onchange="document.getElementById('coDebtWrap').classList.toggle('hidden', this.value !== 'debt')" class="w-full border rounded-xl p-2 bg-slate-50 font-bold text-slate-800">
@@ -5576,7 +5684,7 @@
                         <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Người kiểm soát thu hồi nợ:</label>
                         <input id="coDebtCtrlInp" type="text" placeholder="Tên nhân sự kiểm soát..." class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-bold">
                     </div>
-                </div>` : ''}
+                </div>` : '')}
             `;
 
             document.getElementById('coModalFooter').innerHTML = `
@@ -5589,9 +5697,9 @@
                 const btn = document.getElementById('btnConfirmCheckoutFull');
                 btn.disabled = true;
                 btn.innerText = 'Đang xử lý...';
-                const isDebt = remain > 0 && document.getElementById('coPayModeSel')?.value === 'debt';
+                const payMode = document.getElementById('coPayModeSel')?.value || (isOta ? 'ota_receivable' : 'paid');
                 const collectorName = document.getElementById('coDebtCtrlInp')?.value.trim() || '';
-                const ok = await executeCheckoutTransaction(bk, isDebt, collectorName);
+                const ok = await executeCheckoutTransaction(bk, payMode, collectorName);
                 if (ok) {
                     document.getElementById('checkoutDetailModal').classList.add('hidden');
                 } else {
@@ -5603,9 +5711,12 @@
             document.getElementById('checkoutDetailModal').classList.remove('hidden');
         }
 
-        async function executeCheckoutTransaction(bk, isDebt, collectorName) {
-            const { roomCost, fnbSum, disc, dep, prepaid, grandTotal: total, remain } = calcBookingBilling(bk);
-            const roomLabel = bk.isFullHome ? configState.fullHomeName : bk.roomId;
+        async function executeCheckoutTransaction(bk, payMode, collectorName) {
+            const { nights, roomCost, fnbSum, disc, dep, prepaid, grandTotal: total, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom } = calcBookingBilling(bk);
+            const isDebt = (payMode === 'debt');
+            const isOtaReceivable = (payMode === 'ota_receivable');
+            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const otaLocalExtra = isOta ? Math.max(0, fnbSum - disc - prepaid) : 0;
 
             const cleanOrders = (bk.orders || []).map(o => ({
                 fnbId: o.fnbId ?? '',
@@ -5619,17 +5730,54 @@
                 if (prepaid > 0) {
                     await recordLedgerEntry('IN', 'Thu trả phòng (Thu trước)', `Ghi nhận doanh thu khoản thu trước ${roomLabel} - ${mask(bk.guest)} (${invCode})`, prepaid, 'invoice', invCode, TODAY_STR);
                 }
-                if (isDebt && remain > 0) {
+                if (isOtaReceivable) {
+                    if (otaNetRoom > 0) {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'debt',
+                            debtType: 'ota',
+                            source: bk.source || 'OTA',
+                            otaCode: bk.otaCode || '',
+                            bkId: bk.id,
+                            room: roomLabel,
+                            guest: `${bk.guest || ''} (${roomLabel})`,
+                            guestName: bk.guest || '',
+                            phone: bk.phone ?? '',
+                            checkIn: bk.checkIn,
+                            checkOut: bk.checkOut,
+                            nights,
+                            roomCost,
+                            otaDiscount,
+                            otaCommission,
+                            otaTax,
+                            amt: otaNetRoom,
+                            ctrl: `${bk.source || 'OTA'}${bk.otaCode ? ' #' + bk.otaCode : ''}`,
+                            paid: false,
+                            createdAtMs: Date.now()
+                        });
+                    }
+                    if (otaLocalExtra > 0) {
+                        await recordLedgerEntry('IN', 'Thu phí dịch vụ tại quầy', `Thu phí DV check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, otaLocalExtra, 'invoice', invCode, TODAY_STR);
+                    }
+                } else if (isDebt && remain > 0) {
                     await addDoc(pubCol('operations'), {
                         kind: 'debt',
+                        debtType: 'direct',
+                        room: roomLabel,
                         guest: `${bk.guest || ''} (${roomLabel})`,
+                        guestName: bk.guest || '',
                         phone: bk.phone ?? '',
+                        checkIn: bk.checkIn,
+                        checkOut: bk.checkOut,
                         amt: remain,
                         ctrl: collectorName || 'Quản gia / Lễ tân',
-                        paid: false
+                        paid: false,
+                        createdAtMs: Date.now()
                     });
                 } else if (!isDebt && remain > 0) {
-                    await recordLedgerEntry('IN', 'Thu trả phòng', `Thu thanh toán check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, remain, 'invoice', invCode, TODAY_STR);
+                    const paidAmt = isOta ? (otaNetRoom + otaLocalExtra) : remain;
+                    if (paidAmt > 0) {
+                        await recordLedgerEntry('IN', 'Thu trả phòng', `Thu thanh toán check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, paidAmt, 'invoice', invCode, TODAY_STR);
+                    }
                 }
 
                 await addDoc(pubCol('invoices'), {
@@ -5653,7 +5801,7 @@
                 bk.status = 'checked_out';
                 renderCalendarMatrix();
                 renderRoomsTab();
-                toast(isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, lịch đã chuyển trống!`);
+                toast(isOtaReceivable ? `🌐 Đã trả phòng & ghi ${money(otaNetRoom)} vào Công nợ phải thu ${bk.source}!` : (isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, lịch đã chuyển trống!`));
                 return true;
             } catch (err) {
                 console.error('Lỗi trả phòng:', err);
@@ -6649,11 +6797,7 @@
                 ${!o.approved && exec ? `<button type="button" onclick="approveOtaItem('${o.id}')" class="bg-purple-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt chi</button>` : ''}
             </div>`).join('');
 
-            const debts = operationsList.filter(o => o.kind === 'debt');
-            document.getElementById('debtContainer').innerHTML = debts.map(d => `<div class="p-2.5 rounded-xl border ${!d.paid ? 'bg-rose-50 border-rose-200' : 'bg-slate-50'} flex justify-between items-center">
-                <div><p class="font-bold text-rose-900">${d.guest} • Nợ: ${money(d.amt)}</p><p class="text-[10px] text-slate-500">Kiểm soát: ${d.ctrl}</p></div>
-                ${!d.paid ? `<button type="button" onclick="markDebtPaid('${d.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Đã thu nợ</button>` : ''}
-            </div>`).join('');
+            renderDebtReceivablesSection();
 
             // Bảng nhân sự
             const execCount = countExecutives();
@@ -7079,12 +7223,133 @@
             toast('✅ Đã duyệt chi hoa hồng!');
         }
 
-        async function markDebtPaid(debtId) {
+        let debtFilterMode = 'all';
+
+        function setDebtFilterMode(mode) {
+            debtFilterMode = mode || 'all';
+            renderDebtReceivablesSection();
+        }
+
+        function renderDebtReceivablesSection() {
+            const box = document.getElementById('debtContainer');
+            if (!box) return;
+            const allDebts = operationsList.filter(o => o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const otaPendingSum = allDebts.filter(d => !d.paid && d.debtType === 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
+            const directPendingSum = allDebts.filter(d => !d.paid && d.debtType !== 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
+
+            const filtered = allDebts.filter(d => {
+                if (debtFilterMode === 'ota') return !d.paid && d.debtType === 'ota';
+                if (debtFilterMode === 'direct') return !d.paid && d.debtType !== 'ota';
+                if (debtFilterMode === 'paid') return !!d.paid;
+                return true;
+            });
+
+            const mkTab = (k, lbl, actCls) => `<button type="button" onclick="setDebtFilterMode('${k}')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border ${debtFilterMode === k ? actCls : 'bg-white text-slate-600 border-slate-200'}">${lbl}</button>`;
+
+            const headerHtml = `
+                <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span>🌐 Phải thu OTA: <b class="text-purple-800">${money(otaPendingSum)}</b></span>
+                    <span>👤 Khách nợ trực tiếp: <b class="text-rose-700">${money(directPendingSum)}</b></span>
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    ${mkTab('all', `Tất cả (${allDebts.length})`, 'bg-slate-800 text-white border-slate-800')}
+                    ${mkTab('ota', `🌐 Công nợ OTA (${allDebts.filter(d => !d.paid && d.debtType === 'ota').length})`, 'bg-purple-600 text-white border-purple-600')}
+                    ${mkTab('direct', `👤 Khách nợ (${allDebts.filter(d => !d.paid && d.debtType !== 'ota').length})`, 'bg-rose-600 text-white border-rose-600')}
+                    ${mkTab('paid', `✅ Đã thu (${allDebts.filter(d => d.paid).length})`, 'bg-emerald-600 text-white border-emerald-600')}
+                </div>
+            `;
+
+            const listHtml = filtered.length ? filtered.map(d => {
+                const isOtaDebt = d.debtType === 'ota';
+                const cardCls = d.paid ? 'bg-slate-50 border-slate-200' : (isOtaDebt ? 'bg-purple-50/70 border-purple-300' : 'bg-rose-50 border-rose-200');
+                const badge = d.paid
+                    ? `<span class="bg-emerald-100 text-emerald-800 text-[9px] font-extrabold px-2 py-0.5 rounded-full">✅ Đã nhận tiền</span>`
+                    : (isOtaDebt
+                        ? `<span class="bg-purple-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">🌐 Chờ ${d.source || 'OTA'} trả</span>`
+                        : `<span class="bg-rose-600 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">👤 Khách nợ</span>`);
+
+                return `<div onclick="openDebtDetailModal('${d.id}')" class="p-2.5 rounded-xl border-2 ${cardCls} cursor-pointer hover:shadow-sm space-y-1">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <p class="font-extrabold text-xs ${isOtaDebt ? 'text-purple-950' : 'text-rose-900'}">${d.guest}${d.otaCode ? ` • Mã: ${d.otaCode}` : ''}</p>
+                            <p class="text-[10px] text-slate-600">${d.checkIn ? `📅 ${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)} • ` : ''}${d.ctrl ? `Kiểm soát: ${d.ctrl}` : ''}</p>
+                        </div>
+                        ${badge}
+                    </div>
+                    <div class="flex justify-between items-center pt-1 border-t border-slate-200/70">
+                        <b class="text-xs ${d.paid ? 'text-emerald-700' : (isOtaDebt ? 'text-purple-800' : 'text-rose-700')}">${d.paid ? `Đã thu: ${money(d.paidAmt || d.amt)}` : `Phải thu: ${money(d.amt)}`}</b>
+                        <div class="flex gap-1.5" onclick="event.stopPropagation()">
+                            <button type="button" onclick="openDebtDetailModal('${d.id}')" class="bg-white border border-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold text-[10px]">Chi tiết</button>
+                            ${!d.paid ? `<button type="button" onclick="markDebtPaid('${d.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã nhận tiền về</button>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') : `<p class="text-center text-slate-400 italic py-3">Không có khoản công nợ nào ở mục này.</p>`;
+
+            box.innerHTML = headerHtml + listHtml;
+        }
+
+        function openDebtDetailModal(debtId) {
             const d = operationsList.find(x => x.id === debtId);
             if (!d) return;
-            await updateDoc(pubDoc('operations', debtId), { paid: true });
-            await recordLedgerEntry('IN', 'Thu nợ khách', `Thu hồi công nợ khách: ${d.guest}`, d.amt, 'debt', debtId, TODAY_STR);
-            toast('✅ Đã thu nợ khách & ghi THU vào Bảng kê!');
+            const isOtaDebt = d.debtType === 'ota';
+            const detailHtml = `
+                <div class="space-y-2 text-xs">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        <p>👤 <b>Khách:</b> ${d.guestName || d.guest}</p>
+                        ${d.phone ? `<p>📞 <b>SĐT:</b> ${d.phone}</p>` : ''}
+                        ${d.room ? `<p>🏡 <b>Phòng:</b> ${d.room}</p>` : ''}
+                        ${d.checkIn ? `<p>📅 <b>Ngày ở:</b> ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)} (${d.nights || calcNights(d.checkIn, d.checkOut)} đêm)</p>` : ''}
+                        ${isOtaDebt ? `<p>🌐 <b>Kênh OTA:</b> ${d.source || 'OTA'} • <b>Mã đơn OTA:</b> <b class="text-purple-700">${d.otaCode || 'Chưa ghi'}</b></p>` : ''}
+                    </div>
+                    ${isOtaDebt ? `
+                    <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
+                        <p class="font-extrabold text-purple-900 uppercase text-[10px]">Chi tiết khấu trừ OTA</p>
+                        <div class="flex justify-between"><span>Giá phòng gốc:</span><b>${money(d.roomCost || d.amt)}</b></div>
+                        ${d.otaDiscount ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(d.otaDiscount)}</b></div>` : ''}
+                        ${d.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><b>-${money(d.otaCommission)}</b></div>` : ''}
+                        ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
+                        <div class="flex justify-between pt-1 border-t border-purple-200 font-extrabold text-purple-950"><span>Phải thu về (Net):</span><b>${money(d.amt)}</b></div>
+                    </div>` : `<p class="font-extrabold text-rose-700">Số tiền nợ: ${money(d.amt)}</p>`}
+                    ${d.paid ? `<p class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">✅ Đã nhận tiền về: ${money(d.paidAmt || d.amt)} (${d.paidDate ? fmtVNDate(d.paidDate) : ''})</p>` : ''}
+                </div>
+            `;
+            if (!d.paid) {
+                openActionModal(
+                    isOtaDebt ? `🌐 Chi Tiết Công Nợ ${d.source || 'OTA'}` : '👤 Chi Tiết Khách Nợ',
+                    `Xác nhận nhận tiền về khi ${isOtaDebt ? (d.source || 'OTA') + ' chuyển khoản thanh toán đơn ' + (d.otaCode || '') : 'khách thanh toán nợ'}:`,
+                    detailHtml,
+                    async () => { await markDebtPaid(d.id); }
+                );
+            } else {
+                openActionModal(
+                    isOtaDebt ? `✅ Đã Thu Công Nợ ${d.source || 'OTA'}` : '✅ Đã Thu Nợ Khách',
+                    'Khoản công nợ này đã được thanh toán và ghi nhận vào Doanh thu Tài chính.',
+                    detailHtml,
+                    async () => true
+                );
+            }
+        }
+
+        async function markDebtPaid(debtId) {
+            const d = operationsList.find(x => x.id === debtId);
+            if (!d || d.paid) return;
+            const isOtaDebt = d.debtType === 'ota';
+            await updateDoc(pubDoc('operations', debtId), {
+                paid: true,
+                paidDate: TODAY_STR,
+                paidAmt: Number(d.amt || 0)
+            });
+            await recordLedgerEntry(
+                'IN',
+                isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu nợ khách',
+                isOtaDebt ? `Nhận tiền ${d.source || 'OTA'} đơn ${d.otaCode || ''} - ${d.guest}` : `Thu hồi công nợ khách: ${d.guest}`,
+                d.amt,
+                'debt',
+                debtId,
+                TODAY_STR
+            );
+            toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} & ghi THU vào Bảng kê!` : '✅ Đã thu nợ khách & ghi THU vào Bảng kê!');
         }
 
         async function sendChatMsg() {
@@ -7521,6 +7786,11 @@
             addAdvance,
             settleAdvanceModal,
             approveOtaItem,
+            isOtaSource,
+            toggleOtaCreateFields,
+            updateOtaNetPreview,
+            setDebtFilterMode,
+            openDebtDetailModal,
             markDebtPaid,
             sendChatMsg,
             sendUrgent,
