@@ -855,6 +855,21 @@
             </div>
         </div>
 
+        <!-- MODAL / TAB CHI TIẾT TRẢ PHÒNG ĐẦY ĐỦ -->
+        <div id="checkoutDetailModal" class="fixed inset-0 bg-slate-950/85 z-[64] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
+            <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-500 overflow-hidden my-auto">
+                <div class="p-4 bg-emerald-700 text-white flex items-center justify-between shrink-0">
+                    <div>
+                        <h3 class="font-extrabold text-sm sm:text-base uppercase tracking-wide"><i class="fa-solid fa-receipt mr-1.5"></i>Chi Tiết Trả Phòng &amp; Thanh Toán</h3>
+                        <p id="coModalSub" class="text-[11px] text-emerald-100 mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="document.getElementById('checkoutDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                </div>
+                <div id="coModalBody" class="p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-50"></div>
+                <div id="coModalFooter" class="p-3.5 bg-white border-t border-slate-200 flex gap-2 shrink-0"></div>
+            </div>
+        </div>
+
         <!-- MODAL CHI TIẾT ĐẶT PHÒNG -->
         <div id="bookingDetailModal" class="fixed inset-0 bg-slate-950/80 z-[60] hidden flex items-center justify-center p-4 no-print">
             <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 text-xs">
@@ -990,6 +1005,10 @@
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nguồn đặt phòng</label>
                                 <select id="bookSource" class="w-full border rounded-xl p-2 font-semibold bg-slate-50"></select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá phòng/đêm <span id="lblLockPrice" class="text-[9px] text-slate-400"></span></label>
+                                <input id="bookCustomPrice" type="number" oninput="updateBookingPreview(true)" class="w-full border border-indigo-300 rounded-xl p-2 font-extrabold text-indigo-800 bg-indigo-50/40">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiền cọc nhận (Ghi THU)</label>
@@ -3571,11 +3590,20 @@
             });
         }
 
+        function getDefaultRoomUnitPrice(roomId, isFullHome) {
+            if (isFullHome || roomId === 'FULL') return Number(configState.fullHomePrice || 2700000);
+            const rm = configState.rooms.find(r => r.id === roomId);
+            return rm ? Number(rm.price) : 400000;
+        }
+        function getBookingUnitPrice(bk) {
+            if (bk && bk.customPrice !== undefined && bk.customPrice !== null && bk.customPrice !== '' && Number(bk.customPrice) >= 0) {
+                return Number(bk.customPrice);
+            }
+            return getDefaultRoomUnitPrice(bk?.roomId, bk?.isFullHome);
+        }
         function bookingRoomTotal(bk) {
             const nights = calcNights(bk.checkIn, bk.checkOut);
-            if (bk.isFullHome) return Number(configState.fullHomePrice || 2700000) * nights;
-            const rm = configState.rooms.find(r => r.id === bk.roomId);
-            return (rm ? Number(rm.price) : 400000) * nights;
+            return getBookingUnitPrice(bk) * nights;
         }
         function bookingFnbTotal(bk) {
             return (bk.orders || []).reduce((s, o) => s + (Number(o.price) * Number(o.qty)), 0);
@@ -3960,18 +3988,31 @@
             document.getElementById('bookingFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
 
-        function updateBookingPreview() {
+        function updateBookingPreview(keepCustom) {
             const rid = document.getElementById('bookRoomId').value;
             const ci = document.getElementById('bookCheckIn').value;
             const co = document.getElementById('bookCheckOut').value;
             if (!ci || !co) return;
             const nights = calcNights(ci, co);
-            let unitPrice = Number(configState.fullHomePrice || 2700000);
-            if (rid !== 'FULL') {
-                const rm = configState.rooms.find(r => r.id === rid);
-                unitPrice = rm ? Number(rm.price) : 400000;
+            const defaultUnit = getDefaultRoomUnitPrice(rid, rid === 'FULL');
+            const isDir = isDirectorOnly(getCurrentStaffProfile());
+            const priceInp = document.getElementById('bookCustomPrice');
+            const lockLbl = document.getElementById('lblLockPrice');
+            if (priceInp) {
+                priceInp.readOnly = !isDir;
+                if (!isDir) {
+                    priceInp.value = defaultUnit;
+                    priceInp.classList.add('opacity-75', 'bg-slate-100');
+                    if (lockLbl) lockLbl.innerText = '🔒 Mặc định';
+                } else {
+                    priceInp.classList.remove('opacity-75', 'bg-slate-100');
+                    if (!keepCustom || !priceInp.value) priceInp.value = defaultUnit;
+                    if (lockLbl) lockLbl.innerText = '(GĐ sửa giá)';
+                }
             }
-            document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * unitPrice)}`;
+            const effectiveUnit = (isDir && priceInp && priceInp.value !== '') ? Number(priceInp.value) : defaultUnit;
+            const diffNote = (effectiveUnit !== defaultUnit) ? ` (Gốc: ${money(defaultUnit)})` : '';
+            document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * effectiveUnit)}${diffNote}`;
         }
 
         async function createCalendarBooking() {
@@ -4015,6 +4056,11 @@
             const createdByName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
             const createdByEmail = staffUser?.email || '';
             const createdAtText = new Date().toLocaleString('vi-VN');
+            const defaultUnitPrice = getDefaultRoomUnitPrice(rid, rid === 'FULL');
+            const rawCustomPrice = document.getElementById('bookCustomPrice')?.value;
+            const effectiveUnitPrice = (isDirectorOnly(staffUser) && rawCustomPrice !== '' && Number(rawCustomPrice) >= 0)
+                ? Number(rawCustomPrice)
+                : defaultUnitPrice;
 
             stampPhoto(file, async (imgData) => {
                 const docRef = await addDoc(pubCol('bookings'), {
@@ -4024,6 +4070,8 @@
                     checkOut: co,
                     guest, year, phone,
                     source: src, dep, disc,
+                    customPrice: effectiveUnitPrice,
+                    defaultPrice: defaultUnitPrice,
                     status: initStatus,
                     note,
                     img: imgData,
@@ -4051,7 +4099,7 @@
                 const ratePercent = partnerObj ? Number(partnerObj.rate) : 0;
                 if (ratePercent > 0) {
                     const nights = calcNights(ci, co);
-                    const unitP = rid === 'FULL' ? Number(configState.fullHomePrice) : Number(configState.rooms.find(r => r.id === rid)?.price || 400000);
+                    const unitP = effectiveUnitPrice;
                     await addDoc(pubCol('operations'), {
                         kind: 'ota',
                         room: rid === 'FULL' ? configState.fullHomeName : rid,
@@ -4089,6 +4137,7 @@
                 <p>Khách (Che họ đệm): <b>${mask(bk.guest)} ${bk.year ? `(${bk.year})` : ''}</b></p>
                 <p>Từ: <b>14:00 ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>12:00 ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
                 <p>Trạng thái: <b class="text-rose-600">🔴 ${bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng')}</b></p>
+                <p>Giá phòng/đêm: <b class="text-indigo-800">${money(getBookingUnitPrice(bk))}</b>${getBookingUnitPrice(bk) !== getDefaultRoomUnitPrice(bk.roomId, bk.isFullHome) ? ` <span class="text-[10px] text-amber-700 font-bold">(Đã điều chỉnh từ ${money(getDefaultRoomUnitPrice(bk.roomId, bk.isFullHome))})</span>` : ''}</p>
                 <p>Tổng tiền: <b>${money(total)}</b> • Đã cọc: <b class="text-emerald-600">${money(bk.dep)}</b></p>
                 <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2 space-y-0.5 text-[11px]">
                     <p>👤 <b>Nhân sự bấm đặt:</b> ${bk.createdByName || (bk.source === 'Website Khách' ? 'Khách đặt qua Website' : 'Chưa ghi nhận')}${bk.createdByEmail ? ` <span class="text-slate-500">(${bk.createdByEmail})</span>` : ''}</p>
@@ -4096,6 +4145,14 @@
                     ${bk.approvedByName ? `<p>✅ <b>Duyệt xếp phòng:</b> ${bk.approvedByName}${bk.approvedByEmail ? ` (${bk.approvedByEmail})` : ''} lúc <b>${bk.approvedAtText || ''}</b></p>` : ''}
                 </div>
                 ${bk.img ? `<img src="${bk.img}" class="w-full h-24 object-cover rounded-xl border mt-1">` : ''}
+                ${isDir && bk.status !== 'checked_out' && bk.status !== 'cancelled' ? `
+                <div class="pt-1.5 border-t space-y-1">
+                    <label class="text-[10px] font-bold text-indigo-700 uppercase block">👑 Giám đốc điều chỉnh giá phòng/đêm:</label>
+                    <div class="flex gap-1.5">
+                        <input id="editBkPriceInp" type="number" value="${getBookingUnitPrice(bk)}" class="flex-1 border border-indigo-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-900 bg-indigo-50/40">
+                        <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
+                    </div>
+                </div>` : ''}
                 <div class="pt-1.5 border-t space-y-1">
                     <label class="text-[10px] font-bold text-slate-500 uppercase block">Ghi chú đặt phòng:</label>
                     <div class="flex gap-1.5">
@@ -4183,6 +4240,18 @@
             const noteVal = document.getElementById('editBkNoteInp').value.trim();
             await updateDoc(pubDoc('bookings', bkId), { note: noteVal });
             toast('✅ Đã lưu ghi chú đặt phòng!');
+        }
+        async function saveBookingCustomPrice(bkId) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới được quyền điều chỉnh giá phòng!'); return; }
+            const val = Number(document.getElementById('editBkPriceInp')?.value || 0);
+            if (val < 0) { toast('⚠️ Giá phòng không hợp lệ!'); return; }
+            await updateDoc(pubDoc('bookings', bkId), { customPrice: val });
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (bk) bk.customPrice = val;
+            openBookingDetail(bkId);
+            renderRoomsTab();
+            toast(`✅ Giám đốc đã điều chỉnh giá phòng còn ${money(val)}/đêm!`);
         }
         async function checkInFromCal(bkId) {
             await updateDoc(pubDoc('bookings', bkId), { status: 'checked_in' });
@@ -4395,8 +4464,7 @@
                             ? `<button type="button" onclick="openRefundCancelDepositModal('${activeBk.id}')" class="bg-amber-100 text-amber-950 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">💸 Hủy &amp; Trả cọc</button>`
                             : `<button type="button" onclick="requestRefundFromStaff('${activeBk.id}')" class="bg-amber-100 text-amber-900 py-2 rounded-xl font-bold text-[11px]">Trình GĐ trả cọc</button>`
                         }
-                        <button type="button" onclick="checkoutBooking('${activeBk.id}', false)" class="bg-emerald-600 text-white py-2 rounded-xl font-bold text-[11px]">Thu đủ &amp; Trả</button>
-                        <button type="button" onclick="checkoutBooking('${activeBk.id}', true)" class="bg-rose-600 text-white py-2 rounded-xl font-bold text-[11px]">Ghi Khách Nợ</button>
+                        <button type="button" onclick="openCheckoutModal('${activeBk.id}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">✅ Trả phòng &amp; Thanh toán chi tiết</button>
                     </div>
                 </div>`;
             }).join('');
@@ -4406,55 +4474,114 @@
             document.getElementById('bookingDetailModal').classList.add('hidden');
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) { toast('⚠️ Không tìm thấy booking để trả phòng!'); return; }
+
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const nights = calcNights(bk.checkIn, bk.checkOut);
+            const unitPrice = getBookingUnitPrice(bk);
+            const defPrice = getDefaultRoomUnitPrice(bk.roomId, bk.isFullHome);
+            const isAdjusted = unitPrice !== defPrice;
             const roomCost = bookingRoomTotal(bk);
             const fnbSum = bookingFnbTotal(bk);
             const disc = Number(bk.disc || 0);
             const dep = Number(bk.dep || 0);
-            const total = roomCost + fnbSum - disc;
-            const remain = Math.max(0, total - dep);
+            const grandTotal = roomCost + fnbSum - disc;
+            const remain = Math.max(0, grandTotal - dep);
 
-            const fieldsHtml = `
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1 text-[11px]">
-                    <p>🏡 Phòng: <b class="text-indigo-900">${roomLabel}</b> • Khách: <b>${mask(bk.guest)}</b></p>
-                    <p>📅 Lịch: <b>${fmtVNDate(bk.checkIn)}</b> ➔ <b>${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
-                    <div class="border-t border-slate-200 pt-1 mt-1 space-y-0.5">
-                        <div class="flex justify-between"><span>Tiền phòng:</span><b>${money(roomCost)}</b></div>
-                        <div class="flex justify-between"><span>Mì ly / Nước suối / Phụ thu:</span><b>+${money(fnbSum)}</b></div>
-                        <div class="flex justify-between"><span>Đã đặt cọc:</span><b class="text-emerald-600">-${money(dep)}</b></div>
-                        ${disc > 0 ? `<div class="flex justify-between"><span>Giảm Voucher:</span><b class="text-rose-600">-${money(disc)}</b></div>` : ''}
-                        <div class="flex justify-between font-extrabold text-xs pt-1 border-t border-slate-200">
-                            <span>CẦN THU THÊM:</span><span class="text-rose-600">${money(remain)}</span>
-                        </div>
+            const fnbItemsHtml = (bk.orders && bk.orders.length)
+                ? bk.orders.map(o => `
+                    <div class="flex justify-between items-center py-1 border-b border-dashed border-slate-200 last:border-b-0">
+                        <span>• ${o.name} <b class="text-slate-500">x${o.qty}</b> (${money(o.price)})</span>
+                        <b class="text-indigo-700">${money(Number(o.price) * Number(o.qty))}</b>
+                    </div>`).join('')
+                : `<p class="text-slate-400 italic">Không có phát sinh mì ly, nước suối hay phụ thu.</p>`;
+
+            document.getElementById('coModalSub').innerText = `${roomLabel} • Khách: ${bk.guest || ''}`;
+            document.getElementById('coModalBody').innerHTML = `
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
+                    <span class="text-[10px] font-extrabold text-slate-400 uppercase block">1. Thông tin khách hàng &amp; Lưu trú</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-xs">
+                        <p>👤 <b>Họ tên:</b> ${bk.guest || ''} ${bk.year ? `(${bk.year})` : ''}</p>
+                        <p>📞 <b>SĐT:</b> ${bk.phone || 'Chưa có'}</p>
+                        <p>🏡 <b>Phòng:</b> <b class="text-indigo-900">${roomLabel}</b></p>
+                        <p>🏷️ <b>Nguồn:</b> ${bk.source || 'Trực tiếp'}</p>
+                        <p class="sm:col-span-2">📅 <b>Lịch:</b> 14:00 ${fmtVNDate(bk.checkIn)} ➔ 12:00 ${fmtVNDate(bk.checkOut)} (<b>${nights} đêm</b>)</p>
+                        <p class="sm:col-span-2 text-[11px] text-slate-600">🧑‍💼 <b>Nhân sự đặt:</b> ${bk.createdByName || 'Hệ thống'} • <b>Lúc:</b> ${bk.createdAtText || bk.submittedAtText || fmtVNDate(bk.checkIn)}</p>
+                        ${bk.note ? `<p class="sm:col-span-2 bg-amber-50 text-amber-900 px-2 py-1 rounded-lg border border-amber-200">📝 <b>Ghi chú:</b> ${bk.note}</p>` : ''}
                     </div>
                 </div>
+
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
+                    <span class="text-[10px] font-extrabold text-slate-400 uppercase block">2. Tiền phòng (${nights} đêm)</span>
+                    <div class="flex justify-between items-center">
+                        <span>Đơn giá phòng/đêm:</span>
+                        <div class="text-right">
+                            <b class="text-indigo-800">${money(unitPrice)}/đêm</b>
+                            ${isAdjusted ? `<span class="block text-[10px] text-amber-700 font-bold">👑 Đã điều chỉnh (Giá gốc: ${money(defPrice)})</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center pt-1 border-t border-slate-100 font-bold">
+                        <span>Thành tiền phòng (${nights} đêm × ${money(unitPrice)}):</span>
+                        <b class="text-slate-900">${money(roomCost)}</b>
+                    </div>
+                </div>
+
+                <div class="bg-white p-3.5 rounded-2xl border border-amber-200 space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <span class="text-[10px] font-extrabold text-amber-800 uppercase">3. Phát sinh (Mì ly, Nước suối, Phụ thu)</span>
+                        <b class="text-amber-800">+${money(fnbSum)}</b>
+                    </div>
+                    <div class="bg-amber-50/40 p-2.5 rounded-xl border border-amber-100 text-[11px]">
+                        ${fnbItemsHtml}
+                    </div>
+                </div>
+
+                <div class="bg-emerald-50 p-3.5 rounded-2xl border-2 border-emerald-300 space-y-1.5">
+                    <span class="text-[10px] font-extrabold text-emerald-800 uppercase block">4. Tổng kết thanh toán</span>
+                    <div class="flex justify-between text-xs"><span>Tổng tiền (Tiền phòng + Phát sinh):</span><b>${money(roomCost + fnbSum)}</b></div>
+                    ${disc > 0 ? `<div class="flex justify-between text-xs text-rose-700"><span>Giảm giá Voucher:</span><b>-${money(disc)}</b></div>` : ''}
+                    <div class="flex justify-between text-xs text-emerald-700"><span>Đã đặt cọc trước:</span><b>-${money(dep)}</b></div>
+                    <div class="flex justify-between items-center pt-2 border-t-2 border-emerald-200">
+                        <span class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Số tiền sẽ thu còn lại:</span>
+                        <span class="font-extrabold text-lg sm:text-xl text-rose-600">${money(remain)}</span>
+                    </div>
+                </div>
+
                 ${remain > 0 ? `
-                <div>
-                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Hình thức thanh toán khi trả phòng:</label>
-                    <select id="coPayModeSel" onchange="document.getElementById('coDebtWrap').classList.toggle('hidden', this.value !== 'debt')" class="w-full border rounded-xl p-2 bg-white font-bold text-slate-800">
-                        <option value="paid">💰 Thu đủ ${money(remain)} &amp; Trả phòng</option>
+                <div class="bg-white p-3 rounded-2xl border border-slate-200 space-y-2">
+                    <label class="text-[10px] font-bold text-slate-600 uppercase block">Hình thức thanh toán:</label>
+                    <select id="coPayModeSel" onchange="document.getElementById('coDebtWrap').classList.toggle('hidden', this.value !== 'debt')" class="w-full border rounded-xl p-2 bg-slate-50 font-bold text-slate-800">
+                        <option value="paid">💰 Thu đủ ${money(remain)} &amp; Hoàn tất trả phòng</option>
                         <option value="debt">📝 Ghi Khách Nợ (${money(remain)})</option>
                     </select>
-                </div>
-                <div id="coDebtWrap" class="hidden">
-                    <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Người kiểm soát thu hồi nợ:</label>
-                    <input id="coDebtCtrlInp" type="text" placeholder="Tên nhân sự kiểm soát..." class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-bold">
+                    <div id="coDebtWrap" class="hidden">
+                        <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Người kiểm soát thu hồi nợ:</label>
+                        <input id="coDebtCtrlInp" type="text" placeholder="Tên nhân sự kiểm soát..." class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-bold">
+                    </div>
                 </div>` : ''}
             `;
 
-            openActionModal(
-                '✅ Xác Nhận Trả Phòng',
-                `Kiểm tra thông tin và bấm Xác nhận để hoàn tất trả phòng cho khách ${mask(bk.guest)}. Màu đỏ trên lịch sẽ tự động xóa.`,
-                fieldsHtml,
-                async () => {
-                    const isDebt = remain > 0 && document.getElementById('coPayModeSel')?.value === 'debt';
-                    const collectorName = document.getElementById('coDebtCtrlInp')?.value.trim() || '';
-                    return await executeCheckoutTransaction(bk, isDebt, collectorName);
+            document.getElementById('coModalFooter').innerHTML = `
+                <button type="button" onclick="document.getElementById('checkoutDetailModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Đóng</button>
+                <button type="button" onclick="openA5Modal('${bk.id}')" class="px-3.5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs"><i class="fa-solid fa-print mr-1"></i>In A5</button>
+                <button type="button" id="btnConfirmCheckoutFull" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-md">✅ Xác nhận Trả phòng</button>
+            `;
+
+            document.getElementById('btnConfirmCheckoutFull').onclick = async () => {
+                const btn = document.getElementById('btnConfirmCheckoutFull');
+                btn.disabled = true;
+                btn.innerText = 'Đang xử lý...';
+                const isDebt = remain > 0 && document.getElementById('coPayModeSel')?.value === 'debt';
+                const collectorName = document.getElementById('coDebtCtrlInp')?.value.trim() || '';
+                const ok = await executeCheckoutTransaction(bk, isDebt, collectorName);
+                if (ok) {
+                    document.getElementById('checkoutDetailModal').classList.add('hidden');
+                } else {
+                    btn.disabled = false;
+                    btn.innerText = '✅ Xác nhận Trả phòng';
                 }
-            );
-            const yesBtn = document.getElementById('actModalConfirmBtn');
-            if (yesBtn) yesBtn.innerText = '✅ Xác nhận trả phòng';
+            };
+
+            document.getElementById('checkoutDetailModal').classList.remove('hidden');
         }
 
         async function executeCheckoutTransaction(bk, isDebt, collectorName) {
@@ -5995,6 +6122,7 @@
             openRefundCancelDepositModal,
             requestRefundFromStaff,
             saveBookingNote,
+            saveBookingCustomPrice,
             checkInFromCal,
             addFnbToRoom,
             openReturnFnbModal,
