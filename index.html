@@ -988,9 +988,9 @@
             </div>
         </header>
 
-        <!-- THANH CẢNH BÁO THU GỌN (NHẤP VÀO MỚI XEM CHI TIẾT) -->
-        <div id="topAlertBarWrap" onclick="onClickTopAlertBar()" class="bg-amber-600 text-white px-3 py-1.5 text-[11px] font-bold flex items-center justify-between cursor-pointer no-print">
-            <span id="topAlertBar" class="truncate">🟢 Hệ thống sẵn sàng vận hành thực tế</span>
+        <!-- THANH THÔNG BÁO THU GỌN (CHỈ HIỆN KHI CÓ THÔNG BÁO MỚI) -->
+        <div id="topAlertBarWrap" onclick="onClickTopAlertBar()" class="hidden bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 text-[11px] font-bold flex items-center justify-between cursor-pointer transition no-print">
+            <span id="topAlertBar" class="truncate">🔔 Thông báo mới</span>
             <span class="underline ml-2 shrink-0">Chi tiết &raquo;</span>
         </div>
 
@@ -3701,6 +3701,7 @@
             });
             const btn = document.querySelector(`.bnav[data-t="${t}"]`);
             if (btn) { btn.classList.add('text-indigo-600', 'font-bold'); btn.classList.remove('text-slate-400'); }
+            if (t === 'inbox') markInternalChatsSeen();
             if (t === 'webcms') populateWebsiteCmsEditor();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -3868,16 +3869,168 @@
             renderInboxWebBookingsSection();
         }
 
+        function getChatSeenStorageKey() {
+            const user = getCurrentStaffProfile();
+            return 'kd_last_seen_chat_' + (user?.email || user?.id || 'staff');
+        }
+
+        function getLastSeenChatMs() {
+            try { return Number(localStorage.getItem(getChatSeenStorageKey()) || 0); } catch (e) { return 0; }
+        }
+
+        function markInternalChatsSeen() {
+            try {
+                const maxMs = operationsList
+                    .filter(o => o.kind === 'chat')
+                    .reduce((m, c) => Math.max(m, Number(c.createdAtMs || 0)), Date.now());
+                localStorage.setItem(getChatSeenStorageKey(), String(maxMs));
+            } catch (e) {}
+            updateTopNotificationBar();
+        }
+
+        function getUnreadInternalChats() {
+            const user = getCurrentStaffProfile();
+            const myEmail = (user?.email || '').trim().toLowerCase();
+            const myName = (user?.name || '').trim().toLowerCase();
+            const lastSeen = getLastSeenChatMs();
+            return operationsList.filter(o => {
+                if (o.kind !== 'chat') return false;
+                const sEmail = (o.senderEmail || '').trim().toLowerCase();
+                const sName = (o.by || '').trim().toLowerCase();
+                if (myEmail && sEmail && sEmail === myEmail) return false;
+                if (!sEmail && myName && sName === myName) return false;
+                const ts = Number(o.createdAtMs || 0);
+                if (lastSeen > 0) return ts > lastSeen;
+                return ts > 0 ? (o.date === TODAY_STR) : false;
+            });
+        }
+
+        function updateTopNotificationBar() {
+            const wrap = document.getElementById('topAlertBarWrap');
+            const bar = document.getElementById('topAlertBar');
+            if (!wrap || !bar) return;
+            const user = getCurrentStaffProfile();
+            const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done && o.status !== 'rejected');
+            const pendDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
+            const approvalCount = pendApps.length + pendDels.length;
+            const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
+            const unreadChats = getUnreadInternalChats();
+
+            const parts = [];
+            if (approvalCount > 0) parts.push(`📝 ${approvalCount} đơn trình duyệt`);
+            if (webReqs.length > 0) parts.push(`🛎️ ${webReqs.length} khách đặt phòng mới`);
+            if (unreadChats.length > 0) parts.push(`💬 ${unreadChats.length} tin nhắn nội bộ`);
+
+            if (!parts.length) {
+                wrap.classList.add('hidden');
+            } else {
+                wrap.classList.remove('hidden');
+                bar.innerText = `🔔 Thông báo: ${parts.join(' • ')}`;
+            }
+        }
+
+        function goToInboxFromNotice(approvalId = '', focusChat = false) {
+            document.getElementById('bookedRoomsSummaryModal').classList.add('hidden');
+            showTab('inbox');
+            if (focusChat) {
+                markInternalChatsSeen();
+                setTimeout(() => document.getElementById('chatInp')?.focus(), 180);
+            }
+            if (approvalId) {
+                setTimeout(() => openApprovalDetailModal(approvalId), 120);
+            }
+        }
+
+        function goToBookingFromNotice(bkId, targetTab = 'calendar') {
+            document.getElementById('bookedRoomsSummaryModal').classList.add('hidden');
+            if (bkId) expandedWebBookingIds.add(bkId);
+            showTab(targetTab);
+            renderWebPendingRequests();
+            renderInboxWebBookingsSection();
+        }
+
         function onClickTopAlertBar() {
             const user = getCurrentStaffProfile();
-            const pendingWeb = bookingsList.filter(b => b.status === 'web_pending');
-            if (pendingWeb.length > 0 && canSeeWebBookingAlerts(user)) {
-                showTab('inbox');
-                pendingWeb.forEach(b => expandedWebBookingIds.add(b.id));
-                renderInboxWebBookingsSection();
-            } else {
-                showTab('calendar');
+            const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done && o.status !== 'rejected');
+            const pendDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
+            const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
+            const unreadChats = getUnreadInternalChats();
+
+            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length;
+            if (!total) {
+                updateTopNotificationBar();
+                return;
             }
+
+            const header = document.getElementById('bookedSummaryModalHeader');
+            header.className = 'p-4 bg-amber-600 text-white flex items-center justify-between shrink-0';
+            document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-bell mr-1.5"></i>Thông Báo Hệ Thống';
+            document.getElementById('bookedSummaryModalSub').innerText = `Hiện có ${total} thông báo cần xem`;
+            document.getElementById('bookedSummaryModalFilter').innerHTML = '';
+
+            let htmlParts = [];
+
+            if (pendApps.length || pendDels.length) {
+                const appCards = pendApps.map(a => `<div class="p-2.5 bg-amber-50/70 rounded-xl border border-amber-300 space-y-1.5">
+                    <div class="flex justify-between items-start gap-2">
+                        <div>
+                            <span class="text-[10px] font-extrabold text-amber-800 uppercase">📝 Đơn trình duyệt</span>
+                            <p class="font-extrabold text-xs text-slate-900">${a.label || a.title || 'Đơn chờ duyệt'}</p>
+                            <p class="text-[10px] text-slate-600">👤 ${a.requestedByName || 'Nhân sự'} • 🕒 ${a.createdAtText || ''}</p>
+                        </div>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="goToInboxFromNotice('${a.id}', false)" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư duyệt &raquo;</button>
+                    </div>
+                </div>`).join('');
+
+                const delCards = pendDels.map(d => `<div class="p-2.5 bg-rose-50/70 rounded-xl border border-rose-300 space-y-1.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold text-rose-800 uppercase">🔒 Lệnh xóa chờ duyệt</span>
+                        <p class="font-extrabold text-xs text-slate-900">${d.label}</p>
+                    </div>
+                    <div class="flex justify-end">
+                        <button type="button" onclick="goToInboxFromNotice('', false)" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư duyệt &raquo;</button>
+                    </div>
+                </div>`).join('');
+
+                htmlParts.push(`<div class="space-y-1.5"><p class="text-[10px] font-extrabold text-amber-800 uppercase">Đơn trình duyệt (${pendApps.length + pendDels.length})</p>${appCards}${delCards}</div>`);
+            }
+
+            if (webReqs.length) {
+                const webCards = webReqs.map(b => `<div class="p-2.5 bg-indigo-50/70 rounded-xl border border-indigo-300 space-y-1.5">
+                    <div>
+                        <span class="text-[10px] font-extrabold text-indigo-800 uppercase">🛎️ Khách đặt phòng mới (Web)</span>
+                        <p class="font-extrabold text-xs text-slate-900">${b.guest || 'Khách Web'} ${b.phone ? '• ' + b.phone : ''}</p>
+                        <p class="text-[10px] text-slate-600">🏠 ${getRoomDisplayName(b.roomId, b.isFullHome)} • 📅 ${fmtVNDate(b.checkIn)} ➔ ${fmtVNDate(b.checkOut)}</p>
+                    </div>
+                    <div class="flex justify-end gap-1.5">
+                        <button type="button" onclick="goToBookingFromNotice('${b.id}', 'inbox')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư &raquo;</button>
+                        <button type="button" onclick="goToBookingFromNotice('${b.id}', 'calendar')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">Mở Book phòng &raquo;</button>
+                    </div>
+                </div>`).join('');
+                htmlParts.push(`<div class="space-y-1.5"><p class="text-[10px] font-extrabold text-indigo-800 uppercase">Khách đặt phòng mới (${webReqs.length})</p>${webCards}</div>`);
+            }
+
+            if (unreadChats.length) {
+                const chatCards = unreadChats.slice(-5).reverse().map(c => `<div class="p-2.5 bg-sky-50/70 rounded-xl border border-sky-300 space-y-1">
+                    <div class="flex justify-between items-center text-[10px]">
+                        <b class="text-sky-900">💬 ${c.by || 'Nhân sự'}</b>
+                        <span class="text-slate-500">${c.time || ''}</span>
+                    </div>
+                    <p class="text-xs font-semibold text-slate-800">${c.msg}</p>
+                </div>`).join('');
+                htmlParts.push(`<div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[10px] font-extrabold text-sky-800 uppercase">Tin nhắn nội bộ mới (${unreadChats.length})</p>
+                        <button type="button" onclick="goToInboxFromNotice('', true)" class="bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư Chat &raquo;</button>
+                    </div>
+                    ${chatCards}
+                </div>`);
+            }
+
+            document.getElementById('bookedSummaryModalBody').innerHTML = htmlParts.join('<hr class="border-slate-200 my-2">');
+            document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
         }
 
         function buildCompactWebBookingCards(pendingWeb) {
@@ -7686,12 +7839,17 @@
             const m = document.getElementById('chatInp').value.trim();
             const user = getCurrentStaffProfile();
             if (!m) return;
+            const nowMs = Date.now();
             await addDoc(pubCol('operations'), {
                 kind: 'chat',
                 by: user ? user.name : 'NV',
+                senderEmail: user ? (user.email || '') : '',
+                date: TODAY_STR,
+                createdAtMs: nowMs,
                 msg: m,
-                time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+                time: new Date(nowMs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
             });
+            markInternalChatsSeen();
             document.getElementById('chatInp').value = '';
         }
 
@@ -7977,12 +8135,7 @@
                 um.classList.add('hidden');
             }
 
-            const allowWebAlert = canSeeWebBookingAlerts(user);
-            const webReqs = allowWebAlert ? bookingsList.filter(b => b.status === 'web_pending').length : 0;
-            const debtTotal = operationsList.filter(o => o.kind === 'debt' && !o.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
-            document.getElementById('topAlertBar').innerText = webReqs > 0
-                ? `🔔 Có khách đặt phòng mới (${webReqs}) — Nhấp để xem chi tiết`
-                : `🟢 Hệ thống vận hành thực tế • Khách nợ: ${money(debtTotal)}`;
+            updateTopNotificationBar();
 
             renderWebPendingRequests();
             renderCalendarMatrix();
@@ -8031,6 +8184,8 @@
             showTab,
             toggleWebBookingExpand,
             onClickTopAlertBar,
+            goToInboxFromNotice,
+            goToBookingFromNotice,
             openApproveWebBookingModal,
             rejectWebBooking,
             changeCalMonth,
