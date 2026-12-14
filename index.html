@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi" class="scroll-smooth">
 <head>
@@ -3759,7 +3760,7 @@
 
         function getBookingsOnDate(dateStr) {
             return bookingsList.filter(b =>
-                b.status !== 'cancelled' && b.status !== 'web_pending' &&
+                b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out' &&
                 dateStr >= b.checkIn && dateStr < b.checkOut
             );
         }
@@ -4072,13 +4073,14 @@
                 if (bk.status === 'booked') {
                     actionHtml += `<button type="button" onclick="checkInFromCal('${bk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🔑 Nhận phòng</button>`;
                 } else {
-                    actionHtml += `<button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden');showTab('rooms')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🍜 Gọi Mì ly / Trả</button>`;
+                    actionHtml += `<button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden');showTab('rooms')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🍜 Gọi Mì ly</button>`;
                 }
+                actionHtml += `<button type="button" onclick="openCheckoutModal('${bk.id}')" class="bg-emerald-600 text-white py-2 rounded-xl font-extrabold">✅ Trả phòng</button>`;
 
                 if (isDir) {
-                    actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="bg-rose-600 text-white py-2 rounded-xl font-extrabold">💸 Hủy &amp; Trả cọc</button>`;
+                    actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="col-span-2 bg-rose-600 text-white py-2 rounded-xl font-extrabold">💸 Hủy &amp; Trả cọc</button>`;
                 } else {
-                    actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="bg-amber-100 text-amber-900 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">📨 Trình GĐ trả cọc</button>`;
+                    actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="col-span-2 bg-amber-100 text-amber-900 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">📨 Trình GĐ trả cọc</button>`;
                 }
                 actionHtml += `</div>`;
             }
@@ -4358,6 +4360,120 @@
             }).join('');
         }
 
+        function openCheckoutModal(bkId) {
+            document.getElementById('bookingDetailModal').classList.add('hidden');
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) { toast('⚠️ Không tìm thấy booking để trả phòng!'); return; }
+            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const nights = calcNights(bk.checkIn, bk.checkOut);
+            const roomCost = bookingRoomTotal(bk);
+            const fnbSum = bookingFnbTotal(bk);
+            const disc = Number(bk.disc || 0);
+            const dep = Number(bk.dep || 0);
+            const total = roomCost + fnbSum - disc;
+            const remain = Math.max(0, total - dep);
+
+            const fieldsHtml = `
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-1 text-[11px]">
+                    <p>🏡 Phòng: <b class="text-indigo-900">${roomLabel}</b> • Khách: <b>${mask(bk.guest)}</b></p>
+                    <p>📅 Lịch: <b>${fmtVNDate(bk.checkIn)}</b> ➔ <b>${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
+                    <div class="border-t border-slate-200 pt-1 mt-1 space-y-0.5">
+                        <div class="flex justify-between"><span>Tiền phòng:</span><b>${money(roomCost)}</b></div>
+                        <div class="flex justify-between"><span>Mì ly / Nước suối / Phụ thu:</span><b>+${money(fnbSum)}</b></div>
+                        <div class="flex justify-between"><span>Đã đặt cọc:</span><b class="text-emerald-600">-${money(dep)}</b></div>
+                        ${disc > 0 ? `<div class="flex justify-between"><span>Giảm Voucher:</span><b class="text-rose-600">-${money(disc)}</b></div>` : ''}
+                        <div class="flex justify-between font-extrabold text-xs pt-1 border-t border-slate-200">
+                            <span>CẦN THU THÊM:</span><span class="text-rose-600">${money(remain)}</span>
+                        </div>
+                    </div>
+                </div>
+                ${remain > 0 ? `
+                <div>
+                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Hình thức thanh toán khi trả phòng:</label>
+                    <select id="coPayModeSel" onchange="document.getElementById('coDebtWrap').classList.toggle('hidden', this.value !== 'debt')" class="w-full border rounded-xl p-2 bg-white font-bold text-slate-800">
+                        <option value="paid">💰 Thu đủ ${money(remain)} &amp; Trả phòng</option>
+                        <option value="debt">📝 Ghi Khách Nợ (${money(remain)})</option>
+                    </select>
+                </div>
+                <div id="coDebtWrap" class="hidden">
+                    <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Người kiểm soát thu hồi nợ:</label>
+                    <input id="coDebtCtrlInp" type="text" placeholder="Tên nhân sự kiểm soát..." class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-bold">
+                </div>` : ''}
+            `;
+
+            openActionModal(
+                '✅ Xác Nhận Trả Phòng',
+                `Kiểm tra thông tin và bấm Xác nhận để hoàn tất trả phòng cho khách ${mask(bk.guest)}. Màu đỏ trên lịch sẽ tự động xóa.`,
+                fieldsHtml,
+                async () => {
+                    const isDebt = remain > 0 && document.getElementById('coPayModeSel')?.value === 'debt';
+                    const collectorName = document.getElementById('coDebtCtrlInp')?.value.trim() || '';
+                    return await executeCheckoutTransaction(bk, isDebt, collectorName);
+                }
+            );
+            const yesBtn = document.getElementById('actModalConfirmBtn');
+            if (yesBtn) yesBtn.innerText = '✅ Xác nhận trả phòng';
+        }
+
+        async function executeCheckoutTransaction(bk, isDebt, collectorName) {
+            const roomCost = bookingRoomTotal(bk);
+            const fnbSum = bookingFnbTotal(bk);
+            const total = roomCost + fnbSum - Number(bk.disc || 0);
+            const remain = Math.max(0, total - Number(bk.dep || 0));
+            const roomLabel = bk.isFullHome ? configState.fullHomeName : bk.roomId;
+
+            const cleanOrders = (bk.orders || []).map(o => ({
+                fnbId: o.fnbId ?? '',
+                name: o.name ?? '',
+                price: Number(o.price || 0),
+                qty: Number(o.qty || 0)
+            }));
+
+            try {
+                const invCode = 'HD-' + Date.now().toString().slice(-4);
+                if (isDebt && remain > 0) {
+                    await addDoc(pubCol('operations'), {
+                        kind: 'debt',
+                        guest: `${bk.guest || ''} (${roomLabel})`,
+                        phone: bk.phone ?? '',
+                        amt: remain,
+                        ctrl: collectorName || 'Quản gia / Lễ tân',
+                        paid: false
+                    });
+                } else if (!isDebt && remain > 0) {
+                    await recordLedgerEntry('IN', 'Thu trả phòng', `Thu thanh toán check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, remain, 'invoice', invCode, TODAY_STR);
+                }
+
+                await addDoc(pubCol('invoices'), {
+                    invCode,
+                    room: roomLabel ?? '',
+                    guest: bk.guest ?? '',
+                    year: bk.year ?? '',
+                    phone: bk.phone ?? '',
+                    checkIn: bk.checkIn ?? '',
+                    checkOut: bk.checkOut ?? '',
+                    roomCost,
+                    fnbSum,
+                    disc: Number(bk.disc || 0),
+                    dep: Number(bk.dep || 0),
+                    total,
+                    date: TODAY_STR,
+                    orders: cleanOrders,
+                    note: bk.note ?? ''
+                });
+                await updateDoc(pubDoc('bookings', bk.id), { status: 'checked_out' });
+                bk.status = 'checked_out';
+                renderCalendarMatrix();
+                renderRoomsTab();
+                toast(isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, lịch đã chuyển trống!`);
+                return true;
+            } catch (err) {
+                console.error('Lỗi trả phòng:', err);
+                toast('❌ Lỗi trả phòng: ' + (err.message || err.code || 'không rõ'));
+                return false;
+            }
+        }
+
         async function checkoutBooking(bkId, isDebt) {
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) { toast('⚠️ Không tìm thấy booking để trả phòng!'); return; }
@@ -4409,7 +4525,10 @@
                         note: bk.note ?? ''
                     });
                     await updateDoc(pubDoc('bookings', bk.id), { status: 'checked_out' });
-                    toast(isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, ghi THU vào Bảng kê!`);
+                    bk.status = 'checked_out';
+                    renderCalendarMatrix();
+                    renderRoomsTab();
+                    toast(isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, lịch đã chuyển trống!`);
                 } catch (err) {
                     console.error('Lỗi trả phòng:', err);
                     toast('❌ Lỗi trả phòng: ' + (err.message || err.code || 'không rõ'));
@@ -5838,6 +5957,7 @@
             addFnbToRoom,
             openReturnFnbModal,
             addCustomCharge,
+            openCheckoutModal,
             checkoutBooking,
             openA5Modal,
             openSavedInvoiceModal,
