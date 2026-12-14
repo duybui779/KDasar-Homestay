@@ -1008,11 +1008,11 @@
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá phòng/đêm <span id="lblLockPrice" class="text-[9px] text-slate-400"></span></label>
-                                <input id="bookCustomPrice" type="number" oninput="updateBookingPreview(true)" class="w-full border border-indigo-300 rounded-xl p-2 font-extrabold text-indigo-800 bg-indigo-50/40">
+                                <input id="bookCustomPrice" type="text" inputmode="numeric" oninput="updateBookingPreview(true)" class="w-full border border-indigo-300 rounded-xl p-2 font-extrabold text-indigo-800 bg-indigo-50/40">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiền cọc nhận (Ghi THU)</label>
-                                <input id="bookDep" type="number" value="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
+                                <input id="bookDep" type="text" inputmode="numeric" value="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Mã Voucher ID</label>
@@ -2149,7 +2149,21 @@
             const diff = Math.floor((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
             return diff >= 0 ? diff + 1 : 0;
         }
-        function money(v) { return Number(v || 0).toLocaleString('vi-VN') + 'đ'; }
+        function parseVndNumber(val) {
+            if (val === undefined || val === null || val === '') return 0;
+            if (typeof val === 'number') {
+                if (!Number.isFinite(val)) return 0;
+                if (!Number.isInteger(val) && val > 0 && val < 100000) {
+                    return Math.round(val * 1000);
+                }
+                return Math.round(val);
+            }
+            const str = String(val).trim();
+            if (!str) return 0;
+            const digitsOnly = str.replace(/[^0-9-]/g, '');
+            return Number(digitsOnly) || 0;
+        }
+        function money(v) { return Math.round(Number(v || 0)).toLocaleString('vi-VN') + 'đ'; }
         function mask(n) { if (!n) return ''; const p = n.trim().split(' '); return p.length > 1 ? '*** ' + p[p.length - 1] : n; }
         function fmtVNDate(iso) { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
         function fmtShortVN(iso) { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : iso; }
@@ -3597,7 +3611,7 @@
         }
         function getBookingUnitPrice(bk) {
             if (bk && bk.customPrice !== undefined && bk.customPrice !== null && bk.customPrice !== '' && Number(bk.customPrice) >= 0) {
-                return Number(bk.customPrice);
+                return parseVndNumber(bk.customPrice);
             }
             return getDefaultRoomUnitPrice(bk?.roomId, bk?.isFullHome);
         }
@@ -3614,8 +3628,8 @@
             const defPrice = getDefaultRoomUnitPrice(bk.roomId, bk.isFullHome);
             const roomCost = unitPrice * nights;
             const fnbSum = bookingFnbTotal(bk);
-            const disc = Number(bk.disc || 0);
-            const dep = Number(bk.dep || 0);
+            const disc = parseVndNumber(bk.disc || 0);
+            const dep = parseVndNumber(bk.dep || 0);
             const grandTotal = Math.max(0, roomCost + fnbSum - disc);
             const remain = Math.max(0, grandTotal - dep);
             return { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, grandTotal, remain };
@@ -3758,11 +3772,11 @@
                  </div>
                  <div>
                     <label class="text-[10px] font-bold text-emerald-700 uppercase block mb-0.5">Tiền cọc đã nhận (Ghi THU):</label>
-                    <input id="webAppDepInp" type="number" value="0" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-extrabold text-emerald-800">
+                    <input id="webAppDepInp" type="text" inputmode="numeric" value="0" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-extrabold text-emerald-800">
                  </div>`,
                 async () => {
                     const chosenRoom = document.getElementById('webAppRoomSel').value;
-                    const depVal = Number(document.getElementById('webAppDepInp').value || 0);
+                    const depVal = parseVndNumber(document.getElementById('webAppDepInp').value || 0);
                     const isFull = chosenRoom === 'FULL';
 
                     const conflict = bookingsList.find(other => {
@@ -4041,7 +4055,7 @@
                     if (lockLbl) lockLbl.innerText = '(GĐ sửa giá)';
                 }
             }
-            const effectiveUnit = (isDir && priceInp && priceInp.value !== '') ? Number(priceInp.value) : defaultUnit;
+            const effectiveUnit = (isDir && priceInp && priceInp.value !== '') ? parseVndNumber(priceInp.value) : defaultUnit;
             const diffNote = (effectiveUnit !== defaultUnit) ? ` (Gốc: ${money(defaultUnit)})` : '';
             document.getElementById('calcNightsBadge').innerText = `${nights} đêm • ${money(nights * effectiveUnit)}${diffNote}`;
         }
@@ -4054,7 +4068,7 @@
             const year = document.getElementById('bookYear').value.trim() || '';
             const phone = document.getElementById('bookPhone').value.trim();
             const src = document.getElementById('bookSource').value;
-            const dep = Number(document.getElementById('bookDep').value || 0);
+            const dep = parseVndNumber(document.getElementById('bookDep').value || 0);
             const vcode = document.getElementById('bookVoucher').value.trim().toUpperCase();
             const initStatus = document.getElementById('bookInitStatus').value;
             const note = document.getElementById('bookNote').value.trim();
@@ -4089,8 +4103,8 @@
             const createdAtText = new Date().toLocaleString('vi-VN');
             const defaultUnitPrice = getDefaultRoomUnitPrice(rid, rid === 'FULL');
             const rawCustomPrice = document.getElementById('bookCustomPrice')?.value;
-            const effectiveUnitPrice = (isDirectorOnly(staffUser) && rawCustomPrice !== '' && Number(rawCustomPrice) >= 0)
-                ? Number(rawCustomPrice)
+            const effectiveUnitPrice = (isDirectorOnly(staffUser) && rawCustomPrice !== '' && parseVndNumber(rawCustomPrice) >= 0)
+                ? parseVndNumber(rawCustomPrice)
                 : defaultUnitPrice;
 
             stampPhoto(file, async (imgData) => {
@@ -4198,7 +4212,7 @@
                 <div class="pt-1.5 border-t space-y-1">
                     <label class="text-[10px] font-bold text-indigo-700 uppercase block">👑 Giám đốc điều chỉnh giá phòng/đêm:</label>
                     <div class="flex gap-1.5">
-                        <input id="editBkPriceInp" type="number" value="${unitPrice}" class="flex-1 border border-indigo-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-900 bg-indigo-50/40">
+                        <input id="editBkPriceInp" type="text" inputmode="numeric" value="${unitPrice}" class="flex-1 border border-indigo-300 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-900 bg-indigo-50/40">
                         <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
                     </div>
                 </div>` : ''}
@@ -4254,7 +4268,7 @@
             if (!bk) return;
 
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
-            const depAmt = Number(bk.dep || 0);
+            const depAmt = parseVndNumber(bk.dep || 0);
             openActionModal(
                 '💸 Có Trả Cọc Cho Khách Không?',
                 `Khách ${mask(bk.guest)} hủy lịch ${roomLabel}. Tiền cọc đã nhận: ${money(depAmt)}.`,
@@ -4267,7 +4281,7 @@
                  </div>
                  <div id="refundAmtBox">
                     <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Số tiền trả lại cho khách (Ghi CHI):</label>
-                    <input id="refundDepAmtInp" type="number" value="${depAmt}" class="w-full border-2 border-rose-300 rounded-xl p-2.5 bg-rose-50/40 font-extrabold text-rose-700">
+                    <input id="refundDepAmtInp" type="text" inputmode="numeric" value="${depAmt}" class="w-full border-2 border-rose-300 rounded-xl p-2.5 bg-rose-50/40 font-extrabold text-rose-700">
                  </div>
                  <div>
                     <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do khách hủy:</label>
@@ -4279,7 +4293,7 @@
                     const todayNow = getTodayISO();
 
                     if (decision === 'yes') {
-                        const refundAmt = Number(document.getElementById('refundDepAmtInp').value || 0);
+                        const refundAmt = parseVndNumber(document.getElementById('refundDepAmtInp').value || 0);
                         await updateDoc(pubDoc('bookings', bk.id), {
                             status: 'cancelled',
                             note: (bk.note ? bk.note + ' | ' : '') + `[ĐÃ HỦY & TRẢ LẠI CỌC ${money(refundAmt)}: ${reason}]`
@@ -4333,7 +4347,7 @@
         async function saveBookingCustomPrice(bkId) {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới được quyền điều chỉnh giá phòng!'); return; }
-            const val = Number(document.getElementById('editBkPriceInp')?.value || 0);
+            const val = parseVndNumber(document.getElementById('editBkPriceInp')?.value || 0);
             if (val < 0) { toast('⚠️ Giá phòng không hợp lệ!'); return; }
             await updateDoc(pubDoc('bookings', bkId), { customPrice: val });
             const bk = bookingsList.find(b => b.id === bkId);
