@@ -4563,6 +4563,10 @@
             `;
 
             let actionHtml = '';
+            const pendingRefundReq = operationsList.find(o => o.kind === 'approval' && o.isRefundReq && o.bkId === bk.id && !o.done && o.status !== 'rejected');
+            if (pendingRefundReq) {
+                actionHtml += `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold mb-2">⏳ Đã gửi lệnh Trả cọc (${pendingRefundReq.by}${pendingRefundReq.requestedAtText ? ` • ${pendingRefundReq.requestedAtText}` : ''}) — Đang chờ Giám đốc duyệt trong Hộp thư.</div>`;
+            }
             if (bk.status !== 'checked_out' && bk.status !== 'cancelled') {
                 if (isBeforeCheckIn) {
                     actionHtml += `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-bold">⏳ Chưa tới ngày nhận phòng (${fmtVNDate(bk.checkIn)}). Chỉ hiển thị nút xử lý trả cọc${isDir ? ' &amp; chuyển phòng' : ''}.</p>`;
@@ -4599,22 +4603,68 @@
             document.getElementById('bookingDetailModal').classList.remove('hidden');
         }
 
+        async function executeRefundCancelBooking(bk, decision, refundAmt, depAmt, reason, approverLabel) {
+            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const todayNow = getTodayISO();
+            const auditTag = approverLabel ? ` | Duyệt: ${approverLabel}` : '';
+            if (decision === 'yes') {
+                await updateDoc(pubDoc('bookings', bk.id), {
+                    status: 'cancelled',
+                    note: (bk.note ? bk.note + ' | ' : '') + `[ĐÃ HỦY & TRẢ LẠI CỌC ${money(refundAmt)}: ${reason}${auditTag}]`
+                });
+                if (refundAmt > 0) {
+                    await recordLedgerEntry('OUT', 'Trả cọc khách hủy', `Trả lại cọc khách hủy: ${mask(bk.guest)} (${roomLabel}) - ${reason}`, refundAmt, 'booking', bk.id, todayNow);
+                }
+                toast(`✅ Đã hủy phòng & ghi CHI trả lại cọc ${money(refundAmt)} (không tính vào doanh thu)!`);
+            } else {
+                await updateDoc(pubDoc('bookings', bk.id), {
+                    status: 'cancelled',
+                    note: (bk.note ? bk.note + ' | ' : '') + `[ĐÃ HỦY — KHÔNG TRẢ CỌC (${money(depAmt)} TÍNH DOANH THU): ${reason}${auditTag}]`
+                });
+                if (depAmt > 0) {
+                    const hasDepInLedger = ledgerList.some(l => l.refId === bk.id && l.type === 'IN');
+                    if (!hasDepInLedger) {
+                        await recordLedgerEntry('IN', 'Doanh thu giữ cọc', `Giữ tiền cọc khách hủy (Không trả cọc): ${mask(bk.guest)} (${roomLabel}) - ${reason}`, depAmt, 'booking', bk.id, todayNow);
+                    }
+                }
+                toast(`✅ Đã hủy phòng & giữ cọc ${money(depAmt)} tính vào Doanh thu Tài chính!`);
+            }
+            bk.status = 'cancelled';
+            renderCalendarMatrix();
+            renderRoomsTab();
+            renderDashTab();
+        }
+
         function openRefundCancelDepositModal(bkId) {
             document.getElementById('bookingDetailModal').classList.add('hidden');
             const user = getCurrentStaffProfile();
-            if (!isDirectorOnly(user)) {
-                toast('⛔ Chỉ Giám đốc mới được quyền thao tác Trả cọc cho khách hủy!');
+            if (!isExecutive(user)) {
+                toast('⛔ Chỉ Ban Giám Đốc mới được quyền thao tác Trả cọc cho khách hủy!');
                 return;
             }
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
 
+            const existingPend = operationsList.find(o => o.kind === 'approval' && o.isRefundReq && o.bkId === bk.id && !o.done && o.status !== 'rejected');
+            if (existingPend) {
+                toast('⏳ Đơn này đang có yêu cầu Trả cọc chờ duyệt trong Hộp thư!');
+                showTab('fin');
+                openAccordion('acc-fin-inbox');
+                return;
+            }
+
+            const needConsensus = requiresMultiExecApproval();
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const depAmt = parseVndNumber(bk.dep || 0);
+            const consensusBanner = needConsensus
+                ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold">🔒 Đang bật đồng thuận ${countExecutives()} Giám đốc: Sau khi bạn gửi, lệnh sẽ hiện ở Hộp thư của bạn ("Đã gửi — Chờ duyệt") và chờ Giám đốc còn lại bấm Duyệt mới chính thức hoàn tất trả cọc.</div>`
+                : '';
+
             openActionModal(
                 '💸 Có Trả Cọc Cho Khách Không?',
                 `Khách ${mask(bk.guest)} hủy lịch ${roomLabel}. Tiền cọc đã nhận: ${money(depAmt)}.`,
-                `<div>
+                `${consensusBanner}
+                 <div>
                     <label class="text-[10px] font-bold text-slate-700 uppercase block mb-0.5">Quyết định xử lý tiền cọc:</label>
                     <select id="refundDecisionSel" onchange="document.getElementById('refundAmtBox').classList.toggle('hidden', this.value !== 'yes')" class="w-full border-2 border-indigo-300 rounded-xl p-2.5 bg-indigo-50/40 font-extrabold text-indigo-950">
                         <option value="yes">✅ Có — Trả lại cọc cho khách (Ghi CHI, không tính doanh thu)</option>
@@ -4632,35 +4682,59 @@
                 async () => {
                     const decision = document.getElementById('refundDecisionSel')?.value || 'yes';
                     const reason = document.getElementById('refundDepReasonInp').value.trim() || 'Khách hủy đặt phòng';
-                    const todayNow = getTodayISO();
+                    const refundAmt = decision === 'yes' ? parseVndNumber(document.getElementById('refundDepAmtInp').value || 0) : 0;
+                    const senderName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                    const nowText = new Date().toLocaleString('vi-VN');
+                    const reqText = decision === 'yes'
+                        ? `Trả cọc ${money(refundAmt)} cho khách ${mask(bk.guest)} (${roomLabel}) • Lý do: ${reason}`
+                        : `Hủy phòng & Giữ cọc ${money(depAmt)} vào Doanh thu — Khách ${mask(bk.guest)} (${roomLabel}) • Lý do: ${reason}`;
 
-                    if (decision === 'yes') {
-                        const refundAmt = parseVndNumber(document.getElementById('refundDepAmtInp').value || 0);
-                        await updateDoc(pubDoc('bookings', bk.id), {
-                            status: 'cancelled',
-                            note: (bk.note ? bk.note + ' | ' : '') + `[ĐÃ HỦY & TRẢ LẠI CỌC ${money(refundAmt)}: ${reason}]`
+                    if (needConsensus) {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'approval',
+                            isRefundReq: true,
+                            bkId: bk.id,
+                            roomLabel,
+                            guestName: mask(bk.guest),
+                            decision,
+                            refundAmt,
+                            depAmt,
+                            reason,
+                            text: reqText,
+                            by: senderName,
+                            requestedById: user?.id || '',
+                            requestedByEmail: user?.email || '',
+                            requestedAtText: nowText,
+                            createdAtMs: Date.now(),
+                            status: 'pending',
+                            done: false
                         });
-                        if (refundAmt > 0) {
-                            await recordLedgerEntry('OUT', 'Trả cọc khách hủy', `Trả lại cọc khách hủy: ${mask(bk.guest)} (${roomLabel}) - ${reason}`, refundAmt, 'booking', bk.id, todayNow);
-                        }
-                        toast(`✅ Đã hủy phòng & ghi CHI trả lại cọc ${money(refundAmt)} (không tính vào doanh thu)!`);
+                        toast('📨 Đã gửi lệnh Trả cọc vào Hộp thư! Đang chờ Giám đốc còn lại duyệt.');
                     } else {
-                        await updateDoc(pubDoc('bookings', bk.id), {
-                            status: 'cancelled',
-                            note: (bk.note ? bk.note + ' | ' : '') + `[ĐÃ HỦY — KHÔNG TRẢ CỌC (${money(depAmt)} TÍNH DOANH THU): ${reason}]`
+                        await executeRefundCancelBooking(bk, decision, refundAmt, depAmt, reason, senderName);
+                        await addDoc(pubCol('operations'), {
+                            kind: 'approval',
+                            isRefundReq: true,
+                            bkId: bk.id,
+                            roomLabel,
+                            guestName: mask(bk.guest),
+                            decision,
+                            refundAmt,
+                            depAmt,
+                            reason,
+                            text: reqText,
+                            by: senderName,
+                            requestedById: user?.id || '',
+                            requestedByEmail: user?.email || '',
+                            requestedAtText: nowText,
+                            createdAtMs: Date.now(),
+                            status: 'approved',
+                            done: true,
+                            approvedByName: senderName,
+                            approvedByEmail: user?.email || '',
+                            approvedAtText: nowText
                         });
-                        if (depAmt > 0) {
-                            const hasDepInLedger = ledgerList.some(l => l.refId === bk.id && l.type === 'IN');
-                            if (!hasDepInLedger) {
-                                await recordLedgerEntry('IN', 'Doanh thu giữ cọc', `Giữ tiền cọc khách hủy (Không trả cọc): ${mask(bk.guest)} (${roomLabel}) - ${reason}`, depAmt, 'booking', bk.id, todayNow);
-                            }
-                        }
-                        toast(`✅ Đã hủy phòng & giữ cọc ${money(depAmt)} tính vào Doanh thu Tài chính!`);
                     }
-                    bk.status = 'cancelled';
-                    renderCalendarMatrix();
-                    renderRoomsTab();
-                    renderDashTab();
                 }
             );
         }
@@ -4670,15 +4744,32 @@
             const user = getCurrentStaffProfile();
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
+
+            const existingPend = operationsList.find(o => o.kind === 'approval' && o.isRefundReq && o.bkId === bk.id && !o.done && o.status !== 'rejected');
+            if (existingPend) {
+                toast('⏳ Yêu cầu Trả cọc cho đơn này đã được gửi và đang chờ duyệt trong Hộp thư!');
+                return;
+            }
+
+            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const senderName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân viên';
             await addDoc(pubCol('operations'), {
                 kind: 'approval',
-                text: `Trình Giám đốc duyệt Hủy & Trả cọc ${money(bk.dep)} cho khách ${mask(bk.guest)} (${bk.isFullHome ? configState.fullHomeName : bk.roomId})`,
-                by: user ? user.name : 'NHÂN VIÊN',
+                text: `Trình Giám đốc duyệt Hủy & Trả cọc ${money(bk.dep)} cho khách ${mask(bk.guest)} (${roomLabel})`,
+                by: senderName,
+                requestedById: user?.id || '',
+                requestedByEmail: user?.email || '',
+                requestedAtText: new Date().toLocaleString('vi-VN'),
+                createdAtMs: Date.now(),
                 bkId: bk.id,
+                roomLabel,
+                guestName: mask(bk.guest),
+                depAmt: parseVndNumber(bk.dep || 0),
                 isRefundReq: true,
+                status: 'pending',
                 done: false
             });
-            toast('📨 Đã gửi yêu cầu Trả cọc lên Giám đốc!');
+            toast('📨 Đã gửi yêu cầu Trả cọc vào Hộp thư! Theo dõi tiến độ duyệt tại mục Quản trị.');
         }
 
         async function saveBookingNote(bkId) {
@@ -5881,8 +5972,96 @@
             toast('✅ Đã xác nhận trả đồ khách quên!');
         }
         async function approveGeneralItem(id) {
-            await updateDoc(pubDoc('operations', id), { done: true });
-            toast('✅ Đã duyệt yêu cầu!');
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user)) {
+                toast('⛔ Chỉ Ban Giám Đốc mới có quyền duyệt yêu cầu này!');
+                return;
+            }
+            const item = operationsList.find(o => o.id === id);
+            if (!item) return;
+
+            const isSelfSender = (user?.id && item.requestedById && user.id === item.requestedById)
+                || (user?.email && item.requestedByEmail && user.email.toLowerCase() === item.requestedByEmail.toLowerCase());
+            if (requiresMultiExecApproval() && isSelfSender) {
+                toast('🔒 Yêu cầu này do bạn gửi — Cần Giám đốc còn lại xác nhận duyệt!');
+                return;
+            }
+
+            const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const nowText = new Date().toLocaleString('vi-VN');
+
+            if (item.isRefundReq && item.bkId) {
+                const bk = bookingsList.find(b => b.id === item.bkId);
+                if (item.decision === 'yes' || item.decision === 'no') {
+                    if (bk && bk.status !== 'cancelled') {
+                        await executeRefundCancelBooking(
+                            bk,
+                            item.decision,
+                            parseVndNumber(item.refundAmt || 0),
+                            parseVndNumber(item.depAmt || bk.dep || 0),
+                            item.reason || 'Khách hủy đặt phòng',
+                            `${item.by} & ${approverName}`
+                        );
+                    }
+                    await updateDoc(pubDoc('operations', id), {
+                        done: true,
+                        status: 'approved',
+                        approvedByName: approverName,
+                        approvedByEmail: user?.email || '',
+                        approvedAtText: nowText
+                    });
+                    toast('✅ Đã đồng duyệt & đồng bộ trạng thái Trả cọc cho cả 2 bên!');
+                    return;
+                } else {
+                    await updateDoc(pubDoc('operations', id), {
+                        done: true,
+                        status: 'approved',
+                        approvedByName: approverName,
+                        approvedByEmail: user?.email || '',
+                        approvedAtText: nowText
+                    });
+                    toast('✅ Đã duyệt yêu cầu từ nhân sự! Vui lòng chọn Có/Không trả cọc.');
+                    if (bk && bk.status !== 'cancelled') openRefundCancelDepositModal(bk.id);
+                    return;
+                }
+            }
+
+            await updateDoc(pubDoc('operations', id), {
+                done: true,
+                status: 'approved',
+                approvedByName: approverName,
+                approvedByEmail: user?.email || '',
+                approvedAtText: nowText
+            });
+            toast('✅ Đã duyệt yêu cầu & cập nhật Hộp thư!');
+        }
+
+        async function rejectGeneralItem(id) {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user)) {
+                toast('⛔ Chỉ Ban Giám Đốc mới có quyền từ chối yêu cầu này!');
+                return;
+            }
+            const item = operationsList.find(o => o.id === id);
+            if (!item) return;
+
+            const isSelfSender = (user?.id && item.requestedById && user.id === item.requestedById)
+                || (user?.email && item.requestedByEmail && user.email.toLowerCase() === item.requestedByEmail.toLowerCase());
+            if (requiresMultiExecApproval() && isSelfSender) {
+                toast('🔒 Yêu cầu này do bạn gửi — Cần Giám đốc còn lại xử lý!');
+                return;
+            }
+
+            const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const nowText = new Date().toLocaleString('vi-VN');
+            await updateDoc(pubDoc('operations', id), {
+                done: true,
+                status: 'rejected',
+                approvedByName: approverName,
+                approvedByEmail: user?.email || '',
+                approvedAtText: nowText
+            });
+            toast('❌ Đã từ chối yêu cầu & cập nhật Hộp thư!');
         }
 
         function openRestockFnbModal(fnbId) {
@@ -6008,10 +6187,58 @@
                 </div>`;
             }).join('');
 
-            document.getElementById('approvalBox').innerHTML = operationsList.filter(o => o.kind === 'approval').map(a => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
-                <div><p class="font-bold">${a.text}</p><p class="text-[10px] text-slate-500">Người trình: ${a.by}</p></div>
-                ${!a.done && isDir ? `<button type="button" onclick="approveGeneralItem('${a.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt</button>` : ''}
-            </div>`).join('');
+            const approvalItems = operationsList
+                .filter(o => o.kind === 'approval')
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            document.getElementById('approvalBox').innerHTML = approvalItems.length ? approvalItems.map(a => {
+                const isSender = (user?.id && a.requestedById && user.id === a.requestedById)
+                    || (user?.email && a.requestedByEmail && user.email.toLowerCase() === a.requestedByEmail.toLowerCase());
+                const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
+                const isRejected = a.status === 'rejected';
+                const canApproveNow = isPending && exec && (!requiresMultiExecApproval() || !isSender);
+
+                let cardCls = 'bg-slate-50 border-slate-200';
+                let badgeHtml = '';
+                let statusDetailHtml = '';
+
+                if (isPending) {
+                    if (isSender) {
+                        cardCls = 'bg-amber-50 border-amber-300';
+                        badgeHtml = `<span class="bg-amber-200 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">📤 ĐÃ GỬI — CHỜ DUYỆT</span>`;
+                        statusDetailHtml = `<p class="text-[10px] text-amber-800 font-semibold">⏳ Đã gửi sang Hộp thư Giám đốc. Trạng thái sẽ tự chuyển sang "Đã duyệt" khi được xác nhận.</p>`;
+                    } else if (canApproveNow) {
+                        cardCls = 'bg-rose-50 border-rose-400';
+                        badgeHtml = `<span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ BẠN DUYỆT</span>`;
+                    } else {
+                        cardCls = 'bg-amber-50/70 border-amber-200';
+                        badgeHtml = `<span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ GIÁM ĐỐC DUYỆT</span>`;
+                    }
+                } else if (isRejected) {
+                    cardCls = 'bg-slate-100 border-slate-300';
+                    badgeHtml = `<span class="bg-slate-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">❌ ĐÃ TỪ CHỐI</span>`;
+                    statusDetailHtml = `<p class="text-[10px] text-slate-700 font-bold">❌ Từ chối bởi: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>`;
+                } else {
+                    cardCls = 'bg-emerald-50 border-emerald-400';
+                    badgeHtml = `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">✅ ĐÃ DUYỆT</span>`;
+                    statusDetailHtml = `<p class="text-[10px] text-emerald-800 font-bold">✅ Đã duyệt bởi: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>`;
+                    if (isSender) {
+                        statusDetailHtml += `<p class="text-[10px] text-emerald-900 font-extrabold">🔔 Yêu cầu bạn gửi đã được duyệt &amp; đồng bộ xong!</p>`;
+                    }
+                }
+
+                return `<div class="p-3 rounded-xl border-2 ${cardCls} space-y-1.5">
+                    <div class="flex justify-between items-start gap-2">
+                        <p class="font-extrabold text-slate-900 text-xs">${a.text}</p>
+                        ${badgeHtml}
+                    </div>
+                    <p class="text-[10px] text-slate-600 font-semibold">👤 Người gửi: <b>${a.by}</b>${a.requestedAtText ? ` • Lúc: ${a.requestedAtText}` : ''}</p>
+                    ${statusDetailHtml}
+                    ${canApproveNow ? `<div class="flex gap-2 pt-1">
+                        <button type="button" onclick="approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Duyệt ngay</button>
+                        <button type="button" onclick="rejectGeneralItem('${a.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✕ Từ chối</button>
+                    </div>` : ''}
+                </div>`;
+            }).join('') : '';
 
             const chats = operationsList.filter(o => o.kind === 'chat');
             document.getElementById('chatBox').innerHTML = chats.length
@@ -6872,6 +7099,7 @@
             approveAssetItem,
             markLostReturned,
             approveGeneralItem,
+            rejectGeneralItem,
             onNewStaffRoleChange,
             addNewStaffMember,
             adjustStaffWorkDays,
