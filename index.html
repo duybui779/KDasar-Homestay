@@ -1005,119 +1005,135 @@
 
                 <!-- Mục 1: Tạo Đặt Phòng Mới & Nhận Cọc (Ghi Thu) -->
                 <div id="bookingFormCard" class="bg-white rounded-2xl border border-indigo-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-cal-form')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 active:bg-indigo-50 transition">
+                    <button type="button" onclick="openCreateBookingModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 hover:bg-indigo-50 transition">
                         <div class="flex items-center space-x-2.5">
                             <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
                             <div>
                                 <h3 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Tạo Đặt Phòng Mới &amp; Nhận Cọc (Ghi Thu)</h3>
-                                <p class="text-[10px] text-indigo-700">Tiền cọc tự động hạch toán vào Bảng kê Thu &amp; Chi</p>
+                                <p class="text-[10px] text-indigo-700">Bấm để mở tab tạo đặt phòng hoặc chạm trực tiếp vào ô trên lịch</p>
                             </div>
                         </div>
-                        <i id="icon-acc-cal-form" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
+                        <span class="text-[11px] font-extrabold text-white bg-emerald-600 px-3 py-1.5 rounded-xl shadow-xs shrink-0">+ Tạo đặt phòng</span>
                     </button>
+                </div>
 
-                    <div id="acc-cal-form" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5">
-                        <div class="flex justify-end">
-                            <span id="calcNightsBadge" class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">1 đêm • 400.000đ</span>
+                <!-- MODAL TẠO ĐẶT PHÒNG MỚI -->
+                <div id="createBookingModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden my-auto">
+                        <div class="p-3.5 sm:p-4 bg-indigo-800 text-white flex items-center justify-between shrink-0">
+                            <div>
+                                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-calendar-plus mr-1.5 text-amber-300"></i>Tạo Đặt Phòng Mới &amp; Nhận Cọc</h3>
+                                <p class="text-[10px] text-indigo-200 mt-0.5">Tiền cọc tự động hạch toán vào Bảng kê Thu &amp; Chi</p>
+                            </div>
+                            <button type="button" onclick="confirmCancelBookingModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
                         </div>
 
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                            <div class="col-span-2">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Chọn Phòng / Thuê Nguyên Căn</label>
-                                <select id="bookRoomId" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-bold bg-indigo-50 text-indigo-950 outline-none"></select>
+                        <div id="acc-cal-form" class="p-3.5 sm:p-4 overflow-y-auto space-y-2.5 flex-1">
+                            <div class="flex justify-end">
+                                <span id="calcNightsBadge" class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">1 đêm • 400.000đ</span>
                             </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày (Check-in)</label>
-                                <input id="bookCheckIn" type="date" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-semibold bg-white">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Đến ngày (Check-out)</label>
-                                <input id="bookCheckOut" type="date" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-semibold bg-white">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Họ tên khách *</label>
-                                <input id="bookGuest" type="text" placeholder="Nhập tên khách..." class="w-full border rounded-xl p-2">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Năm sinh</label>
-                                <input id="bookYear" type="number" placeholder="1995" class="w-full border rounded-xl p-2">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">SĐT Zalo nhận cọc *</label>
-                                <input id="bookPhone" type="tel" placeholder="09xxxxxxxx" class="w-full border rounded-xl p-2">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nguồn đặt phòng</label>
-                                <select id="bookSource" onchange="toggleOtaCreateFields()" class="w-full border rounded-xl p-2 font-semibold bg-slate-50"></select>
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá phòng/đêm <span id="lblLockPrice" class="text-[9px] text-slate-400"></span></label>
-                                <div id="bookPriceDisplayBox" class="w-full border border-indigo-200 rounded-xl px-2.5 py-2 bg-indigo-50/50 flex items-center justify-between gap-1.5">
-                                    <span id="bookPriceDisplayVal" class="font-extrabold text-indigo-900 text-xs">400.000đ</span>
-                                    <button type="button" id="btnEditBookPrice" onclick="toggleCreateBookPriceEdit(true)" class="hidden bg-white border border-indigo-300 text-indigo-800 px-2 py-0.5 rounded-lg font-extrabold text-[10px] hover:bg-indigo-100 shrink-0">✏️ Sửa giá</button>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                                <div class="col-span-2">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Chọn Phòng / Thuê Nguyên Căn</label>
+                                    <select id="bookRoomId" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-bold bg-indigo-50 text-indigo-950 outline-none"></select>
                                 </div>
-                                <div id="bookPriceEditBox" class="hidden flex items-center gap-1">
-                                    <input id="bookCustomPrice" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập giá..." oninput="updateBookingPreview(true)" class="w-full border-2 border-indigo-400 rounded-xl p-2 font-extrabold text-indigo-800 bg-white">
-                                    <button type="button" onclick="toggleCreateBookPriceEdit(false)" class="bg-indigo-700 text-white px-2.5 py-2 rounded-xl font-bold text-[10px] shrink-0">Xong</button>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày (Check-in)</label>
+                                    <input id="bookCheckIn" type="date" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-semibold bg-white">
                                 </div>
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiền cọc nhận (Ghi THU)</label>
-                                <input id="bookDep" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Mã Voucher ID</label>
-                                <input id="bookVoucher" type="text" placeholder="VC-..." class="w-full border rounded-xl p-2 uppercase font-mono">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Trạng thái</label>
-                                <select id="bookInitStatus" class="w-full border rounded-xl p-2 font-bold bg-amber-50 text-amber-900">
-                                    <option value="booked">🔴 Đặt trước (Giữ lịch)</option>
-                                    <option value="checked_in">🔴 Nhận phòng ngay</option>
-                                </select>
-                            </div>
-                            <div class="flex items-end">
-                                <label class="w-full border border-dashed border-indigo-400 bg-indigo-50/50 rounded-xl p-2 flex items-center justify-center text-[11px] font-bold text-indigo-700 cursor-pointer">
-                                    <i class="fa-solid fa-camera mr-1"></i><span id="lblCccd">CCCD/Cọc</span>
-                                    <input id="bookPhoto" type="file" accept="image/*" capture="environment" onchange="document.getElementById('lblCccd').innerText='Đã lưu ✓'" class="hidden">
-                                </label>
-                            </div>
-                            <div id="bookOtaFieldsBox" class="hidden col-span-2 sm:col-span-4 bg-purple-50/80 border-2 border-purple-300 rounded-2xl p-3 space-y-2">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-[11px] font-extrabold text-purple-900 uppercase">🌐 Chi tiết đơn sàn OTA (Sàn giữ tiền — Ghi Công nợ phải thu khi trả phòng)</span>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Đến ngày (Check-out)</label>
+                                    <input id="bookCheckOut" type="date" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-semibold bg-white">
                                 </div>
-                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                    <div>
-                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Mã đơn OTA *</label>
-                                        <input id="bookOtaCode" type="text" placeholder="VD: AGD-123456" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-extrabold bg-white uppercase">
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Họ tên khách *</label>
+                                    <input id="bookGuest" type="text" placeholder="Nhập tên khách..." class="w-full border rounded-xl p-2">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Năm sinh</label>
+                                    <input id="bookYear" type="number" placeholder="1995" class="w-full border rounded-xl p-2">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">SĐT Zalo nhận cọc *</label>
+                                    <input id="bookPhone" type="tel" placeholder="09xxxxxxxx" class="w-full border rounded-xl p-2">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nguồn đặt phòng</label>
+                                    <select id="bookSource" onchange="toggleOtaCreateFields()" class="w-full border rounded-xl p-2 font-semibold bg-slate-50"></select>
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá phòng/đêm <span id="lblLockPrice" class="text-[9px] text-slate-400"></span></label>
+                                    <div id="bookPriceDisplayBox" class="w-full border border-indigo-200 rounded-xl px-2.5 py-2 bg-indigo-50/50 flex items-center justify-between gap-1.5">
+                                        <span id="bookPriceDisplayVal" class="font-extrabold text-indigo-900 text-xs">400.000đ</span>
+                                        <button type="button" id="btnEditBookPrice" onclick="toggleCreateBookPriceEdit(true)" class="hidden bg-white border border-indigo-300 text-indigo-800 px-2 py-0.5 rounded-lg font-extrabold text-[10px] hover:bg-indigo-100 shrink-0">✏️ Sửa giá</button>
                                     </div>
-                                    <div>
-                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Giảm giá OTA</label>
-                                        <input id="bookOtaDisc" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white">
-                                    </div>
-                                    <div>
-                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Hoa hồng OTA trừ</label>
-                                        <input id="bookOtaComm" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
-                                    </div>
-                                    <div>
-                                        <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Thuế OTA trừ</label>
-                                        <input id="bookOtaTax" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
+                                    <div id="bookPriceEditBox" class="hidden flex items-center gap-1">
+                                        <input id="bookCustomPrice" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập giá..." oninput="updateBookingPreview(true)" class="w-full border-2 border-indigo-400 rounded-xl p-2 font-extrabold text-indigo-800 bg-white">
+                                        <button type="button" onclick="toggleCreateBookPriceEdit(false)" class="bg-indigo-700 text-white px-2.5 py-2 rounded-xl font-bold text-[10px] shrink-0">Xong</button>
                                     </div>
                                 </div>
-                                <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-[11px]">
-                                    <span class="font-bold text-slate-600">Tiền thực nhận từ OTA (Net phải thu):</span>
-                                    <b id="bookOtaNetPreview" class="text-purple-800 text-xs">0đ</b>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiền cọc nhận (Ghi THU)</label>
+                                    <input id="bookDep" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
                                 </div>
-                            </div>
-                            <div class="col-span-2 sm:col-span-4">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ghi chú đặt phòng</label>
-                                <input id="bookNote" type="text" placeholder="Yêu cầu đặc biệt của khách..." class="w-full border rounded-xl p-2 bg-slate-50">
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Mã Voucher ID</label>
+                                    <input id="bookVoucher" type="text" placeholder="VC-..." class="w-full border rounded-xl p-2 uppercase font-mono">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Trạng thái</label>
+                                    <select id="bookInitStatus" class="w-full border rounded-xl p-2 font-bold bg-amber-50 text-amber-900">
+                                        <option value="booked">🔴 Đặt trước (Giữ lịch)</option>
+                                        <option value="checked_in">🔴 Nhận phòng ngay</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-end">
+                                    <label class="w-full border border-dashed border-indigo-400 bg-indigo-50/50 rounded-xl p-2 flex items-center justify-center text-[11px] font-bold text-indigo-700 cursor-pointer">
+                                        <i class="fa-solid fa-camera mr-1"></i><span id="lblCccd">CCCD/Cọc</span>
+                                        <input id="bookPhoto" type="file" accept="image/*" capture="environment" onchange="document.getElementById('lblCccd').innerText='Đã lưu ✓'" class="hidden">
+                                    </label>
+                                </div>
+                                <div id="bookOtaFieldsBox" class="hidden col-span-2 sm:col-span-4 bg-purple-50/80 border-2 border-purple-300 rounded-2xl p-3 space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-extrabold text-purple-900 uppercase">🌐 Chi tiết đơn sàn OTA (Sàn giữ tiền — Ghi Công nợ phải thu khi trả phòng)</span>
+                                    </div>
+                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Mã đơn OTA *</label>
+                                            <input id="bookOtaCode" type="text" placeholder="VD: AGD-123456" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-extrabold bg-white uppercase">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Giảm giá OTA</label>
+                                            <input id="bookOtaDisc" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Hoa hồng OTA trừ</label>
+                                            <input id="bookOtaComm" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Thuế OTA trừ</label>
+                                            <input id="bookOtaTax" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-[11px]">
+                                        <span class="font-bold text-slate-600">Tiền thực nhận từ OTA (Net phải thu):</span>
+                                        <b id="bookOtaNetPreview" class="text-purple-800 text-xs">0đ</b>
+                                    </div>
+                                </div>
+                                <div class="col-span-2 sm:col-span-4">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ghi chú đặt phòng</label>
+                                    <input id="bookNote" type="text" placeholder="Yêu cầu đặc biệt của khách..." class="w-full border rounded-xl p-2 bg-slate-50">
+                                </div>
                             </div>
                         </div>
 
-                        <button type="button" onclick="createCalendarBooking()" class="w-full bg-rose-600 active:bg-rose-800 text-white font-extrabold py-3 rounded-xl text-xs shadow-md">
-                            <i class="fa-solid fa-calendar-plus mr-1"></i> XÁC NHẬN ĐẶT PHÒNG &amp; TÔ ĐỎ LÊN LỊCH
-                        </button>
+                        <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                            <button type="button" onclick="confirmCancelBookingModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-3 rounded-xl text-xs">Hủy</button>
+                            <button type="button" onclick="confirmSubmitBookingModal()" class="flex-1 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white font-extrabold py-3 rounded-xl text-xs shadow-md">
+                                <i class="fa-solid fa-calendar-plus mr-1"></i> XÁC NHẬN ĐẶT PHÒNG
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -1343,56 +1359,69 @@
 
                 <!-- Mục 2: Nhập Khoản Chi Trực Tiếp -->
                 <div id="directExpenseCard" class="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-dash-exp')" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/40 transition">
+                    <button type="button" onclick="openCreateExpenseModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/40 hover:bg-rose-50 transition">
                         <div class="flex items-center space-x-2.5">
                             <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
                             <div>
                                 <h4 class="font-extrabold text-xs sm:text-sm text-rose-950 uppercase">Nhập Khoản Chi (Thuê nhà, Điện, Nước, Mua hàng...)</h4>
-                                <p class="text-[10px] text-rose-700">Ghi nhận chi phí từ ngày đến ngày &amp; đưa vào Bảng kê Chi</p>
+                                <p class="text-[10px] text-rose-700">Bấm để mở tab nhập khoản chi &amp; tạo loại chi phí mới</p>
                             </div>
                         </div>
-                        <i id="icon-acc-dash-exp" class="fa-solid fa-chevron-down text-rose-500 text-xs transition-transform duration-200"></i>
+                        <span class="text-[11px] font-extrabold text-white bg-rose-600 px-3 py-1.5 rounded-xl shadow-xs shrink-0">+ Nhập khoản chi</span>
                     </button>
+                </div>
 
-                    <div id="acc-dash-exp" class="hidden px-3.5 pb-3.5 pt-3 border-t border-rose-100 space-y-2.5 text-xs">
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <!-- MODAL NHẬP KHOẢN CHI -->
+                <div id="createExpenseModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-rose-200 overflow-hidden my-auto">
+                        <div class="p-3.5 sm:p-4 bg-rose-700 text-white flex items-center justify-between shrink-0">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Loại chi phí</label>
-                                <select id="expCat" class="w-full border rounded-xl p-2 font-bold bg-slate-50">
-                                    <option value="Tiền thuê nhà">🏠 Tiền thuê nhà</option>
-                                    <option value="Tiền Điện">⚡ Tiền Điện</option>
-                                    <option value="Tiền Nước">💧 Tiền Nước</option>
-                                    <option value="Mua hàng hóa">🛒 Mua hàng hóa / Vật tư</option>
-                                    <option value="Internet / Rác">🌐 Internet / Rác</option>
-                                    <option value="Sửa chữa / Bảo trì">🔧 Sửa chữa / Bảo trì</option>
-                                </select>
+                                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-file-invoice-dollar mr-1.5 text-amber-300"></i>Nhập Khoản Chi</h3>
+                                <p class="text-[10px] text-rose-100 mt-0.5">Ghi nhận chi phí, người nhập &amp; thời gian thực tế vào Bảng kê Chi</p>
                             </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số tiền chi (VNĐ)</label>
-                                <input id="expAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập số tiền..." class="w-full border rounded-xl p-2 font-extrabold text-rose-700">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày</label>
-                                <input id="expFrom" type="date" class="w-full border rounded-xl p-2 font-semibold bg-white">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Đến ngày</label>
-                                <input id="expTo" type="date" class="w-full border rounded-xl p-2 font-semibold bg-white">
-                            </div>
-                            <div class="col-span-2 sm:col-span-3">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nội dung / Ghi chú hóa đơn</label>
-                                <input id="expNote" type="text" placeholder="Nhập nội dung chi..." class="w-full border rounded-xl p-2">
-                            </div>
-                            <div class="col-span-2 sm:col-span-1 flex items-end">
-                                <label class="w-full border border-dashed border-rose-400 bg-rose-50/50 rounded-xl p-2 flex items-center justify-center text-[11px] font-bold text-rose-700 cursor-pointer">
-                                    <i class="fa-solid fa-camera mr-1"></i><span id="lblExpImg">Ảnh HĐ</span>
-                                    <input id="expPhoto" type="file" accept="image/*" capture="environment" onchange="document.getElementById('lblExpImg').innerText='Đã lưu ✓'" class="hidden">
-                                </label>
+                            <button type="button" onclick="confirmCancelExpenseModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+
+                        <div id="acc-dash-exp" class="p-3.5 sm:p-4 overflow-y-auto space-y-2.5 text-xs flex-1">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <div class="col-span-2">
+                                    <div class="flex items-center justify-between mb-0.5">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Loại chi phí</label>
+                                        <button type="button" onclick="openAddExpenseCategoryModal()" class="text-[10px] font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-lg">+ Thêm loại chi phí</button>
+                                    </div>
+                                    <select id="expCat" class="w-full border rounded-xl p-2 font-bold bg-slate-50"></select>
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số tiền chi (VNĐ)</label>
+                                    <input id="expAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập số tiền..." class="w-full border rounded-xl p-2 font-extrabold text-rose-700">
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày</label>
+                                    <input id="expFrom" type="date" class="w-full border rounded-xl p-2 font-semibold bg-white">
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Đến ngày</label>
+                                    <input id="expTo" type="date" class="w-full border rounded-xl p-2 font-semibold bg-white">
+                                </div>
+                                <div class="col-span-2 sm:col-span-3">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nội dung / Ghi chú hóa đơn</label>
+                                    <input id="expNote" type="text" placeholder="Nhập nội dung chi..." class="w-full border rounded-xl p-2">
+                                </div>
+                                <div class="col-span-2 sm:col-span-1 flex items-end">
+                                    <label class="w-full border border-dashed border-rose-400 bg-rose-50/50 rounded-xl p-2 flex items-center justify-center text-[11px] font-bold text-rose-700 cursor-pointer">
+                                        <i class="fa-solid fa-camera mr-1"></i><span id="lblExpImg">Ảnh HĐ</span>
+                                        <input id="expPhoto" type="file" accept="image/*" capture="environment" onchange="document.getElementById('lblExpImg').innerText='Đã lưu ✓'" class="hidden">
+                                    </label>
+                                </div>
                             </div>
                         </div>
-                        <button type="button" onclick="addDirectExpense()" class="w-full bg-rose-600 text-white font-extrabold py-2.5 rounded-xl shadow-sm">
-                            + GHI NHẬN KHOẢN CHI VÀO BẢNG KÊ
-                        </button>
+
+                        <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                            <button type="button" onclick="confirmCancelExpenseModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-3 rounded-xl text-xs">Hủy</button>
+                            <button type="button" onclick="confirmSubmitExpenseModal()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm">
+                                + XÁC NHẬN GHI KHOẢN CHI
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -2408,6 +2437,14 @@
             fullHomeName: 'Thuê Nguyên Căn',
             fullHomePrice: 2700000,
             urgent: null,
+            expenseCats: [
+                'Tiền thuê nhà',
+                'Tiền Điện',
+                'Tiền Nước',
+                'Mua hàng hóa',
+                'Internet / Rác',
+                'Sửa chữa / Bảo trì'
+            ],
             partners: [
                 { id: 'PT-1', name: 'Trực tiếp / Website', rate: 0 },
                 { id: 'PT-2', name: 'Agoda', rate: 15 },
@@ -2607,6 +2644,7 @@
                     fullHomeName: configState.fullHomeName,
                     fullHomePrice: configState.fullHomePrice,
                     urgent: configState.urgent || null,
+                    expenseCats: configState.expenseCats || CLEAN_DEFAULT_CONFIG.expenseCats,
                     partners: configState.partners,
                     rooms: configState.rooms,
                     gallery: [],
@@ -2648,6 +2686,7 @@
                         webRooms: webRoomsDocs.length ? webRoomsDocs : (Array.isArray(data.webRooms) && data.webRooms.length ? data.webRooms : CLEAN_DEFAULT_CONFIG.webRooms),
                         gallery: webGalleryDocs.length ? webGalleryDocs : (Array.isArray(data.gallery) && data.gallery.length ? data.gallery : CLEAN_DEFAULT_CONFIG.gallery),
                         rooms: Array.isArray(data.rooms) && data.rooms.length ? data.rooms : CLEAN_DEFAULT_CONFIG.rooms,
+                        expenseCats: Array.isArray(data.expenseCats) && data.expenseCats.length ? data.expenseCats : CLEAN_DEFAULT_CONFIG.expenseCats,
                         partners: Array.isArray(data.partners) && data.partners.length ? data.partners : CLEAN_DEFAULT_CONFIG.partners
                     };
                     migrateLegacyEmbeddedMediaIfNeeded(data);
@@ -3128,6 +3167,19 @@
             document.getElementById('actionModal').classList.remove('hidden');
         }
         function closeActionModal() { document.getElementById('actionModal').classList.add('hidden'); }
+        function openYesNoConfirm(title, desc, onYes) {
+            document.getElementById('actModalTitle').innerText = title;
+            document.getElementById('actModalDesc').innerText = desc;
+            document.getElementById('actModalFields').innerHTML = '';
+            const btn = document.getElementById('actModalConfirmBtn');
+            btn.innerText = 'Đồng ý';
+            if (btn.previousElementSibling) btn.previousElementSibling.innerText = 'Không';
+            btn.onclick = async () => {
+                closeActionModal();
+                await onYes();
+            };
+            document.getElementById('actionModal').classList.remove('hidden');
+        }
 
         function compressImageUnder200KB(file, startMaxW, cb) {
             if (!file) { cb('', 0); return; }
@@ -4809,13 +4861,50 @@
             document.getElementById('dayDetailModal').classList.add('hidden');
             pickCalendarSlot(roomId, dateStr);
         }
+        function openCreateBookingModal() {
+            if (!document.getElementById('bookCheckIn').value) document.getElementById('bookCheckIn').value = TODAY_STR;
+            if (!document.getElementById('bookCheckOut').value) document.getElementById('bookCheckOut').value = addDaysISO(TODAY_STR, 1);
+            updateBookingPreview();
+            toggleOtaCreateFields();
+            document.getElementById('createBookingModal').classList.remove('hidden');
+        }
+        function closeCreateBookingModal() {
+            document.getElementById('createBookingModal').classList.add('hidden');
+        }
+        function confirmCancelBookingModal() {
+            openYesNoConfirm('Xác nhận hủy đặt phòng', 'Bạn xác nhận muốn hủy thao tác đặt phòng này?', () => {
+                closeCreateBookingModal();
+            });
+        }
+        function confirmSubmitBookingModal() {
+            const rid = document.getElementById('bookRoomId').value;
+            const ci = document.getElementById('bookCheckIn').value;
+            const co = document.getElementById('bookCheckOut').value;
+            const guest = document.getElementById('bookGuest').value.trim();
+            const phone = document.getElementById('bookPhone').value.trim();
+            const src = document.getElementById('bookSource').value;
+            if (!ci || !co || co <= ci) { toast('⚠️ Ngày Check-out phải sau ngày Check-in!'); return; }
+            if (!isOtaSource(src) && (!guest || !phone)) { toast('⚠️ Vui lòng nhập Họ tên khách và SĐT!'); return; }
+            const conflict = bookingsList.find(b => {
+                if (b.status === 'checked_out' || b.status === 'cancelled' || b.status === 'web_pending') return false;
+                const sameRoom = (rid === 'FULL') || b.isFullHome || (b.roomId === rid);
+                return sameRoom && (ci < b.checkOut && co > b.checkIn);
+            });
+            if (conflict) {
+                toast(`❌ TRÙNG LỊCH! ${rid === 'FULL' ? 'Có phòng' : rid} đã đặt (${fmtShortVN(conflict.checkIn)} ➔ ${fmtShortVN(conflict.checkOut)})!`);
+                return;
+            }
+            const roomLbl = rid === 'FULL' ? configState.fullHomeName : getRoomDisplayName(rid, false);
+            openYesNoConfirm('Xác nhận đặt phòng', `Bạn đã xác nhận đặt ${roomLbl} (${fmtVNDate(ci)} ➔ ${fmtVNDate(co)})?`, async () => {
+                await createCalendarBooking();
+            });
+        }
+
         function pickCalendarSlot(roomId, dateStr) {
             document.getElementById('bookRoomId').value = roomId;
             document.getElementById('bookCheckIn').value = dateStr;
             document.getElementById('bookCheckOut').value = addDaysISO(dateStr, 1);
-            updateBookingPreview();
-            openAccordion('acc-cal-form');
-            document.getElementById('bookingFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            openCreateBookingModal();
         }
 
         function toggleCreateBookPriceEdit(isEdit) {
@@ -4991,6 +5080,7 @@
                 calViewYear = Number(ci.slice(0, 4));
                 calViewMonth = Number(ci.slice(5, 7));
                 openAccordion('acc-cal-matrix');
+                closeCreateBookingModal();
                 toast(`✅ Đã đặt phòng & ghi THU tiền cọc ${money(dep)} lên đám mây!`);
             });
         }
@@ -6353,6 +6443,7 @@
         }
 
         function renderDashTab() {
+            renderExpenseCategoryOptions();
             const user = getCurrentStaffProfile();
             const canSee = isExecutive(user) && !maskRev;
             const allWithCum = computeLedgerWithRunningBalance();
@@ -6450,6 +6541,62 @@
                 : `<p class="text-slate-400 italic text-center py-2">Chưa có báo cáo ngày nào.</p>`;
         }
 
+        function renderExpenseCategoryOptions(selectedVal) {
+            const sel = document.getElementById('expCat');
+            if (!sel) return;
+            const cats = Array.isArray(configState.expenseCats) && configState.expenseCats.length
+                ? configState.expenseCats
+                : CLEAN_DEFAULT_CONFIG.expenseCats;
+            const cur = selectedVal || sel.value || cats[0];
+            sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+            if (cats.includes(cur)) sel.value = cur;
+        }
+
+        function openCreateExpenseModal() {
+            renderExpenseCategoryOptions();
+            if (!document.getElementById('expFrom').value) document.getElementById('expFrom').value = TODAY_STR;
+            if (!document.getElementById('expTo').value) document.getElementById('expTo').value = TODAY_STR;
+            document.getElementById('createExpenseModal').classList.remove('hidden');
+        }
+
+        function closeCreateExpenseModal() {
+            document.getElementById('createExpenseModal').classList.add('hidden');
+        }
+
+        function confirmCancelExpenseModal() {
+            openYesNoConfirm('Xác nhận hủy nhập chi', 'Bạn xác nhận muốn hủy thao tác nhập khoản chi này?', () => {
+                closeCreateExpenseModal();
+            });
+        }
+
+        function confirmSubmitExpenseModal() {
+            const cat = document.getElementById('expCat').value;
+            const amt = parseVndNumber(document.getElementById('expAmt').value || 0);
+            if (amt <= 0) { toast('⚠️ Nhập số tiền chi hợp lệ!'); return; }
+            openYesNoConfirm('Xác nhận ghi khoản chi', `Bạn đã xác nhận ghi CHI "${cat}" số tiền ${money(amt)} vào Bảng kê?`, async () => {
+                await addDirectExpense();
+            });
+        }
+
+        function openAddExpenseCategoryModal() {
+            openActionModal(
+                'Thêm Loại Chi Phí Mới',
+                'Nhập tên loại chi phí mới (VD: Internet, Rác, Bảo trì, Lương...):',
+                `<input id="newExpCatInp" type="text" placeholder="Nhập tên loại chi phí..." class="w-full border rounded-xl p-2.5 text-xs font-bold">`,
+                async () => {
+                    const name = document.getElementById('newExpCatInp').value.trim();
+                    if (!name) { toast('⚠️ Vui lòng nhập tên loại chi phí!'); return false; }
+                    if (!Array.isArray(configState.expenseCats)) configState.expenseCats = [...CLEAN_DEFAULT_CONFIG.expenseCats];
+                    if (!configState.expenseCats.includes(name)) {
+                        configState.expenseCats.push(name);
+                        await saveConfigToCloud();
+                    }
+                    renderExpenseCategoryOptions(name);
+                    toast(`✅ Đã thêm loại chi phí "${name}"!`);
+                }
+            );
+        }
+
         async function addDirectExpense() {
             const cat = document.getElementById('expCat').value;
             const amt = parseVndNumber(document.getElementById('expAmt').value || 0);
@@ -6468,6 +6615,7 @@
                 document.getElementById('expNote').value = '';
                 if (photoInp) photoInp.value = '';
                 document.getElementById('lblExpImg').innerText = 'Ảnh HĐ';
+                closeCreateExpenseModal();
                 toast(`✅ Đã ghi CHI ${cat}: ${money(amt)} vào Bảng kê!`);
             };
 
@@ -8204,6 +8352,15 @@
             pickCalendarSlot,
             updateBookingPreview,
             createCalendarBooking,
+            openCreateBookingModal,
+            closeCreateBookingModal,
+            confirmCancelBookingModal,
+            confirmSubmitBookingModal,
+            openCreateExpenseModal,
+            closeCreateExpenseModal,
+            confirmCancelExpenseModal,
+            confirmSubmitExpenseModal,
+            openAddExpenseCategoryModal,
             openBookingDetail,
             openRefundCancelDepositModal,
             requestRefundFromStaff,
