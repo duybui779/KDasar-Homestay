@@ -1300,25 +1300,19 @@
                         <p class="text-[10px] text-slate-400 mt-0.5">Trả cọc, mua hàng, điện nước</p>
                     </div>
 
-                    <div class="bg-white p-3 rounded-2xl border border-emerald-200 shadow-xs">
-                        <span class="text-[10px] text-emerald-700 font-bold uppercase">Chênh lệch Thu-Chi tháng</span>
-                        <p id="dashMonthNet" class="text-base font-extrabold text-emerald-700 mt-1">0đ</p>
-                        <p class="text-[10px] text-slate-400 mt-0.5">Thu tháng − Chi tháng</p>
+                    <div onclick="openTotalDebtSummaryModal()" class="bg-white p-3 rounded-2xl border-2 border-purple-200 hover:border-purple-500 shadow-xs cursor-pointer transition">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] text-purple-800 font-extrabold uppercase">Công Nợ cần thu</span>
+                            <span class="text-[10px] font-bold text-purple-700 bg-purple-50 px-1.5 py-0.2 rounded">Xem &raquo;</span>
+                        </div>
+                        <p id="dashTotalReceivable" class="text-base font-extrabold text-purple-700 mt-1">0đ</p>
+                        <p id="dashReceivableBreak" class="text-[10px] text-slate-500 font-semibold mt-0.5 leading-tight">🌐 OTA: 0đ • 👤 Khách nợ: 0đ</p>
                     </div>
 
                     <div class="bg-white p-3 rounded-2xl border border-amber-200 shadow-xs">
                         <span class="text-[10px] text-amber-700 font-bold uppercase">Tạm ứng vận hành treo</span>
                         <p id="dashAdv" class="text-base font-extrabold text-amber-600 mt-1">0đ</p>
                         <p id="dashDebtSub" class="text-[10px] text-slate-400 mt-0.5">Đang chờ quyết toán</p>
-                    </div>
-
-                    <div onclick="openTotalDebtSummaryModal()" class="col-span-2 bg-white p-3 rounded-2xl border-2 border-purple-300 hover:border-purple-600 shadow-xs cursor-pointer transition">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] text-purple-800 font-extrabold uppercase"><i class="fa-solid fa-file-invoice-dollar mr-1"></i>Tổng Công Nợ Cần Thu (OTA + Khách nợ)</span>
-                            <span class="text-[10px] font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">Xem chi tiết &raquo;</span>
-                        </div>
-                        <p id="dashTotalReceivable" class="text-lg font-extrabold text-purple-700 mt-1">0đ</p>
-                        <p id="dashReceivableBreak" class="text-[11px] text-slate-600 font-semibold mt-0.5">🌐 OTA: 0đ • 👤 Khách nợ trực tiếp: 0đ</p>
                     </div>
                 </div>
 
@@ -6118,7 +6112,6 @@
 
             document.getElementById('dashRev').innerText = canSee ? money(monthIn) : '****** đ';
             document.getElementById('dashExp').innerText = canSee ? money(monthOut) : '****** đ';
-            document.getElementById('dashMonthNet').innerText = canSee ? money(monthNet) : '****** đ';
             document.getElementById('dashAdv').innerText = money(advHold);
             document.getElementById('dashDebtSub').innerText = `Đang chờ quyết toán`;
             const recEl = document.getElementById('dashTotalReceivable');
