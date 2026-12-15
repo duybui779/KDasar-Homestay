@@ -1763,6 +1763,7 @@
                                 <button type="button" onclick="sendChatMsg()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold">Gửi</button>
                             </div>
                         </div>
+                        <div id="directorPriceAlertsSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="inboxWebBookingsSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="pendingDeleteSection" class="space-y-2"></div>
                         <div id="approvalBox" class="space-y-2"></div>
@@ -4232,6 +4233,141 @@
             });
         }
 
+        function getDirectorPriceAlerts() {
+            return operationsList
+                .filter(o => o.kind === 'price_alert')
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        }
+
+        function isPriceAlertUnreadForUser(alert, user) {
+            const email = (user?.email || '').trim().toLowerCase();
+            if (!email) return !alert.done;
+            const readList = Array.isArray(alert.readByEmails) ? alert.readByEmails.map(e => String(e).toLowerCase()) : [];
+            return !readList.includes(email);
+        }
+
+        function getUnreadDirectorPriceAlerts(user) {
+            if (!isDirectorOnly(user)) return [];
+            return getDirectorPriceAlerts().filter(a => isPriceAlertUnreadForUser(a, user));
+        }
+
+        async function notifyDirectorPriceChange({ scope, targetName, oldPrice, newPrice, extraInfo = '', bkId = '' }) {
+            const oldVal = Number(oldPrice || 0);
+            const newVal = Number(newPrice || 0);
+            if (!db || oldVal === newVal) return;
+            const user = getCurrentStaffProfile();
+            const now = new Date();
+            try {
+                await addDoc(pubCol('operations'), {
+                    kind: 'price_alert',
+                    scope: scope || 'Sửa giá phòng',
+                    targetName: targetName || 'Phòng',
+                    oldPrice: oldVal,
+                    newPrice: newVal,
+                    extraInfo: extraInfo || '',
+                    bkId: bkId || '',
+                    by: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Hệ thống',
+                    byEmail: user?.email || '',
+                    byId: user?.id || '',
+                    readByEmails: [],
+                    createdAt: now.toISOString(),
+                    createdAtText: now.toLocaleString('vi-VN', { hour12: false }),
+                    createdAtMs: now.getTime()
+                });
+            } catch (e) {
+                console.warn('Không thể gửi thông báo sửa giá phòng:', e?.message || e);
+            }
+        }
+
+        async function markPriceAlertRead(alertId) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) || !db) return;
+            const alert = operationsList.find(o => o.id === alertId);
+            if (!alert) return;
+            const email = (user.email || '').trim().toLowerCase();
+            const cur = Array.isArray(alert.readByEmails) ? alert.readByEmails.map(e => String(e).toLowerCase()) : [];
+            if (email && !cur.includes(email)) cur.push(email);
+            await updateDoc(pubDoc('operations', alertId), { readByEmails: cur, done: true });
+        }
+
+        async function markAllPriceAlertsRead() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) || !db) return;
+            const unread = getUnreadDirectorPriceAlerts(user);
+            const email = (user.email || '').trim().toLowerCase();
+            for (const a of unread) {
+                const cur = Array.isArray(a.readByEmails) ? a.readByEmails.map(e => String(e).toLowerCase()) : [];
+                if (email && !cur.includes(email)) cur.push(email);
+                await updateDoc(pubDoc('operations', a.id), { readByEmails: cur, done: true });
+            }
+            toast('✅ Đã đánh dấu đã xem tất cả thông báo sửa giá phòng!');
+        }
+
+        function openBookingFromPriceAlert(bkId, alertId) {
+            if (alertId) markPriceAlertRead(alertId);
+            if (!bkId) return;
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) {
+                toast('⚠️ Không tìm thấy đơn đặt phòng này!');
+                return;
+            }
+            openBookingDetail(bkId);
+        }
+
+        function renderDirectorPriceAlertsSection() {
+            const box = document.getElementById('directorPriceAlertsSection');
+            if (!box) return;
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                box.innerHTML = '';
+                return;
+            }
+            const alerts = getDirectorPriceAlerts();
+            if (!alerts.length) {
+                box.innerHTML = '';
+                return;
+            }
+            const unread = getUnreadDirectorPriceAlerts(user);
+            const cardsHtml = alerts.slice(0, 30).map(a => {
+                const isUnread = isPriceAlertUnreadForUser(a, user);
+                const diff = Number(a.newPrice || 0) - Number(a.oldPrice || 0);
+                const diffStr = diff >= 0 ? `+${money(diff)}` : `-${money(Math.abs(diff))}`;
+                const diffCls = diff >= 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
+                return `<div class="p-2.5 rounded-xl border-2 ${isUnread ? 'bg-amber-50/90 border-amber-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${isUnread ? '<span class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">🔔 MỚI</span>' : '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-full">✓ Đã xem</span>'}
+                            <span class="text-[10px] font-extrabold text-indigo-900 uppercase">${a.scope || 'Sửa giá phòng'}</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 shrink-0">${a.createdAtText || ''}</span>
+                    </div>
+                    <p class="font-extrabold text-xs text-slate-900">${a.targetName || ''}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="line-through text-slate-400 font-semibold">${money(a.oldPrice)}</span>
+                        <span class="text-slate-500">➔</span>
+                        <b class="text-indigo-800 text-xs">${money(a.newPrice)}/đêm</b>
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span>
+                    </div>
+                    ${a.extraInfo ? `<p class="text-[10px] text-slate-600">📌 ${a.extraInfo}</p>` : ''}
+                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+                        <span class="text-[10px] text-slate-600">👤 Người sửa: <b>${a.by || 'Hệ thống'}</b></span>
+                        <div class="flex items-center gap-1.5">
+                            ${a.bkId ? `<button type="button" onclick="openBookingFromPriceAlert('${a.bkId}', '${a.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">👁️ Xem đơn</button>` : ''}
+                            ${isUnread ? `<button type="button" onclick="markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            box.innerHTML = `<div class="p-2.5 rounded-2xl bg-amber-50/50 border-2 border-amber-300 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] font-extrabold uppercase text-amber-950">💰 Thông Báo Sửa Giá Phòng Dành Cho Giám Đốc (${unread.length} mới / ${alerts.length})</span>
+                    ${unread.length > 0 ? `<button type="button" onclick="markAllPriceAlertsRead()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã xem tất cả</button>` : ''}
+                </div>
+                <div class="space-y-2 max-h-72 overflow-y-auto">${cardsHtml}</div>
+            </div>`;
+        }
+
         function updateTopNotificationBar() {
             const wrap = document.getElementById('topAlertBarWrap');
             const bar = document.getElementById('topAlertBar');
@@ -4242,8 +4378,10 @@
             const approvalCount = pendApps.length + pendDels.length;
             const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
             const unreadChats = getUnreadInternalChats();
+            const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
 
             const parts = [];
+            if (unreadPriceAlerts.length > 0) parts.push(`💰 ${unreadPriceAlerts.length} sửa giá phòng`);
             if (approvalCount > 0) parts.push(`📝 ${approvalCount} đơn trình duyệt`);
             if (webReqs.length > 0) parts.push(`🛎️ ${webReqs.length} khách đặt phòng mới`);
             if (unreadChats.length > 0) parts.push(`💬 ${unreadChats.length} tin nhắn nội bộ`);
@@ -4282,8 +4420,9 @@
             const pendDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
             const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
             const unreadChats = getUnreadInternalChats();
+            const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
 
-            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length;
+            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length + unreadPriceAlerts.length;
             if (!total) {
                 updateTopNotificationBar();
                 return;
@@ -4296,6 +4435,24 @@
             document.getElementById('bookedSummaryModalFilter').innerHTML = '';
 
             let htmlParts = [];
+
+            if (unreadPriceAlerts.length) {
+                const priceCards = unreadPriceAlerts.slice(0, 6).map(a => `<div class="p-2.5 bg-amber-50/80 rounded-xl border border-amber-300 space-y-1">
+                    <div class="flex justify-between items-center text-[10px]">
+                        <b class="text-amber-950">💰 ${a.scope || 'Sửa giá phòng'}</b>
+                        <span class="text-slate-500">${a.createdAtText || ''}</span>
+                    </div>
+                    <p class="font-extrabold text-xs text-slate-900">${a.targetName || ''}</p>
+                    <p class="text-[11px]"><span class="line-through text-slate-400">${money(a.oldPrice)}</span> ➔ <b class="text-indigo-800">${money(a.newPrice)}/đêm</b> • 👤 ${a.by || ''}</p>
+                </div>`).join('');
+                htmlParts.push(`<div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[10px] font-extrabold text-amber-900 uppercase">Thông báo sửa giá phòng (${unreadPriceAlerts.length})</p>
+                        <button type="button" onclick="goToInboxFromNotice('', false)" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư xem &raquo;</button>
+                    </div>
+                    ${priceCards}
+                </div>`);
+            }
 
             if (pendApps.length || pendDels.length) {
                 const appCards = pendApps.map(a => `<div class="p-2.5 bg-amber-50/70 rounded-xl border border-amber-300 space-y-1.5">
@@ -5322,6 +5479,16 @@
                 });
 
                 const roomLabel = rid === 'FULL' ? configState.fullHomeName : getRoomDisplayName(rid, false);
+                if (!isOta && effectiveUnitPrice !== defaultUnitPrice) {
+                    await notifyDirectorPriceChange({
+                        scope: 'Đặt phòng với giá điều chỉnh',
+                        targetName: `${roomLabel} — Khách: ${mask(finalGuest)}`,
+                        oldPrice: defaultUnitPrice,
+                        newPrice: effectiveUnitPrice,
+                        extraInfo: `Lịch: ${fmtShortVN(ci)} ➔ ${fmtShortVN(co)} (${calcNights(ci, co)} đêm)`,
+                        bkId: docRef.id
+                    });
+                }
                 if (dep > 0 && !isOta) {
                     await recordLedgerEntry(
                         'IN',
@@ -5687,12 +5854,24 @@
             if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới được quyền điều chỉnh giá phòng!'); return; }
             const val = parseVndNumber(document.getElementById('editBkPriceInp')?.value || 0);
             if (val < 0) { toast('⚠️ Giá phòng không hợp lệ!'); return; }
-            await updateDoc(pubDoc('bookings', bkId), { customPrice: val });
             const bk = bookingsList.find(b => b.id === bkId);
+            const oldPrice = bk ? getBookingUnitPrice(bk) : 0;
+            await updateDoc(pubDoc('bookings', bkId), { customPrice: val });
             if (bk) bk.customPrice = val;
+            if (bk && val !== oldPrice) {
+                const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+                await notifyDirectorPriceChange({
+                    scope: 'Sửa giá đơn đặt phòng',
+                    targetName: `${roomLabel} — Khách: ${mask(bk.guest)}`,
+                    oldPrice,
+                    newPrice: val,
+                    extraInfo: `Lịch: ${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)} (${calcNights(bk.checkIn, bk.checkOut)} đêm)`,
+                    bkId: bk.id
+                });
+            }
             openBookingDetail(bkId);
             renderRoomsTab();
-            toast(`✅ Giám đốc đã điều chỉnh giá phòng còn ${money(val)}/đêm!`);
+            toast(`✅ Đã điều chỉnh giá phòng còn ${money(val)}/đêm & gửi thông báo vào Hộp thư Giám đốc!`);
         }
         function openRecordPrepaidModal(bkId) {
             document.getElementById('bookingDetailModal').classList.add('hidden');
@@ -6039,6 +6218,17 @@
                     bk.isFullHome = false;
                     bk.customPrice = nextUnitPrice;
                     bk.roomHistory = history;
+
+                    if (nextUnitPrice !== currentUnitPrice) {
+                        await notifyDirectorPriceChange({
+                            scope: 'Đổi giá khi chuyển phòng',
+                            targetName: `${oldRoomTag} ➔ ${newRoomId} — Khách: ${mask(bk.guest)}`,
+                            oldPrice: currentUnitPrice,
+                            newPrice: nextUnitPrice,
+                            extraInfo: reason,
+                            bkId: bk.id
+                        });
+                    }
 
                     renderCalendarMatrix();
                     renderRoomsTab();
@@ -7944,8 +8134,10 @@
             const pendingDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
             const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done);
             const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
-            document.getElementById('navBadge').innerText = pendingDels.length + pendApps.length + webReqs.length;
+            const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
+            document.getElementById('navBadge').innerText = pendingDels.length + pendApps.length + webReqs.length + unreadPriceAlerts.length;
 
+            renderDirectorPriceAlertsSection();
             renderInboxWebBookingsSection();
 
             document.getElementById('pendingDeleteSection').innerHTML = operationsList.filter(o => o.kind === 'pending_delete').map(d => {
@@ -8613,15 +8805,41 @@
         }
 
         async function saveRoomSetup() {
+            const priceChanges = [];
             configState.rooms.forEach((rm, idx) => {
+                const oldPrice = Number(rm.price || 0);
                 rm.id = document.getElementById('rmIdInp_' + idx)?.value.trim() || rm.id;
                 rm.name = document.getElementById('rmNameInp_' + idx)?.value.trim() || rm.name;
                 rm.price = parseVndNumber(document.getElementById('rmPriceInp_' + idx)?.value || rm.price);
+                if (rm.price !== oldPrice) {
+                    priceChanges.push({
+                        scope: 'Sửa bảng giá phòng',
+                        targetName: `${rm.id} - ${rm.name}`,
+                        oldPrice,
+                        newPrice: rm.price,
+                        extraInfo: 'Cập nhật trong mục Setup Tên Phòng & Bảng Giá Đêm'
+                    });
+                }
             });
+            const oldFullPrice = Number(configState.fullHomePrice || 0);
             configState.fullHomeName = document.getElementById('fhNameInp')?.value.trim() || configState.fullHomeName;
             configState.fullHomePrice = parseVndNumber(document.getElementById('fhPriceInp')?.value || configState.fullHomePrice);
+            if (configState.fullHomePrice !== oldFullPrice) {
+                priceChanges.push({
+                    scope: 'Sửa bảng giá phòng',
+                    targetName: `Gói Nguyên Căn: ${configState.fullHomeName}`,
+                    oldPrice: oldFullPrice,
+                    newPrice: configState.fullHomePrice,
+                    extraInfo: 'Cập nhật trong mục Setup Tên Phòng & Bảng Giá Đêm'
+                });
+            }
             await saveConfigToCloud();
-            toast('✅ Đã lưu Tên phòng & Bảng giá đêm!');
+            for (const ch of priceChanges) {
+                await notifyDirectorPriceChange(ch);
+            }
+            toast(priceChanges.length
+                ? '✅ Đã lưu Tên phòng, Bảng giá đêm & gửi thông báo vào Hộp thư Giám đốc!'
+                : '✅ Đã lưu Tên phòng & Bảng giá đêm!');
         }
 
         async function addAdvance() {
@@ -9036,22 +9254,38 @@
                     setDoc(pubDoc('web_media', 'about2'), { url: aboutImg2Url })
                 ]);
 
+                const webPriceChanges = [];
                 for (let idx = 0; idx < configState.webRooms.length; idx++) {
                     const rm = configState.webRooms[idx];
+                    const oldPrice = Number(rm.price || 0);
                     rm.name = document.getElementById('cmsRmName_' + idx)?.value.trim() || rm.name;
                     rm.price = parseVndNumber(document.getElementById('cmsRmPrice_' + idx)?.value || rm.price);
                     rm.code = document.getElementById('cmsRmCode_' + idx)?.value.trim() || rm.code;
                     rm.capacity = document.getElementById('cmsRmCap_' + idx)?.value.trim() || rm.capacity;
                     rm.image = document.getElementById('cmsRmImg_' + idx)?.value.trim() || rm.image;
                     rm.desc = document.getElementById('cmsRmDesc_' + idx)?.value.trim() || rm.desc;
+                    if (rm.price !== oldPrice) {
+                        webPriceChanges.push({
+                            scope: 'Sửa giá phòng Website',
+                            targetName: `${rm.name} (${rm.code})`,
+                            oldPrice,
+                            newPrice: rm.price,
+                            extraInfo: 'Cập nhật trong mục Quản Trị Giao Diện Website Khách'
+                        });
+                    }
                     await setDoc(pubDoc('web_rooms', rm.id), { ...rm, order: idx });
                 }
 
                 const ok = await saveConfigToCloud();
                 if (ok) {
+                    for (const ch of webPriceChanges) {
+                        await notifyDirectorPriceChange(ch);
+                    }
                     saveWebCacheToLocal();
                     renderPublicWebsite();
-                    toast('🎉 Đã lưu & xuất bản thành công! Mọi thiết bị đều xem được ngay.');
+                    toast(webPriceChanges.length
+                        ? '🎉 Đã xuất bản & gửi thông báo sửa giá phòng vào Hộp thư Giám đốc!'
+                        : '🎉 Đã lưu & xuất bản thành công! Mọi thiết bị đều xem được ngay.');
                 }
             } catch (e) {
                 console.error('Lỗi lưu CMS:', e);
@@ -9172,6 +9406,9 @@
             toggleCreateBookPriceEdit,
             toggleEditBkPriceMode,
             saveBookingCustomPrice,
+            markPriceAlertRead,
+            markAllPriceAlertsRead,
+            openBookingFromPriceAlert,
             checkInFromCal,
             openExtendStayModal,
             openTransferRoomModal,
