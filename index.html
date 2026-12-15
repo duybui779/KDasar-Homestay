@@ -1834,96 +1834,152 @@
                     <div id="acc-fin-hr" class="px-3.5 pb-3.5 pt-3 border-t border-emerald-100 space-y-3 text-xs">
                         <div id="execDualLockBanner" class="p-2.5 rounded-xl border text-[11px] font-bold"></div>
 
-                        <div class="space-y-1.5">
-                            <div class="flex flex-wrap items-center justify-between gap-1">
-                                <span class="font-extrabold text-[11px] text-slate-800 uppercase">
-                                    <i class="fa-solid fa-users text-emerald-700 mr-1"></i>Bảng Danh Sách Nhân Sự Tại Homestay
-                                </span>
-                                <span id="hrTotalPayrollBadge" class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2.5 py-0.5 rounded-full border border-emerald-300">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-extrabold text-[11px] text-slate-800 uppercase">
+                                <i class="fa-solid fa-users text-emerald-700 mr-1"></i><span id="hrSectionTitle">Bảng Danh Sách Nhân Sự Tại Homestay</span>
+                            </span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="hrTotalPayrollBadge" class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full border border-emerald-300">
                                     Quỹ lương: 0đ
                                 </span>
-                            </div>
-
-                            <div class="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
-                                <table class="w-full text-left border-collapse text-[11px] min-w-[660px]">
-                                    <thead>
-                                        <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
-                                            <th class="p-2">Mã ID &amp; Họ tên</th>
-                                            <th class="p-2">Vị trí</th>
-                                            <th class="p-2 text-center">Ngày nhận việc</th>
-                                            <th class="p-2 text-center">Thâm niên tại home</th>
-                                            <th class="p-2 text-right">Mức lương/tháng</th>
-                                            <th class="p-2 text-center">Số ngày làm việc</th>
-                                            <th class="p-2 text-right">Lương tạm tính</th>
-                                            <th class="p-2 text-center">Thao tác</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="hrSummaryTbody" class="divide-y divide-slate-200 bg-white"></tbody>
-                                </table>
+                                <button id="btnOpenCreateStaffModal" type="button" onclick="openCreateStaffModal()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-3 py-1.5 rounded-xl text-[11px] shadow-xs flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-plus"></i><span>+ Thêm Nhân Sự</span>
+                                </button>
                             </div>
                         </div>
 
-                        <div id="addStaffFormBox" class="bg-indigo-50/70 p-3 rounded-2xl border border-indigo-200 space-y-2.5">
-                            <p class="font-extrabold text-indigo-950 uppercase text-[11px]">
-                                <i class="fa-solid fa-user-plus mr-1"></i>Thêm Hồ Sơ Nhân Sự &amp; Phân Quyền
-                            </p>
-                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                <div>
-                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên *</label>
-                                    <input id="newStfName" type="text" placeholder="Nhập họ tên..." class="w-full border rounded-xl p-2 bg-white font-semibold">
-                                </div>
-                                <div>
-                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Vị trí / Chức vụ</label>
-                                    <select id="newStfRole" onchange="onNewStaffRoleChange()" class="w-full border rounded-xl p-2 bg-white font-bold text-indigo-900">
-                                        <option value="housekeeper">🧹 Quản gia</option>
-                                        <option value="reception">🛎️ Lễ tân</option>
-                                        <option value="manager">📋 Quản lý</option>
-                                        <option value="vice_director">👔 Phó Giám đốc</option>
-                                        <option value="director">👑 Giám đốc</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label class="text-[9px] font-bold text-emerald-800 uppercase block mb-0.5">Ngày vào nhận việc</label>
-                                    <input id="newStfJoin" type="date" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-bold text-emerald-900">
-                                </div>
-                                <div>
-                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Mức lương cơ bản (VNĐ)</label>
-                                    <input id="newStfSalary" type="text" inputmode="numeric" data-vnd="1" value="8.500.000" class="w-full border rounded-xl p-2 bg-white font-extrabold text-indigo-800">
-                                </div>
-                                <div>
-                                    <label class="text-[9px] font-bold text-amber-800 uppercase block mb-0.5">Số ngày làm việc tại home</label>
-                                    <input id="newStfDays" type="number" min="0" max="31" value="26" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
-                                </div>
-                                <div>
-                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Tên đăng nhập *</label>
-                                    <input id="newStfEmail" type="email" placeholder="email@domain.com" class="w-full border rounded-xl p-2 bg-white font-semibold">
-                                </div>
-                                <div class="col-span-2 sm:col-span-3">
-                                    <label class="text-[9px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao lúc nhận việc</label>
-                                    <input id="newStfEquip" type="text" placeholder="VD: Chìa khóa phòng, bộ đàm..." class="w-full border rounded-xl p-2 bg-white">
-                                </div>
-                            </div>
-
-                            <div class="bg-white p-2.5 rounded-xl border border-indigo-100 space-y-1.5">
-                                <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Phân quyền truy cập &amp; nhận cảnh báo:</span>
-                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] font-semibold text-slate-700">
-                                    <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_calendar" checked class="accent-indigo-600"> Lịch &amp; Đặt phòng</label>
-                                    <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_rooms" checked class="accent-indigo-600"> 6 Phòng &amp; F&amp;B</label>
-                                    <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_dash" class="accent-indigo-600"> Báo cáo tài chính</label>
-                                    <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_inv" checked class="accent-indigo-600"> Kho &amp; Tài sản</label>
-                                    <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_fin" checked class="accent-indigo-600"> Quản trị / GĐ</label>
-                                    <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_webcms" class="accent-indigo-600"> Sửa Website</label>
-                                    <label class="flex items-center gap-1.5 text-amber-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webNotify" checked class="accent-amber-600"> 🔔 Nhận cảnh báo &amp; xem hộp thư khách đặt phòng từ Web</label>
-                                    <label class="flex items-center gap-1.5 text-indigo-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webAnalytics" class="accent-indigo-600"> 📊 Xem thống kê lượt nhấp &amp; IP khách</label>
-                                </div>
-                            </div>
-
-                            <button type="button" onclick="addNewStaffMember()" class="w-full bg-indigo-600 text-white font-extrabold py-2.5 rounded-xl shadow-xs">
-                                + LƯU HỒ SƠ NHÂN SỰ &amp; PHÂN QUYỀN
-                            </button>
+                        <div id="hrSummaryTableWrap" class="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
+                            <table class="w-full text-left border-collapse text-[11px] min-w-[740px]">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
+                                        <th class="p-2">Mã ID &amp; Họ tên</th>
+                                        <th class="p-2">Vị trí</th>
+                                        <th class="p-2 text-center">Ngày nhận việc</th>
+                                        <th class="p-2 text-center">Số ngày làm việc</th>
+                                        <th class="p-2 text-right">Lương + Phụ cấp</th>
+                                        <th class="p-2 text-center">Công tháng</th>
+                                        <th class="p-2 text-right">Lương tạm tính</th>
+                                        <th class="p-2 text-center">Hồ sơ &amp; Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="hrSummaryTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+                            </table>
                         </div>
 
                         <div id="hrContainer" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- MODAL THÊM NHÂN SỰ -->
+                    <div id="createStaffModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden my-auto">
+                            <div class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
+                                <div>
+                                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i>Thêm Hồ Sơ Nhân Sự &amp; Phân Quyền</h3>
+                                    <p class="text-[10px] text-indigo-100 mt-0.5">CCCD • Lương &amp; Phụ cấp • Tự tính số ngày làm việc • Giấy tờ tùy thân</p>
+                                </div>
+                                <button type="button" onclick="confirmCancelStaffModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                            </div>
+
+                            <div class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên *</label>
+                                        <input id="newStfName" type="text" placeholder="Nhập họ và tên..." class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Tên đăng nhập (Email) *</label>
+                                        <input id="newStfEmail" type="email" placeholder="email@domain.com" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                    </div>
+                                </div>
+
+                                <div class="bg-amber-50/50 p-2.5 rounded-xl border border-amber-200 space-y-2">
+                                    <p class="text-[10px] font-extrabold text-amber-900 uppercase"><i class="fa-solid fa-id-card mr-1"></i>Thông tin Căn Cước Công Dân (CCCD)</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số CCCD</label>
+                                            <input id="newStfCccd" type="text" inputmode="numeric" placeholder="068xxxxxxxxx" class="w-full border rounded-xl p-2 bg-white font-bold">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày cấp</label>
+                                            <input id="newStfCccdDate" type="date" class="w-full border rounded-xl p-2 bg-white font-semibold">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Nơi cấp</label>
+                                            <input id="newStfCccdPlace" type="text" placeholder="Cục CS QLHC về TTXH" class="w-full border rounded-xl p-2 bg-white font-semibold">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Vị trí / Chức vụ</label>
+                                        <select id="newStfRole" onchange="onNewStaffRoleChange()" class="w-full border rounded-xl p-2 bg-white font-bold text-indigo-900">
+                                            <option value="housekeeper">🧹 Quản gia</option>
+                                            <option value="reception">🛎️ Lễ tân</option>
+                                            <option value="manager">📋 Quản lý</option>
+                                            <option value="vice_director">👔 Phó Giám đốc</option>
+                                            <option value="director">👑 Giám đốc</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Ngày nhận việc</label>
+                                        <input id="newStfJoin" type="date" onchange="updateNewStaffDaysPreview()" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-bold text-emerald-900">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-indigo-800 uppercase block mb-0.5">Số ngày làm việc (Tự tính)</label>
+                                        <input id="newStfDaysPreview" type="text" readonly value="0 ngày" class="w-full border border-indigo-200 rounded-xl p-2 bg-indigo-50 font-extrabold text-center text-indigo-900">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Mức lương cơ bản (VNĐ)</label>
+                                        <input id="newStfSalary" type="text" inputmode="numeric" data-vnd="1" value="8.500.000" class="w-full border rounded-xl p-2 bg-white font-extrabold text-indigo-800">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Phụ cấp (VNĐ)</label>
+                                        <input id="newStfAllowance" type="text" inputmode="numeric" data-vnd="1" value="0" class="w-full border rounded-xl p-2 bg-white font-extrabold text-emerald-700">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Công tháng mặc định</label>
+                                        <input id="newStfDays" type="number" min="0" max="31" value="26" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
+                                    </div>
+                                    <div class="col-span-2 sm:col-span-3">
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
+                                        <input id="newStfEquip" type="text" placeholder="VD: Chìa khóa phòng, bộ đàm..." class="w-full border rounded-xl p-2 bg-white">
+                                    </div>
+                                </div>
+
+                                <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="text-[10px] font-extrabold text-slate-700 uppercase"><i class="fa-solid fa-folder-open mr-1 text-indigo-600"></i>Giấy tờ tùy thân (Gửi bao nhiêu ảnh cũng được)</span>
+                                        <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-2.5 py-1 rounded-lg text-[10px] inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-upload"></i><span>+ Chọn ảnh giấy tờ</span>
+                                            <input id="newStfDocsInput" type="file" accept="image/*" multiple class="hidden" onchange="handleNewStaffDocsUpload(event)">
+                                        </label>
+                                    </div>
+                                    <div id="newStfDocsPreview" class="grid grid-cols-3 sm:grid-cols-4 gap-2"></div>
+                                </div>
+
+                                <div class="bg-white p-2.5 rounded-xl border border-indigo-200 space-y-1.5">
+                                    <span class="text-[10px] font-extrabold text-indigo-900 uppercase block">Phân quyền chức năng trên hệ thống:</span>
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] font-semibold text-slate-700">
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_calendar" checked class="accent-indigo-600"> Lịch &amp; Đặt phòng</label>
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_rooms" checked class="accent-indigo-600"> 6 Phòng &amp; F&amp;B</label>
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_dash" class="accent-indigo-600"> Báo cáo tài chính</label>
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_inv" checked class="accent-indigo-600"> Kho &amp; Tài sản</label>
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_inbox" checked class="accent-indigo-600"> Hộp thư &amp; Duyệt</label>
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_fin" class="accent-indigo-600"> Quản trị / Cài đặt</label>
+                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_webcms" class="accent-indigo-600"> Sửa Website</label>
+                                        <label class="flex items-center gap-1.5 text-emerald-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_staffView" class="accent-emerald-600"> 👥 Xem &amp; Quản lý Danh sách Nhân sự (do Giám đốc cấp)</label>
+                                        <label class="flex items-center gap-1.5 text-amber-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webNotify" checked class="accent-amber-600"> 🔔 Nhận cảnh báo &amp; xem hộp thư khách đặt phòng từ Web</label>
+                                        <label class="flex items-center gap-1.5 text-indigo-800 font-bold col-span-2 sm:col-span-3"><input type="checkbox" id="permNew_webAnalytics" class="accent-indigo-600"> 📊 Xem thống kê lượt nhấp &amp; IP khách</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                                <button type="button" onclick="confirmCancelStaffModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs">Hủy</button>
+                                <button type="button" onclick="confirmSubmitStaffModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm">+ Xác nhận Lưu Nhân Sự</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -3043,6 +3099,11 @@
         }
 
         function isDirectorOnly(user) { return user && user.role === 'director'; }
+        function canManageStaffList(user) {
+            if (!user) return false;
+            if (isDirectorOnly(user)) return true;
+            return user.perms?.staffView === true;
+        }
         function isExecutive(user) { return user && (user.role === 'director' || user.role === 'vice_director'); }
         function countExecutives() { return staffList.filter(s => s.role === 'director' || s.role === 'vice_director').length; }
         function requiresMultiExecApproval() { return countExecutives() >= 2; }
@@ -7900,62 +7961,94 @@
 
             renderDebtReceivablesSection();
 
-            // Bảng nhân sự
+            // Bảng nhân sự & Phân quyền
+            const canManageStaff = canManageStaffList(user);
             const execCount = countExecutives();
             const lockBanner = document.getElementById('execDualLockBanner');
-            lockBanner.className = execCount >= 2
-                ? 'p-2.5 rounded-xl border text-[11px] font-bold bg-rose-50 border-rose-300 text-rose-900'
-                : 'p-2.5 rounded-xl border text-[11px] font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
-            lockBanner.innerText = execCount >= 2
-                ? `🔒 Đang bật Đồng duyệt xóa Ban Lãnh Đạo (${execCount} Giám đốc / Phó GĐ).`
-                : `ℹ️ Giám đốc có thể bật/tắt quyền xem thông báo đặt phòng Web và thống kê lượt nhấp & IP cho từng người bên dưới.`;
+            const addStaffBtn = document.getElementById('btnOpenCreateStaffModal');
+            const summaryWrap = document.getElementById('hrSummaryTableWrap');
+            const payrollBadge = document.getElementById('hrTotalPayrollBadge');
+            const hrTitle = document.getElementById('hrSectionTitle');
 
-            const visibleStaff = exec ? staffList : staffList.filter(s => s.email === user?.email);
-            const totalPayroll = visibleStaff.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)), 0);
-            document.getElementById('hrTotalPayrollBadge').innerText = `Quỹ lương (${visibleStaff.length} người): ${money(totalPayroll)}`;
+            if (addStaffBtn) addStaffBtn.classList.toggle('hidden', !canManageStaff);
+            if (lockBanner) lockBanner.classList.toggle('hidden', !canManageStaff);
+            if (summaryWrap) summaryWrap.classList.toggle('hidden', !canManageStaff);
+            if (payrollBadge) payrollBadge.classList.toggle('hidden', !canManageStaff);
+            if (hrTitle) hrTitle.innerText = canManageStaff ? 'Bảng Danh Sách Nhân Sự Tại Homestay' : 'Thông Tin Hồ Sơ Cá Nhân Của Bạn';
 
-            document.getElementById('hrSummaryTbody').innerHTML = visibleStaff.map(s => {
-                const tenureDays = calcTotalTenureDays(s.join);
-                const netSalary = Math.round((Number(s.base || 0) / 30) * Number(s.days || 0));
-                return `<tr>
-                    <td class="p-2"><span class="font-extrabold text-indigo-800 block">${s.name}</span><span class="text-[9px] text-slate-500">${s.email}</span></td>
-                    <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
-                    <td class="p-2 text-center font-bold">${fmtVNDate(s.join)}</td>
-                    <td class="p-2 text-center font-bold">${tenureDays} ngày</td>
-                    <td class="p-2 text-right font-bold">${money(s.base)}</td>
-                    <td class="p-2 text-center">
-                        <div class="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-0.5">
-                            ${exec ? `<button type="button" onclick="adjustStaffWorkDays('${s.id}', -1)" class="w-4 h-4 rounded bg-white border font-extrabold">-</button>` : ''}
-                            <span class="font-extrabold px-1">${s.days} ngày</span>
-                            ${exec ? `<button type="button" onclick="adjustStaffWorkDays('${s.id}', 1)" class="w-4 h-4 rounded bg-white border font-extrabold">+</button>` : ''}
-                        </div>
-                    </td>
-                    <td class="p-2 text-right font-extrabold text-emerald-700">${money(netSalary)}</td>
-                    <td class="p-2 text-center">
-                        ${exec && s.email !== user?.email ? `<button type="button" onclick="requestDeleteItem('staff','${s.id}','Nhân sự ${s.name}')" class="bg-rose-100 text-rose-700 px-2 py-1 rounded-lg font-bold text-[10px]">Xóa</button>` : '<span class="text-[10px] text-slate-400">Active</span>'}
-                    </td>
-                </tr>`;
-            }).join('');
+            if (lockBanner && canManageStaff) {
+                lockBanner.className = execCount >= 2
+                    ? 'p-2.5 rounded-xl border text-[11px] font-bold bg-rose-50 border-rose-300 text-rose-900'
+                    : 'p-2.5 rounded-xl border text-[11px] font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
+                lockBanner.innerText = execCount >= 2
+                    ? `🔒 Đang bật Đồng duyệt xóa Ban Lãnh Đạo (${execCount} Giám đốc / Phó GĐ).`
+                    : `ℹ️ Chỉ Giám đốc hoặc người được Giám đốc cấp quyền mới xem được toàn bộ danh sách nhân sự. Nhân viên chỉ xem được hồ sơ của chính mình.`;
+            }
+
+            const visibleStaff = canManageStaff ? staffList : staffList.filter(s => s.email === user?.email || s.id === user?.id);
+            const totalPayroll = visibleStaff.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + Number(s.allowance || 0), 0);
+            if (payrollBadge) payrollBadge.innerText = `Quỹ lương (${visibleStaff.length} người): ${money(totalPayroll)}`;
+
+            if (canManageStaff) {
+                document.getElementById('hrSummaryTbody').innerHTML = visibleStaff.map(s => {
+                    const tenureDays = calcTotalTenureDays(s.join);
+                    const allow = Number(s.allowance || 0);
+                    const netSalary = Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + allow;
+                    const docCount = Array.isArray(s.docs) ? s.docs.length : 0;
+                    return `<tr>
+                        <td class="p-2"><span class="font-extrabold text-indigo-800 block">${s.name}</span><span class="text-[9px] text-slate-500">${s.email}</span></td>
+                        <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
+                        <td class="p-2 text-center font-bold">${fmtVNDate(s.join)}</td>
+                        <td class="p-2 text-center font-extrabold text-indigo-700">${tenureDays} ngày</td>
+                        <td class="p-2 text-right font-bold">${money(s.base)}${allow > 0 ? `<span class="block text-[9px] text-emerald-700">+ Phụ cấp ${money(allow)}</span>` : ''}</td>
+                        <td class="p-2 text-center">
+                            <div class="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-0.5">
+                                <button type="button" onclick="adjustStaffWorkDays('${s.id}', -1)" class="w-4 h-4 rounded bg-white border font-extrabold">-</button>
+                                <span class="font-extrabold px-1">${s.days} ngày</span>
+                                <button type="button" onclick="adjustStaffWorkDays('${s.id}', 1)" class="w-4 h-4 rounded bg-white border font-extrabold">+</button>
+                            </div>
+                        </td>
+                        <td class="p-2 text-right font-extrabold text-emerald-700">${money(netSalary)}</td>
+                        <td class="p-2 text-center space-x-1">
+                            <button type="button" onclick="openStaffDetailModal('${s.id}')" class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-lg font-bold text-[10px]">📄 ${docCount} ảnh</button>
+                            ${s.email !== user?.email && (isDir || exec) ? `<button type="button" onclick="requestDeleteItem('staff','${s.id}','Nhân sự ${s.name}')" class="bg-rose-100 text-rose-700 px-2 py-1 rounded-lg font-bold text-[10px]">Xóa</button>` : ''}
+                        </td>
+                    </tr>`;
+                }).join('');
+            } else {
+                document.getElementById('hrSummaryTbody').innerHTML = '';
+            }
 
             document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
-                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: false };
+                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, webNotify: true, webAnalytics: false, staffView: false };
                 const isTargetDirector = (s.role === 'director');
                 const analChecked = isTargetDirector || p.webAnalytics === true;
+                const staffViewChecked = isTargetDirector || p.staffView === true;
+                const tenureDays = calcTotalTenureDays(s.join);
+                const allow = Number(s.allowance || 0);
+                const docCount = Array.isArray(s.docs) ? s.docs.length : 0;
                 return `<div class="p-3 rounded-2xl border bg-slate-50 space-y-2">
-                    <div class="flex justify-between">
+                    <div class="flex flex-wrap justify-between items-start gap-2">
                         <div>
                             <p class="font-extrabold text-indigo-700">${s.name} <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></p>
-                            <p class="text-[10px] text-slate-500">Tài khoản: <b>${s.email}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
+                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                            <p class="text-[10px] text-slate-600">CCCD: <b>${s.cccd || 'Chưa cập nhật'}</b>${s.cccdDate ? ` (Cấp ${fmtVNDate(s.cccdDate)})` : ''}${s.cccdPlace ? ` • ${s.cccdPlace}` : ''}</p>
+                            <p class="text-[10px] text-slate-600">Lương cơ bản: <b class="text-indigo-800">${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
                         </div>
+                        <button type="button" onclick="openStaffDetailModal('${s.id}')" class="bg-indigo-600 text-white px-2.5 py-1.5 rounded-xl font-bold text-[10px] shrink-0">
+                            <i class="fa-solid fa-id-card mr-1"></i>Hồ sơ &amp; Giấy tờ (${docCount})
+                        </button>
                     </div>
-                    ${exec ? `<div class="bg-white p-2 rounded-xl border flex flex-wrap gap-2 text-[10px] font-bold">
+                    ${canManageStaff ? `<div class="bg-white p-2 rounded-xl border flex flex-wrap gap-2 text-[10px] font-bold">
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.calendar !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','calendar',this.checked)"> Lịch phòng</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.rooms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','rooms',this.checked)"> 6 Phòng</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.dash !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','dash',this.checked)"> Tài chính</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.inv !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','inv',this.checked)"> Kho NXT</label>
+                        <label class="flex items-center gap-1"><input type="checkbox" ${p.inbox !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','inbox',this.checked)"> Hộp thư</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.fin !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','fin',this.checked)"> Quản trị</label>
                         <label class="flex items-center gap-1"><input type="checkbox" ${p.webcms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webcms',this.checked)"> Sửa Web</label>
                         <label class="flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"><input type="checkbox" ${p.webNotify !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webNotify',this.checked)" class="accent-amber-600"> 🔔 Cảnh báo đặt phòng Web</label>
+                        ${isDir && !isTargetDirector ? `<label class="flex items-center gap-1 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"><input type="checkbox" ${staffViewChecked ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','staffView',this.checked)" class="accent-emerald-600"> 👥 Xem DS Nhân sự</label>` : ''}
                         ${isDir && !isTargetDirector ? `<label class="flex items-center gap-1 text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"><input type="checkbox" ${analChecked ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webAnalytics',this.checked)" class="accent-indigo-600"> 📊 Xem lượt nhấp &amp; IP</label>` : ''}
                     </div>` : ''}
                 </div>`;
@@ -8098,13 +8191,101 @@
             );
         }
 
+        let pendingStaffDocs = [];
+
+        function updateNewStaffDaysPreview() {
+            const joinVal = document.getElementById('newStfJoin')?.value || TODAY_STR;
+            const el = document.getElementById('newStfDaysPreview');
+            if (el) el.value = `${calcTotalTenureDays(joinVal)} ngày`;
+        }
+
+        function openCreateStaffModal() {
+            const user = getCurrentStaffProfile();
+            if (!canManageStaffList(user)) { toast('⛔ Chỉ Giám đốc hoặc người được cấp quyền mới được thêm nhân sự!'); return; }
+            pendingStaffDocs = [];
+            renderPendingStaffDocs();
+            document.getElementById('newStfName').value = '';
+            document.getElementById('newStfEmail').value = '';
+            document.getElementById('newStfCccd').value = '';
+            document.getElementById('newStfCccdDate').value = '';
+            document.getElementById('newStfCccdPlace').value = '';
+            document.getElementById('newStfEquip').value = '';
+            document.getElementById('newStfSalary').value = '8.500.000';
+            document.getElementById('newStfAllowance').value = '0';
+            document.getElementById('newStfJoin').value = TODAY_STR;
+            document.getElementById('newStfRole').value = 'housekeeper';
+            onNewStaffRoleChange();
+            updateNewStaffDaysPreview();
+            const staffViewChk = document.getElementById('permNew_staffView');
+            if (staffViewChk) staffViewChk.disabled = !isDirectorOnly(user);
+            document.getElementById('createStaffModal').classList.remove('hidden');
+        }
+
+        function closeCreateStaffModal() {
+            document.getElementById('createStaffModal').classList.add('hidden');
+        }
+
+        function confirmCancelStaffModal() {
+            openYesNoConfirm('Xác nhận hủy thêm nhân sự', 'Bạn xác nhận muốn hủy thao tác thêm hồ sơ nhân sự này?', () => {
+                closeCreateStaffModal();
+            });
+        }
+
+        function confirmSubmitStaffModal() {
+            const name = document.getElementById('newStfName').value.trim();
+            const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
+            if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập (Email)!'); return; }
+            openYesNoConfirm('Xác nhận thêm nhân sự', `Bạn đã xác nhận lưu hồ sơ nhân sự "${name}" (${email}) lên hệ thống?`, async () => {
+                await addNewStaffMember();
+                closeCreateStaffModal();
+            });
+        }
+
+        function handleNewStaffDocsUpload(ev) {
+            const files = Array.from(ev.target.files || []);
+            if (!files.length) return;
+            files.forEach(file => {
+                compressImageUnder200KB(file, 850, (dataUrl) => {
+                    pendingStaffDocs.push({ name: file.name, dataUrl });
+                    renderPendingStaffDocs();
+                });
+            });
+            ev.target.value = '';
+        }
+
+        function renderPendingStaffDocs() {
+            const box = document.getElementById('newStfDocsPreview');
+            if (!box) return;
+            if (!pendingStaffDocs.length) {
+                box.innerHTML = '<p class="col-span-full text-[10px] text-slate-400 italic">Chưa chọn ảnh giấy tờ tùy thân nào.</p>';
+                return;
+            }
+            box.innerHTML = pendingStaffDocs.map((d, idx) => `
+                <div class="relative border rounded-xl overflow-hidden bg-white shadow-2xs">
+                    <img src="${d.dataUrl}" class="w-full h-20 object-cover">
+                    <button type="button" onclick="removePendingStaffDoc(${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
+                    <p class="text-[9px] truncate px-1 py-0.5 text-slate-600">${d.name || 'Giấy tờ #' + (idx + 1)}</p>
+                </div>
+            `).join('');
+        }
+
+        function removePendingStaffDoc(idx) {
+            pendingStaffDocs.splice(idx, 1);
+            renderPendingStaffDocs();
+        }
+
         function onNewStaffRoleChange() {
             const r = document.getElementById('newStfRole').value;
             const isEx = (r === 'director' || r === 'vice_director');
             const isDirRole = (r === 'director');
             document.getElementById('permNew_dash').checked = isEx || r === 'manager';
+            document.getElementById('permNew_fin').checked = isEx;
             document.getElementById('permNew_webcms').checked = isEx;
             document.getElementById('permNew_webNotify').checked = true;
+            const inboxChk = document.getElementById('permNew_inbox');
+            if (inboxChk) inboxChk.checked = true;
+            const svChk = document.getElementById('permNew_staffView');
+            if (svChk) svChk.checked = isDirRole;
             const analChk = document.getElementById('permNew_webAnalytics');
             if (analChk) analChk.checked = isDirRole;
         }
@@ -8114,30 +8295,109 @@
             const role = document.getElementById('newStfRole').value;
             const join = document.getElementById('newStfJoin').value || TODAY_STR;
             const base = parseVndNumber(document.getElementById('newStfSalary').value || 8500000);
+            const allowance = parseVndNumber(document.getElementById('newStfAllowance').value || 0);
             const days = Number(document.getElementById('newStfDays').value || 26);
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
+            const cccd = document.getElementById('newStfCccd').value.trim();
+            const cccdDate = document.getElementById('newStfCccdDate').value || '';
+            const cccdPlace = document.getElementById('newStfCccdPlace').value.trim();
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
             if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập!'); return; }
 
             const canAnal = (role === 'director') || (document.getElementById('permNew_webAnalytics')?.checked || false);
+            const canStaffView = (role === 'director') || (document.getElementById('permNew_staffView')?.checked || false);
             await addDoc(pubCol('staff'), {
                 staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
-                role, name, email, join, equip, days, base,
+                role, name, email, join, equip, days, base, allowance,
+                cccd, cccdDate, cccdPlace,
+                docs: pendingStaffDocs.slice(),
                 perms: {
                     calendar: document.getElementById('permNew_calendar').checked,
                     rooms: document.getElementById('permNew_rooms').checked,
                     dash: document.getElementById('permNew_dash').checked,
                     inv: document.getElementById('permNew_inv').checked,
-                    fin: document.getElementById('permNew_fin').checked || canAnal,
+                    inbox: document.getElementById('permNew_inbox')?.checked !== false,
+                    fin: document.getElementById('permNew_fin').checked || canAnal || canStaffView,
                     webcms: document.getElementById('permNew_webcms').checked,
+                    staffView: canStaffView,
                     webNotify: document.getElementById('permNew_webNotify').checked,
                     webAnalytics: canAnal
                 }
             });
-            document.getElementById('newStfName').value = '';
-            document.getElementById('newStfEmail').value = '';
-            document.getElementById('newStfEquip').value = '';
+            pendingStaffDocs = [];
             toast(`✅ Đã lưu hồ sơ nhân sự ${name}!`);
+        }
+
+        function openStaffDetailModal(staffId) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s) return;
+            const user = getCurrentStaffProfile();
+            const canEditDocs = canManageStaffList(user) || (user?.email === s.email || user?.id === s.id);
+            const tenureDays = calcTotalTenureDays(s.join);
+            const allow = Number(s.allowance || 0);
+            const docs = Array.isArray(s.docs) ? s.docs : [];
+            const docsHtml = docs.length
+                ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${docs.map((d, idx) => `
+                    <div class="relative border rounded-xl overflow-hidden bg-slate-50">
+                        <a href="${d.dataUrl}" target="_blank" rel="noopener"><img src="${d.dataUrl}" class="w-full h-28 object-cover"></a>
+                        ${canEditDocs ? `<button type="button" onclick="deleteStaffDoc('${s.id}', ${idx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-bold">✕</button>` : ''}
+                        <p class="text-[9px] truncate px-1.5 py-1 text-slate-600">${d.name || 'Giấy tờ #' + (idx + 1)}</p>
+                    </div>`).join('')}</div>`
+                : '<p class="text-[11px] text-slate-400 italic">Chưa có ảnh giấy tờ tùy thân nào.</p>';
+
+            const bodyHtml = `
+                <div class="space-y-2.5 text-xs">
+                    <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-200 space-y-1">
+                        <p class="font-extrabold text-indigo-900 text-sm">${s.name} <span class="text-[10px] bg-white px-2 py-0.5 rounded-full border">${ROLE_LABELS[s.role] || s.role}</span></p>
+                        <p class="text-[11px] text-slate-700">Email: <b>${s.email}</b> • Mã NV: <b>${s.staffCode || '-'}</b></p>
+                        <p class="text-[11px] text-slate-700">Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc (tự tính): <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                        <p class="text-[11px] text-slate-700">Lương cơ bản: <b>${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
+                        <p class="text-[11px] text-slate-700">CCCD: <b>${s.cccd || 'Chưa nhập'}</b> • Ngày cấp: <b>${s.cccdDate ? fmtVNDate(s.cccdDate) : '-'}</b> • Nơi cấp: <b>${s.cccdPlace || '-'}</b></p>
+                        <p class="text-[11px] text-slate-700">Thiết bị bàn giao: <b>${s.equip || 'Không'}</b></p>
+                    </div>
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-[11px] text-slate-800 uppercase">Giấy tờ tùy thân (${docs.length} ảnh)</span>
+                            ${canEditDocs ? `<label class="cursor-pointer bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">
+                                + Gửi thêm ảnh
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="addMoreStaffDocs('${s.id}', event)">
+                            </label>` : ''}
+                        </div>
+                        ${docsHtml}
+                    </div>
+                </div>
+            `;
+            openActionModal(`🪪 Hồ sơ: ${s.name}`, '', bodyHtml, null);
+        }
+
+        function addMoreStaffDocs(staffId, ev) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s) return;
+            const files = Array.from(ev.target.files || []);
+            if (!files.length) return;
+            let currentDocs = Array.isArray(s.docs) ? s.docs.slice() : [];
+            let done = 0;
+            files.forEach(file => {
+                compressImageUnder200KB(file, 850, async (dataUrl) => {
+                    currentDocs.push({ name: file.name, dataUrl });
+                    done++;
+                    if (done === files.length) {
+                        await updateDoc(pubDoc('staff', staffId), { docs: currentDocs });
+                        toast(`✅ Đã tải lên ${files.length} ảnh giấy tờ!`);
+                        openStaffDetailModal(staffId);
+                    }
+                });
+            });
+            ev.target.value = '';
+        }
+
+        async function deleteStaffDoc(staffId, docIdx) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s) return;
+            const nextDocs = (Array.isArray(s.docs) ? s.docs.slice() : []).filter((_, idx) => idx !== docIdx);
+            await updateDoc(pubDoc('staff', staffId), { docs: nextDocs });
+            toast('🗑️ Đã xóa ảnh giấy tờ!');
+            openStaffDetailModal(staffId);
         }
 
         async function adjustStaffWorkDays(staffId, delta) {
@@ -8151,7 +8411,7 @@
             const stf = staffList.find(s => s.id === staffId);
             if (!stf) return;
             const perms = { ...(stf.perms || {}), [key]: val };
-            if (key === 'webAnalytics' && val === true) {
+            if ((key === 'webAnalytics' || key === 'staffView') && val === true) {
                 perms.fin = true;
             }
             await updateDoc(pubDoc('staff', staffId), { perms });
@@ -8896,6 +9156,16 @@
             openApprovalDetailModal,
             approveGeneralItem,
             rejectGeneralItem,
+            openCreateStaffModal,
+            closeCreateStaffModal,
+            confirmCancelStaffModal,
+            confirmSubmitStaffModal,
+            updateNewStaffDaysPreview,
+            handleNewStaffDocsUpload,
+            removePendingStaffDoc,
+            openStaffDetailModal,
+            addMoreStaffDocs,
+            deleteStaffDoc,
             onNewStaffRoleChange,
             addNewStaffMember,
             adjustStaffWorkDays,
