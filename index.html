@@ -7886,9 +7886,10 @@
             const isDir = isDirectorOnly(user);
             const canAnal = canSeeWebAnalytics(user);
 
-            document.getElementById('directorZone').style.display = exec ? 'block' : 'none';
-            document.getElementById('addStaffFormBox').style.display = exec ? 'block' : 'none';
-            document.getElementById('directExpenseCard').style.display = exec ? 'block' : 'none';
+            const dz = document.getElementById('directorZone');
+            if (dz) dz.style.display = exec ? 'block' : 'none';
+            const dec = document.getElementById('directExpenseCard');
+            if (dec) dec.style.display = exec ? 'block' : 'none';
 
             const analCard = document.getElementById('analyticsSectionCard');
             if (analCard) analCard.style.display = canAnal ? 'block' : 'none';
