@@ -1723,8 +1723,8 @@
                         <div class="flex items-center space-x-2.5">
                             <span class="w-6 h-6 rounded-lg bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0">6</span>
                             <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhật ký Xuất / Trả Kho F&amp;B (Cấm xóa)</h4>
-                                <p class="text-[10px] text-slate-500">Lưu vết mọi giao dịch xuất bán, trả kho &amp; đối chiếu HSD</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhật ký Nhập / Xuất / Trả Kho (Cấm xóa)</h4>
+                                <p class="text-[10px] text-slate-500">Ghi nhận tài khoản, mốc thời gian nhập/xuất &amp; bấm xem chi tiết từng phiếu</p>
                             </div>
                         </div>
                         <i id="icon-acc-inv-logs" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
@@ -2267,7 +2267,8 @@
             updateDoc,
             deleteDoc,
             onSnapshot,
-            collection
+            collection,
+            runTransaction
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // =========================================================================
@@ -3836,16 +3837,54 @@
             return fmtVNDate(item.date || item.from || '');
         }
 
-        function getNextDocCode(prefix, listArr) {
+        function scanMaxDocNum(prefix) {
             let maxNum = 0;
+            const pools = [ledgerList, fnbPurchasesList, fnbMovementsList, fnbLogsList, invoicesList];
+            pools.forEach(arr => {
+                (arr || []).forEach(item => {
+                    [item?.docCode, item?.invCode].forEach(c => {
+                        const code = String(c || '');
+                        if (code.startsWith(prefix)) {
+                            const n = parseInt(code.slice(prefix.length), 10);
+                            if (Number.isFinite(n) && n > maxNum) maxNum = n;
+                        }
+                    });
+                });
+            });
+            return maxNum;
+        }
+
+        function getNextDocCode(prefix, listArr) {
+            let maxNum = scanMaxDocNum(prefix);
             (listArr || []).forEach(item => {
-                const code = String(item?.docCode || '');
+                const code = String(item?.docCode || item?.invCode || '');
                 if (code.startsWith(prefix)) {
                     const n = parseInt(code.slice(prefix.length), 10);
                     if (Number.isFinite(n) && n > maxNum) maxNum = n;
                 }
             });
             return prefix + String(maxNum + 1).padStart(5, '0');
+        }
+
+        async function allocateNextDocCode(prefix) {
+            const key = prefix.replace(/[^A-Za-z0-9]/g, '');
+            const scannedMax = scanMaxDocNum(prefix);
+            if (!db) return prefix + String(scannedMax + 1).padStart(5, '0');
+            try {
+                const counterRef = pubDoc('counters', 'doc_sequences');
+                const nextNum = await runTransaction(db, async (tx) => {
+                    const snap = await tx.get(counterRef);
+                    const data = snap.exists() ? snap.data() : {};
+                    const cur = Number(data[key] || 0);
+                    const next = Math.max(cur, scannedMax) + 1;
+                    tx.set(counterRef, { [key]: next }, { merge: true });
+                    return next;
+                });
+                return prefix + String(nextNum).padStart(5, '0');
+            } catch (e) {
+                console.warn('allocateNextDocCode fallback:', e?.message || e);
+                return prefix + String(scannedMax + 1).padStart(5, '0');
+            }
         }
 
         function stripVietnameseAccents(str) {
@@ -3884,7 +3923,7 @@
             const user = getCurrentStaffProfile();
             const now = new Date();
             const prefix = type === 'IN' ? 'KPT/' : 'KPC/';
-            const docCode = extraFields.docCode || getNextDocCode(prefix, ledgerList);
+            const docCode = extraFields.docCode || await allocateNextDocCode(prefix);
             await addDoc(pubCol('ledger'), {
                 docCode,
                 date: customDate || TODAY_STR,
@@ -3905,9 +3944,9 @@
 
         async function recordFnbMovement(fnbId, type, qty, note, customDate, extraFields = {}) {
             const val = Number(qty || 0);
-            if (val <= 0 || !db) return;
+            if (val <= 0 || !db) return '';
             const prefix = type === 'IN' ? 'KPN/' : 'KPX/';
-            const docCode = extraFields.docCode || getNextDocCode(prefix, fnbMovementsList);
+            const docCode = extraFields.docCode || await allocateNextDocCode(prefix);
             await addDoc(pubCol('fnb_movements'), {
                 docCode,
                 date: customDate || TODAY_STR,
@@ -3916,8 +3955,10 @@
                 qty: val,
                 note: note || '',
                 createdAt: new Date().toISOString(),
+                createdAtMs: Date.now(),
                 ...extraFields
             });
+            return docCode;
         }
 
         function getDefaultRoomUnitPrice(roomId, isFullHome) {
@@ -5929,15 +5970,28 @@
             await updateDoc(pubDoc('bookings', bk.id), { orders });
 
             const roomTag = bk.isFullHome ? configState.fullHomeName : bk.roomId;
-            await recordFnbMovement(item.id, 'OUT', addQty, `Xuất bán ${roomTag}`, TODAY_STR);
+            const outDocCode = await recordFnbMovement(item.id, 'OUT', addQty, `Xuất bán ${roomTag}`, TODAY_STR, {
+                itemCode: item.itemCode || '',
+                staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự'
+            });
+            const nowMs = Date.now();
             await addDoc(pubCol('fnb_logs'), {
                 type: 'OUT',
+                docCode: outDocCode,
                 room: roomTag,
+                bookingId: bk.id,
+                guest: bk.guest || '',
+                itemCode: item.itemCode || '',
                 item: item.name,
+                unit: item.unit || 'Cái',
                 qty: addQty,
-                staff: user ? user.name : 'Nhân sự',
-                time: new Date().toLocaleString('vi-VN'),
-                reason: `Phí dịch vụ phòng ${roomTag}`,
+                price: Number(item.price || 0),
+                total: addQty * Number(item.price || 0),
+                staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                staffEmail: user?.email || '',
+                time: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                createdAtMs: nowMs,
+                reason: `Xuất kho bán cho khách phòng ${roomTag} (Đi kèm trả phòng)`,
                 batchExp: item.exp || ''
             });
             bk.orders = orders;
@@ -5959,7 +6013,7 @@
             openActionModal(
                 '↩ Xác nhận Trả Hàng Về Kho (Lưu vết)',
                 `Trả lại 1 ${ord.name} về Kho Tổng. Bắt buộc kiểm tra HSD trên chai/ly phải khớp lô gốc (${batchDate}).`,
-                `<input id="retReasonInp" type="text" placeholder="Lý do trả (VD: Khách báo nhầm, chưa khui nắp)..." class="w-full border rounded-xl p-2.5 bg-slate-50">
+                `<input id="retReasonInp" type="text" value="Khách trả lại không sử dụng" placeholder="Lý do trả (VD: Khách trả lại không sử dụng)..." class="w-full border rounded-xl p-2.5 bg-slate-50 font-semibold">
                  <label class="flex items-center gap-2 text-[11px] font-bold text-rose-700 bg-rose-50 p-2 rounded-xl border border-rose-200 cursor-pointer">
                     <input id="retBatchChk" type="checkbox" checked class="accent-rose-600">
                     <span>Xác nhận nguyên tem &amp; đúng HSD lô gốc (${batchDate})</span>
@@ -5971,26 +6025,41 @@
                     if (!okBatch) { toast('⛔ Không nhận trả hàng lệch HSD lô gốc!'); return false; }
 
                     const user = getCurrentStaffProfile();
+                    const roomTag = bk.isFullHome ? configState.fullHomeName : bk.roomId;
+                    const retReason = reason === 'Khách trả lại không sử dụng' ? reason : `Khách trả lại không sử dụng (${reason})`;
+                    let retDocCode = await allocateNextDocCode('KPN/');
                     if (st) {
                         await updateDoc(pubDoc('fnb_items', st.id), { qty: Number(st.qty) + 1 });
-                        await recordFnbMovement(st.id, 'RETURN', 1, `Trả kho từ ${bk.roomId}: ${reason}`, TODAY_STR);
+                        retDocCode = await recordFnbMovement(st.id, 'IN', 1, `${retReason} — ${roomTag}`, TODAY_STR, {
+                            docCode: retDocCode,
+                            itemCode: st.itemCode || '',
+                            staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự'
+                        });
                     }
                     const orders = [...(bk.orders || [])];
                     orders[oIdx].qty -= 1;
                     if (orders[oIdx].qty <= 0) orders.splice(oIdx, 1);
                     await updateDoc(pubDoc('bookings', bk.id), { orders });
 
+                    const nowMs = Date.now();
                     await addDoc(pubCol('fnb_logs'), {
                         type: 'RETURN',
-                        room: bk.isFullHome ? configState.fullHomeName : bk.roomId,
+                        docCode: retDocCode,
+                        room: roomTag,
+                        bookingId: bk.id,
+                        guest: bk.guest || '',
+                        itemCode: st?.itemCode || '',
                         item: ord.name,
+                        unit: st?.unit || 'Cái',
                         qty: 1,
-                        staff: user ? user.name : 'Nhân sự',
-                        time: new Date().toLocaleString('vi-VN'),
-                        reason,
+                        staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                        staffEmail: user?.email || '',
+                        time: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                        createdAtMs: nowMs,
+                        reason: retReason,
                         batchExp: st?.exp || 'N/A'
                     });
-                    toast(`↩ Đã trả 1 ${ord.name} về Kho & lưu vết Nhật ký!`);
+                    toast(`↩ Đã lập phiếu nhập kho ${retDocCode} (${retReason}) & cập nhật Nhật ký!`);
                 }
             );
         }
@@ -6267,7 +6336,7 @@
             }));
 
             try {
-                const invCode = 'HD-' + Date.now().toString().slice(-4);
+                const invCode = await allocateNextDocCode('KHD/');
                 if (prepaid > 0) {
                     await recordLedgerEntry('IN', 'Thu trả phòng (Thu trước)', `Ghi nhận doanh thu khoản thu trước ${roomLabel} - ${mask(bk.guest)} (${invCode})`, prepaid, 'invoice', invCode, TODAY_STR);
                 }
@@ -6370,7 +6439,7 @@
 
             const finalizeCheckout = async (collectorName) => {
                 try {
-                    const invCode = 'HD-' + Date.now().toString().slice(-4);
+                    const invCode = await allocateNextDocCode('KHD/');
                     if (isDebt && remain > 0) {
                         await addDoc(pubCol('operations'), {
                             kind: 'debt',
@@ -7174,12 +7243,65 @@
                 ${!l.returned ? `<button type="button" onclick="markLostReturned('${l.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Đã trả khách</button>` : '<span class="text-[10px] font-bold text-emerald-700">🟢 Đã trả</span>'}
             </div>`).join('');
 
-            document.getElementById('fnbLogContainer').innerHTML = fnbLogsList.length
-                ? fnbLogsList.map(lg => `<div class="p-2.5 rounded-xl border ${lg.type === 'RETURN' ? 'bg-rose-50 border-rose-300' : 'bg-slate-50'} space-y-0.5">
-                    <div class="flex justify-between"><span class="text-[10px] font-extrabold">${lg.type === 'RETURN' ? '⚠️ TRẢ KHO' : '📤 XUẤT KHO'} • ${lg.room}</span><span class="text-[10px] text-slate-400">${lg.time}</span></div>
-                    <p class="font-bold">${lg.type === 'RETURN' ? '+' : '-'}${lg.qty} ${lg.item} • Lý do: ${lg.reason}</p>
-                </div>`).join('')
-                : `<p class="text-center text-slate-400 italic py-2">Chưa có lịch sử xuất/trả kho.</p>`;
+            const sortedLogs = [...fnbLogsList].sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            document.getElementById('fnbLogContainer').innerHTML = sortedLogs.length
+                ? sortedLogs.map(lg => {
+                    const isIn = lg.type === 'IN';
+                    const isRet = lg.type === 'RETURN';
+                    const badgeTxt = isIn ? '📥 NHẬP KHO' : (isRet ? '↩️ NHẬP KHO (TRẢ)' : '📤 XUẤT KHO');
+                    const cardCls = isIn ? 'bg-emerald-50/60 border-emerald-300 hover:border-emerald-500' : (isRet ? 'bg-rose-50/70 border-rose-300 hover:border-rose-500' : 'bg-indigo-50/50 border-indigo-200 hover:border-indigo-400');
+                    const qtyPrefix = (isIn || isRet) ? '+' : '-';
+                    return `<div onclick="openFnbLogDetailModal('${lg.id}')" class="p-2.5 rounded-xl border cursor-pointer transition ${cardCls} space-y-1">
+                        <div class="flex justify-between items-center gap-2">
+                            <span class="text-[10px] font-extrabold">${badgeTxt}${lg.docCode ? ` <span class="font-mono bg-slate-800 text-white px-1.5 py-0.2 rounded">${lg.docCode}</span>` : ''} • ${lg.room}</span>
+                            <span class="text-[10px] text-slate-500 font-semibold shrink-0">🕒 ${lg.time}</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-2">
+                            <p class="font-bold text-slate-900">${qtyPrefix}${lg.qty} ${lg.unit || ''} ${lg.item} • <span class="font-normal text-slate-600">${lg.reason}</span></p>
+                            <span class="text-[9px] font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border shrink-0">Xem chi tiết &raquo;</span>
+                        </div>
+                        <p class="text-[10px] text-slate-600">👤 Tài khoản: <b>${lg.staff || 'Nhân sự'}</b>${lg.staffEmail ? ` (${lg.staffEmail})` : ''}</p>
+                    </div>`;
+                }).join('')
+                : `<p class="text-center text-slate-400 italic py-2">Chưa có lịch sử nhập/xuất/trả kho.</p>`;
+        }
+
+        function openFnbLogDetailModal(logId) {
+            const lg = fnbLogsList.find(x => x.id === logId);
+            if (!lg) return;
+            const isIn = lg.type === 'IN';
+            const isRet = lg.type === 'RETURN';
+            const title = (isIn || isRet) ? `PHIẾU NHẬP KHO ${lg.docCode ? '(' + lg.docCode + ')' : ''}` : `PHIẾU XUẤT KHO ${lg.docCode ? '(' + lg.docCode + ')' : ''}`;
+            const borderCls = (isIn || isRet) ? 'border-emerald-700' : 'border-indigo-700';
+            const titleCls = (isIn || isRet) ? 'text-emerald-800' : 'text-indigo-800';
+
+            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 ${borderCls} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
+                <div class="flex items-center space-x-2 border-b pb-2">
+                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
+                    <div>
+                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
+                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
+                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
+                    </div>
+                </div>
+                <div class="text-center font-extrabold text-sm uppercase ${titleCls}">${title}</div>
+                <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1 text-[11px]">
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Loại giao dịch:</span><b>${isIn ? '📥 Nhập kho' : (isRet ? '↩️ Nhập kho (Khách trả lại)' : '📤 Xuất kho bán khách')}</b></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Tài khoản thực hiện:</span><b>${lg.staff || 'Nhân sự'}${lg.staffEmail ? ' (' + lg.staffEmail + ')' : ''}</b></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Thời gian ghi nhận:</span><b>${lg.time || ''}</b></div>
+                    <div class="flex justify-between gap-2"><span class="text-slate-500">Phòng / Nguồn:</span><b>${lg.room || ''}${lg.guest ? ' — ' + lg.guest : ''}</b></div>
+                    ${lg.itemCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Mã hàng:</span><b class="font-mono">${lg.itemCode}</b></div>` : ''}
+                    ${lg.batchCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Số Lô:</span><b class="font-mono text-purple-800">${lg.batchCode}</b></div>` : ''}
+                    ${lg.batchExp ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Hạn sử dụng:</span><b>${lg.batchExp}</b></div>` : ''}
+                </div>
+                <div class="border-t border-b py-2 space-y-1 text-[11px]">
+                    <p class="font-extrabold text-slate-900 text-xs">${lg.item}</p>
+                    <div class="flex justify-between"><span>Số lượng ${(isIn || isRet) ? 'nhập' : 'xuất'}:</span><b class="${(isIn || isRet) ? 'text-emerald-700' : 'text-indigo-700'}">${(isIn || isRet) ? '+' : '-'}${lg.qty} ${lg.unit || ''}</b></div>
+                    ${lg.total ? `<div class="flex justify-between"><span>Giá trị bán phòng:</span><b>${money(lg.total)}</b></div>` : ''}
+                    <p class="text-[11px] text-slate-600 pt-1 border-t border-dashed"><b>Nội dung:</b> ${lg.reason}</p>
+                </div>
+            </div>`;
+            document.getElementById('invoiceModal').classList.remove('hidden');
         }
 
         async function approveAssetItem(id) {
@@ -7410,16 +7532,27 @@
                     const totalCost = addQty * unitCost;
                     const user = getCurrentStaffProfile();
 
-                    await updateDoc(pubDoc('fnb_items', item.id), { qty: Number(item.qty) + addQty, unitCost });
+                    const docCode = await allocateNextDocCode('KPN/');
+                    const itemCode = item.itemCode || generateItemCode(item.name);
+                    const batchCode = buildBatchCode(itemCode, buyDate);
+                    const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+                    await updateDoc(pubDoc('fnb_items', item.id), { itemCode, qty: Number(item.qty) + addQty, unitCost });
                     await addDoc(pubCol('fnb_purchases'), {
-                        fnbId: item.id, itemName: item.name, purchaseDate: buyDate,
-                        qtyBought: addQty, unitCost, totalCost, exp: item.exp || '', by: user ? user.name : 'Hệ thống'
+                        docCode, fnbId: item.id, itemCode, batchCode, itemName: item.name, unit: item.unit || 'Cái',
+                        purchaseDate: buyDate, qtyBought: addQty, unitCost, totalCost, exp: item.exp || '',
+                        by: user ? user.name : 'Hệ thống', createdAtText: nowText, createdAtMs: Date.now()
                     });
-                    await recordFnbMovement(item.id, 'IN', addQty, 'Mua nhập kho', buyDate);
+                    await recordFnbMovement(item.id, 'IN', addQty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, batchCode });
+                    await addDoc(pubCol('fnb_logs'), {
+                        type: 'IN', docCode, room: 'Kho Tổng', itemCode, batchCode, item: item.name, unit: item.unit || 'Cái',
+                        qty: addQty, staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Hệ thống',
+                        staffEmail: user?.email || '', time: nowText, createdAtMs: Date.now(),
+                        reason: `Nhập kho hàng hóa (Lô ${batchCode})`, batchExp: item.exp || ''
+                    });
                     if (totalCost > 0) {
-                        await recordLedgerEntry('OUT', 'Mua hàng hóa', `Mua hàng hóa nhập kho: +${addQty} ${item.name} (ĐG ${money(unitCost)})`, totalCost, 'fnb', item.id, buyDate);
+                        await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: +${addQty} ${item.name} (Lô ${batchCode})`, totalCost, 'fnb', item.id, buyDate);
                     }
-                    toast(`✅ Đã nhập +${addQty} ${item.name} lên đám mây!`);
+                    toast(`✅ Đã lập ${docCode} (+${addQty} ${item.name}) lên đám mây!`);
                 }
             );
         }
@@ -7563,7 +7696,7 @@
 
             let itemCode = (document.getElementById('newFnbItemCode')?.value.trim().toUpperCase()) || (existing?.itemCode) || generateItemCode(name);
             const batchCode = buildBatchCode(itemCode, buyDate);
-            const docCode = getNextDocCode('KPN/', fnbPurchasesList);
+            const docCode = await allocateNextDocCode('KPN/');
             const user = getCurrentStaffProfile();
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
 
@@ -7601,6 +7734,24 @@
                     await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: ${qty} ${unit} ${name} (Lô ${batchCode})`, totalCost, 'fnb', fnbRef.id, buyDate);
                 }
             }
+
+            const logNowMs = Date.now();
+            await addDoc(pubCol('fnb_logs'), {
+                type: 'IN',
+                docCode,
+                room: supplier ? `NCC: ${supplier}` : 'Kho Tổng',
+                itemCode,
+                batchCode,
+                item: name,
+                unit,
+                qty,
+                staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Hệ thống',
+                staffEmail: user?.email || '',
+                time: nowText,
+                createdAtMs: logNowMs,
+                reason: `Nhập kho hàng hóa (Lô ${batchCode})`,
+                batchExp: exp
+            });
 
             ['newFnbSupplier', 'newFnbSupplierPhone', 'newFnbSupplierAddr', 'newFnbName', 'newFnbItemCode', 'newFnbUnitCost', 'newFnbTotalCost'].forEach(id => {
                 const el = document.getElementById(id);
@@ -8737,6 +8888,7 @@
             autoSuggestItemCode,
             updateStockInBatchPreview,
             openPurchaseDetailModal,
+            openFnbLogDetailModal,
             addAssetItem,
             addLostFound,
             approveAssetItem,
