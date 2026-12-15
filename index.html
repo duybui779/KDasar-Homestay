@@ -1095,13 +1095,18 @@
                                     </label>
                                 </div>
                                 <div id="bookOtaFieldsBox" class="hidden col-span-2 sm:col-span-4 bg-purple-50/80 border-2 border-purple-300 rounded-2xl p-3 space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <span class="text-[11px] font-extrabold text-purple-900 uppercase">🌐 Chi tiết đơn sàn OTA (Sàn giữ tiền — Ghi Công nợ phải thu khi trả phòng)</span>
+                                    <div class="flex flex-wrap items-center justify-between gap-1">
+                                        <span class="text-[11px] font-extrabold text-purple-900 uppercase">🌐 Chi tiết đơn sàn OTA (Đã khóa Cọc / Voucher / Giá thường)</span>
+                                        <span class="text-[10px] font-bold text-purple-700">Tiền phòng ghi Công nợ • DV gọi thêm (Mì ly, than...) thu trực tiếp</span>
                                     </div>
-                                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
                                         <div>
                                             <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Mã đơn OTA *</label>
                                             <input id="bookOtaCode" type="text" placeholder="VD: AGD-123456" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-extrabold bg-white uppercase">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-indigo-900 uppercase block mb-0.5">Giá phòng OTA/đêm</label>
+                                            <input id="bookOtaUnitPrice" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border-2 border-indigo-400 rounded-xl p-2 text-xs font-extrabold bg-white text-indigo-900">
                                         </div>
                                         <div>
                                             <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Giảm giá OTA</label>
@@ -1117,7 +1122,7 @@
                                         </div>
                                     </div>
                                     <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-[11px]">
-                                        <span class="font-bold text-slate-600">Tiền thực nhận từ OTA (Net phải thu):</span>
+                                        <span class="font-bold text-slate-600">Tiền thực nhận từ OTA (Net ghi Công nợ):</span>
                                         <b id="bookOtaNetPreview" class="text-purple-800 text-xs">0đ</b>
                                     </div>
                                 </div>
@@ -1763,6 +1768,26 @@
                         <div id="approvalBox" class="space-y-2"></div>
                     </div>
                 </div>
+
+                <!-- PHÁT LỆNH GIAO VIỆC KHẨN CẤP (CHUYỂN SANG HỘP THƯ) -->
+                <div id="urgentDispatchCard" class="bg-white rounded-2xl border border-rose-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="toggleAccordion('acc-fin-urgent')" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/40 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-bullhorn"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-rose-700 uppercase">Phát Lệnh Giao Việc Khẩn Cấp</h4>
+                                <p class="text-[10px] text-rose-600">Khóa màn hình nhân viên cho đến khi bấm đồng ý</p>
+                            </div>
+                        </div>
+                        <i id="icon-acc-fin-urgent" class="fa-solid fa-chevron-down text-rose-500 text-xs transition-transform duration-200 rotate-180"></i>
+                    </button>
+                    <div id="acc-fin-urgent" class="px-3.5 pb-3.5 pt-3 border-t border-rose-100 space-y-2 text-xs">
+                        <div class="flex gap-1.5">
+                            <input id="urgentInp" type="text" placeholder="Nhập lệnh khẩn cấp..." class="flex-1 border rounded-xl px-3 py-2">
+                            <button type="button" onclick="sendUrgent()" class="bg-rose-600 text-white px-3.5 py-2 rounded-xl font-bold shrink-0">Phát lệnh</button>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <!-- ================= TAB 5: QUẢN TRỊ / GĐ ================= -->
@@ -1985,25 +2010,7 @@
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
 
-                    <!-- Mục 5: Phát Lệnh Khẩn Cấp -->
-                    <div class="bg-white rounded-2xl border border-rose-300 shadow-xs overflow-hidden">
-                        <button type="button" onclick="toggleAccordion('acc-fin-urgent')" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/40 transition">
-                            <div class="flex items-center space-x-2.5">
-                                <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
-                                <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-rose-700 uppercase">Phát Lệnh Giao Việc Khẩn Cấp</h4>
-                                    <p class="text-[10px] text-rose-600">Khóa màn hình nhân viên cho đến khi bấm đồng ý</p>
-                                </div>
-                            </div>
-                            <i id="icon-acc-fin-urgent" class="fa-solid fa-chevron-down text-rose-500 text-xs transition-transform duration-200"></i>
-                        </button>
-                        <div id="acc-fin-urgent" class="hidden px-3.5 pb-3.5 pt-3 border-t border-rose-100 space-y-2 text-xs">
-                            <div class="flex gap-1.5">
-                                <input id="urgentInp" type="text" placeholder="Nhập lệnh khẩn cấp..." class="flex-1 border rounded-xl px-3 py-2">
-                                <button type="button" onclick="sendUrgent()" class="bg-rose-600 text-white px-3.5 py-2 rounded-xl font-bold shrink-0">Phát lệnh</button>
-                            </div>
-                        </div>
-                    </div>
+
 
                     <!-- Mục 6: Zalo ZNS & Mã ID Voucher -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -4077,19 +4084,46 @@
             if (!box) return;
             const ota = isOtaSource(src);
             box.classList.toggle('hidden', !ota);
+
+            const depInp = document.getElementById('bookDep');
+            const vcInp = document.getElementById('bookVoucher');
+            const priceDispBox = document.getElementById('bookPriceDisplayBox');
+            const priceEditBox = document.getElementById('bookPriceEditBox');
+            const btnEditPrice = document.getElementById('btnEditBookPrice');
+            const priceValEl = document.getElementById('bookPriceDisplayVal');
+
             if (ota) {
+                if (depInp) { depInp.value = '0'; depInp.disabled = true; depInp.classList.add('opacity-50', 'bg-slate-100', 'cursor-not-allowed'); }
+                if (vcInp) { vcInp.value = ''; vcInp.disabled = true; vcInp.classList.add('opacity-50', 'bg-slate-100', 'cursor-not-allowed'); }
+                if (btnEditPrice) btnEditPrice.classList.add('hidden');
+                if (priceEditBox) priceEditBox.classList.add('hidden');
+                if (priceDispBox) { priceDispBox.classList.remove('hidden'); priceDispBox.classList.add('opacity-50'); }
+                if (priceValEl) priceValEl.innerText = 'Khóa (Nhập ở mục OTA)';
+
+                const rid = document.getElementById('bookRoomId')?.value || 'P.01';
+                const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
+                const co = document.getElementById('bookCheckOut')?.value || addDaysISO(TODAY_STR, 1);
+                const nights = calcNights(ci, co);
+                const otaUnitInp = document.getElementById('bookOtaUnitPrice');
+                const defUnit = getDefaultRoomUnitPrice(rid, rid === 'FULL');
+                if (otaUnitInp && parseVndNumber(otaUnitInp.value || 0) === 0) {
+                    otaUnitInp.value = formatVndDots(defUnit);
+                }
+                const unit = parseVndNumber(otaUnitInp?.value || 0) || defUnit;
                 const partner = configState.partners.find(p => p.name === src);
                 const commInp = document.getElementById('bookOtaComm');
                 if (commInp && parseVndNumber(commInp.value || 0) === 0 && partner && Number(partner.rate || 0) > 0) {
-                    const rid = document.getElementById('bookRoomId')?.value || 'P.01';
-                    const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
-                    const co = document.getElementById('bookCheckOut')?.value || addDaysISO(TODAY_STR, 1);
-                    const nights = calcNights(ci, co);
-                    const unit = parseVndNumber(document.getElementById('bookCustomPrice')?.value || 0) || getDefaultRoomUnitPrice(rid, rid === 'FULL');
                     const estComm = Math.round((nights * unit * Number(partner.rate)) / 100);
                     commInp.value = formatVndDots(estComm);
                 }
                 updateOtaNetPreview();
+            } else {
+                if (depInp) { depInp.disabled = false; depInp.classList.remove('opacity-50', 'bg-slate-100', 'cursor-not-allowed'); }
+                if (vcInp) { vcInp.disabled = false; vcInp.classList.remove('opacity-50', 'bg-slate-100', 'cursor-not-allowed'); }
+                if (priceDispBox) priceDispBox.classList.remove('opacity-50');
+                const isDir = isDirectorOnly(getCurrentStaffProfile());
+                if (btnEditPrice) btnEditPrice.classList.toggle('hidden', !isDir);
+                updateBookingPreview();
             }
         }
 
@@ -4100,14 +4134,14 @@
             const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
             const co = document.getElementById('bookCheckOut')?.value || addDaysISO(TODAY_STR, 1);
             const nights = calcNights(ci, co);
-            const rawCustom = document.getElementById('bookCustomPrice')?.value;
-            const unit = (rawCustom && String(rawCustom).trim() !== '') ? parseVndNumber(rawCustom) : getDefaultRoomUnitPrice(rid, rid === 'FULL');
+            const rawOtaUnit = document.getElementById('bookOtaUnitPrice')?.value;
+            const unit = (rawOtaUnit && String(rawOtaUnit).trim() !== '') ? parseVndNumber(rawOtaUnit) : getDefaultRoomUnitPrice(rid, rid === 'FULL');
             const roomCost = nights * unit;
             const otaDisc = parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0);
             const otaComm = parseVndNumber(document.getElementById('bookOtaComm')?.value || 0);
             const otaTax = parseVndNumber(document.getElementById('bookOtaTax')?.value || 0);
             const net = Math.max(0, roomCost - otaDisc - otaComm - otaTax);
-            el.innerText = `${money(net)} (Giá phòng ${money(roomCost)})`;
+            el.innerText = `${money(net)} (Giá phòng ${nights} đêm: ${money(roomCost)})`;
         }
 
         function calcBookingBilling(bk) {
@@ -5252,11 +5286,14 @@
             const createdByEmail = staffUser?.email || '';
             const createdAtText = new Date().toLocaleString('vi-VN');
             const defaultUnitPrice = getDefaultRoomUnitPrice(rid, rid === 'FULL');
-            const rawCustomPrice = document.getElementById('bookCustomPrice')?.value;
-            const effectiveUnitPrice = (isDirectorOnly(staffUser) && rawCustomPrice !== '' && parseVndNumber(rawCustomPrice) >= 0)
-                ? parseVndNumber(rawCustomPrice)
-                : defaultUnitPrice;
             const isOta = isOtaSource(src);
+            const rawCustomPrice = document.getElementById('bookCustomPrice')?.value;
+            const rawOtaUnitPrice = document.getElementById('bookOtaUnitPrice')?.value;
+            const effectiveUnitPrice = isOta
+                ? (rawOtaUnitPrice !== '' && parseVndNumber(rawOtaUnitPrice) > 0 ? parseVndNumber(rawOtaUnitPrice) : defaultUnitPrice)
+                : ((isDirectorOnly(staffUser) && rawCustomPrice !== '' && parseVndNumber(rawCustomPrice) >= 0)
+                    ? parseVndNumber(rawCustomPrice)
+                    : defaultUnitPrice);
             const otaCode = isOta ? (document.getElementById('bookOtaCode')?.value.trim().toUpperCase() || '') : '';
             const finalGuest = guest || (isOta ? `Khách ${src}${otaCode ? ' #' + otaCode : ''}` : '');
             const otaDiscount = isOta ? parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0) : 0;
@@ -6344,11 +6381,17 @@
                     <span class="text-[10px] font-extrabold text-emerald-800 uppercase block">4. Tổng kết thanh toán</span>
                     <div class="flex justify-between text-xs"><span>Tổng tiền (Tiền phòng + Phát sinh):</span><b>${money(roomCost + fnbSum)}</b></div>
                     ${disc > 0 ? `<div class="flex justify-between text-xs text-rose-700"><span>Giảm giá Voucher:</span><b>-${money(disc)}</b></div>` : ''}
-                    <div class="flex justify-between text-xs text-emerald-700"><span>Đã đặt cọc trước:</span><b>-${money(dep)}</b></div>
+                    ${!isOta ? `<div class="flex justify-between text-xs text-emerald-700"><span>Đã đặt cọc trước:</span><b>-${money(dep)}</b></div>` : ''}
+                    ${isOta ? `
+                    <div class="flex justify-between text-xs text-purple-800 font-bold"><span>Tiền phòng OTA (Ghi Công nợ ${bk.source}):</span><b>${money(otaNetRoom)}</b></div>
+                    <div class="flex justify-between items-center pt-2 border-t-2 border-emerald-200">
+                        <span class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Thu trực tiếp tại quầy (Mì ly, than, DV):</span>
+                        <span class="font-extrabold text-lg sm:text-xl text-rose-600">${money(otaLocalExtra)}</span>
+                    </div>` : `
                     <div class="flex justify-between items-center pt-2 border-t-2 border-emerald-200">
                         <span class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Số tiền sẽ thu còn lại:</span>
                         <span class="font-extrabold text-lg sm:text-xl text-rose-600">${money(remain)}</span>
-                    </div>
+                    </div>`}
                 </div>
 
                 ${isOta ? `
@@ -7890,6 +7933,8 @@
             if (dz) dz.style.display = exec ? 'block' : 'none';
             const dec = document.getElementById('directExpenseCard');
             if (dec) dec.style.display = exec ? 'block' : 'none';
+            const udc = document.getElementById('urgentDispatchCard');
+            if (udc) udc.style.display = exec ? 'block' : 'none';
 
             const analCard = document.getElementById('analyticsSectionCard');
             if (analCard) analCard.style.display = canAnal ? 'block' : 'none';
