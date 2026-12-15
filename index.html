@@ -3054,29 +3054,46 @@
             }
         }
 
+        const DEFAULT_DIRECTOR_EMAILS = ['duybui779@gmail.com', 'thanhngo7277@gmail.com'];
+        function isDefaultDirectorEmail(email) {
+            return DEFAULT_DIRECTOR_EMAILS.includes(String(email || '').trim().toLowerCase());
+        }
+
         async function ensureLoggedStaffProfileExists() {
             if (!firebaseUser || firebaseUser.isAnonymous || !firebaseUser.email || !db) return;
             const emailLow = firebaseUser.email.trim().toLowerCase();
+            const isDefaultDir = isDefaultDirectorEmail(emailLow);
             const existing = staffList.find(s => String(s.email || '').trim().toLowerCase() === emailLow);
+            const fullDirPerms = { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, staffView: true, webNotify: true, webAnalytics: true };
             if (!existing) {
                 const isFirstAccount = staffList.length === 0;
+                const makeDirector = isDefaultDir || isFirstAccount;
                 const displayName = firebaseUser.displayName || emailLow.split('@')[0];
                 try {
                     await setDoc(pubDoc('staff', firebaseUser.uid), {
                         staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
-                        role: isFirstAccount ? 'director' : 'reception',
+                        role: makeDirector ? 'director' : 'reception',
                         name: displayName,
                         email: emailLow,
                         join: TODAY_STR,
                         equip: 'Tài khoản hệ thống',
                         days: 0,
-                        base: isFirstAccount ? 15000000 : 7500000,
-                        perms: isFirstAccount
-                            ? { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: true }
-                            : { calendar: true, rooms: true, dash: false, inv: false, fin: false, webcms: false, webNotify: true, webAnalytics: false }
+                        base: makeDirector ? 15000000 : 7500000,
+                        perms: makeDirector
+                            ? fullDirPerms
+                            : { calendar: true, rooms: true, dash: false, inv: false, inbox: true, fin: false, webcms: false, staffView: false, webNotify: true, webAnalytics: false }
                     });
                 } catch (e) {
                     console.warn('Không thể tự tạo hồ sơ nhân sự:', e.message);
+                }
+            } else if (isDefaultDir && (existing.role !== 'director' || existing.perms?.staffView !== true || existing.perms?.webAnalytics !== true || existing.perms?.fin !== true)) {
+                try {
+                    await updateDoc(pubDoc('staff', existing.id), {
+                        role: 'director',
+                        perms: { ...(existing.perms || {}), ...fullDirPerms }
+                    });
+                } catch (e) {
+                    console.warn('Không thể khôi phục quyền giám đốc mặc định:', e.message);
                 }
             }
         }
@@ -3084,20 +3101,29 @@
         function getCurrentStaffProfile() {
             if (!firebaseUser || firebaseUser.isAnonymous) return null;
             const emailLow = (firebaseUser.email || '').trim().toLowerCase();
-            return staffList.find(s => String(s.email || '').trim().toLowerCase() === emailLow) || {
+            const isDefaultDir = isDefaultDirectorEmail(emailLow);
+            const fullDirPerms = { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, staffView: true, webNotify: true, webAnalytics: true };
+            const found = staffList.find(s => String(s.email || '').trim().toLowerCase() === emailLow);
+            if (found) {
+                if (isDefaultDir) {
+                    return { ...found, role: 'director', perms: { ...(found.perms || {}), ...fullDirPerms } };
+                }
+                return found;
+            }
+            return {
                 id: firebaseUser.uid,
                 staffCode: 'ADMIN',
-                role: 'director',
+                role: isDefaultDir ? 'director' : 'reception',
                 name: firebaseUser.email || 'Quản trị viên',
                 email: firebaseUser.email || '',
                 join: TODAY_STR,
                 days: 0,
                 base: 0,
-                perms: { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: true }
+                perms: isDefaultDir ? fullDirPerms : { calendar: true, rooms: true, dash: false, inv: false, inbox: true, fin: false, webcms: false, staffView: false, webNotify: true, webAnalytics: false }
             };
         }
 
-        function isDirectorOnly(user) { return user && user.role === 'director'; }
+        function isDirectorOnly(user) { return Boolean(user && (user.role === 'director' || isDefaultDirectorEmail(user.email))); }
         function canManageStaffList(user) {
             if (!user) return false;
             if (isDirectorOnly(user)) return true;
