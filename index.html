@@ -1450,62 +1450,93 @@
             <!-- ================= TAB 4: KHO F&B, BẢNG KÊ MUA HÀNG, NXT & TÀI SẢN ================= -->
             <section id="tab-inv" class="tab-content hidden space-y-3">
 
-                <!-- Mục 1: Nhập Kho F&B & Tồn Kho Hiện Tại -->
+                <!-- Mục 1: Nhập Kho & Tồn Kho Hiện Tại -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-inv-fnb')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
-                        <div class="flex items-center space-x-2.5">
+                    <div class="p-3.5 flex items-center justify-between gap-2 bg-indigo-50/40 border-b border-slate-100">
+                        <div class="flex items-center space-x-2.5 min-w-0">
                             <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhập Kho F&amp;B &amp; Tồn Kho Hiện Tại</h4>
-                                <p class="text-[10px] text-slate-500">Nhập ngày mua, SL, đơn giá nhập • Tự động ghi Chi &amp; cập nhật NXT</p>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhập Kho</h4>
+                                <p class="text-[10px] text-slate-500 truncate">Tồn kho hiện tại • Tự động cập nhật NXT &amp; đồng bộ bán hàng</p>
                             </div>
                         </div>
-                        <i id="icon-acc-inv-fnb" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200 rotate-180"></i>
-                    </button>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="goToParStockSetup()" class="hidden sm:inline-flex bg-white text-indigo-700 border border-indigo-200 px-2.5 py-1.5 rounded-xl font-extrabold text-[10px]">
+                                ⚙️ Định mức phòng
+                            </button>
+                            <button type="button" onclick="openCreateStockInModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs">
+                                + Nhập Kho
+                            </button>
+                        </div>
+                    </div>
 
-                    <div id="acc-inv-fnb" class="px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
-                        <div class="flex justify-between items-center">
-                            <span class="text-[10px] font-bold text-slate-500 uppercase">Nhập mặt hàng mới vào kho:</span>
+                    <div id="acc-inv-fnb" class="p-3.5 space-y-2.5 text-xs">
+                        <div class="flex justify-end sm:hidden">
                             <button type="button" onclick="goToParStockSetup()" class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg font-extrabold text-[10px]">
                                 ⚙️ Định mức cố định phòng &raquo;
                             </button>
                         </div>
-                        <div class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 bg-slate-50 p-2.5 rounded-xl border">
-                            <div class="col-span-2 sm:col-span-2">
-                                <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">Tên mặt hàng</label>
-                                <input id="newFnbName" type="text" placeholder="VD: Nước suối, Mì ly..." class="w-full border rounded-lg p-1.5 bg-white font-semibold">
-                            </div>
+                        <div id="fnbContainer" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- MODAL NHẬP KHO -->
+                <div id="createStockInModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden my-auto">
+                        <div class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
                             <div>
-                                <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">Ngày mua</label>
-                                <input id="newFnbBuyDate" type="date" class="w-full border rounded-lg p-1.5 bg-white font-semibold">
+                                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-boxes-packing mr-1.5 text-amber-300"></i>Nhập Kho</h3>
+                                <p class="text-[10px] text-indigo-100 mt-0.5">Cập nhật thẳng lên Bảng Nhập - Xuất - Tồn &amp; đồng bộ bán hàng phòng</p>
                             </div>
-                            <div>
-                                <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">SL Mua</label>
-                                <input id="newFnbQty" type="number" value="24" oninput="calcNewFnbPurchaseTotal()" class="w-full border rounded-lg p-1.5 bg-white font-bold text-center">
+                            <button type="button" onclick="confirmCancelStockInModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+
+                        <div class="p-3.5 sm:p-4 overflow-y-auto space-y-2.5 text-xs flex-1">
+                            <div class="bg-indigo-50/70 p-2.5 rounded-xl border border-indigo-200 space-y-1">
+                                <label class="text-[10px] font-extrabold text-indigo-900 uppercase block">Chọn mặt hàng có sẵn hoặc nhập mới</label>
+                                <select id="stockInExistingSelect" onchange="onSelectStockInItem()" class="w-full border border-indigo-300 rounded-xl p-2 font-bold bg-white text-indigo-950"></select>
                             </div>
-                            <div>
-                                <label class="text-[9px] font-bold text-rose-700 uppercase block mb-0.5">Đơn giá nhập</label>
-                                <input id="newFnbUnitCost" type="text" inputmode="numeric" data-vnd="1" placeholder="4.500" oninput="calcNewFnbPurchaseTotal()" class="w-full border border-rose-200 rounded-lg p-1.5 bg-rose-50/40 font-bold text-rose-700">
-                            </div>
-                            <div>
-                                <label class="text-[9px] font-bold text-indigo-700 uppercase block mb-0.5">Giá bán khách</label>
-                                <input id="newFnbPrice" type="text" inputmode="numeric" data-vnd="1" placeholder="15.000" class="w-full border border-indigo-200 rounded-lg p-1.5 bg-indigo-50/30 font-bold text-indigo-700">
-                            </div>
-                            <div class="col-span-1 sm:col-span-3">
-                                <label class="text-[9px] font-bold text-slate-500 uppercase block mb-0.5">Hạn sử dụng (HSD)</label>
-                                <input id="newFnbExp" type="date" class="w-full border rounded-lg p-1.5 bg-white">
-                            </div>
-                            <div class="col-span-1 sm:col-span-3 flex items-end">
-                                <div class="w-full bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 flex justify-between items-center">
-                                    <span class="text-[10px] font-bold text-rose-800">Thành tiền mua:</span>
-                                    <b id="newFnbTotalCostPreview" class="text-xs text-rose-700">0đ</b>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-6 gap-2 bg-slate-50 p-2.5 rounded-xl border">
+                                <div class="col-span-2 sm:col-span-3">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tên mặt hàng *</label>
+                                    <input id="newFnbName" type="text" placeholder="VD: Nước suối, Mì ly..." class="w-full border rounded-xl p-2 bg-white font-semibold">
+                                </div>
+                                <div class="col-span-1 sm:col-span-3">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ngày nhập</label>
+                                    <input id="newFnbBuyDate" type="date" class="w-full border rounded-xl p-2 bg-white font-semibold">
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số lượng nhập *</label>
+                                    <input id="newFnbQty" type="number" value="24" oninput="calcNewFnbPurchaseTotal()" class="w-full border rounded-xl p-2 bg-white font-bold text-center">
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Đơn giá nhập</label>
+                                    <input id="newFnbUnitCost" type="text" inputmode="numeric" data-vnd="1" placeholder="4.500" oninput="calcNewFnbPurchaseTotal()" class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/40 font-bold text-rose-700">
+                                </div>
+                                <div class="col-span-1 sm:col-span-2">
+                                    <label class="text-[10px] font-bold text-indigo-700 uppercase block mb-0.5">Giá bán khách</label>
+                                    <input id="newFnbPrice" type="text" inputmode="numeric" data-vnd="1" placeholder="15.000" class="w-full border border-indigo-200 rounded-xl p-2 bg-indigo-50/30 font-bold text-indigo-700">
+                                </div>
+                                <div class="col-span-1 sm:col-span-3">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Hạn sử dụng (HSD)</label>
+                                    <input id="newFnbExp" type="date" class="w-full border rounded-xl p-2 bg-white">
+                                </div>
+                                <div class="col-span-1 sm:col-span-3 flex items-end">
+                                    <div class="w-full bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2 flex justify-between items-center">
+                                        <span class="text-[10px] font-bold text-rose-800">Thành tiền nhập:</span>
+                                        <b id="newFnbTotalCostPreview" class="text-xs text-rose-700">0đ</b>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                        <button type="button" onclick="addFnbItem()" class="w-full bg-indigo-600 text-white py-2.5 rounded-xl font-extrabold shadow-xs">
-                            + NHẬP HÀNG VÀO KHO TỔNG &amp; GHI CHI MUA HÀNG
-                        </button>
-                        <div id="fnbContainer" class="space-y-2"></div>
+
+                        <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                            <button type="button" onclick="confirmCancelStockInModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-3 rounded-xl text-xs">Hủy</button>
+                            <button type="button" onclick="confirmSubmitStockInModal()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm">
+                                + XÁC NHẬN NHẬP KHO
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -7265,7 +7296,63 @@
             );
         }
 
+        function populateStockInSelect(selectedId = '') {
+            const sel = document.getElementById('stockInExistingSelect');
+            if (!sel) return;
+            sel.innerHTML = `<option value="">➕ Tạo mặt hàng mới hoàn toàn</option>` +
+                fnbList.map(f => `<option value="${f.id}">📦 ${f.name} (Tồn: ${f.qty} • Bán: ${money(f.price)})</option>`).join('');
+            if (selectedId) sel.value = selectedId;
+        }
+
+        function onSelectStockInItem() {
+            const id = document.getElementById('stockInExistingSelect')?.value || '';
+            const item = fnbList.find(f => f.id === id);
+            const nameInp = document.getElementById('newFnbName');
+            const costInp = document.getElementById('newFnbUnitCost');
+            const priceInp = document.getElementById('newFnbPrice');
+            const expInp = document.getElementById('newFnbExp');
+            if (item) {
+                if (nameInp) { nameInp.value = item.name; nameInp.readOnly = true; }
+                if (costInp) costInp.value = formatVndDots(item.unitCost || 0);
+                if (priceInp) priceInp.value = formatVndDots(item.price || 0);
+                if (expInp && item.exp) expInp.value = item.exp;
+            } else {
+                if (nameInp) { nameInp.value = ''; nameInp.readOnly = false; }
+                if (costInp) costInp.value = '';
+                if (priceInp) priceInp.value = '';
+                if (expInp) expInp.value = addDaysISO(TODAY_STR, 90);
+            }
+            calcNewFnbPurchaseTotal();
+        }
+
+        function openCreateStockInModal(preselectId = '') {
+            populateStockInSelect(preselectId);
+            if (!document.getElementById('newFnbBuyDate').value) document.getElementById('newFnbBuyDate').value = TODAY_STR;
+            onSelectStockInItem();
+            document.getElementById('createStockInModal').classList.remove('hidden');
+        }
+
+        function closeCreateStockInModal() {
+            document.getElementById('createStockInModal').classList.add('hidden');
+        }
+
+        function confirmCancelStockInModal() {
+            openYesNoConfirm('Xác nhận hủy nhập kho', 'Bạn xác nhận muốn hủy thao tác nhập kho này?', () => {
+                closeCreateStockInModal();
+            });
+        }
+
+        function confirmSubmitStockInModal() {
+            const name = document.getElementById('newFnbName').value.trim();
+            const qty = Number(document.getElementById('newFnbQty').value || 0);
+            if (!name || qty <= 0) { toast('⚠️ Nhập tên mặt hàng và số lượng > 0!'); return; }
+            openYesNoConfirm('Xác nhận nhập kho', `Bạn đã xác nhận nhập kho +${qty} "${name}" và cập nhật lên Bảng NXT & Bán hàng?`, async () => {
+                await addFnbItem();
+            });
+        }
+
         async function addFnbItem() {
+            const selectedId = document.getElementById('stockInExistingSelect')?.value || '';
             const name = document.getElementById('newFnbName').value.trim();
             const buyDate = document.getElementById('newFnbBuyDate').value || TODAY_STR;
             const qty = Number(document.getElementById('newFnbQty').value || 0);
@@ -7276,19 +7363,41 @@
 
             const totalCost = qty * unitCost;
             const user = getCurrentStaffProfile();
-            const fnbRef = await addDoc(pubCol('fnb_items'), { name, price, unitCost, qty, exp });
-            await addDoc(pubCol('fnb_purchases'), {
-                fnbId: fnbRef.id, itemName: name, purchaseDate: buyDate,
-                qtyBought: qty, unitCost, totalCost, exp, by: user ? user.name : 'Hệ thống'
-            });
-            await recordFnbMovement(fnbRef.id, 'IN', qty, 'Mua nhập hàng mới', buyDate);
-            if (totalCost > 0) {
-                await recordLedgerEntry('OUT', 'Mua hàng hóa', `Mua hàng hóa nhập kho: ${qty} ${name} (ĐG ${money(unitCost)})`, totalCost, 'fnb', fnbRef.id, buyDate);
+            const existing = (selectedId ? fnbList.find(f => f.id === selectedId) : null)
+                || fnbList.find(f => String(f.name || '').trim().toLowerCase() === name.toLowerCase());
+
+            if (existing) {
+                await updateDoc(pubDoc('fnb_items', existing.id), {
+                    qty: Number(existing.qty || 0) + qty,
+                    unitCost,
+                    price: price > 0 ? price : Number(existing.price || 15000),
+                    exp
+                });
+                await addDoc(pubCol('fnb_purchases'), {
+                    fnbId: existing.id, itemName: existing.name, purchaseDate: buyDate,
+                    qtyBought: qty, unitCost, totalCost, exp, by: user ? user.name : 'Hệ thống'
+                });
+                await recordFnbMovement(existing.id, 'IN', qty, 'Nhập kho', buyDate);
+                if (totalCost > 0) {
+                    await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho: +${qty} ${existing.name} (ĐG ${money(unitCost)})`, totalCost, 'fnb', existing.id, buyDate);
+                }
+            } else {
+                const fnbRef = await addDoc(pubCol('fnb_items'), { name, price, unitCost, qty, exp });
+                await addDoc(pubCol('fnb_purchases'), {
+                    fnbId: fnbRef.id, itemName: name, purchaseDate: buyDate,
+                    qtyBought: qty, unitCost, totalCost, exp, by: user ? user.name : 'Hệ thống'
+                });
+                await recordFnbMovement(fnbRef.id, 'IN', qty, 'Nhập kho hàng mới', buyDate);
+                if (totalCost > 0) {
+                    await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho: ${qty} ${name} (ĐG ${money(unitCost)})`, totalCost, 'fnb', fnbRef.id, buyDate);
+                }
             }
+
             document.getElementById('newFnbName').value = '';
             document.getElementById('newFnbUnitCost').value = '';
             calcNewFnbPurchaseTotal();
-            toast(`✅ Đã nhập ${qty} ${name} vào Kho & Bảng kê Thu Chi!`);
+            closeCreateStockInModal();
+            toast(`✅ Đã nhập +${qty} ${name} vào Kho, cập nhật Bảng NXT & đồng bộ bán hàng!`);
         }
 
         async function addAssetItem() {
@@ -8409,6 +8518,11 @@
             renderNxtReportTable,
             openRestockFnbModal,
             addFnbItem,
+            openCreateStockInModal,
+            closeCreateStockInModal,
+            onSelectStockInItem,
+            confirmCancelStockInModal,
+            confirmSubmitStockInModal,
             addAssetItem,
             addLostFound,
             approveAssetItem,
