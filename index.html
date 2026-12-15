@@ -1966,7 +1966,11 @@
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Công tháng mặc định</label>
                                         <input id="newStfDays" type="number" min="0" max="31" value="26" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
                                     </div>
-                                    <div class="col-span-2 sm:col-span-3">
+                                    <div>
+                                        <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Ngày nghỉ trong tháng</label>
+                                        <input id="newStfOffDays" type="number" min="0" max="31" value="0" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-center text-rose-800">
+                                    </div>
+                                    <div class="col-span-2">
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
                                         <input id="newStfEquip" type="text" placeholder="VD: Chìa khóa phòng, bộ đàm..." class="w-full border rounded-xl p-2 bg-white">
                                     </div>
@@ -2004,6 +2008,20 @@
                                 <button type="button" onclick="confirmCancelStaffModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 font-bold text-xs">Hủy</button>
                                 <button type="button" onclick="confirmSubmitStaffModal()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow-sm">+ Xác nhận Lưu Nhân Sự</button>
                             </div>
+                        </div>
+                    </div>
+                    <!-- MODAL CHI TIẾT HỒ SƠ NHÂN SỰ -->
+                    <div id="staffDetailModal" class="fixed inset-0 bg-slate-950/85 z-[96] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-300 overflow-hidden my-auto">
+                            <div id="staffDetailHeader" class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
+                                <div>
+                                    <h3 id="staffDetailTitle" class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-id-card mr-1.5 text-amber-300"></i>Chi Tiết Hồ Sơ Nhân Sự</h3>
+                                    <p id="staffDetailSub" class="text-[10px] text-indigo-100 mt-0.5"></p>
+                                </div>
+                                <button type="button" onclick="closeStaffDetailModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                            </div>
+                            <div id="staffDetailBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-50"></div>
+                            <div id="staffDetailFooter" class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0"></div>
                         </div>
                     </div>
                 </div>
@@ -8250,17 +8268,24 @@
             }
 
             const visibleStaff = canManageStaff ? staffList : staffList.filter(s => s.email === user?.email || s.id === user?.id);
-            const totalPayroll = visibleStaff.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + Number(s.allowance || 0), 0);
-            if (payrollBadge) payrollBadge.innerText = `Quỹ lương (${visibleStaff.length} người): ${money(totalPayroll)}`;
+            const activeStaffForPayroll = visibleStaff.filter(s => s.status !== 'resigned');
+            const totalPayroll = activeStaffForPayroll.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + Number(s.allowance || 0), 0);
+            if (payrollBadge) payrollBadge.innerText = `Quỹ lương (${activeStaffForPayroll.length} đang làm): ${money(totalPayroll)}`;
 
             if (canManageStaff) {
                 document.getElementById('hrSummaryTbody').innerHTML = visibleStaff.map(s => {
+                    const isResigned = s.status === 'resigned';
                     const tenureDays = calcTotalTenureDays(s.join);
                     const allow = Number(s.allowance || 0);
+                    const offDays = Number(s.offDays || 0);
                     const netSalary = Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + allow;
                     const docCount = Array.isArray(s.docs) ? s.docs.length : 0;
-                    return `<tr>
-                        <td class="p-2"><span class="font-extrabold text-indigo-800 block">${s.name}</span><span class="text-[9px] text-slate-500">${s.email}</span></td>
+                    return `<tr class="${isResigned ? 'bg-slate-100/80 opacity-75' : ''}">
+                        <td class="p-2">
+                            <button type="button" onclick="openStaffDetailModal('${s.id}')" class="font-extrabold ${isResigned ? 'text-slate-600 line-through' : 'text-indigo-800 hover:text-indigo-600'} hover:underline text-left block cursor-pointer">${s.name}</button>
+                            <span class="text-[9px] text-slate-500 block">${s.email}</span>
+                            ${isResigned ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded-full">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : ''}
+                        </td>
                         <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
                         <td class="p-2 text-center font-bold">${fmtVNDate(s.join)}</td>
                         <td class="p-2 text-center font-extrabold text-indigo-700">${tenureDays} ngày</td>
@@ -8271,6 +8296,7 @@
                                 <span class="font-extrabold px-1">${s.days} ngày</span>
                                 <button type="button" onclick="adjustStaffWorkDays('${s.id}', 1)" class="w-4 h-4 rounded bg-white border font-extrabold">+</button>
                             </div>
+                            <span class="block text-[9px] font-bold text-rose-700 mt-0.5">Nghỉ tháng: ${offDays} ngày</span>
                         </td>
                         <td class="p-2 text-right font-extrabold text-emerald-700">${money(netSalary)}</td>
                         <td class="p-2 text-center space-x-1">
@@ -8284,18 +8310,24 @@
             }
 
             document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
+                const isResigned = s.status === 'resigned';
                 const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, webNotify: true, webAnalytics: false, staffView: false };
                 const isTargetDirector = (s.role === 'director');
                 const analChecked = isTargetDirector || p.webAnalytics === true;
                 const staffViewChecked = isTargetDirector || p.staffView === true;
                 const tenureDays = calcTotalTenureDays(s.join);
                 const allow = Number(s.allowance || 0);
+                const offDays = Number(s.offDays || 0);
                 const docCount = Array.isArray(s.docs) ? s.docs.length : 0;
-                return `<div class="p-3 rounded-2xl border bg-slate-50 space-y-2">
+                return `<div class="p-3 rounded-2xl border ${isResigned ? 'bg-slate-100 border-slate-300 opacity-80' : 'bg-slate-50'} space-y-2">
                     <div class="flex flex-wrap justify-between items-start gap-2">
                         <div>
-                            <p class="font-extrabold text-indigo-700">${s.name} <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></p>
-                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                            <p class="font-extrabold text-indigo-700">
+                                <button type="button" onclick="openStaffDetailModal('${s.id}')" class="hover:underline text-left cursor-pointer ${isResigned ? 'line-through text-slate-600' : ''}">${s.name}</button>
+                                <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full ml-1">${ROLE_LABELS[s.role] || s.role}</span>
+                                ${isResigned ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full ml-1 font-extrabold">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : ''}
+                            </p>
+                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b> • Nghỉ trong tháng: <b class="text-rose-700">${offDays} ngày</b></p>
                             <p class="text-[10px] text-slate-600">CCCD: <b>${s.cccd || 'Chưa cập nhật'}</b>${s.cccdDate ? ` (Cấp ${fmtVNDate(s.cccdDate)})` : ''}${s.cccdPlace ? ` • ${s.cccdPlace}` : ''}</p>
                             <p class="text-[10px] text-slate-600">Lương cơ bản: <b class="text-indigo-800">${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
                         </div>
@@ -8476,6 +8508,7 @@
             document.getElementById('newStfEquip').value = '';
             document.getElementById('newStfSalary').value = '8.500.000';
             document.getElementById('newStfAllowance').value = '0';
+            if (document.getElementById('newStfOffDays')) document.getElementById('newStfOffDays').value = '0';
             document.getElementById('newStfJoin').value = TODAY_STR;
             document.getElementById('newStfRole').value = 'housekeeper';
             onNewStaffRoleChange();
@@ -8561,6 +8594,7 @@
             const base = parseVndNumber(document.getElementById('newStfSalary').value || 8500000);
             const allowance = parseVndNumber(document.getElementById('newStfAllowance').value || 0);
             const days = Number(document.getElementById('newStfDays').value || 26);
+            const offDays = Math.max(0, Math.min(31, Number(document.getElementById('newStfOffDays')?.value || 0)));
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
             const cccd = document.getElementById('newStfCccd').value.trim();
             const cccdDate = document.getElementById('newStfCccdDate').value || '';
@@ -8572,7 +8606,7 @@
             const canStaffView = (role === 'director') || (document.getElementById('permNew_staffView')?.checked || false);
             await addDoc(pubCol('staff'), {
                 staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
-                role, name, email, join, equip, days, base, allowance,
+                role, name, email, join, equip, days, offDays, offDaysNote: "", offDaysMonth: CURRENT_YM, status: "active", base, allowance,
                 cccd, cccdDate, cccdPlace,
                 docs: pendingStaffDocs.slice(),
                 perms: {
@@ -8592,13 +8626,104 @@
             toast(`✅ Đã lưu hồ sơ nhân sự ${name}!`);
         }
 
+        function closeStaffDetailModal() {
+            document.getElementById('staffDetailModal')?.classList.add('hidden');
+        }
+
+        function stepStaffDetailOffDays(delta) {
+            const inp = document.getElementById('stfDetailOffDays');
+            if (!inp) return;
+            const cur = Number(inp.value || 0);
+            inp.value = Math.max(0, Math.min(31, cur + delta));
+        }
+
+        async function saveStaffOffDays(staffId) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s || !db) return;
+            const offDays = Math.max(0, Math.min(31, Number(document.getElementById('stfDetailOffDays')?.value || 0)));
+            const offDaysNote = (document.getElementById('stfDetailOffNote')?.value || '').trim();
+            await updateDoc(pubDoc('staff', staffId), {
+                offDays,
+                offDaysNote,
+                offDaysMonth: CURRENT_YM
+            });
+            s.offDays = offDays;
+            s.offDaysNote = offDaysNote;
+            toast(`✅ Đã lưu ngày nghỉ trong tháng (${offDays} ngày) cho ${s.name}!`);
+            openStaffDetailModal(staffId);
+        }
+
+        function openResignStaffModal(staffId) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s) return;
+            const user = getCurrentStaffProfile();
+            if (!canManageStaffList(user)) {
+                toast('⛔ Bạn không có quyền thực hiện thao tác thôi việc!');
+                return;
+            }
+            openActionModal(
+                '🚪 Xác Nhận Nhân Sự Thôi Việc',
+                `Xác nhận cho nhân sự ${s.name} (${ROLE_LABELS[s.role] || s.role}) thôi việc? Tài khoản sẽ được đánh dấu Đã thôi việc và khóa quyền truy cập nội bộ.`,
+                `<div class="space-y-2">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày thôi việc:</label>
+                        <input id="resignDateInp" type="date" value="${TODAY_STR}" class="w-full border rounded-xl p-2 bg-slate-50 font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do thôi việc (tùy chọn):</label>
+                        <input id="resignReasonInp" type="text" placeholder="VD: Xin nghỉ việc cá nhân..." class="w-full border rounded-xl p-2 bg-slate-50">
+                    </div>
+                 </div>`,
+                async () => {
+                    const resignDate = document.getElementById('resignDateInp')?.value || TODAY_STR;
+                    const resignReason = document.getElementById('resignReasonInp')?.value.trim() || 'Thôi việc';
+                    const byName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                    await updateDoc(pubDoc('staff', staffId), {
+                        status: 'resigned',
+                        resignDate,
+                        resignReason,
+                        resignedBy: byName,
+                        resignedAtText: new Date().toLocaleString('vi-VN', { hour12: false }),
+                        perms: {
+                            calendar: false, rooms: false, dash: false, inv: false,
+                            inbox: false, fin: false, webcms: false,
+                            staffView: false, webNotify: false, webAnalytics: false
+                        }
+                    });
+                    toast(`🚪 Đã chuyển trạng thái "${s.name}" sang Đã thôi việc!`);
+                    openStaffDetailModal(staffId);
+                }
+            );
+        }
+
+        async function restoreStaffMember(staffId) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s || !db) return;
+            await updateDoc(pubDoc('staff', staffId), {
+                status: 'active',
+                resignDate: '',
+                resignReason: '',
+                perms: {
+                    calendar: true, rooms: true, dash: false, inv: true,
+                    inbox: true, fin: false, webcms: false,
+                    staffView: false, webNotify: true, webAnalytics: false
+                }
+            });
+            toast(`✅ Đã khôi phục nhân sự ${s.name} làm việc trở lại!`);
+            openStaffDetailModal(staffId);
+        }
+
         function openStaffDetailModal(staffId) {
             const s = staffList.find(x => x.id === staffId);
             if (!s) return;
             const user = getCurrentStaffProfile();
-            const canEditDocs = canManageStaffList(user) || (user?.email === s.email || user?.id === s.id);
+            const canManage = canManageStaffList(user);
+            const canEditDocs = canManage || (user?.email === s.email || user?.id === s.id);
+            const isResigned = s.status === 'resigned';
             const tenureDays = calcTotalTenureDays(s.join);
             const allow = Number(s.allowance || 0);
+            const offDays = Number(s.offDays || 0);
+            const netSalary = Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + allow;
             const docs = Array.isArray(s.docs) ? s.docs : [];
             const docsHtml = docs.length
                 ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${docs.map((d, idx) => `
@@ -8609,29 +8734,76 @@
                     </div>`).join('')}</div>`
                 : '<p class="text-[11px] text-slate-400 italic">Chưa có ảnh giấy tờ tùy thân nào.</p>';
 
-            const bodyHtml = `
-                <div class="space-y-2.5 text-xs">
-                    <div class="bg-indigo-50 p-3 rounded-xl border border-indigo-200 space-y-1">
-                        <p class="font-extrabold text-indigo-900 text-sm">${s.name} <span class="text-[10px] bg-white px-2 py-0.5 rounded-full border">${ROLE_LABELS[s.role] || s.role}</span></p>
-                        <p class="text-[11px] text-slate-700">Email: <b>${s.email}</b> • Mã NV: <b>${s.staffCode || '-'}</b></p>
-                        <p class="text-[11px] text-slate-700">Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc (tự tính): <b class="text-indigo-700">${tenureDays} ngày</b></p>
-                        <p class="text-[11px] text-slate-700">Lương cơ bản: <b>${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
-                        <p class="text-[11px] text-slate-700">CCCD: <b>${s.cccd || 'Chưa nhập'}</b> • Ngày cấp: <b>${s.cccdDate ? fmtVNDate(s.cccdDate) : '-'}</b> • Nơi cấp: <b>${s.cccdPlace || '-'}</b></p>
-                        <p class="text-[11px] text-slate-700">Thiết bị bàn giao: <b>${s.equip || 'Không'}</b></p>
+            const header = document.getElementById('staffDetailHeader');
+            if (header) {
+                header.className = isResigned
+                    ? 'p-3.5 sm:p-4 bg-slate-700 text-white flex items-center justify-between shrink-0'
+                    : 'p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0';
+            }
+            document.getElementById('staffDetailTitle').innerHTML = `<i class="fa-solid fa-id-card mr-1.5 text-amber-300"></i>Hồ Sơ: ${s.name}`;
+            document.getElementById('staffDetailSub').innerText = `${ROLE_LABELS[s.role] || s.role} • ${isResigned ? '🚪 Đã thôi việc' : '🟢 Đang làm việc'}`;
+
+            document.getElementById('staffDetailBody').innerHTML = `
+                <div class="bg-white p-3.5 rounded-2xl border ${isResigned ? 'border-rose-300' : 'border-indigo-200'} space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                        <p class="font-extrabold text-indigo-950 text-sm">${s.name} <span class="text-[10px] bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">${ROLE_LABELS[s.role] || s.role}</span></p>
+                        <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${isResigned ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${isResigned ? '🚪 Đã thôi việc' : '🟢 Đang làm việc'}</span>
                     </div>
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="font-extrabold text-[11px] text-slate-800 uppercase">Giấy tờ tùy thân (${docs.length} ảnh)</span>
-                            ${canEditDocs ? `<label class="cursor-pointer bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">
-                                + Gửi thêm ảnh
-                                <input type="file" accept="image/*" multiple class="hidden" onchange="addMoreStaffDocs('${s.id}', event)">
-                            </label>` : ''}
-                        </div>
-                        ${docsHtml}
+                    ${isResigned ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-bold">🚪 Ngày thôi việc: ${s.resignDate ? fmtVNDate(s.resignDate) : '-'} • Lý do: ${s.resignReason || 'Thôi việc'}${s.resignedBy ? ` (Xác nhận: ${s.resignedBy})` : ''}</div>` : ''}
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
+                        <p>📧 Email: <b>${s.email}</b></p>
+                        <p>🪪 Mã NV: <b>${s.staffCode || '-'}</b></p>
+                        <p>📅 Ngày nhận việc: <b>${fmtVNDate(s.join)}</b></p>
+                        <p>⏱️ Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                        <p>💵 Lương cơ bản: <b>${money(s.base)}</b></p>
+                        <p>🎁 Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
+                        <p>📆 Công tháng: <b>${s.days || 0} ngày</b></p>
+                        <p>💰 Lương tạm tính: <b class="text-emerald-700">${money(netSalary)}</b></p>
+                        <p class="sm:col-span-2">🪪 CCCD: <b>${s.cccd || 'Chưa nhập'}</b> • Ngày cấp: <b>${s.cccdDate ? fmtVNDate(s.cccdDate) : '-'}</b> • Nơi cấp: <b>${s.cccdPlace || '-'}</b></p>
+                        <p class="sm:col-span-2">🔑 Thiết bị bàn giao: <b>${s.equip || 'Không'}</b></p>
                     </div>
                 </div>
+
+                <div class="bg-white p-3.5 rounded-2xl border border-rose-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-[11px] text-rose-800 uppercase"><i class="fa-solid fa-calendar-xmark mr-1"></i>Ngày Nghỉ Trong Tháng (${fmtYMText(CURRENT_YM)})</span>
+                        <span class="text-[11px] font-extrabold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">Đã nghỉ: ${offDays} ngày</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <div class="sm:col-span-5 flex items-center gap-1.5">
+                            <button type="button" onclick="stepStaffDetailOffDays(-1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">-</button>
+                            <input id="stfDetailOffDays" type="number" min="0" max="31" value="${offDays}" ${!canManage ? 'readonly' : ''} class="flex-1 border border-rose-300 rounded-xl p-1.5 text-center font-extrabold text-rose-800 bg-rose-50/30">
+                            <button type="button" onclick="stepStaffDetailOffDays(1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">+</button>
+                        </div>
+                        <input id="stfDetailOffNote" type="text" value="${(s.offDaysNote || '').replace(/"/g, '&quot;')}" ${!canManage ? 'readonly' : ''} placeholder="Ghi chú ngày nghỉ (VD: Nghỉ 05/12, 12/12...)" class="sm:col-span-7 border rounded-xl px-2.5 py-2 bg-slate-50 text-xs">
+                    </div>
+                    ${canManage ? `<button type="button" onclick="saveStaffOffDays('${s.id}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💾 Lưu Ngày Nghỉ Trong Tháng</button>` : ''}
+                </div>
+
+                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="font-extrabold text-[11px] text-slate-800 uppercase">Giấy tờ tùy thân (${docs.length} ảnh)</span>
+                        ${canEditDocs ? `<label class="cursor-pointer bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">
+                            + Gửi thêm ảnh
+                            <input type="file" accept="image/*" multiple class="hidden" onchange="addMoreStaffDocs('${s.id}', event)">
+                        </label>` : ''}
+                    </div>
+                    ${docsHtml}
+                </div>
             `;
-            openActionModal(`🪪 Hồ sơ: ${s.name}`, '', bodyHtml, null);
+
+            const canResign = canManage && s.email !== user?.email;
+            document.getElementById('staffDetailFooter').innerHTML = `
+                <div>
+                    ${canResign ? (isResigned
+                        ? `<button type="button" onclick="restoreStaffMember('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs">↩ Khôi phục làm việc</button>`
+                        : `<button type="button" onclick="openResignStaffModal('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-xs">🚪 Thôi việc</button>`)
+                    : ''}
+                </div>
+                <button type="button" onclick="closeStaffDetailModal()" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2 rounded-xl font-extrabold text-xs">Đóng</button>
+            `;
+
+            document.getElementById('staffDetailModal').classList.remove('hidden');
         }
 
         function addMoreStaffDocs(staffId, ev) {
@@ -9473,6 +9645,11 @@
             handleNewStaffDocsUpload,
             removePendingStaffDoc,
             openStaffDetailModal,
+            closeStaffDetailModal,
+            stepStaffDetailOffDays,
+            saveStaffOffDays,
+            openResignStaffModal,
+            restoreStaffMember,
             addMoreStaffDocs,
             deleteStaffDoc,
             onNewStaffRoleChange,
