@@ -2048,7 +2048,7 @@
                             <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
                             <div>
                                 <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Chế Độ &amp; Lương Thưởng - Phúc Lợi</h4>
-                                <p class="text-[10px] text-indigo-800">Xin nghỉ phép • Xin tạm ứng lương (tối đa 40%) • Xin thôi việc</p>
+                                <p class="text-[10px] text-indigo-800">Xin nghỉ phép • Xin tạm ứng lương (tối đa 20%) • Xin thôi việc</p>
                             </div>
                         </div>
                         <i id="icon-acc-fin-welfare" class="fa-solid fa-chevron-down text-indigo-600 text-xs transition-transform duration-200"></i>
@@ -10283,6 +10283,7 @@
                     formHtml = `
                         <div class="space-y-2.5 p-3 rounded-2xl border border-indigo-200 bg-white">
                             <p class="font-extrabold text-xs text-indigo-900 uppercase">Đơn Xin Nghỉ Phép</p>
+                            <p class="text-[11px] italic font-semibold text-slate-700 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">Kính gửi chủ Homestay K' Dasar xem xét giải quyết cho tôi</p>
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Từ ngày *</label>
@@ -10311,15 +10312,16 @@
                 } else if (welfareActiveTab === 'advance') {
                     const rtSalary = calcRealTimeSalaryForMonth(targetStaff, CURRENT_YM) + Number(targetStaff.allowance || 0);
                     const netSalary = Math.max(calcStaffNetSalary(targetStaff), rtSalary);
-                    const maxAdv = Math.floor(netSalary * 0.4);
+                    const maxAdv = Math.floor(netSalary * 0.2);
                     const rtDays = calcRealTimeMonthWorkDays(targetStaff, CURRENT_YM);
                     const stdDays = getStaffStandardDays(targetStaff, CURRENT_YM);
                     formHtml = `
                         <div class="space-y-2.5 p-3 rounded-2xl border border-amber-200 bg-white">
-                            <p class="font-extrabold text-xs text-amber-900 uppercase">Đơn Xin Tạm Ứng Lương (Tối đa 40%)</p>
+                            <p class="font-extrabold text-xs text-amber-900 uppercase">Đơn Xin Tạm Ứng Lương (Tối đa 20%)</p>
+                            <p class="text-[11px] italic font-semibold text-slate-700 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">Kính gửi chủ Homestay K' Dasar xem xét giải quyết cho tôi</p>
                             <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
                                 <p>Lương tới hiện tại (${rtDays}/${stdDays} ngày): <b class="text-indigo-800">${money(netSalary)}</b></p>
-                                <p>Hạn mức tạm ứng tối đa (40%): <b class="text-rose-700">${money(maxAdv)}</b></p>
+                                <p>Hạn mức tạm ứng tối đa (20%): <b class="text-rose-700">${money(maxAdv)}</b></p>
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số tiền tạm ứng (VNĐ) *</label>
@@ -10336,6 +10338,7 @@
                     formHtml = `
                         <div class="space-y-2.5 p-3 rounded-2xl border border-rose-200 bg-white">
                             <p class="font-extrabold text-xs text-rose-800 uppercase">Đơn Xin Thôi Việc</p>
+                            <p class="text-[11px] italic font-semibold text-slate-700 bg-slate-50 px-2.5 py-1.5 rounded-xl border border-slate-200">Kính gửi chủ Homestay K' Dasar xem xét giải quyết cho tôi</p>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thời gian dự kiến nghỉ việc *</label>
                                 <input id="${containerId}_resignDate" type="date" value="${TODAY_STR}" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/30 font-bold text-rose-900">
@@ -10422,11 +10425,26 @@
                                 ${w.issuedDocNo ? `SỐ ĐƠN PHÁT HÀNH: ${w.issuedDocNo}` : '⏳ Chưa cấp số đơn (Chờ Giám đốc duyệt)'}
                             </p>
                         </div>
-                        <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
+                        <p class="text-[11px] italic font-semibold text-slate-700 text-center bg-slate-50 py-1 px-2 rounded-lg border border-slate-200">
+                            Kính gửi chủ Homestay K' Dasar xem xét giải quyết cho tôi
+                        </p>
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
                             <p>Mã NV: <b>${w.targetStaffCode || st.staffCode || '-'}</b></p>
                             <p>Vị trí: <b>${ROLE_LABELS[w.targetStaffRole || st.role] || st.role}</b></p>
                             <p class="col-span-2">Họ và tên: <b class="text-indigo-900">${w.targetStaffName || st.name}</b></p>
-                            <p class="col-span-2">Nội dung: <b>${w.reason || '-'}</b></p>
+                            ${receiptModalTab === 'leave' ? `
+                                <p class="col-span-2">Thời gian: <b class="text-indigo-800">${(w.leaveStartTime && w.leaveStartDate) ? `Từ ${w.leaveStartTime} ${fmtVNDate(w.leaveStartDate)} đến ${w.leaveEndTime || ''} ${fmtVNDate(w.leaveEndDate)}` : (String(w.reason || '').split('•')[0] || '-')}</b></p>
+                                <p class="col-span-2">Nội dung: <b>Xin nghỉ phép</b></p>
+                                <p class="col-span-2">Lý do: <b>${w.welfareReason || (String(w.reason || '').split('Lý do:')[1] || '-').trim()}</b></p>
+                            ` : (receiptModalTab === 'advance' ? `
+                                <p class="col-span-2">Số tiền: <b class="text-amber-800">${money(w.advanceAmt || 0)}</b></p>
+                                <p class="col-span-2">Nội dung: <b>Xin tạm ứng lương</b></p>
+                                <p class="col-span-2">Lý do: <b>${w.welfareReason || (String(w.reason || '').split('Lý do:')[1] || '-').trim()}</b></p>
+                            ` : `
+                                <p class="col-span-2">Thời gian: <b class="text-rose-700">${w.resignDate ? `Nghỉ việc từ ngày ${fmtVNDate(w.resignDate)}` : (String(w.reason || '').split('•')[0] || '-')}</b></p>
+                                <p class="col-span-2">Nội dung: <b>Xin thôi việc</b></p>
+                                <p class="col-span-2">Lý do: <b>${w.welfareReason || (String(w.reason || '').split('Lý do:')[1] || '-').trim()}</b></p>
+                            `)}
                             <p>Ngày giờ gửi: <b>${w.requestedAtText || '-'}</b></p>
                             <p>Người gửi: <b>${w.requestedByEmail || w.by || '-'}</b></p>
                         </div>
@@ -10516,20 +10534,20 @@ ${detailText}`,
             const reason = (document.getElementById(`${containerId}_advReason`)?.value || '').trim();
             const rtSalary = calcRealTimeSalaryForMonth(st, CURRENT_YM) + Number(st.allowance || 0);
             const netSalary = Math.max(calcStaffNetSalary(st), rtSalary);
-            const maxAdv = Math.floor(netSalary * 0.4);
+            const maxAdv = Math.floor(netSalary * 0.2);
             if (amt <= 0) {
                 toast('⚠️ Nhập số tiền tạm ứng hợp lệ!');
                 return;
             }
             if (amt > maxAdv) {
-                toast(`⛔ Vượt quá hạn mức! Tối đa chỉ được tạm ứng 40% lương tới hiện tại (${money(maxAdv)})!`);
+                toast(`⛔ Vượt quá hạn mức! Tối đa chỉ được tạm ứng 20% lương tới hiện tại (${money(maxAdv)})!`);
                 return;
             }
             if (!reason) {
                 toast('⚠️ Vui lòng nhập lý do tạm ứng!');
                 return;
             }
-            const detailText = `Số tiền: ${money(amt)} (Lương tới hiện tại: ${money(netSalary)}, hạn mức 40%: ${money(maxAdv)}) • Lý do: ${reason}`;
+            const detailText = `Số tiền: ${money(amt)} (Lương tới hiện tại: ${money(netSalary)}, hạn mức 20%: ${money(maxAdv)}) • Lý do: ${reason}`;
             openYesNoConfirm(
                 'Xác nhận gửi đơn tạm ứng lương',
                 `Xác nhận gửi đơn xin tạm ứng ${money(amt)} cho ${st.name} (${st.staffCode || 'NV'})?`,
