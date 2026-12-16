@@ -105,6 +105,20 @@
         </div>
     </div>
 
+    <!-- ================= MODAL PHIẾU THU / BIÊN LAI ĐẶT PHÒNG - ĐẶT CỌC - TRẢ PHÒNG ================= -->
+    <div id="paymentReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[120] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-emerald-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="payReceiptHeaderTitle" class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-receipt mr-1.5 text-amber-300"></i>Phiếu Thu / Biên Lai</h3>
+                    <p id="payReceiptHeaderSub" class="text-[10px] text-emerald-200 mt-0.5">Lưu ảnh để gửi xác nhận cho khách</p>
+                </div>
+                <button type="button" onclick="closePaymentReceiptModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div id="paymentReceiptBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-100"></div>
+        </div>
+    </div>
+
     <!-- ================= MODAL ĐĂNG NHẬP NỘI BỘ ================= -->
     <div id="firebaseLoginModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-xs z-[110] hidden flex items-center justify-center p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 my-auto border border-pine-800/20">
@@ -2086,19 +2100,6 @@
                     </div>
                 </div>
 
-                <!-- MODAL PHIẾU THU / BIÊN LAI ĐẶT PHÒNG - ĐẶT CỌC - TRẢ PHÒNG -->
-                <div id="paymentReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[98] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
-                    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
-                        <div class="p-3.5 sm:p-4 bg-emerald-900 text-white flex items-center justify-between shrink-0">
-                            <div>
-                                <h3 id="payReceiptHeaderTitle" class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-receipt mr-1.5 text-amber-300"></i>Phiếu Thu / Biên Lai</h3>
-                                <p id="payReceiptHeaderSub" class="text-[10px] text-emerald-200 mt-0.5">Lưu ảnh để gửi xác nhận cho khách</p>
-                            </div>
-                            <button type="button" onclick="closePaymentReceiptModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
-                        </div>
-                        <div id="paymentReceiptBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-100"></div>
-                    </div>
-                </div>
 
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
