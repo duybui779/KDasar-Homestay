@@ -120,6 +120,32 @@
         </div>
     </div>
 
+    <!-- KHUNG IN PHIẾU CHUYÊN DỤNG -->
+    <div id="docPrintSheet" class="hidden print:block p-4 bg-white text-slate-900"></div>
+
+    <!-- MODAL QUẢN LÝ HÓA ĐƠN & CHỨNG TỪ HỆ THỐNG -->
+    <div id="docArchiveModal" class="fixed inset-0 bg-slate-950/85 z-[112] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-folder-open mr-1.5 text-amber-300"></i>Quản Lý Hóa Đơn &amp; Chứng Từ Hệ Thống</h3>
+                    <p id="docArchiveSub" class="text-[10px] text-slate-300 mt-0.5">Theo dõi toàn bộ chứng từ đã phát hành • Chống thất thoát • Xem lại, Lưu ảnh &amp; In</p>
+                </div>
+                <button type="button" onclick="closeDocArchiveModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input id="docArchiveSearchInp" type="text" oninput="renderDocArchiveList()" placeholder="🔍 Tìm mã phiếu (KPT, KCN, KHD...), ngày, nội dung, khách..." class="flex-1 min-w-[200px] border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
+                    <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
+                    <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; renderDocArchiveList();" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
+                </div>
+                <div id="docArchiveTabsBar" class="flex flex-wrap gap-1.5"></div>
+                <div id="docArchiveAuditBar" class="hidden"></div>
+            </div>
+            <div id="docArchiveListBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
+        </div>
+    </div>
+
                     <!-- MODAL TẠO ĐẶT PHÒNG MỚI -->
                 <div id="createBookingModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
                     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden my-auto">
@@ -543,7 +569,7 @@
                 </div>
 
                     <!-- MODAL BIÊN LAI ĐƠN PHÚC LỢI NHÂN SỰ -->
-                <div id="staffWelfareReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[97] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                <div id="staffWelfareReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[118] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
                     <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-300 overflow-hidden my-auto">
                         <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
                             <div>
@@ -1406,12 +1432,13 @@
         </div>
 
         <!-- MODAL IN HÓA ĐƠN A5 2 LIÊN -->
-        <div id="invoiceModal" class="fixed inset-0 bg-slate-900/85 z-[65] hidden flex items-center justify-center p-2 overflow-y-auto">
+        <div id="invoiceModal" class="fixed inset-0 bg-slate-900/85 z-[118] hidden flex items-center justify-center p-2 overflow-y-auto">
             <div class="bg-white rounded-2xl max-w-3xl w-full p-4 shadow-2xl my-auto">
                 <div class="flex justify-between items-center pb-2 border-b mb-3 no-print">
                     <span class="font-bold text-xs text-slate-800"><i class="fa-solid fa-print text-indigo-600 mr-1"></i>Hóa đơn A5 2 Liên (Chống xóa)</span>
-                    <div class="space-x-1">
-                        <button type="button" onclick="window.print()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">In / Lưu PDF</button>
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="saveInvoiceModalImage()" class="bg-slate-900 hover:bg-slate-950 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📸 Lưu ảnh</button>
+                        <button type="button" onclick="window.print()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ In / Lưu PDF</button>
                         <button type="button" onclick="document.getElementById('invoiceModal').classList.add('hidden')" class="bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">Đóng</button>
                     </div>
                 </div>
@@ -2131,6 +2158,20 @@
 
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
+
+                    <!-- Quản lý Hóa đơn & Chứng từ Hệ thống -->
+                    <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-folder-open"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Quản Lý Hóa Đơn &amp; Chứng Từ</h4>
+                                <p id="docArchiveEntrySub" class="text-[10px] text-slate-500">Phiếu Thu, Phiếu Chi, Công Nợ, Hóa Đơn, Tạm Ứng, Nhập/Xuất Kho &amp; Đơn Nhân Sự</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openDocArchiveModal('all')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-list-check"></i><span>Mở Sổ Chứng Từ</span>
+                        </button>
+                    </div>
 
 
 
@@ -10517,6 +10558,7 @@
             renderDashTab();
             renderInvTab();
             renderFinTab();
+            if (!document.getElementById('docArchiveModal')?.classList.contains('hidden')) renderDocArchiveList();
         }
 
         // ================= ĐƯA TOÀN BỘ HÀM LÊN WINDOW CHO SỰ KIỆN HTML =================
@@ -10997,7 +11039,7 @@
                                 ${statusBadge}
                                 ${w.approvedByName ? `<span class="text-[10px] font-bold ${isRejected ? 'text-rose-700' : 'text-emerald-700'}">${isRejected ? 'Từ chối' : 'Duyệt'}: ${w.approvedByName}</span>` : ''}
                             </div>
-                            <button type="button" onclick="saveWelfareReceiptImage('${w.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] inline-flex items-center gap-1">📸 Lưu ảnh đơn</button>
+                            <button type="button" onclick="saveWelfareReceiptImage('${w.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] inline-flex items-center gap-1">📸 Lưu ảnh đơn</button> <button type="button" onclick="printWelfareReceipt('${w.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] inline-flex items-center gap-1">🖨️ In đơn</button>
                         </div>
                         ${canApprove ? `<div class="flex gap-2 pt-1">
                             <button type="button" onclick="approveGeneralItem('${w.id}');setTimeout(()=>renderStaffWelfareReceiptBody(),300);" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-extrabold text-[11px]">✓ Duyệt &amp; Phát hành đơn</button>
@@ -11407,9 +11449,12 @@
                         ✅ Xác nhận &amp; Hoàn tất lưu hệ thống
                     </button>
                    </div>`
-                : `<div class="grid grid-cols-2 gap-2.5 pt-1">
-                    <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md">
-                        📸 Tải ảnh về máy
+                : `<div class="grid grid-cols-3 gap-2 pt-1">
+                    <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
+                        📸 Lưu ảnh
+                    </button>
+                    <button type="button" onclick="printPaymentReceipt()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
+                        🖨️ In phiếu
                     </button>
                     <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
                         Đóng
@@ -11947,6 +11992,435 @@ ${detailText}`,
             );
         }
 
+        // ================= QUẢN LÝ HÓA ĐƠN & CHỨNG TỪ HỆ THỐNG =================
+        let currentDocArchiveTab = 'all';
+
+        function printHtmlViaSheet(innerHtml) {
+            const sheet = document.getElementById('docPrintSheet');
+            const invModal = document.getElementById('invoiceModal');
+            if (!sheet) { window.print(); return; }
+            const invWasNoPrint = invModal ? invModal.classList.contains('no-print') : false;
+            if (invModal) invModal.classList.add('no-print');
+            sheet.innerHTML = innerHtml;
+            sheet.classList.remove('hidden');
+            const cleanup = () => {
+                sheet.classList.add('hidden');
+                sheet.innerHTML = '';
+                if (invModal && !invWasNoPrint) invModal.classList.remove('no-print');
+                window.removeEventListener('afterprint', cleanup);
+            };
+            window.addEventListener('afterprint', cleanup);
+            setTimeout(() => { window.print(); }, 80);
+        }
+
+        function printPaymentReceipt() {
+            const body = document.getElementById('paymentReceiptBody');
+            if (!body) return;
+            const card = body.querySelector('.bg-white.rounded-2xl');
+            const html = card ? card.outerHTML : body.innerHTML;
+            printHtmlViaSheet(`<div class="max-w-md mx-auto">${html}</div>`);
+        }
+
+        function printWelfareReceipt(opId) {
+            const card = document.getElementById(`welfareReceiptCard_${opId}`) || document.getElementById('staffWelfareReceiptBody');
+            if (!card) return;
+            printHtmlViaSheet(`<div class="max-w-lg mx-auto">${card.outerHTML}</div>`);
+        }
+
+        async function saveInvoiceModalImage() {
+            const area = document.getElementById('invoicePrintArea');
+            if (!area) return;
+            const firstCard = area.firstElementChild || area;
+            const lines = String(firstCard.innerText || '')
+                .split('\n')
+                .map(s => s.trim())
+                .filter(Boolean);
+            if (!lines.length) { toast('⚠️ Không có nội dung hóa đơn để lưu!'); return; }
+
+            const canvas = document.createElement('canvas');
+            const W = 820;
+            const ctx = canvas.getContext('2d');
+            const wrapped = [];
+            ctx.font = '18px sans-serif';
+            lines.forEach((ln, idx) => {
+                const words = ln.split(/\s+/);
+                let cur = '';
+                words.forEach(w => {
+                    const test = cur ? cur + ' ' + w : w;
+                    if (ctx.measureText(test).width > (W - 110) && cur) {
+                        wrapped.push({ text: cur, bold: idx < 4 || ln.includes('SỐ TIỀN') || ln.includes('CÒN PHẢI') || ln.includes('TỔNG') });
+                        cur = w;
+                    } else {
+                        cur = test;
+                    }
+                });
+                if (cur) wrapped.push({ text: cur, bold: idx < 4 || ln.includes('SỐ TIỀN') || ln.includes('CÒN PHẢI') || ln.includes('TỔNG') });
+            });
+
+            const H = Math.max(420, 90 + wrapped.length * 30 + 40);
+            canvas.width = W;
+            canvas.height = H;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+            ctx.strokeStyle = '#6366f1';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([12, 8]);
+            ctx.strokeRect(20, 20, W - 40, H - 40);
+            ctx.setLineDash([]);
+
+            let y = 66;
+            wrapped.forEach((item, idx) => {
+                ctx.fillStyle = idx < 4 ? '#1e1b4b' : '#0f172a';
+                ctx.font = item.bold ? 'bold 19px sans-serif' : '18px sans-serif';
+                ctx.fillText(item.text, 52, y);
+                y += 30;
+            });
+
+            const link = document.createElement('a');
+            link.download = `hoa_don_${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('📸 Đã lưu ảnh hóa đơn về máy!');
+        }
+
+        function collectAllSystemDocuments() {
+            const docs = [];
+
+            (ledgerList || []).forEach(l => {
+                const isIn = l.type === 'IN';
+                const tabKey = isIn ? 'KPT' : 'KPC';
+                const code = l.docCode || `${tabKey}/#${String(l.id || '').slice(-5).toUpperCase()}`;
+                const dateISO = l.date || (l.createdAt ? String(l.createdAt).slice(0, 10) : '');
+                docs.push({
+                    tabKey,
+                    typeLabel: isIn ? 'Phiếu Thu' : 'Phiếu Chi',
+                    code,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || l.createdAtText || '-',
+                    content: `${l.cat ? `[${l.cat}] ` : ''}${l.desc || ''}`.trim(),
+                    amountText: `${isIn ? '+' : '-'}${money(l.amt || 0)}`,
+                    amountCls: isIn ? 'text-emerald-700' : 'text-rose-700',
+                    statusText: l.by ? `Người lập: ${l.by}` : '',
+                    sortMs: Number(l.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: l.id
+                });
+            });
+
+            (invoicesList || []).forEach(inv => {
+                const code = inv.invCode || `KHD/#${String(inv.id || '').slice(-5).toUpperCase()}`;
+                const dateISO = inv.date || '';
+                docs.push({
+                    tabKey: 'KHD',
+                    typeLabel: 'Hóa Đơn',
+                    code,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || '-',
+                    content: `Khách: ${inv.guest || '-'} • Phòng: ${inv.room || '-'}${inv.checkIn ? ` (${fmtShortVN(inv.checkIn)} ➔ ${fmtShortVN(inv.checkOut)})` : ''}`,
+                    amountText: money(inv.total || 0),
+                    amountCls: 'text-indigo-800',
+                    statusText: inv.dep > 0 ? `Đã cọc ${money(inv.dep)}` : '',
+                    sortMs: Number(inv.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: inv.id
+                });
+            });
+
+            (operationsList || []).filter(o => o.kind === 'debt').forEach(d => {
+                const isOta = d.debtType === 'ota';
+                const code = d.docCode || `KCN/#${String(d.id || '').slice(-5).toUpperCase()}`;
+                const dateISO = d.issuedDate || (d.createdAt ? String(d.createdAt).slice(0, 10) : (d.checkOut || ''));
+                const statusTxt = d.paid
+                    ? `✅ Đã thu (${fmtVNDate(d.paidDate || '')})`
+                    : (isOta ? `⏳ Chưa thu từ ${d.source || 'OTA'}` : '⏳ Chưa thu từ khách');
+                docs.push({
+                    tabKey: 'KCN',
+                    typeLabel: 'Phiếu Công Nợ',
+                    code,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || d.createdAtText || '-',
+                    content: `${isOta ? `[${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}] ` : '[Khách trực tiếp] '}${d.guestName || d.guest || '-'}${d.room ? ` • ${d.room}` : ''}${d.checkIn ? ` (${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)})` : ''}`,
+                    amountText: money(d.amt || 0),
+                    amountCls: d.paid ? 'text-emerald-700' : 'text-purple-800',
+                    statusText: statusTxt,
+                    sortMs: Number(d.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: d.id
+                });
+            });
+
+            (operationsList || []).filter(o => o.kind === 'advance').forEach(a => {
+                const code = a.docCode || `PTU/#${String(a.id || '').slice(-5).toUpperCase()}`;
+                const dateISO = a.from || (a.createdAt ? String(a.createdAt).slice(0, 10) : '');
+                docs.push({
+                    tabKey: 'PTU',
+                    typeLabel: 'Phiếu Tạm Ứng',
+                    code,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || a.createdAtText || '-',
+                    content: `${a.text || '-'} • Người ứng: ${a.by || 'NV'}`,
+                    amountText: money(a.amt || 0),
+                    amountCls: 'text-amber-800',
+                    statusText: a.settled ? `✅ Đã quyết toán (${money(a.spent || a.amt)})` : '⏳ Đang treo',
+                    sortMs: Number(a.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: a.id
+                });
+            });
+
+            (fnbMovementsList || []).forEach(m => {
+                const isIn = m.type === 'IN';
+                const tabKey = isIn ? 'KPN' : 'KPX';
+                const code = m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`;
+                const dateISO = m.date || (m.createdAt ? String(m.createdAt).slice(0, 10) : '');
+                docs.push({
+                    tabKey,
+                    typeLabel: isIn ? 'Phiếu Nhập Kho' : 'Phiếu Xuất Kho',
+                    code,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || m.createdAtText || '-',
+                    content: `${m.itemName || 'Hàng hóa'} (SL: ${m.qty || 0})${m.note ? ` • ${m.note}` : ''}`,
+                    amountText: `${isIn ? '+' : '-'}${m.qty || 0} ${m.unit || ''}`.trim(),
+                    amountCls: isIn ? 'text-sky-700' : 'text-orange-700',
+                    statusText: m.by ? `Người lập: ${m.by}` : '',
+                    sortMs: Number(m.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: m.id
+                });
+            });
+
+            (operationsList || []).filter(o => o.kind === 'staff_welfare').forEach(w => {
+                const wType = w.welfareType || 'leave';
+                const tabKey = wType === 'advance' ? 'KTU' : (wType === 'resign' ? 'KTV' : 'KNP');
+                const typeLabel = wType === 'advance' ? 'Đơn Tạm Ứng Lương' : (wType === 'resign' ? 'Đơn Xin Thôi Việc' : 'Đơn Nghỉ Phép');
+                const code = w.issuedDocNo || `${tabKey}/CHỜ-DUYỆT`;
+                const dateISO = w.leaveStartDate || w.resignDate || (w.createdAt ? String(w.createdAt).slice(0, 10) : '');
+                const isApp = w.status === 'approved' || (w.done && w.status !== 'rejected');
+                const isRej = w.status === 'rejected';
+                docs.push({
+                    tabKey,
+                    typeLabel,
+                    code,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || w.requestedAtText || '-',
+                    content: `${w.targetStaffCode || ''} ${w.targetStaffName || '-'} • ${w.reason || w.welfareReason || '-'}`,
+                    amountText: wType === 'advance' ? money(w.advanceAmt || 0) : (isApp ? 'Đã duyệt' : (isRej ? 'Từ chối' : 'Chờ duyệt')),
+                    amountCls: isApp ? 'text-emerald-700' : (isRej ? 'text-rose-700' : 'text-amber-700'),
+                    statusText: isApp ? `✅ Đã phát hành (${w.approvedByName || 'GĐ'})` : (isRej ? '❌ Từ chối' : '⏳ Chờ Giám đốc duyệt'),
+                    sortMs: Number(w.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: w.id,
+                    staffId: w.targetStaffId || '',
+                    welfareType: wType
+                });
+            });
+
+            return docs.sort((a, b) => (b.sortMs || 0) - (a.sortMs || 0));
+        }
+
+        function checkSequenceGaps(docs, prefix) {
+            const nums = [];
+            docs.forEach(d => {
+                if (String(d.code || '').startsWith(prefix + '/')) {
+                    const n = parseInt(String(d.code).slice(prefix.length + 1), 10);
+                    if (Number.isFinite(n) && n > 0) nums.push(n);
+                }
+            });
+            if (nums.length < 2) return [];
+            const set = new Set(nums);
+            const max = Math.max(...nums);
+            const min = Math.min(...nums);
+            const missing = [];
+            for (let i = min; i <= max; i++) {
+                if (!set.has(i)) missing.push(`${prefix}/${String(i).padStart(5, '0')}`);
+            }
+            return missing;
+        }
+
+        function openDocArchiveModal(tabKey = 'all') {
+            currentDocArchiveTab = tabKey || 'all';
+            renderDocArchiveList();
+            document.getElementById('docArchiveModal')?.classList.remove('hidden');
+        }
+
+        function closeDocArchiveModal() {
+            document.getElementById('docArchiveModal')?.classList.add('hidden');
+        }
+
+        function setDocArchiveTab(tabKey) {
+            currentDocArchiveTab = tabKey || 'all';
+            renderDocArchiveList();
+        }
+
+        function renderDocArchiveList() {
+            const tabsBar = document.getElementById('docArchiveTabsBar');
+            const listBody = document.getElementById('docArchiveListBody');
+            const auditBar = document.getElementById('docArchiveAuditBar');
+            const entrySub = document.getElementById('docArchiveEntrySub');
+            if (!tabsBar || !listBody) return;
+
+            const allDocs = collectAllSystemDocuments();
+            if (entrySub) {
+                entrySub.innerText = `Tổng ${allDocs.length} chứng từ đã phát hành trên hệ thống • Nhấp để xem lại, lưu ảnh & in`;
+            }
+
+            const tabDefs = [
+                { key: 'all', label: '📋 Tất cả' },
+                { key: 'KPT', label: '💰 Phiếu Thu' },
+                { key: 'KPC', label: '💸 Phiếu Chi' },
+                { key: 'KCN', label: '📑 Phiếu Công Nợ' },
+                { key: 'KHD', label: '🧾 Hóa Đơn' },
+                { key: 'PTU', label: '💳 Tạm Ứng VH' },
+                { key: 'KPN', label: '📦 Nhập Kho' },
+                { key: 'KPX', label: '📤 Xuất Kho' },
+                { key: 'KNP', label: '🌴 Nghỉ Phép' },
+                { key: 'KTU', label: '💵 Tạm Ứng Lương' },
+                { key: 'KTV', label: '🚪 Thôi Việc' }
+            ];
+
+            tabsBar.innerHTML = tabDefs.map(t => {
+                const cnt = t.key === 'all' ? allDocs.length : allDocs.filter(d => d.tabKey === t.key).length;
+                const active = currentDocArchiveTab === t.key;
+                return `<button type="button" onclick="setDocArchiveTab('${t.key}')" class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">${t.label} (${cnt})</button>`;
+            }).join('');
+
+            const q = String(document.getElementById('docArchiveSearchInp')?.value || '').trim().toLowerCase();
+            const mFilter = String(document.getElementById('docArchiveMonthInp')?.value || '').trim();
+
+            const filtered = allDocs.filter(d => {
+                if (currentDocArchiveTab !== 'all' && d.tabKey !== currentDocArchiveTab) return false;
+                if (mFilter && !String(d.dateISO || '').startsWith(mFilter)) return false;
+                if (q) {
+                    const hay = `${d.code} ${d.dateDisplay} ${d.content} ${d.statusText} ${d.typeLabel}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            if (auditBar) {
+                const checkPrefixes = currentDocArchiveTab === 'all' ? ['KPT', 'KPC', 'KCN', 'KHD'] : [currentDocArchiveTab];
+                const gaps = checkPrefixes.flatMap(p => checkSequenceGaps(allDocs, p));
+                if (gaps.length) {
+                    auditBar.classList.remove('hidden');
+                    auditBar.innerHTML = `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold">⚠️ Phát hiện thiếu số trong chuỗi chứng từ: ${gaps.slice(0, 8).join(', ')}${gaps.length > 8 ? ` (+${gaps.length - 8} số)` : ''}</div>`;
+                } else {
+                    auditBar.classList.remove('hidden');
+                    auditBar.innerHTML = `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Nhấp vào từng dòng để xem lại phiếu, lưu ảnh hoặc in.</div>`;
+                }
+            }
+
+            if (!filtered.length) {
+                listBody.innerHTML = `<div class="p-8 text-center text-slate-400 italic">Không tìm thấy hóa đơn / chứng từ nào phù hợp.</div>`;
+                return;
+            }
+
+            const rowsHtml = filtered.map(d => `
+                <tr onclick="openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="border-b border-slate-100 hover:bg-indigo-50/70 cursor-pointer transition">
+                    <td class="py-2.5 px-2.5 align-top whitespace-nowrap">
+                        <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-indigo-900 border border-slate-200">${escHtml(d.code)}</span>
+                        <span class="block text-[9px] text-slate-400 font-bold mt-0.5">${escHtml(d.typeLabel)}</span>
+                    </td>
+                    <td class="py-2.5 px-2.5 align-top whitespace-nowrap font-semibold text-slate-700">${escHtml(d.dateDisplay)}</td>
+                    <td class="py-2.5 px-2.5 align-top">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0 flex-1">
+                                <p class="font-bold text-slate-900 leading-snug">${escHtml(d.content)}</p>
+                                ${d.statusText ? `<p class="text-[10px] text-slate-500 mt-0.5">${escHtml(d.statusText)}</p>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="font-extrabold text-xs ${d.amountCls}">${escHtml(d.amountText)}</span>
+                                <span class="block text-[9px] text-indigo-600 font-bold mt-0.5">Xem / Lưu ảnh / In &raquo;</span>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+
+            listBody.innerHTML = `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                                <th class="py-2.5 px-2.5 font-extrabold">Mã phiếu</th>
+                                <th class="py-2.5 px-2.5 font-extrabold">Ngày</th>
+                                <th class="py-2.5 px-2.5 font-extrabold">Nội dung</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        function openArchiveDocument(tabKey, rawId) {
+            if (tabKey === 'KHD') {
+                openSavedInvoiceModal(rawId);
+                return;
+            }
+            if (tabKey === 'KCN') {
+                openDebtInvoiceModal(rawId);
+                return;
+            }
+            if (tabKey === 'KNP' || tabKey === 'KTU' || tabKey === 'KTV') {
+                const w = operationsList.find(o => o.id === rawId);
+                if (w && w.targetStaffId) {
+                    openStaffWelfareReceiptModal(w.targetStaffId, w.welfareType || 'leave');
+                } else {
+                    toast('⚠️ Không tìm thấy hồ sơ nhân sự gắn với đơn này!');
+                }
+                return;
+            }
+            if (tabKey === 'KPT' || tabKey === 'KPC') {
+                const l = ledgerList.find(x => x.id === rawId);
+                if (!l) return;
+                const isIn = l.type === 'IN';
+                openPaymentReceiptModal({
+                    voucherMode: isIn ? 'income' : 'expense',
+                    title: isIn ? 'PHIẾU THU TIỀN' : 'PHIẾU CHI TIỀN',
+                    receiptNo: l.docCode || `${tabKey}/#${String(l.id || '').slice(-5).toUpperCase()}`,
+                    refDebtCode: l.refDebtCode || '',
+                    category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
+                    description: l.desc || '-',
+                    periodText: fmtVNDate(l.date || ''),
+                    paidNow: Number(l.amt || 0),
+                    note: l.note || '',
+                    staffName: l.by || 'Nhân sự',
+                    createdAtText: l.createdAtText || fmtVNDate(l.date || '')
+                });
+                return;
+            }
+            if (tabKey === 'PTU') {
+                const a = operationsList.find(x => x.id === rawId);
+                if (!a) return;
+                openPaymentReceiptModal({
+                    voucherMode: 'advance',
+                    title: 'PHIẾU TẠM ỨNG VẬN HÀNH',
+                    receiptNo: a.docCode || `PTU/#${String(a.id || '').slice(-5).toUpperCase()}`,
+                    category: 'Tạm ứng chi phí / vận hành',
+                    subjectName: a.by || 'NV',
+                    description: a.text || '-',
+                    periodText: a.from ? `${fmtVNDate(a.from)} ➔ ${fmtVNDate(a.to || a.from)}` : '-',
+                    paidNow: Number(a.amt || 0),
+                    note: a.settled ? `Đã quyết toán thực chi: ${money(a.spent || a.amt)}` : 'Đang treo (Chưa quyết toán)',
+                    staffName: a.createdByName || a.by || 'NV',
+                    createdAtText: a.createdAtText || fmtVNDate(a.from || '')
+                });
+                return;
+            }
+            if (tabKey === 'KPN' || tabKey === 'KPX') {
+                const m = fnbMovementsList.find(x => x.id === rawId);
+                if (!m) return;
+                const isIn = m.type === 'IN';
+                openPaymentReceiptModal({
+                    voucherMode: isIn ? 'income' : 'expense',
+                    title: isIn ? 'PHIẾU NHẬP KHO HÀNG HÓA' : 'PHIẾU XUẤT KHO HÀNG HÓA',
+                    receiptNo: m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`,
+                    category: isIn ? 'Nhập kho F&B' : 'Xuất kho F&B',
+                    subjectName: m.itemName || 'Hàng hóa',
+                    description: `${isIn ? 'Nhập' : 'Xuất'} ${m.qty || 0} ${m.unit || ''} ${m.itemName || ''}`.trim(),
+                    periodText: fmtVNDate(m.date || ''),
+                    paidNow: Number(m.totalCost || m.amt || 0),
+                    note: m.note || '',
+                    staffName: m.by || 'Nhân sự',
+                    createdAtText: m.createdAtText || fmtVNDate(m.date || '')
+                });
+            }
+        }
+
         Object.assign(window, {
             hideToast,
             closeActionModal,
@@ -12114,6 +12588,14 @@ ${detailText}`,
             toggleStaffAccountMenu,
             closeStaffAccountMenu,
             savePaymentReceiptImage,
+            printPaymentReceipt,
+            printWelfareReceipt,
+            saveInvoiceModalImage,
+            openDocArchiveModal,
+            closeDocArchiveModal,
+            setDocArchiveTab,
+            renderDocArchiveList,
+            openArchiveDocument,
             confirmAndSavePaymentReceipt,
             closeStaffDetailModal,
             stepStaffDetailOffDays,
