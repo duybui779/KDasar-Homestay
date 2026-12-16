@@ -4049,7 +4049,7 @@
 
         function scanMaxDocNum(prefix) {
             let maxNum = 0;
-            const pools = [ledgerList, fnbPurchasesList, fnbMovementsList, fnbLogsList, invoicesList];
+            const pools = [ledgerList, fnbPurchasesList, fnbMovementsList, fnbLogsList, invoicesList, operationsList];
             pools.forEach(arr => {
                 (arr || []).forEach(item => {
                     [item?.docCode, item?.invCode].forEach(c => {
@@ -5061,12 +5061,18 @@
         function openDebtInvoiceModal(debtId) {
             const d = operationsList.find(o => o.id === debtId);
             if (!d) return;
-            const linkedInv = d.bookingId ? invoicesList.find(i => i.bookingId === d.bookingId || i.id === d.bookingId) : null;
-            if (linkedInv) { openSavedInvoiceModal(linkedInv.id); return; }
-            const linkedBk = d.bookingId ? bookingsList.find(b => b.id === d.bookingId) : null;
-            if (linkedBk) { openA5Modal(linkedBk.id); return; }
-
             const isOta = d.debtType === 'ota';
+            const debtNo = d.docCode || 'Chưa cấp số';
+            const srcName = isOta ? (d.source || 'OTA') : (d.source || 'Khách trực tiếp');
+            const statusText = d.paid
+                ? `✅ Đã thu tiền${d.paidDate ? ` (${fmtVNDate(d.paidDate)})` : ''}`
+                : (isOta ? `⏳ Chưa thu tiền từ ${d.source || 'OTA'}` : '⏳ Chưa thu tiền từ khách trực tiếp');
+            const stayText = d.checkIn
+                ? `${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)} (${d.nights || calcNights(d.checkIn, d.checkOut)} đêm)`
+                : '-';
+            const checkoutDateText = d.checkOut ? fmtVNDate(d.checkOut) : '-';
+            const issuedText = d.issuedDate ? fmtVNDate(d.issuedDate) : fmtLedgerDateTime(d);
+
             document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-purple-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
                 <div class="flex items-center space-x-2 border-b pb-2">
                     <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
@@ -5076,19 +5082,25 @@
                         <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
                     </div>
                 </div>
-                <div class="text-center font-extrabold text-sm uppercase text-purple-800">HÓA ĐƠN CÔNG NỢ CẦN THU</div>
+                <div class="text-center">
+                    <div class="font-extrabold text-sm uppercase text-purple-800">HÓA ĐƠN CÔNG NỢ CẦN THU</div>
+                    <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[11px]">Số phiếu công nợ: ${escHtml(debtNo)}</p>
+                </div>
                 <div class="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200 space-y-1 text-[11px]">
-                    <p><b>Khách / Nguồn:</b> ${d.guest}${isOta ? ` (${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''})` : ''}</p>
-                    ${d.phone ? `<p><b>SĐT:</b> ${d.phone}</p>` : ''}
-                    ${d.checkIn ? `<p><b>Lưu trú:</b> ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)}</p>` : ''}
-                    <p><b>Trạng thái:</b> ${d.paid ? `✅ Đã thu (${fmtVNDate(d.paidDate || '')})` : '⏳ Chưa thu tiền'}</p>
-                    <p><b>Ngày giờ ghi nhận:</b> ${fmtLedgerDateTime(d)}</p>
+                    <p><b>Khách hàng:</b> ${escHtml(d.guestName || d.guest || '-')}</p>
+                    ${d.phone ? `<p><b>SĐT:</b> ${escHtml(d.phone)}</p>` : ''}
+                    <p><b>Nguồn đặt phòng:</b> ${escHtml(srcName)}${d.otaCode ? ` <span class="font-mono font-bold text-purple-800">(#${escHtml(d.otaCode)})</span>` : ''}</p>
+                    <p><b>Ở phòng:</b> <b class="text-indigo-900">${escHtml(d.room || '-')}</b></p>
+                    <p><b>Thời gian lưu trú:</b> ${escHtml(stayText)}</p>
+                    <p><b>Ngày trả phòng:</b> ${escHtml(checkoutDateText)}</p>
+                    <p><b>Ngày xuất HĐ công nợ:</b> ${escHtml(issuedText)}</p>
+                    <p><b>Trạng thái:</b> <span class="font-extrabold ${d.paid ? 'text-emerald-700' : 'text-rose-700'}">${escHtml(statusText)}</span></p>
                 </div>
                 <div class="border-t border-b py-2 space-y-1 text-[11px]">
                     ${isOta ? `
                         <div class="flex justify-between"><span>Giá gốc phòng:</span><b>${money(d.roomCost || d.amt)}</b></div>
                         ${d.otaDiscount ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(d.otaDiscount)}</b></div>` : ''}
-                        ${d.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA:</span><b>-${money(d.otaCommission)}</b></div>` : ''}
+                        ${d.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><b>-${money(d.otaCommission)}</b></div>` : ''}
                         ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
                     ` : ''}
                     <div class="flex justify-between font-extrabold text-sm pt-1 border-t text-purple-800">
@@ -6967,11 +6979,14 @@
             const paidNowCo = isOtaReceivable ? otaLocalExtra : (isDebt ? 0 : (isOta ? (otaNetRoom + otaLocalExtra) : remain));
             const remainCo = isDebt ? remain : (isOtaReceivable ? otaNetRoom : 0);
             const previewInvCode = getNextDocCode('KHD/');
+            const hasNewDebt = (isOtaReceivable && otaNetRoom > 0) || (isDebt && remain > 0);
+            const previewDebtCode = hasNewDebt ? getNextDocCode('KCN/', operationsList) : '';
 
             openPaymentReceiptModal({
                 voucherMode: 'checkout',
                 title: isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : (isOtaReceivable ? 'BIÊN LAI TRẢ PHÒNG (CÔNG NỢ OTA)' : 'PHIẾU THU THANH TOÁN TRẢ PHÒNG'),
                 receiptNo: previewInvCode,
+                debtCode: previewDebtCode,
                 guestName: bk.guest || '',
                 phone: bk.phone || '',
                 roomLabel,
@@ -6999,13 +7014,16 @@
                 createdAtText: new Date().toLocaleString('vi-VN')
             }, async () => {
                 const invCode = await allocateNextDocCode('KHD/');
+                const nowObj = new Date();
                 if (prepaid > 0) {
                     await recordLedgerEntry('IN', 'Thu trả phòng (Thu trước)', `Ghi nhận doanh thu khoản thu trước ${roomLabel} - ${mask(bk.guest)} (${invCode})`, prepaid, 'invoice', invCode, TODAY_STR);
                 }
                 if (isOtaReceivable) {
                     if (otaNetRoom > 0) {
+                        const debtCode = await allocateNextDocCode('KCN/');
                         await addDoc(pubCol('operations'), {
                             kind: 'debt',
+                            docCode: debtCode,
                             debtType: 'ota',
                             source: bk.source || 'OTA',
                             otaCode: bk.otaCode || '',
@@ -7024,26 +7042,37 @@
                             amt: otaNetRoom,
                             ctrl: `${bk.source || 'OTA'}${bk.otaCode ? ' #' + bk.otaCode : ''}`,
                             paid: false,
-                            createdAtMs: Date.now()
+                            issuedDate: TODAY_STR,
+                            createdAt: nowObj.toISOString(),
+                            createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: nowObj.getTime()
                         });
                     }
                     if (otaLocalExtra > 0) {
                         await recordLedgerEntry('IN', 'Thu phí dịch vụ tại quầy', `Thu phí DV check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, otaLocalExtra, 'invoice', invCode, TODAY_STR);
                     }
                 } else if (isDebt && remain > 0) {
+                    const debtCode = await allocateNextDocCode('KCN/');
                     await addDoc(pubCol('operations'), {
                         kind: 'debt',
+                        docCode: debtCode,
                         debtType: 'direct',
+                        source: bk.source || 'Trực tiếp',
+                        bkId: bk.id,
                         room: roomLabel,
                         guest: `${bk.guest || ''} (${roomLabel})`,
                         guestName: bk.guest || '',
                         phone: bk.phone ?? '',
                         checkIn: bk.checkIn,
                         checkOut: bk.checkOut,
+                        nights,
                         amt: remain,
                         ctrl: collectorName || 'Quản gia / Lễ tân',
                         paid: false,
-                        createdAtMs: Date.now()
+                        issuedDate: TODAY_STR,
+                        createdAt: nowObj.toISOString(),
+                        createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                        createdAtMs: nowObj.getTime()
                     });
                 } else if (!isDebt && remain > 0) {
                     const paidAmt = isOta ? (otaNetRoom + otaLocalExtra) : remain;
@@ -7100,10 +7129,12 @@
                 const coStaff = getCurrentStaffProfile();
                 const coStaffName = coStaff ? `${ROLE_LABELS[coStaff.role] || ''} ${coStaff.name}`.trim() : 'Nhân sự';
                 const previewInvCode = getNextDocCode('KHD/');
+                const previewDebtCode = (isDebt && remain > 0) ? getNextDocCode('KCN/', operationsList) : '';
                 openPaymentReceiptModal({
                     voucherMode: 'checkout',
                     title: isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : 'PHIẾU THU THANH TOÁN TRẢ PHÒNG',
                     receiptNo: previewInvCode,
+                    debtCode: previewDebtCode,
                     guestName: bk.guest || '',
                     phone: bk.phone || '',
                     roomLabel,
@@ -7125,13 +7156,28 @@
                 }, async () => {
                     const invCode = await allocateNextDocCode('KHD/');
                     if (isDebt && remain > 0) {
+                        const debtCode = await allocateNextDocCode('KCN/');
+                        const nowObj = new Date();
                         await addDoc(pubCol('operations'), {
                             kind: 'debt',
+                            docCode: debtCode,
+                            debtType: 'direct',
+                            source: bk.source || 'Trực tiếp',
+                            bkId: bk.id,
+                            room: roomLabel,
                             guest: `${bk.guest || ''} (${roomLabel})`,
+                            guestName: bk.guest || '',
                             phone: bk.phone ?? '',
+                            checkIn: bk.checkIn,
+                            checkOut: bk.checkOut,
+                            nights: calcNights(bk.checkIn, bk.checkOut),
                             amt: remain,
                             ctrl: collectorName || 'Quản gia / Lễ tân',
-                            paid: false
+                            paid: false,
+                            issuedDate: TODAY_STR,
+                            createdAt: nowObj.toISOString(),
+                            createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: nowObj.getTime()
                         });
                     } else if (!isDebt && remain > 0) {
                         await recordLedgerEntry('IN', 'Thu trả phòng', `Thu thanh toán check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, remain, 'invoice', invCode, TODAY_STR);
@@ -9932,14 +9978,16 @@
                 return `<div onclick="openDebtDetailModal('${d.id}')" class="p-2.5 rounded-xl border-2 ${cardCls} cursor-pointer hover:shadow-sm space-y-1">
                     <div class="flex justify-between items-start gap-2">
                         <div>
-                            <p class="font-extrabold text-xs ${isOtaDebt ? 'text-purple-950' : 'text-rose-900'}">${d.guest}${d.otaCode ? ` • Mã: ${d.otaCode}` : ''}</p>
-                            <p class="text-[10px] text-slate-600">${d.checkIn ? `📅 ${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)} • ` : ''}${d.ctrl ? `Kiểm soát: ${d.ctrl}` : ''}</p>
+                            ${d.docCode ? `<span class="inline-block font-mono text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-purple-100 text-purple-900 mb-0.5">${d.docCode}</span> ` : ''}
+                            <p class="font-extrabold text-xs ${isOtaDebt ? 'text-purple-950' : 'text-rose-900'} inline">${d.guest}${d.otaCode ? ` • Mã OTA: ${d.otaCode}` : ''}</p>
+                            <p class="text-[10px] text-slate-600">${d.checkIn ? `📅 ${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)} • ` : ''}${d.ctrl ? `Nguồn/KS: ${d.ctrl}` : ''}</p>
                         </div>
                         ${badge}
                     </div>
                     <div class="flex justify-between items-center pt-1 border-t border-slate-200/70">
                         <b class="text-xs ${d.paid ? 'text-emerald-700' : (isOtaDebt ? 'text-purple-800' : 'text-rose-700')}">${d.paid ? `Đã thu: ${money(d.paidAmt || d.amt)}` : `Phải thu: ${money(d.amt)}`}</b>
-                        <div class="flex gap-1.5" onclick="event.stopPropagation()">
+                        <div class="flex gap-1" onclick="event.stopPropagation()">
+                            <button type="button" onclick="openDebtInvoiceModal('${d.id}')" class="bg-purple-50 border border-purple-300 text-purple-800 px-2 py-1 rounded-lg font-bold text-[10px]">🧾 HĐ công nợ</button>
                             <button type="button" onclick="openDebtDetailModal('${d.id}')" class="bg-white border border-slate-300 text-slate-700 px-2 py-1 rounded-lg font-bold text-[10px]">Chi tiết</button>
                             ${!d.paid ? `<button type="button" onclick="markDebtPaid('${d.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã nhận tiền về</button>` : ''}
                         </div>
@@ -9957,11 +10005,15 @@
             const detailHtml = `
                 <div class="space-y-2 text-xs">
                     <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                        ${d.docCode ? `<p>🧾 <b>Số phiếu công nợ:</b> <span class="font-mono font-extrabold text-purple-800">${d.docCode}</span></p>` : ''}
                         <p>👤 <b>Khách:</b> ${d.guestName || d.guest}</p>
                         ${d.phone ? `<p>📞 <b>SĐT:</b> ${d.phone}</p>` : ''}
-                        ${d.room ? `<p>🏡 <b>Phòng:</b> ${d.room}</p>` : ''}
-                        ${d.checkIn ? `<p>📅 <b>Ngày ở:</b> ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)} (${d.nights || calcNights(d.checkIn, d.checkOut)} đêm)</p>` : ''}
-                        ${isOtaDebt ? `<p>🌐 <b>Kênh OTA:</b> ${d.source || 'OTA'} • <b>Mã đơn OTA:</b> <b class="text-purple-700">${d.otaCode || 'Chưa ghi'}</b></p>` : ''}
+                        <p>🏷️ <b>Nguồn đặt phòng:</b> ${isOtaDebt ? `${d.source || 'OTA'}${d.otaCode ? ` (#${d.otaCode})` : ''}` : (d.source || 'Trực tiếp')}</p>
+                        ${d.room ? `<p>🏡 <b>Ở phòng:</b> ${d.room}</p>` : ''}
+                        ${d.checkIn ? `<p>📅 <b>Thời gian lưu trú:</b> ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)} (${d.nights || calcNights(d.checkIn, d.checkOut)} đêm)</p>` : ''}
+                        ${d.checkOut ? `<p>🚪 <b>Ngày trả phòng:</b> ${fmtVNDate(d.checkOut)}</p>` : ''}
+                        <p>🗓️ <b>Ngày xuất HĐ công nợ:</b> ${d.issuedDate ? fmtVNDate(d.issuedDate) : fmtLedgerDateTime(d)}</p>
+                        <p>📌 <b>Trạng thái:</b> <b class="${d.paid ? 'text-emerald-700' : 'text-rose-700'}">${d.paid ? `Đã thu tiền (${fmtVNDate(d.paidDate || '')})` : (isOtaDebt ? `Chưa thu tiền từ ${d.source || 'OTA'}` : 'Chưa thu tiền từ khách trực tiếp')}</b></p>
                     </div>
                     ${isOtaDebt ? `
                     <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
@@ -9999,16 +10051,18 @@
             const user = getCurrentStaffProfile();
             const staffName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
             const previewNo = getNextDocCode('KPT/');
+            const debtCode = d.docCode || ('KCN/' + String(d.id || '').slice(0, 6).toUpperCase());
             openPaymentReceiptModal({
                 voucherMode: 'income',
                 title: isOtaDebt ? `PHIẾU THU TIỀN ${String(d.source || 'OTA').toUpperCase()}` : 'PHIẾU THU HỒI CÔNG NỢ KHÁCH',
                 receiptNo: previewNo,
+                refDebtCode: debtCode,
                 category: isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu nợ khách',
                 subjectName: d.guest || '-',
-                description: isOtaDebt ? `Nhận tiền ${d.source || 'OTA'} đơn ${d.otaCode || ''} - ${d.guest}` : `Thu hồi công nợ khách: ${d.guest}`,
+                description: isOtaDebt ? `Thu từ công nợ ${debtCode} (${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}) - ${d.guest}` : `Thu từ công nợ ${debtCode} - ${d.guest}`,
                 periodText: (d.checkIn && d.checkOut) ? `${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)}` : fmtVNDate(TODAY_STR),
                 paidNow: Number(d.amt || 0),
-                note: d.ctrl ? `Người kiểm soát: ${d.ctrl}` : '',
+                note: [d.room ? `Phòng: ${d.room}` : '', d.ctrl ? `Kiểm soát: ${d.ctrl}` : ''].filter(Boolean).join(' • '),
                 staffName,
                 createdAtText: new Date().toLocaleString('vi-VN')
             }, async () => {
@@ -10020,13 +10074,14 @@
                 await recordLedgerEntry(
                     'IN',
                     isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu nợ khách',
-                    isOtaDebt ? `Nhận tiền ${d.source || 'OTA'} đơn ${d.otaCode || ''} - ${d.guest}` : `Thu hồi công nợ khách: ${d.guest}`,
+                    isOtaDebt ? `Thu từ công nợ ${debtCode} — ${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''} - ${d.guest}` : `Thu từ công nợ ${debtCode} — Khách: ${d.guest}`,
                     d.amt,
                     'debt',
                     debtId,
-                    TODAY_STR
+                    TODAY_STR,
+                    { refDebtCode: debtCode }
                 );
-                toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} & ghi THU vào Bảng kê!` : '✅ Đã thu nợ khách & ghi THU vào Bảng kê!');
+                toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} (${debtCode}) & ghi THU vào Bảng kê!` : `✅ Đã thu nợ khách (${debtCode}) & ghi THU vào Bảng kê!`);
             });
         }
 
@@ -11030,6 +11085,7 @@
                 const amtLabel = isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:');
                 detailsHtml = `
                     <div class="space-y-1.5 text-xs">
+                        ${data.refDebtCode ? `<div class="flex justify-between gap-2 p-2 rounded-xl bg-purple-50 border border-purple-200"><span class="text-purple-800 font-bold">Nguồn từ số công nợ:</span><span class="font-mono font-extrabold text-purple-900">${escHtml(data.refDebtCode)}</span></div>` : ''}
                         ${data.category ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Hạng mục:</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.category)}</span></div>` : ''}
                         ${data.subjectName ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Đối tượng:</span><span class="font-extrabold text-indigo-900 text-right">${escHtml(data.subjectName)}</span></div>` : ''}
                         ${data.periodText ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian áp dụng:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.periodText)}</span></div>` : ''}
@@ -11143,7 +11199,7 @@
                             ${brand.address ? `<p class="text-[10px] text-slate-500">${escHtml(brand.address)}</p>` : ''}
                             ${brand.phone ? `<p class="text-[10px] text-slate-500 font-semibold">Hotline: ${escHtml(brand.phone)}</p>` : ''}
                             <h4 class="font-extrabold text-sm text-slate-900 uppercase mt-2">${escHtml(data.title || 'PHIẾU THU')}</h4>
-                            <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full ${badgeStyle} font-mono font-extrabold text-[11px]">Số biên lai: ${escHtml(data.receiptNo || '-')}</p>
+                            <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full ${badgeStyle} font-mono font-extrabold text-[11px]">Số biên lai: ${escHtml(data.receiptNo || '-')}</p>${data.debtCode ? `<p class="inline-block mt-1 ml-1 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[11px]">Phiếu công nợ: ${escHtml(data.debtCode)}</p>` : ''}
                         </div>
                         ${detailsHtml}
                         <div class="pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-500 flex justify-between">
@@ -11221,7 +11277,7 @@
                 const descLines = wrapLines(d.description || '-', 520, 'bold 19px sans-serif');
                 const periodLines = d.periodText ? wrapLines(d.periodText, 520, 'bold 19px sans-serif') : [];
                 const noteLines = d.note ? wrapLines(d.note, 520, 'bold 18px sans-serif') : [];
-                const estH = 540 + (descLines.length - 1) * 26 + (periodLines.length ? 36 + (periodLines.length - 1) * 26 : 0) + (noteLines.length ? 36 + (noteLines.length - 1) * 24 : 0);
+                const estH = 540 + (d.refDebtCode ? 38 : 0) + (descLines.length - 1) * 26 + (periodLines.length ? 36 + (periodLines.length - 1) * 26 : 0) + (noteLines.length ? 36 + (noteLines.length - 1) * 24 : 0);
                 canvas.width = W;
                 canvas.height = estH;
 
@@ -11268,6 +11324,7 @@
                     y += 38 + (valueLines.length - 1) * 26;
                 };
 
+                if (d.refDebtCode) drawRow('Từ số công nợ:', [d.refDebtCode], '#6b21a8');
                 if (d.category) drawRow('Hạng mục:', [d.category]);
                 if (d.subjectName) drawRow('Đối tượng:', [d.subjectName], '#3730a3');
                 if (periodLines.length) drawRow('Thời gian:', periodLines, '#0369a1');
@@ -11316,6 +11373,7 @@
             if ((d.dep || 0) > 0) estH += 34;
             if ((d.prepaid || 0) > 0) estH += 34;
             if ((d.remain || 0) > 0) estH += 36;
+            if (d.debtCode) estH += 36;
 
             canvas.width = W;
             canvas.height = estH;
@@ -11373,6 +11431,7 @@
             drawRow('Khách hàng:', [d.guestName || '-'], '#0f172a');
             if (d.phone) drawRow('Số điện thoại:', [d.phone]);
             drawRow('Phòng / Hạng:', [d.roomLabel || '-'], '#3730a3');
+            if (d.debtCode) drawRow('Số công nợ:', [d.debtCode], '#6b21a8');
             if (d.source) drawRow('Nguồn đặt:', [d.source]);
             drawRow('Thời gian đặt:', timeLines, '#0369a1');
 
