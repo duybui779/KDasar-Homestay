@@ -1430,11 +1430,24 @@
             <div class="flex items-center space-x-1.5 shrink-0">
                 <span id="badgeRole" class="hidden sm:inline-block bg-pine-900 border border-pine-700 text-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-lg max-w-[160px] truncate">👑 Giám đốc</span>
                 <button type="button" onclick="switchToPublicWebsite()" class="bg-white/15 hover:bg-white/25 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg">
-                    🌐 Trang khách
+                    🏠 Trang chủ
                 </button>
-                <button type="button" onclick="handleFirebaseSignOut()" class="bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg">
-                    🚪 Thoát
-                </button>
+                <div id="staffAccountMenuWrap" class="relative">
+                    <button type="button" id="staffAccountMenuBtn" onclick="toggleStaffAccountMenu(event)" class="bg-white/15 hover:bg-white/25 border border-white/20 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-lg inline-flex items-center gap-1.5">
+                        <span id="hdrLoginUsername" class="truncate max-w-[100px] sm:max-w-[140px]">Tài khoản</span>
+                        <i class="fa-solid fa-chevron-down text-[9px] opacity-85 shrink-0"></i>
+                    </button>
+                    <div id="staffAccountDropdown" class="hidden absolute right-0 mt-1.5 w-52 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+                        <div class="px-3 py-2.5 bg-slate-50 border-b border-slate-200">
+                            <p id="hdrMenuFullName" class="font-extrabold text-xs text-slate-900 truncate">Nhân sự</p>
+                            <p id="hdrMenuRoleEmail" class="text-[10px] text-slate-500 truncate"></p>
+                        </div>
+                        <button type="button" onclick="closeStaffAccountMenu(); handleFirebaseSignOut();" class="w-full text-left px-3 py-2.5 text-xs font-extrabold text-rose-600 hover:bg-rose-50 flex items-center gap-2">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span>Đăng xuất</span>
+                        </button>
+                    </div>
+                </div>
             </div>
         </header>
 
@@ -4395,6 +4408,31 @@
             }
         }
 
+        async function notifyDirectorDebtPaid({ debtCode, sourceLabel, guestName, amt, extraInfo = '' }) {
+            if (!db) return;
+            const user = getCurrentStaffProfile();
+            const now = new Date();
+            try {
+                await addDoc(pubCol('operations'), {
+                    kind: 'price_alert',
+                    alertType: 'debt_paid',
+                    scope: `Thu tiền công nợ ${debtCode || ''}`.trim(),
+                    targetName: `${sourceLabel || 'Công nợ'} — ${guestName || ''}`,
+                    amt: Number(amt || 0),
+                    extraInfo: extraInfo || '',
+                    by: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Hệ thống',
+                    byEmail: user?.email || '',
+                    byId: user?.id || '',
+                    readByEmails: [],
+                    createdAt: now.toISOString(),
+                    createdAtText: now.toLocaleString('vi-VN', { hour12: false }),
+                    createdAtMs: now.getTime()
+                });
+            } catch (e) {
+                console.warn('Không thể gửi thông báo thu công nợ:', e?.message || e);
+            }
+        }
+
         async function markPriceAlertRead(alertId) {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user) || !db) return;
@@ -4446,6 +4484,27 @@
             const unread = getUnreadDirectorPriceAlerts(user);
             const cardsHtml = alerts.slice(0, 30).map(a => {
                 const isUnread = isPriceAlertUnreadForUser(a, user);
+                if (a.alertType === 'debt_paid') {
+                    return `<div class="p-2.5 rounded-xl border-2 ${isUnread ? 'bg-emerald-50/90 border-emerald-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${isUnread ? '<span class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">🔔 MỚI</span>' : '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-full">✓ Đã xem</span>'}
+                                <span class="text-[10px] font-extrabold text-emerald-900 uppercase">💰 ${escHtml(a.scope || 'Thu tiền công nợ')}</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400 shrink-0">${escHtml(a.createdAtText || '')}</span>
+                        </div>
+                        <p class="font-extrabold text-xs text-slate-900">${escHtml(a.targetName || '')}</p>
+                        <div class="flex items-center gap-2 text-xs">
+                            <span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 font-extrabold">+${money(a.amt || 0)}</span>
+                            <span class="text-[11px] font-semibold text-emerald-700">Đã thu tiền về tài khoản / quỹ</span>
+                        </div>
+                        ${a.extraInfo ? `<p class="text-[10px] text-slate-600">📌 ${escHtml(a.extraInfo)}</p>` : ''}
+                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+                            <span class="text-[10px] text-slate-600">👤 Người xác nhận: <b>${escHtml(a.by || 'Hệ thống')}</b></span>
+                            ${isUnread ? `<button type="button" onclick="markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
+                        </div>
+                    </div>`;
+                }
                 const diff = Number(a.newPrice || 0) - Number(a.oldPrice || 0);
                 const diffStr = diff >= 0 ? `+${money(diff)}` : `-${money(Math.abs(diff))}`;
                 const diffCls = diff >= 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
@@ -4477,7 +4536,7 @@
 
             box.innerHTML = `<div class="p-2.5 rounded-2xl bg-amber-50/50 border-2 border-amber-300 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-[10px] font-extrabold uppercase text-amber-950">💰 Thông Báo Sửa Giá Phòng Dành Cho Giám Đốc (${unread.length} mới / ${alerts.length})</span>
+                    <span class="text-[10px] font-extrabold uppercase text-amber-950">🔔 Thông Báo Sửa Giá &amp; Thu Công Nợ Dành Cho Giám Đốc (${unread.length} mới / ${alerts.length})</span>
                     ${unread.length > 0 ? `<button type="button" onclick="markAllPriceAlertsRead()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã xem tất cả</button>` : ''}
                 </div>
                 <div class="space-y-2 max-h-72 overflow-y-auto">${cardsHtml}</div>
@@ -5819,7 +5878,7 @@
                 <p>Từ: <b>14:00 ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>12:00 ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
                 <p>Trạng thái: <b class="text-rose-600">🔴 ${bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng')}</b></p>
                 <p>Giá phòng/đêm: <b class="text-indigo-800">${money(unitPrice)}</b>${unitPrice !== defPrice ? ` <span class="text-[10px] text-amber-700 font-bold">(Đã điều chỉnh từ ${money(defPrice)})</span>` : ''}</p>
-                <p>Tổng tiền: <b>${money(grandTotal)}</b> ${fnbSum > 0 ? `<span class="text-[10px] text-indigo-700">(gồm Phí DV +${money(fnbSum)})</span>` : ''} • Đã cọc: <b class="text-emerald-600">${money(dep)}</b>${prepaid > 0 ? ` • Thu trước (chưa ghi DT): <b class="text-sky-700">${money(prepaid)}</b>` : ''} • Còn lại: <b class="text-rose-600">${money(remain)}</b></p>
+                <p>Tổng tiền: <b>${money(grandTotal)}</b> ${fnbSum > 0 ? `<span class="text-[10px] text-indigo-700">(gồm Phí DV +${money(fnbSum)})</span>` : ''} • Đã cọc: <b class="text-emerald-600">${money(dep)}</b>${prepaid > 0 ? ` • Thu trước (chưa ghi DT): <b class="text-sky-700">${money(prepaid)}</b>` : ''} • Còn lại: <b class="text-rose-600">${money(isOta ? Math.max(0, fnbSum - prepaid) : remain)}</b></p>
                 <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2 space-y-0.5 text-[11px]">
                     <p>👤 <b>Nhân sự bấm đặt:</b> ${bk.createdByName || (bk.source === 'Website Khách' ? 'Khách đặt qua Website' : 'Chưa ghi nhận')}${bk.createdByEmail ? ` <span class="text-slate-500">(${bk.createdByEmail})</span>` : ''}</p>
                     <p>🕒 <b>Thời gian ghi nhận:</b> ${bk.createdAtText || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('vi-VN') : (bk.submittedAtText || 'Chưa ghi nhận'))}</p>
@@ -5841,7 +5900,7 @@
                     ${ordersListHtml ? `<div class="space-y-1 pt-1 border-t border-amber-200">${ordersListHtml}</div>` : ''}
                 </div>` : ''}
                 ${bk.img ? `<img src="${bk.img}" class="w-full h-24 object-cover rounded-xl border mt-1">` : ''}
-                ${isDir && bk.status !== 'checked_out' && bk.status !== 'cancelled' ? `
+                ${isDir && !isOta && bk.status !== 'checked_out' && bk.status !== 'cancelled' ? `
                 <div class="pt-1.5 border-t space-y-1.5">
                     <div id="editBkPriceViewBox" class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2">
                         <div>
@@ -10081,7 +10140,14 @@
                     TODAY_STR,
                     { refDebtCode: debtCode }
                 );
-                toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} (${debtCode}) & ghi THU vào Bảng kê!` : `✅ Đã thu nợ khách (${debtCode}) & ghi THU vào Bảng kê!`);
+                await notifyDirectorDebtPaid({
+                    debtCode,
+                    sourceLabel: isOtaDebt ? `${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}` : 'Khách trực tiếp',
+                    guestName: d.guestName || d.guest || '-',
+                    amt: d.amt,
+                    extraInfo: [d.room ? `Phòng: ${d.room}` : '', d.checkIn ? `Lưu trú: ${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)}` : ''].filter(Boolean).join(' • ')
+                });
+                toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} (${debtCode}) & đã báo 2 Giám đốc!` : `✅ Đã thu nợ khách (${debtCode}) & đã báo 2 Giám đốc!`);
             });
         }
 
@@ -10381,12 +10447,35 @@
         }
 
         // ================= RENDER TỔNG HỢP NỘI BỘ =================
+        function toggleStaffAccountMenu(ev) {
+            if (ev) ev.stopPropagation();
+            const dd = document.getElementById('staffAccountDropdown');
+            if (dd) dd.classList.toggle('hidden');
+        }
+
+        function closeStaffAccountMenu() {
+            const dd = document.getElementById('staffAccountDropdown');
+            if (dd) dd.classList.add('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const wrap = document.getElementById('staffAccountMenuWrap');
+            if (wrap && !wrap.contains(e.target)) closeStaffAccountMenu();
+        });
+
         function renderInternalApp() {
             const user = getCurrentStaffProfile();
             document.getElementById('topBrandName').innerText = configState.brand.name;
             document.getElementById('hdrLogo').src = configState.brand.logo;
             if (user) {
                 document.getElementById('badgeRole').innerText = `${ROLE_LABELS[user.role] || ''} • ${user.name}`;
+                const loginName = user.name || (user.email ? user.email.split('@')[0] : 'Tài khoản');
+                const hdrUserEl = document.getElementById('hdrLoginUsername');
+                const hdrMenuNameEl = document.getElementById('hdrMenuFullName');
+                const hdrMenuSubEl = document.getElementById('hdrMenuRoleEmail');
+                if (hdrUserEl) hdrUserEl.innerText = loginName;
+                if (hdrMenuNameEl) hdrMenuNameEl.innerText = user.name || loginName;
+                if (hdrMenuSubEl) hdrMenuSubEl.innerText = `${ROLE_LABELS[user.role] || user.role || ''}${user.email ? ' • ' + user.email : ''}`;
             }
 
             document.getElementById('cfgName').value = configState.brand.name;
@@ -11838,6 +11927,8 @@ ${detailText}`,
             saveWelfareReceiptImage,
             openPaymentReceiptModal,
             closePaymentReceiptModal,
+            toggleStaffAccountMenu,
+            closeStaffAccountMenu,
             savePaymentReceiptImage,
             confirmAndSavePaymentReceipt,
             closeStaffDetailModal,
