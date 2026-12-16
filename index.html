@@ -2682,6 +2682,7 @@
         let invoicesList = [];
         let staffList = [];
         let operationsList = [];
+        let payrollSnapshots = {};
         let analyticsList = [];
         let analyticsFilterMode = 'ALL';
         let cachedVisitorGeo = null;
@@ -2988,6 +2989,13 @@
                     renderAnalyticsSection();
                 }
             }, err => console.warn('Snapshot analytics:', err.code || err.message));
+
+            onSnapshot(pubCol('payroll_snapshots'), snap => {
+                const next = {};
+                snap.docs.forEach(d => { next[d.id] = { id: d.id, ...d.data() }; });
+                payrollSnapshots = next;
+                if (isInternalSession && activeTab === 'fin') renderWelfareSection('welfareContainer');
+            }, err => console.warn('Snapshot payroll_snapshots:', err.code || err.message));
         }
 
         // ================= THỐNG KÊ LƯỢT TRUY CẬP, LƯỢT NHẤP & IP KHU VỰC (AN TOÀN MỌI THIẾT BỊ) =================
@@ -10082,9 +10090,9 @@
             return `${prefix}/${String(maxSeq + 1).padStart(5, '0')}`;
         }
 
-        function calcRealTimeMonthWorkDays(s, ymStr = CURRENT_YM) {
-            if (!s || !ymStr) return 0;
-            if (ymStr > CURRENT_YM) return 0;
+        function calcRealTimeMonthRangeAndDays(s, ymStr = CURRENT_YM) {
+            if (!s || !ymStr) return { days: 0, startDate: '', endDate: '', rangeText: '-' };
+            if (ymStr > CURRENT_YM) return { days: 0, startDate: '', endDate: '', rangeText: 'Chưa tới tháng này' };
             const daysInM = getDaysInMonth(ymStr);
             const monthStart = `${ymStr}-01`;
             const monthEnd = `${ymStr}-${String(daysInM).padStart(2, '0')}`;
@@ -10093,12 +10101,18 @@
                 endLimit = s.resignDate;
             }
             const startLimit = (s.join && s.join > monthStart) ? s.join : monthStart;
-            if (startLimit > endLimit) return 0;
+            if (startLimit > endLimit) return { days: 0, startDate: startLimit, endDate: endLimit, rangeText: 'Chưa nhận việc' };
             const d1 = new Date(startLimit + 'T00:00:00');
             const d2 = new Date(endLimit + 'T00:00:00');
             const diffDays = Math.floor((d2 - d1) / 86400000) + 1;
             const stdDays = getStaffStandardDays(s, ymStr);
-            return Math.min(stdDays, Math.max(0, diffDays));
+            const days = Math.min(stdDays, Math.max(0, diffDays));
+            const rangeText = `Từ ${fmtShortVN(startLimit)} ➔ ${fmtShortVN(endLimit)}`;
+            return { days, startDate: startLimit, endDate: endLimit, rangeText };
+        }
+
+        function calcRealTimeMonthWorkDays(s, ymStr = CURRENT_YM) {
+            return calcRealTimeMonthRangeAndDays(s, ymStr).days;
         }
 
         function calcRealTimeSalaryForMonth(s, ymStr = CURRENT_YM) {
@@ -10106,6 +10120,57 @@
             const stdDays = getStaffStandardDays(s, ymStr);
             const base = Number(s?.base || 0);
             return Math.round((base / stdDays) * rtDays);
+        }
+
+        function getApprovedLeaveCountInMonth(staffId, ymStr) {
+            const approvedLeaves = operationsList.filter(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'leave'
+                && (o.status === 'approved' || (o.done && o.status !== 'rejected'))
+                && o.targetStaffId === staffId
+                && String(o.leaveStartDate || '').slice(0, 7) === ymStr
+            );
+            return approvedLeaves.length;
+        }
+
+        async function lockMonthlyPayrollSnapshot(ymStr) {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) || !db) {
+                toast('⛔ Chỉ Ban Giám Đốc mới có quyền chốt bảng lương tháng!');
+                return;
+            }
+            const targetYm = ymStr || welfareSelectedMonth || CURRENT_YM;
+            const activeStaff = staffList.filter(s => s.approvalStatus !== 'pending');
+            const rows = activeStaff
+                .filter(s => !(s.status === 'resigned' && s.resignDate && s.resignDate.slice(0, 7) < targetYm))
+                .map(s => {
+                    const info = calcRealTimeMonthRangeAndDays(s, targetYm);
+                    const stdDays = getStaffStandardDays(s, targetYm);
+                    const rtSalary = calcRealTimeSalaryForMonth(s, targetYm);
+                    const allow = Number(s.allowance || 0);
+                    const leaveCount = getApprovedLeaveCountInMonth(s.id, targetYm);
+                    return {
+                        staffId: s.id,
+                        staffCode: s.staffCode || '-',
+                        name: s.name,
+                        role: s.role,
+                        rangeText: info.rangeText,
+                        rtDays: info.days,
+                        stdDays,
+                        leaveCount,
+                        agreedLeave: Number(s.agreedLeave || 0),
+                        salary: rtSalary,
+                        allowance: allow
+                    };
+                });
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            const byName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            await setDoc(pubDoc('payroll_snapshots', targetYm), {
+                ym: targetYm,
+                rows,
+                lockedAtText: nowText,
+                lockedByName: byName
+            });
+            toast(`🔒 Đã chốt & lưu bảng lương tháng ${fmtYMText(targetYm)}!`);
         }
 
         function onChangeWelfareMonth(ymVal) {
@@ -10190,44 +10255,73 @@
                 </div>
             `;
 
+            const snapshot = payrollSnapshots[welfareSelectedMonth] || null;
+            const isPastMonth = welfareSelectedMonth < CURRENT_YM;
             const monthPickerHtml = `
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
-                    <span class="text-[10px] font-extrabold text-slate-700 uppercase">📊 Danh Sách Lương Thưởng &amp; Phúc Lợi Nhân Viên</span>
-                    <div class="flex items-center gap-1.5">
-                        <label class="text-[10px] font-bold text-slate-500">Xem theo tháng:</label>
+                    <div>
+                        <span class="text-[10px] font-extrabold text-slate-700 uppercase block">📊 Danh Sách Lương Thưởng &amp; Phúc Lợi Nhân Viên</span>
+                        ${snapshot
+                            ? `<span class="text-[9px] font-bold text-emerald-700">🔒 Đã chốt lương tháng ${fmtYMText(welfareSelectedMonth)} (${snapshot.lockedAtText || ''})</span>`
+                            : (isPastMonth ? `<span class="text-[9px] font-bold text-amber-700">📅 Dữ liệu tháng cũ ${fmtYMText(welfareSelectedMonth)}</span>` : `<span class="text-[9px] font-bold text-indigo-700">⏱️ Tính theo thời gian thực tháng ${fmtYMText(welfareSelectedMonth)}</span>`)}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <label class="text-[10px] font-bold text-slate-500">Tháng:</label>
                         <input type="month" value="${welfareSelectedMonth}" onchange="onChangeWelfareMonth(this.value)" class="border border-indigo-300 rounded-lg px-2 py-1 text-[11px] font-extrabold text-indigo-900 bg-white">
+                        ${isDir ? `<button type="button" onclick="lockMonthlyPayrollSnapshot('${welfareSelectedMonth}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">🔒 Chốt tháng</button>` : ''}
                     </div>
                 </div>
             `;
 
+            const rowsToRender = snapshot && Array.isArray(snapshot.rows)
+                ? (isDir ? snapshot.rows : snapshot.rows.filter(r => myStaff && (r.staffId === myStaff.id || r.staffCode === myStaff.staffCode)))
+                : displayStaff.map(s => {
+                    const info = calcRealTimeMonthRangeAndDays(s, welfareSelectedMonth);
+                    return {
+                        staffId: s.id,
+                        staffCode: s.staffCode || '-',
+                        name: s.name,
+                        role: s.role,
+                        rangeText: info.rangeText,
+                        rtDays: info.days,
+                        stdDays: getStaffStandardDays(s, welfareSelectedMonth),
+                        leaveCount: getApprovedLeaveCountInMonth(s.id, welfareSelectedMonth),
+                        agreedLeave: Number(s.agreedLeave || 0),
+                        salary: calcRealTimeSalaryForMonth(s, welfareSelectedMonth),
+                        allowance: Number(s.allowance || 0)
+                    };
+                });
+
             const tableHtml = `
                 <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                    <table class="w-full text-left border-collapse text-[11px] min-w-[540px]">
+                    <table class="w-full text-left border-collapse text-[11px] min-w-[650px]">
                         <thead>
                             <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
                                 <th class="p-2">Mã NV</th>
                                 <th class="p-2">Họ và tên</th>
                                 <th class="p-2">Vị trí</th>
-                                <th class="p-2 text-right">Lương tới hiện tại</th>
+                                <th class="p-2 text-center">Nghỉ phép</th>
+                                <th class="p-2 text-right">Lương thời điểm hiện tại</th>
                                 <th class="p-2 text-right">Phụ cấp</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 bg-white">
-                            ${displayStaff.length ? displayStaff.map(s => {
-                                const rtDays = calcRealTimeMonthWorkDays(s, welfareSelectedMonth);
-                                const stdDays = getStaffStandardDays(s, welfareSelectedMonth);
-                                const rtSalary = calcRealTimeSalaryForMonth(s, welfareSelectedMonth);
-                                const allow = Number(s.allowance || 0);
-                                return `<tr>
-                                    <td class="p-2 font-mono font-bold text-slate-600">${s.staffCode || '-'}</td>
-                                    <td class="p-2">
-                                        <button type="button" onclick="openStaffWelfareReceiptModal('${s.id}')" class="font-extrabold text-indigo-800 hover:text-indigo-600 hover:underline text-left cursor-pointer">${s.name}</button>
-                                    </td>
-                                    <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
-                                    <td class="p-2 text-right font-extrabold text-emerald-700">${money(rtSalary)}<span class="block text-[9px] text-slate-400 font-semibold">${rtDays}/${stdDays} ngày</span></td>
-                                    <td class="p-2 text-right font-bold text-indigo-700">${money(allow)}</td>
-                                </tr>`;
-                            }).join('') : `<tr><td colspan="5" class="p-3 text-center text-slate-400 italic">Chưa có nhân sự nào.</td></tr>`}
+                            ${rowsToRender.length ? rowsToRender.map(r => `<tr>
+                                <td class="p-2 font-mono font-bold text-slate-600">${r.staffCode || '-'}</td>
+                                <td class="p-2">
+                                    <button type="button" onclick="openStaffWelfareReceiptModal('${r.staffId}')" class="font-extrabold text-indigo-800 hover:text-indigo-600 hover:underline text-left cursor-pointer">${r.name}</button>
+                                </td>
+                                <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[r.role] || r.role}</span></td>
+                                <td class="p-2 text-center">
+                                    <span class="font-extrabold text-teal-700">${r.leaveCount || 0} đơn</span>
+                                    <span class="block text-[9px] text-slate-500">Thỏa thuận: ${r.agreedLeave || 0}d</span>
+                                </td>
+                                <td class="p-2 text-right font-extrabold text-emerald-700">
+                                    ${money(r.salary || 0)}
+                                    <span class="block text-[9px] text-indigo-700 font-semibold">${r.rangeText || ''} (${r.rtDays || 0}/${r.stdDays || 26}d)</span>
+                                </td>
+                                <td class="p-2 text-right font-bold text-indigo-700">${money(r.allowance || 0)}</td>
+                            </tr>`).join('') : `<tr><td colspan="6" class="p-3 text-center text-slate-400 italic">Chưa có dữ liệu nhân sự cho tháng này.</td></tr>`}
                         </tbody>
                     </table>
                 </div>
@@ -10449,8 +10543,11 @@
                             <p>Người gửi: <b>${w.requestedByEmail || w.by || '-'}</b></p>
                         </div>
                         <div class="pt-2 border-t border-dashed border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                            ${statusBadge}
-                            ${w.approvedByName ? `<span class="text-[10px] font-bold ${isRejected ? 'text-rose-700' : 'text-emerald-700'}">${isRejected ? 'Từ chối' : 'Duyệt'}: ${w.approvedByName}</span>` : ''}
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${statusBadge}
+                                ${w.approvedByName ? `<span class="text-[10px] font-bold ${isRejected ? 'text-rose-700' : 'text-emerald-700'}">${isRejected ? 'Từ chối' : 'Duyệt'}: ${w.approvedByName}</span>` : ''}
+                            </div>
+                            <button type="button" onclick="saveWelfareReceiptImage('${w.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] inline-flex items-center gap-1">📸 Lưu ảnh đơn</button>
                         </div>
                         ${canApprove ? `<div class="flex gap-2 pt-1">
                             <button type="button" onclick="approveGeneralItem('${w.id}');setTimeout(()=>renderStaffWelfareReceiptBody(),300);" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-extrabold text-[11px]">✓ Duyệt &amp; Phát hành đơn</button>
@@ -10466,6 +10563,140 @@
                 : '';
 
             box.innerHTML = tabsHtml + createBtnHtml + receiptsHtml;
+        }
+
+
+        function saveWelfareReceiptImage(opId) {
+            const w = operationsList.find(o => o.id === opId);
+            if (!w) return;
+            const st = staffList.find(s => s.id === w.targetStaffId) || {};
+            const wType = w.welfareType || 'leave';
+            const titleMap = {
+                leave: 'ĐƠN XIN NGHỈ PHÉP',
+                advance: 'ĐƠN XIN TẠM ỨNG LƯƠNG',
+                resign: 'ĐƠN XIN THÔI VIỆC'
+            };
+            const docNoText = w.issuedDocNo ? `SỐ ĐƠN PHÁT HÀNH: ${w.issuedDocNo}` : 'Chưa cấp số đơn (Chờ Giám đốc duyệt)';
+            const isApproved = w.status === 'approved' || (w.done && w.status !== 'rejected');
+            const isRejected = w.status === 'rejected';
+            const statusText = isApproved
+                ? `Đã duyệt & phát hành (${w.approvedByName || 'Giám đốc'})`
+                : (isRejected ? `Đã từ chối (${w.approvedByName || 'Giám đốc'})` : 'Đang chờ Giám đốc duyệt');
+
+            let timeOrMoneyLabel = 'Thời gian:';
+            let timeOrMoneyVal = '-';
+            let contentVal = 'Xin nghỉ phép';
+            if (wType === 'leave') {
+                timeOrMoneyLabel = 'Thời gian:';
+                timeOrMoneyVal = (w.leaveStartTime && w.leaveStartDate)
+                    ? `Từ ${w.leaveStartTime} ${fmtVNDate(w.leaveStartDate)} đến ${w.leaveEndTime || ''} ${fmtVNDate(w.leaveEndDate)}`
+                    : (String(w.reason || '').split('•')[0] || '-').trim();
+                contentVal = 'Xin nghỉ phép';
+            } else if (wType === 'advance') {
+                timeOrMoneyLabel = 'Số tiền:';
+                timeOrMoneyVal = money(w.advanceAmt || 0);
+                contentVal = 'Xin tạm ứng lương';
+            } else {
+                timeOrMoneyLabel = 'Thời gian:';
+                timeOrMoneyVal = w.resignDate ? `Nghỉ việc từ ngày ${fmtVNDate(w.resignDate)}` : '-';
+                contentVal = 'Xin thôi việc';
+            }
+            const reasonVal = w.welfareReason || (String(w.reason || '').split('Lý do:')[1] || '-').trim();
+
+            const canvas = document.createElement('canvas');
+            const W = 820;
+            const ctx = canvas.getContext('2d');
+
+            function wrapText(text, maxW, font) {
+                ctx.font = font;
+                const words = String(text || '').split(/\s+/);
+                const lines = [];
+                let line = '';
+                for (const word of words) {
+                    const test = line ? line + ' ' + word : word;
+                    if (ctx.measureText(test).width > maxW && line) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = test;
+                    }
+                }
+                if (line) lines.push(line);
+                return lines.length ? lines : ['-'];
+            }
+
+            const reasonLines = wrapText(reasonVal, 560, 'bold 20px sans-serif');
+            const timeLines = wrapText(timeOrMoneyVal, 560, 'bold 20px sans-serif');
+            const H = 640 + Math.max(0, reasonLines.length - 1) * 28 + Math.max(0, timeLines.length - 1) * 28;
+            canvas.width = W;
+            canvas.height = H;
+
+            // Background
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, H);
+
+            // Outer dashed border
+            ctx.strokeStyle = isApproved ? '#10b981' : (isRejected ? '#f43f5e' : '#6366f1');
+            ctx.lineWidth = 4;
+            ctx.setLineDash([12, 8]);
+            ctx.strokeRect(20, 20, W - 40, H - 40);
+            ctx.setLineDash([]);
+
+            // Header
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#64748b';
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText("K'DASAR HOMESTAY — BIÊN LAI ĐƠN TỪ NHÂN SỰ", W / 2, 66);
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 30px sans-serif';
+            ctx.fillText(titleMap[wType] || 'ĐƠN TỪ', W / 2, 110);
+
+            ctx.fillStyle = w.issuedDocNo ? '#047857' : '#b45309';
+            ctx.font = 'bold 20px monospace';
+            ctx.fillText(docNoText, W / 2, 146);
+
+            // Salutation box
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillRect(48, 168, W - 96, 44);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(48, 168, W - 96, 44);
+            ctx.fillStyle = '#334155';
+            ctx.font = 'italic 18px sans-serif';
+            ctx.fillText("Kính gửi chủ Homestay K' Dasar xem xét giải quyết cho tôi", W / 2, 196);
+
+            // Fields
+            ctx.textAlign = 'left';
+            let y = 252;
+            const drawRow = (label, valueLines, valColor = '#0f172a') => {
+                ctx.fillStyle = '#475569';
+                ctx.font = '19px sans-serif';
+                ctx.fillText(label, 52, y);
+                ctx.fillStyle = valColor;
+                ctx.font = 'bold 20px sans-serif';
+                valueLines.forEach((ln, idx) => {
+                    ctx.fillText(ln, 220, y + idx * 28);
+                });
+                y += 38 + (valueLines.length - 1) * 28;
+            };
+
+            drawRow('Mã nhân viên:', [w.targetStaffCode || st.staffCode || '-']);
+            drawRow('Họ và tên:', [w.targetStaffName || st.name || '-'], '#3730a3');
+            drawRow('Vị trí:', [ROLE_LABELS[w.targetStaffRole || st.role] || st.role || '-']);
+            drawRow(timeOrMoneyLabel, timeLines, wType === 'advance' ? '#b45309' : '#1e40af');
+            drawRow('Nội dung:', [contentVal]);
+            drawRow('Lý do:', reasonLines);
+            drawRow('Ngày giờ gửi:', [w.requestedAtText || '-']);
+            drawRow('Người gửi:', [w.requestedByEmail || w.by || '-']);
+            drawRow('Trạng thái:', [statusText], isApproved ? '#047857' : (isRejected ? '#be123c' : '#b45309'));
+
+            const safeNo = (w.issuedDocNo || wType).replace(/[^a-zA-Z0-9_-]/g, '_');
+            const link = document.createElement('a');
+            link.download = `${safeNo}_${(w.targetStaffCode || 'NV').replace(/[^a-zA-Z0-9_-]/g, '_')}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('📸 Đã lưu ảnh đơn về máy!');
         }
 
         function submitWelfareLeave(staffId, containerId) {
@@ -10802,6 +11033,8 @@ ${detailText}`,
             openStaffWelfareReceiptModal,
             closeStaffWelfareReceiptModal,
             switchReceiptModalTab,
+            lockMonthlyPayrollSnapshot,
+            saveWelfareReceiptImage,
             closeStaffDetailModal,
             stepStaffDetailOffDays,
             saveStaffOffDays,
