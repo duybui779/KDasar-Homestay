@@ -2072,6 +2072,20 @@
                     </div>
                 </div>
 
+                <!-- MODAL BIÊN LAI ĐƠN PHÚC LỢI NHÂN SỰ -->
+                <div id="staffWelfareReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[97] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-300 overflow-hidden my-auto">
+                        <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                            <div>
+                                <h3 id="receiptModalTitle" class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-file-invoice mr-1.5 text-amber-300"></i>Đơn Từ &amp; Biên Lai Phúc Lợi</h3>
+                                <p id="receiptModalSub" class="text-[10px] text-slate-300 mt-0.5"></p>
+                            </div>
+                            <button type="button" onclick="closeStaffWelfareReceiptModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+                        <div id="staffWelfareReceiptBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-100"></div>
+                    </div>
+                </div>
+
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
 
@@ -7966,9 +7980,13 @@
                     });
                 }
 
+                const issuedDocNo = getNextWelfareDocNo(item.welfareType);
+
                 await updateDoc(pubDoc('operations', id), {
                     done: true,
                     status: 'approved',
+                    issuedDocNo,
+                    issuedAtText: nowText,
                     approvedByList: existingApprovers,
                     approvedByName: existingApprovers.map(x => x.name).join(' & '),
                     approvedByEmail: approverEmail,
@@ -7980,14 +7998,15 @@
                     targetEmail: (item.requestedByEmail || '').toLowerCase(),
                     targetId: item.requestedById || '',
                     staffEmail: (item.targetStaffEmail || '').toLowerCase(),
-                    title: `✅ Đơn đã được duyệt hoàn tất: ${item.text}`,
-                    detail: `Đã duyệt bởi: ${existingApprovers.map(x => x.name).join(' & ')}`,
+                    issuedDocNo,
+                    title: `✅ Đã duyệt & phát hành đơn ${issuedDocNo}: ${item.text}`,
+                    detail: `Số đơn: ${issuedDocNo} • Duyệt bởi: ${existingApprovers.map(x => x.name).join(' & ')}`,
                     createdAtText: nowText,
                     createdAtMs: Date.now(),
                     read: false
                 });
 
-                toast('✅ Đã duyệt hoàn tất (2/2 Giám đốc) & thông báo cho người gửi!');
+                toast(`✅ Đã duyệt & phát hành đơn ${issuedDocNo} — Đã gửi thông báo cho nhân sự!`);
                 return;
             }
 
@@ -8519,9 +8538,7 @@
                     </div>
                     <p class="text-[10px] text-slate-600 font-semibold">👤 Người gửi: <b>${a.by}</b>${a.requestedAtText ? ` • Lúc: ${a.requestedAtText}` : ''}</p>
                     ${statusDetailHtml}
-                    <div class="flex items-center justify-between pt-0.5">
-                        <span class="text-[10px] font-bold text-indigo-700 underline">👁️ Bấm để xem chi tiết khách, phòng, tiền cọc &amp; duyệt</span>
-                    </div>
+
                     ${canApproveNow ? `<div class="flex gap-2 pt-1" onclick="event.stopPropagation()">
                         <button type="button" onclick="approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Duyệt ngay</button>
                         <button type="button" onclick="rejectGeneralItem('${a.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✕ Từ chối</button>
@@ -10049,10 +10066,57 @@
         // ================= CHẾ ĐỘ & LƯƠNG THƯỞNG - PHÚC LỢI =================
         let welfareActiveTab = 'leave';
         let welfareSelectedStaffId = '';
+        let welfareSelectedMonth = CURRENT_YM;
+        let receiptModalStaffId = '';
+        let receiptModalTab = 'leave';
 
-        function openWelfareQuickModal(tabKey) {
+        function getNextWelfareDocNo(wType) {
+            const prefix = wType === 'advance' ? 'KTU' : (wType === 'resign' ? 'KTV' : 'KNP');
+            let maxSeq = 0;
+            operationsList.forEach(o => {
+                if (o.issuedDocNo && String(o.issuedDocNo).startsWith(prefix + '/')) {
+                    const num = parseInt(String(o.issuedDocNo).split('/')[1] || '0', 10);
+                    if (!isNaN(num) && num > maxSeq) maxSeq = num;
+                }
+            });
+            return `${prefix}/${String(maxSeq + 1).padStart(5, '0')}`;
+        }
+
+        function calcRealTimeMonthWorkDays(s, ymStr = CURRENT_YM) {
+            if (!s || !ymStr) return 0;
+            if (ymStr > CURRENT_YM) return 0;
+            const daysInM = getDaysInMonth(ymStr);
+            const monthStart = `${ymStr}-01`;
+            const monthEnd = `${ymStr}-${String(daysInM).padStart(2, '0')}`;
+            let endLimit = (ymStr === CURRENT_YM) ? TODAY_STR : monthEnd;
+            if (s.status === 'resigned' && s.resignDate && s.resignDate < endLimit) {
+                endLimit = s.resignDate;
+            }
+            const startLimit = (s.join && s.join > monthStart) ? s.join : monthStart;
+            if (startLimit > endLimit) return 0;
+            const d1 = new Date(startLimit + 'T00:00:00');
+            const d2 = new Date(endLimit + 'T00:00:00');
+            const diffDays = Math.floor((d2 - d1) / 86400000) + 1;
+            const stdDays = getStaffStandardDays(s, ymStr);
+            return Math.min(stdDays, Math.max(0, diffDays));
+        }
+
+        function calcRealTimeSalaryForMonth(s, ymStr = CURRENT_YM) {
+            const rtDays = calcRealTimeMonthWorkDays(s, ymStr);
+            const stdDays = getStaffStandardDays(s, ymStr);
+            const base = Number(s?.base || 0);
+            return Math.round((base / stdDays) * rtDays);
+        }
+
+        function onChangeWelfareMonth(ymVal) {
+            welfareSelectedMonth = ymVal || CURRENT_YM;
+            renderWelfareSection('welfareContainer');
+        }
+
+        function openWelfareQuickModal(tabKey, staffId = '') {
             if (tabKey) welfareActiveTab = tabKey;
-            renderWelfareSection('welfareModalBody');
+            if (staffId) welfareSelectedStaffId = staffId;
+            renderWelfareFormModal('welfareModalBody');
             document.getElementById('welfareQuickModal')?.classList.remove('hidden');
         }
 
@@ -10062,12 +10126,12 @@
 
         function switchWelfareTab(tabKey, containerId) {
             welfareActiveTab = tabKey || 'leave';
-            renderWelfareSection(containerId || 'welfareContainer');
+            renderWelfareFormModal(containerId || 'welfareModalBody');
         }
 
         function onSelectWelfareStaff(staffId, containerId) {
             welfareSelectedStaffId = staffId;
-            renderWelfareSection(containerId || 'welfareContainer');
+            renderWelfareFormModal(containerId || 'welfareModalBody');
         }
 
         function getUnreadWelfareStatusNotices(user) {
@@ -10116,6 +10180,69 @@
             const isDir = isDirectorOnly(user) || isExecutive(user);
             const activeStaff = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
             const myStaff = staffList.find(s => (user?.email && String(s.email || '').toLowerCase() === user.email.toLowerCase()) || (user?.id && s.id === user.id));
+            const displayStaff = isDir ? activeStaff : (myStaff ? [myStaff] : []);
+
+            const actionBtnsHtml = `
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button type="button" onclick="openWelfareQuickModal('leave')" class="py-2 px-2 rounded-xl font-extrabold text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">🌴 Xin nghỉ phép</button>
+                    <button type="button" onclick="openWelfareQuickModal('advance')" class="py-2 px-2 rounded-xl font-extrabold text-[11px] bg-amber-600 hover:bg-amber-700 text-white shadow-xs">💸 Tạm ứng lương</button>
+                    <button type="button" onclick="openWelfareQuickModal('resign')" class="py-2 px-2 rounded-xl font-extrabold text-[11px] bg-rose-600 hover:bg-rose-700 text-white shadow-xs">🚪 Xin thôi việc</button>
+                </div>
+            `;
+
+            const monthPickerHtml = `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200">
+                    <span class="text-[10px] font-extrabold text-slate-700 uppercase">📊 Danh Sách Lương Thưởng &amp; Phúc Lợi Nhân Viên</span>
+                    <div class="flex items-center gap-1.5">
+                        <label class="text-[10px] font-bold text-slate-500">Xem theo tháng:</label>
+                        <input type="month" value="${welfareSelectedMonth}" onchange="onChangeWelfareMonth(this.value)" class="border border-indigo-300 rounded-lg px-2 py-1 text-[11px] font-extrabold text-indigo-900 bg-white">
+                    </div>
+                </div>
+            `;
+
+            const tableHtml = `
+                <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                    <table class="w-full text-left border-collapse text-[11px] min-w-[540px]">
+                        <thead>
+                            <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
+                                <th class="p-2">Mã NV</th>
+                                <th class="p-2">Họ và tên</th>
+                                <th class="p-2">Vị trí</th>
+                                <th class="p-2 text-right">Lương tới hiện tại</th>
+                                <th class="p-2 text-right">Phụ cấp</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">
+                            ${displayStaff.length ? displayStaff.map(s => {
+                                const rtDays = calcRealTimeMonthWorkDays(s, welfareSelectedMonth);
+                                const stdDays = getStaffStandardDays(s, welfareSelectedMonth);
+                                const rtSalary = calcRealTimeSalaryForMonth(s, welfareSelectedMonth);
+                                const allow = Number(s.allowance || 0);
+                                return `<tr>
+                                    <td class="p-2 font-mono font-bold text-slate-600">${s.staffCode || '-'}</td>
+                                    <td class="p-2">
+                                        <button type="button" onclick="openStaffWelfareReceiptModal('${s.id}')" class="font-extrabold text-indigo-800 hover:text-indigo-600 hover:underline text-left cursor-pointer">${s.name}</button>
+                                    </td>
+                                    <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
+                                    <td class="p-2 text-right font-extrabold text-emerald-700">${money(rtSalary)}<span class="block text-[9px] text-slate-400 font-semibold">${rtDays}/${stdDays} ngày</span></td>
+                                    <td class="p-2 text-right font-bold text-indigo-700">${money(allow)}</td>
+                                </tr>`;
+                            }).join('') : `<tr><td colspan="5" class="p-3 text-center text-slate-400 italic">Chưa có nhân sự nào.</td></tr>`}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            box.innerHTML = actionBtnsHtml + monthPickerHtml + tableHtml;
+        }
+
+        function renderWelfareFormModal(containerId = 'welfareModalBody') {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user) || isExecutive(user);
+            const activeStaff = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
+            const myStaff = staffList.find(s => (user?.email && String(s.email || '').toLowerCase() === user.email.toLowerCase()) || (user?.id && s.id === user.id));
 
             let targetStaff = null;
             if (isDir) {
@@ -10135,7 +10262,7 @@
                 : `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-900">🔒 Tài khoản nhân viên chỉ tự lập đơn cho chính hồ sơ của mình (không thể điền thay người khác).</div>`;
 
             const staffInfoHtml = targetStaff
-                ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
+                ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-white border border-slate-200 text-[11px]">
                     <div><span class="text-[10px] text-slate-500 block">Mã nhân viên</span><b class="text-indigo-800">${targetStaff.staffCode || '-'}</b></div>
                     <div><span class="text-[10px] text-slate-500 block">Họ và tên</span><b class="text-slate-900">${targetStaff.name}</b></div>
                     <div><span class="text-[10px] text-slate-500 block">Vị trí / Chức vụ</span><b class="text-indigo-700">${ROLE_LABELS[targetStaff.role] || targetStaff.role}</b></div>
@@ -10178,18 +10305,20 @@
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do xin nghỉ *</label>
                                 <textarea id="${containerId}_leaveReason" rows="2" placeholder="Nhập lý do xin nghỉ phép..." class="w-full border rounded-xl p-2 bg-slate-50"></textarea>
                             </div>
-                            <button type="button" onclick="submitWelfareLeave('${targetStaff.id}','${containerId}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Gửi Đơn Xin Nghỉ Phép (Duyệt 2 Giám đốc)</button>
+                            <button type="button" onclick="submitWelfareLeave('${targetStaff.id}','${containerId}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Xác Nhận &amp; Gửi Đơn Xin Nghỉ Phép</button>
                         </div>
                     `;
                 } else if (welfareActiveTab === 'advance') {
-                    const netSalary = calcStaffNetSalary(targetStaff);
+                    const rtSalary = calcRealTimeSalaryForMonth(targetStaff, CURRENT_YM) + Number(targetStaff.allowance || 0);
+                    const netSalary = Math.max(calcStaffNetSalary(targetStaff), rtSalary);
                     const maxAdv = Math.floor(netSalary * 0.4);
-                    const stdDays = getStaffStandardDays(targetStaff);
+                    const rtDays = calcRealTimeMonthWorkDays(targetStaff, CURRENT_YM);
+                    const stdDays = getStaffStandardDays(targetStaff, CURRENT_YM);
                     formHtml = `
                         <div class="space-y-2.5 p-3 rounded-2xl border border-amber-200 bg-white">
                             <p class="font-extrabold text-xs text-amber-900 uppercase">Đơn Xin Tạm Ứng Lương (Tối đa 40%)</p>
                             <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
-                                <p>Lương tạm tính hiện tại (${targetStaff.days || 0}/${stdDays} ngày): <b class="text-indigo-800">${money(netSalary)}</b></p>
+                                <p>Lương tới hiện tại (${rtDays}/${stdDays} ngày): <b class="text-indigo-800">${money(netSalary)}</b></p>
                                 <p>Hạn mức tạm ứng tối đa (40%): <b class="text-rose-700">${money(maxAdv)}</b></p>
                             </div>
                             <div>
@@ -10200,7 +10329,7 @@
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do tạm ứng *</label>
                                 <textarea id="${containerId}_advReason" rows="2" placeholder="Nhập lý do tạm ứng lương..." class="w-full border rounded-xl p-2 bg-slate-50"></textarea>
                             </div>
-                            <button type="button" onclick="submitWelfareAdvance('${targetStaff.id}','${containerId}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Gửi Đơn Xin Tạm Ứng (Duyệt 2 Giám đốc)</button>
+                            <button type="button" onclick="submitWelfareAdvance('${targetStaff.id}','${containerId}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Xác Nhận &amp; Gửi Đơn Xin Tạm Ứng</button>
                         </div>
                     `;
                 } else if (welfareActiveTab === 'resign') {
@@ -10215,48 +10344,110 @@
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do xin thôi việc *</label>
                                 <textarea id="${containerId}_resignReason" rows="2" placeholder="Nêu rõ lý do xin thôi việc..." class="w-full border rounded-xl p-2 bg-slate-50"></textarea>
                             </div>
-                            <button type="button" onclick="submitWelfareResign('${targetStaff.id}','${containerId}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Gửi Đơn Xin Thôi Việc (Duyệt 2 Giám đốc)</button>
+                            <button type="button" onclick="submitWelfareResign('${targetStaff.id}','${containerId}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Xác Nhận &amp; Gửi Đơn Xin Thôi Việc</button>
                         </div>
                     `;
                 }
             }
 
-            const uEmailLow = (user?.email || '').trim().toLowerCase();
-            const myWelfareReqs = operationsList
-                .filter(o => o.kind === 'approval' && o.isWelfareReq && (
-                    isDir
-                    || (uEmailLow && (String(o.requestedByEmail || '').toLowerCase() === uEmailLow || String(o.targetStaffEmail || '').toLowerCase() === uEmailLow))
-                    || (user?.id && o.requestedById === user.id)
-                ))
-                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
-                .slice(0, 20);
+            box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml;
+        }
 
-            const historyHtml = `
-                <div class="space-y-2 pt-2 border-t border-slate-200">
-                    <p class="text-[10px] font-extrabold text-slate-600 uppercase">Lịch Sử Đơn Đã Gửi &amp; Trạng Thái Duyệt (${myWelfareReqs.length})</p>
-                    ${myWelfareReqs.length ? myWelfareReqs.map(w => {
-                        const approverCount = Array.isArray(w.approvedByList) ? w.approvedByList.length : 0;
-                        const reqCount = requiresMultiExecApproval() ? 2 : 1;
-                        let stBadge = `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[9px] font-extrabold">⏳ Chờ duyệt (${approverCount}/${reqCount} GĐ)</span>`;
-                        if (w.status === 'approved' || (w.done && w.status !== 'rejected')) {
-                            stBadge = `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[9px] font-extrabold">✅ Đã duyệt (${approverCount || reqCount}/${reqCount} GĐ)</span>`;
-                        } else if (w.status === 'rejected') {
-                            stBadge = `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[9px] font-extrabold">❌ Đã từ chối</span>`;
-                        }
-                        return `<div class="p-2.5 rounded-xl border bg-white space-y-1">
-                            <div class="flex items-start justify-between gap-2">
-                                <p class="font-extrabold text-[11px] text-slate-900">${w.text}</p>
-                                ${stBadge}
-                            </div>
-                            <p class="text-[10px] text-slate-600">${w.reason || ''}</p>
-                            <p class="text-[10px] text-slate-500">🕒 Gửi lúc: <b>${w.requestedAtText || '-'}</b> • Tài khoản gửi: <b>${w.requestedByEmail || w.by || '-'}</b></p>
-                            ${w.approvedByName ? `<p class="text-[10px] font-bold ${w.status === 'rejected' ? 'text-rose-700' : 'text-emerald-700'}">${w.status === 'rejected' ? '❌ Từ chối bởi' : '✅ Duyệt bởi'}: ${w.approvedByName} (${w.approvedAtText || ''})</p>` : ''}
-                        </div>`;
-                    }).join('') : '<p class="text-[11px] text-slate-400 italic">Chưa có đơn chế độ nào được gửi.</p>'}
+        function openStaffWelfareReceiptModal(staffId, tabKey) {
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            receiptModalStaffId = staffId;
+            if (tabKey) receiptModalTab = tabKey;
+            else if (!['leave', 'advance', 'resign'].includes(receiptModalTab)) receiptModalTab = 'leave';
+
+            document.getElementById('receiptModalTitle').innerHTML = `<i class="fa-solid fa-file-invoice mr-1.5 text-amber-300"></i>Đơn Từ: ${st.name}`;
+            document.getElementById('receiptModalSub').innerText = `${st.staffCode || 'NV'} • ${ROLE_LABELS[st.role] || st.role}`;
+            renderStaffWelfareReceiptBody();
+            document.getElementById('staffWelfareReceiptModal')?.classList.remove('hidden');
+        }
+
+        function closeStaffWelfareReceiptModal() {
+            document.getElementById('staffWelfareReceiptModal')?.classList.add('hidden');
+        }
+
+        function switchReceiptModalTab(tabKey) {
+            receiptModalTab = tabKey || 'leave';
+            renderStaffWelfareReceiptBody();
+        }
+
+        function renderStaffWelfareReceiptBody() {
+            const box = document.getElementById('staffWelfareReceiptBody');
+            const st = staffList.find(s => s.id === receiptModalStaffId);
+            if (!box || !st) return;
+            const user = getCurrentStaffProfile();
+            const exec = isExecutive(user);
+            const uEmailLow = (user?.email || '').trim().toLowerCase();
+
+            const tabTitleMap = {
+                leave: 'ĐƠN XIN NGHỈ PHÉP',
+                advance: 'ĐƠN XIN TẠM ỨNG LƯƠNG',
+                resign: 'ĐƠN XIN THÔI VIỆC'
+            };
+
+            const tabsHtml = `
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-200 p-1 rounded-2xl">
+                    <button type="button" onclick="switchReceiptModalTab('leave')" class="py-1.5 px-2 rounded-xl font-extrabold text-[10px] sm:text-[11px] transition ${receiptModalTab === 'leave' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">🌴 Đơn xin nghỉ phép</button>
+                    <button type="button" onclick="switchReceiptModalTab('advance')" class="py-1.5 px-2 rounded-xl font-extrabold text-[10px] sm:text-[11px] transition ${receiptModalTab === 'advance' ? 'bg-amber-600 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">💸 Đơn tạm ứng</button>
+                    <button type="button" onclick="switchReceiptModalTab('resign')" class="py-1.5 px-2 rounded-xl font-extrabold text-[10px] sm:text-[11px] transition ${receiptModalTab === 'resign' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">🚪 Đơn xin thôi việc</button>
                 </div>
             `;
 
-            box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml + historyHtml;
+            const reqs = operationsList
+                .filter(o => o.kind === 'approval' && o.isWelfareReq && o.targetStaffId === st.id && o.welfareType === receiptModalTab)
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+
+            const receiptsHtml = reqs.length ? reqs.map(w => {
+                const approverCount = Array.isArray(w.approvedByList) ? w.approvedByList.length : 0;
+                const reqCount = requiresMultiExecApproval() ? 2 : 1;
+                const isApproved = w.status === 'approved' || (w.done && w.status !== 'rejected');
+                const isRejected = w.status === 'rejected';
+                const alreadySigned = Array.isArray(w.approvedByList) && w.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                const canApprove = !w.done && !isRejected && exec && !alreadySigned;
+
+                let statusBadge = `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[10px] font-extrabold">⏳ Chờ duyệt (${approverCount}/${reqCount} GĐ)</span>`;
+                if (isApproved) statusBadge = `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[10px] font-extrabold">✅ Đã phát hành</span>`;
+                else if (isRejected) statusBadge = `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[10px] font-extrabold">❌ Từ chối</span>`;
+
+                return `
+                    <div class="bg-white rounded-2xl border-2 border-dashed ${isApproved ? 'border-emerald-400' : (isRejected ? 'border-rose-300' : 'border-indigo-300')} p-3.5 space-y-2 shadow-2xs">
+                        <div class="text-center border-b border-dashed border-slate-200 pb-2">
+                            <p class="text-[9px] font-extrabold tracking-widest text-slate-400 uppercase">K'DASAR HOMESTAY — BIÊN LAI ĐƠN TỪ</p>
+                            <h4 class="font-extrabold text-sm text-slate-900 mt-0.5">${tabTitleMap[receiptModalTab]}</h4>
+                            <p class="text-[11px] font-mono font-extrabold ${w.issuedDocNo ? 'text-emerald-700' : 'text-amber-700'} mt-0.5">
+                                ${w.issuedDocNo ? `SỐ ĐƠN PHÁT HÀNH: ${w.issuedDocNo}` : '⏳ Chưa cấp số đơn (Chờ Giám đốc duyệt)'}
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1 text-[11px] text-slate-700">
+                            <p>Mã NV: <b>${w.targetStaffCode || st.staffCode || '-'}</b></p>
+                            <p>Vị trí: <b>${ROLE_LABELS[w.targetStaffRole || st.role] || st.role}</b></p>
+                            <p class="col-span-2">Họ và tên: <b class="text-indigo-900">${w.targetStaffName || st.name}</b></p>
+                            <p class="col-span-2">Nội dung: <b>${w.reason || '-'}</b></p>
+                            <p>Ngày giờ gửi: <b>${w.requestedAtText || '-'}</b></p>
+                            <p>Người gửi: <b>${w.requestedByEmail || w.by || '-'}</b></p>
+                        </div>
+                        <div class="pt-2 border-t border-dashed border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            ${statusBadge}
+                            ${w.approvedByName ? `<span class="text-[10px] font-bold ${isRejected ? 'text-rose-700' : 'text-emerald-700'}">${isRejected ? 'Từ chối' : 'Duyệt'}: ${w.approvedByName}</span>` : ''}
+                        </div>
+                        ${canApprove ? `<div class="flex gap-2 pt-1">
+                            <button type="button" onclick="approveGeneralItem('${w.id}');setTimeout(()=>renderStaffWelfareReceiptBody(),300);" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-extrabold text-[11px]">✓ Duyệt &amp; Phát hành đơn</button>
+                            <button type="button" onclick="rejectGeneralItem('${w.id}');setTimeout(()=>renderStaffWelfareReceiptBody(),300);" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-1.5 rounded-xl font-extrabold text-[11px]">✕ Từ chối</button>
+                        </div>` : ''}
+                    </div>
+                `;
+            }).join('') : `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-4 text-center text-slate-500 italic text-xs">Chưa có ${tabTitleMap[receiptModalTab].toLowerCase()} nào của nhân sự này.</div>`;
+
+            const canCreateForThisStaff = exec || (uEmailLow && String(st.email || '').toLowerCase() === uEmailLow);
+            const createBtnHtml = canCreateForThisStaff
+                ? `<button type="button" onclick="closeStaffWelfareReceiptModal();openWelfareQuickModal('${receiptModalTab}','${st.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">+ Lập ${tabTitleMap[receiptModalTab]} Mới</button>`
+                : '';
+
+            box.innerHTML = tabsHtml + createBtnHtml + receiptsHtml;
         }
 
         function submitWelfareLeave(staffId, containerId) {
@@ -10312,7 +10503,8 @@ ${detailText}`,
                         status: initialApprovers.length ? 'pending_dir2' : 'pending'
                     });
                     toast('⏳ Đã gửi đơn xin nghỉ phép chờ 2 Giám đốc duyệt!');
-                    renderWelfareSection(containerId);
+                    closeWelfareQuickModal();
+                    renderWelfareSection('welfareContainer');
                 }
             );
         }
@@ -10322,21 +10514,22 @@ ${detailText}`,
             if (!st) return;
             const amt = parseVndNumber(document.getElementById(`${containerId}_advAmt`)?.value || 0);
             const reason = (document.getElementById(`${containerId}_advReason`)?.value || '').trim();
-            const netSalary = calcStaffNetSalary(st);
+            const rtSalary = calcRealTimeSalaryForMonth(st, CURRENT_YM) + Number(st.allowance || 0);
+            const netSalary = Math.max(calcStaffNetSalary(st), rtSalary);
             const maxAdv = Math.floor(netSalary * 0.4);
             if (amt <= 0) {
                 toast('⚠️ Nhập số tiền tạm ứng hợp lệ!');
                 return;
             }
             if (amt > maxAdv) {
-                toast(`⛔ Vượt quá hạn mức! Tối đa chỉ được tạm ứng 40% lương tạm tính (${money(maxAdv)})!`);
+                toast(`⛔ Vượt quá hạn mức! Tối đa chỉ được tạm ứng 40% lương tới hiện tại (${money(maxAdv)})!`);
                 return;
             }
             if (!reason) {
                 toast('⚠️ Vui lòng nhập lý do tạm ứng!');
                 return;
             }
-            const detailText = `Số tiền: ${money(amt)} (Lương tạm tính: ${money(netSalary)}, hạn mức 40%: ${money(maxAdv)}) • Lý do: ${reason}`;
+            const detailText = `Số tiền: ${money(amt)} (Lương tới hiện tại: ${money(netSalary)}, hạn mức 40%: ${money(maxAdv)}) • Lý do: ${reason}`;
             openYesNoConfirm(
                 'Xác nhận gửi đơn tạm ứng lương',
                 `Xác nhận gửi đơn xin tạm ứng ${money(amt)} cho ${st.name} (${st.staffCode || 'NV'})?`,
@@ -10373,7 +10566,8 @@ ${detailText}`,
                         status: initialApprovers.length ? 'pending_dir2' : 'pending'
                     });
                     toast('⏳ Đã gửi đơn xin tạm ứng lương chờ 2 Giám đốc duyệt!');
-                    renderWelfareSection(containerId);
+                    closeWelfareQuickModal();
+                    renderWelfareSection('welfareContainer');
                 }
             );
         }
@@ -10424,7 +10618,8 @@ ${detailText}`,
                         status: initialApprovers.length ? 'pending_dir2' : 'pending'
                     });
                     toast('⏳ Đã gửi đơn xin thôi việc chờ 2 Giám đốc duyệt!');
-                    renderWelfareSection(containerId);
+                    closeWelfareQuickModal();
+                    renderWelfareSection('welfareContainer');
                 }
             );
         }
@@ -10585,6 +10780,10 @@ ${detailText}`,
             submitWelfareLeave,
             submitWelfareAdvance,
             submitWelfareResign,
+            onChangeWelfareMonth,
+            openStaffWelfareReceiptModal,
+            closeStaffWelfareReceiptModal,
+            switchReceiptModalTab,
             closeStaffDetailModal,
             stepStaffDetailOffDays,
             saveStaffOffDays,
