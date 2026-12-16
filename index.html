@@ -2086,6 +2086,20 @@
                     </div>
                 </div>
 
+                <!-- MODAL PHIẾU THU / BIÊN LAI ĐẶT PHÒNG - ĐẶT CỌC - TRẢ PHÒNG -->
+                <div id="paymentReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[98] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
+                        <div class="p-3.5 sm:p-4 bg-emerald-900 text-white flex items-center justify-between shrink-0">
+                            <div>
+                                <h3 id="payReceiptHeaderTitle" class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-receipt mr-1.5 text-amber-300"></i>Phiếu Thu / Biên Lai</h3>
+                                <p id="payReceiptHeaderSub" class="text-[10px] text-emerald-200 mt-0.5">Lưu ảnh để gửi xác nhận cho khách</p>
+                            </div>
+                            <button type="button" onclick="closePaymentReceiptModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+                        <div id="paymentReceiptBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-100"></div>
+                    </div>
+                </div>
+
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
 
@@ -4121,6 +4135,7 @@
                 createdAtMs: now.getTime(),
                 ...extraFields
             });
+            return docCode;
         }
 
         async function recordFnbMovement(fnbId, type, qty, note, customDate, extraFields = {}) {
@@ -4799,11 +4814,41 @@
                         approvedAtText
                     });
 
+                    const roomLabel = isFull ? configState.fullHomeName : getRoomDisplayName(chosenRoom, false);
+                    let receiptNo = '';
                     if (depVal > 0) {
-                        const roomLabel = isFull ? configState.fullHomeName : getRoomDisplayName(chosenRoom, false);
-                        await recordLedgerEntry('IN', 'Nhận cọc', `Nhận cọc đặt phòng Web ${roomLabel} - ${mask(bk.guest)}`, depVal, 'booking', bk.id, TODAY_STR);
+                        receiptNo = await recordLedgerEntry('IN', 'Nhận cọc', `Nhận cọc đặt phòng Web ${roomLabel} - ${mask(bk.guest)}`, depVal, 'booking', bk.id, TODAY_STR);
+                    } else {
+                        receiptNo = await allocateNextDocCode('KPT/');
                     }
+                    const unitP = isFull ? Number(configState.fullHomePrice || 0) : Number((configState.rooms.find(r => r.id === chosenRoom) || {}).price || 0);
+                    const nights = calcNights(bk.checkIn, bk.checkOut);
+                    const roomCost = nights * unitP;
+                    const disc = Number(bk.disc || 0);
+                    const remain = Math.max(0, roomCost - disc - depVal);
                     toast('✅ Đã xếp phòng lên lịch & cập nhật doanh thu cọc!');
+                    openPaymentReceiptModal({
+                        type: depVal > 0 ? 'deposit' : 'booking',
+                        title: depVal > 0 ? 'PHIẾU THU TIỀN CỌC ĐẶT PHÒNG' : 'BIÊN LAI XÁC NHẬN ĐẶT PHÒNG',
+                        receiptNo,
+                        guestName: bk.guest || '',
+                        phone: bk.phone || '',
+                        roomLabel,
+                        source: bk.source || 'Website',
+                        checkIn: bk.checkIn,
+                        checkOut: bk.checkOut,
+                        nights,
+                        roomCost,
+                        fnbSum: 0,
+                        disc,
+                        dep: depVal,
+                        prepaid: 0,
+                        paidNow: depVal,
+                        remain,
+                        note: bk.note || '',
+                        staffName: approvedByName,
+                        createdAtText: approvedAtText
+                    });
                 }
             );
         }
@@ -5647,8 +5692,9 @@
                         bkId: docRef.id
                     });
                 }
+                let receiptNo = '';
                 if (dep > 0 && !isOta) {
-                    await recordLedgerEntry(
+                    receiptNo = await recordLedgerEntry(
                         'IN',
                         'Nhận cọc',
                         `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)})`,
@@ -5657,6 +5703,8 @@
                         docRef.id,
                         TODAY_STR
                     );
+                } else {
+                    receiptNo = await allocateNextDocCode('KPT/');
                 }
 
                 const partnerObj = configState.partners.find(p => p.name === src);
@@ -5685,6 +5733,31 @@
                 openAccordion('acc-cal-matrix');
                 closeCreateBookingModal();
                 toast(`✅ Đã đặt phòng & ghi THU tiền cọc ${money(dep)} lên đám mây!`);
+                const nightsCnt = calcNights(ci, co);
+                const estRoomCost = nightsCnt * effectiveUnitPrice;
+                const estRemain = Math.max(0, estRoomCost - disc - dep);
+                openPaymentReceiptModal({
+                    type: dep > 0 ? 'deposit' : 'booking',
+                    title: dep > 0 ? 'PHIẾU THU TIỀN CỌC ĐẶT PHÒNG' : 'BIÊN LAI XÁC NHẬN ĐẶT PHÒNG',
+                    receiptNo,
+                    guestName: finalGuest,
+                    phone,
+                    roomLabel,
+                    source: src || 'Trực tiếp',
+                    checkIn: ci,
+                    checkOut: co,
+                    nights: nightsCnt,
+                    roomCost: estRoomCost,
+                    fnbSum: 0,
+                    disc,
+                    dep,
+                    prepaid: 0,
+                    paidNow: dep,
+                    remain: estRemain,
+                    note,
+                    staffName: createdByName,
+                    createdAtText
+                });
             });
         }
 
@@ -6054,7 +6127,33 @@
                     await updateDoc(pubDoc('bookings', bk.id), { prepaid: newPrepaid });
                     bk.prepaid = newPrepaid;
                     renderRoomsTab();
+                    const receiptNo = await allocateNextDocCode('KPT/');
+                    const billing = calcBookingBilling(bk);
+                    const staffUser = getCurrentStaffProfile();
+                    const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
                     toast(`✅ Đã ghi nhận thu trước +${money(addAmt)} (Tổng thu trước: ${money(newPrepaid)}) — chưa ghi doanh thu!`);
+                    openPaymentReceiptModal({
+                        type: 'deposit',
+                        title: 'PHIẾU THU TIỀN CỌC / THU TRƯỚC',
+                        receiptNo,
+                        guestName: bk.guest || '',
+                        phone: bk.phone || '',
+                        roomLabel,
+                        source: bk.source || 'Trực tiếp',
+                        checkIn: bk.checkIn,
+                        checkOut: bk.checkOut,
+                        nights: billing.nights,
+                        roomCost: billing.roomCost,
+                        fnbSum: billing.fnbSum,
+                        disc: billing.disc,
+                        dep: billing.dep,
+                        prepaid: newPrepaid,
+                        paidNow: addAmt,
+                        remain: billing.remain,
+                        note: bk.note || '',
+                        staffName,
+                        createdAtText: new Date().toLocaleString('vi-VN')
+                    });
                 }
             );
         }
@@ -6118,6 +6217,34 @@
                     toast(addAmt > 0
                         ? `✅ Đã nhận phòng & ghi nhận thu trước ${money(addAmt)} (chưa tính doanh thu)!`
                         : '✅ Đã nhận phòng & đồng bộ thông tin khách!');
+                    if (addAmt > 0) {
+                        const receiptNo = await allocateNextDocCode('KPT/');
+                        const billing = calcBookingBilling(bk);
+                        const staffUser = getCurrentStaffProfile();
+                        const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
+                        openPaymentReceiptModal({
+                            type: 'deposit',
+                            title: 'PHIẾU THU TIỀN CỌC / THU TRƯỚC',
+                            receiptNo,
+                            guestName: bk.guest || '',
+                            phone: bk.phone || '',
+                            roomLabel,
+                            source: bk.source || 'Trực tiếp',
+                            checkIn: bk.checkIn,
+                            checkOut: bk.checkOut,
+                            nights: billing.nights,
+                            roomCost: billing.roomCost,
+                            fnbSum: billing.fnbSum,
+                            disc: billing.disc,
+                            dep: billing.dep,
+                            prepaid: newPrepaid,
+                            paidNow: addAmt,
+                            remain: billing.remain,
+                            note: bk.note || '',
+                            staffName,
+                            createdAtText: new Date().toLocaleString('vi-VN')
+                        });
+                    }
                 }
             );
         }
@@ -6890,6 +7017,33 @@
                 renderCalendarMatrix();
                 renderRoomsTab();
                 toast(isOtaReceivable ? `🌐 Đã trả phòng & ghi ${money(otaNetRoom)} vào Công nợ phải thu ${bk.source}!` : (isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, lịch đã chuyển trống!`));
+                const coStaff = getCurrentStaffProfile();
+                const coStaffName = coStaff ? `${ROLE_LABELS[coStaff.role] || ''} ${coStaff.name}`.trim() : 'Nhân sự';
+                const paidNowCo = isOtaReceivable ? otaLocalExtra : (isDebt ? 0 : (isOta ? (otaNetRoom + otaLocalExtra) : remain));
+                const remainCo = isDebt ? remain : (isOtaReceivable ? otaNetRoom : 0);
+                openPaymentReceiptModal({
+                    type: 'checkout',
+                    title: isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : (isOtaReceivable ? 'BIÊN LAI TRẢ PHÒNG (CÔNG NỢ OTA)' : 'PHIẾU THU THANH TOÁN TRẢ PHÒNG'),
+                    receiptNo: invCode,
+                    guestName: bk.guest || '',
+                    phone: bk.phone || '',
+                    roomLabel,
+                    source: bk.source || 'Trực tiếp',
+                    checkIn: bk.checkIn,
+                    checkOut: bk.checkOut,
+                    nights,
+                    roomCost,
+                    fnbSum,
+                    disc,
+                    dep,
+                    prepaid,
+                    paidNow: paidNowCo,
+                    remain: remainCo,
+                    orders: cleanOrders,
+                    note: bk.note || '',
+                    staffName: coStaffName,
+                    createdAtText: new Date().toLocaleString('vi-VN')
+                });
                 return true;
             } catch (err) {
                 console.error('Lỗi trả phòng:', err);
@@ -6953,6 +7107,31 @@
                     renderCalendarMatrix();
                     renderRoomsTab();
                     toast(isDebt && remain > 0 ? '⚠️ Đã trả phòng & ghi vào Sổ Khách Nợ!' : `✅ Đã trả phòng${remain > 0 ? ' & thu ' + money(remain) : ''}, lịch đã chuyển trống!`);
+                    const coStaff = getCurrentStaffProfile();
+                    const coStaffName = coStaff ? `${ROLE_LABELS[coStaff.role] || ''} ${coStaff.name}`.trim() : 'Nhân sự';
+                    openPaymentReceiptModal({
+                        type: 'checkout',
+                        title: isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : 'PHIẾU THU THANH TOÁN TRẢ PHÒNG',
+                        receiptNo: invCode,
+                        guestName: bk.guest || '',
+                        phone: bk.phone || '',
+                        roomLabel,
+                        source: bk.source || 'Trực tiếp',
+                        checkIn: bk.checkIn,
+                        checkOut: bk.checkOut,
+                        nights: calcNights(bk.checkIn, bk.checkOut),
+                        roomCost,
+                        fnbSum,
+                        disc: Number(bk.disc || 0),
+                        dep: Number(bk.dep || 0),
+                        prepaid: Number(bk.prepaid || 0),
+                        paidNow: isDebt ? 0 : remain,
+                        remain: isDebt ? remain : 0,
+                        orders: cleanOrders,
+                        note: bk.note || '',
+                        staffName: coStaffName,
+                        createdAtText: new Date().toLocaleString('vi-VN')
+                    });
                 } catch (err) {
                     console.error('Lỗi trả phòng:', err);
                     toast('❌ Lỗi trả phòng: ' + (err.message || err.code || 'không rõ'));
@@ -10699,6 +10878,252 @@
             toast('📸 Đã lưu ảnh đơn về máy!');
         }
 
+        let currentPaymentReceiptData = null;
+
+        function openPaymentReceiptModal(data) {
+            currentPaymentReceiptData = data || null;
+            if (!data) return;
+            const brand = configState.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '' };
+            const titleEl = document.getElementById('payReceiptHeaderTitle');
+            const subEl = document.getElementById('payReceiptHeaderSub');
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-receipt mr-1.5 text-amber-300"></i>${escHtml(data.title || 'PHIẾU THU / BIÊN LAI')}`;
+            if (subEl) subEl.innerText = `Số biên lai: ${data.receiptNo || '-'} • Lưu ảnh để gửi cho khách`;
+
+            const timeRange = (data.checkIn && data.checkOut)
+                ? `14:00 ${fmtVNDate(data.checkIn)} ➔ 12:00 ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
+                : '-';
+
+            const ordersHtml = (Array.isArray(data.orders) && data.orders.length)
+                ? `<div class="pt-1.5 border-t border-dashed border-slate-200 space-y-1">
+                    <p class="text-[10px] font-extrabold text-slate-500 uppercase">Chi tiết dịch vụ / F&amp;B:</p>
+                    ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-700"><span>${escHtml(o.name)} x${o.qty}</span><span class="font-bold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                   </div>`
+                : '';
+
+            const noteHtml = data.note
+                ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-[11px]">
+                    <span class="font-extrabold uppercase text-[10px] text-amber-800 block mb-0.5">📝 Ghi chú:</span>
+                    <span class="font-medium">${escHtml(data.note)}</span>
+                   </div>`
+                : '';
+
+            const body = document.getElementById('paymentReceiptBody');
+            if (body) {
+                body.innerHTML = `
+                    <div class="bg-white rounded-2xl border-2 border-dashed border-emerald-400 p-4 space-y-2.5 shadow-xs">
+                        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
+                            <p class="font-black text-sm text-emerald-900 uppercase">${escHtml(brand.name || "K'DASAR HOMESTAY")}</p>
+                            ${brand.address ? `<p class="text-[10px] text-slate-500">${escHtml(brand.address)}</p>` : ''}
+                            ${brand.phone ? `<p class="text-[10px] text-slate-500 font-semibold">Hotline: ${escHtml(brand.phone)}</p>` : ''}
+                            <h4 class="font-extrabold text-sm text-slate-900 uppercase mt-2">${escHtml(data.title || 'PHIẾU THU')}</h4>
+                            <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-mono font-extrabold text-[11px]">Số biên lai: ${escHtml(data.receiptNo || '-')}</p>
+                        </div>
+
+                        <div class="space-y-1.5 text-xs">
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Khách hàng:</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.guestName || '-')}</span></div>
+                            ${data.phone ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Số điện thoại:</span><span class="font-bold text-slate-800">${escHtml(data.phone)}</span></div>` : ''}
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Phòng / Hạng:</span><span class="font-extrabold text-indigo-900 text-right">${escHtml(data.roomLabel || '-')}</span></div>
+                            ${data.source ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Nguồn đặt:</span><span class="font-semibold text-slate-700">${escHtml(data.source)}</span></div>` : ''}
+                            <div class="p-2 rounded-xl bg-sky-50 border border-sky-200">
+                                <span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian đặt phòng:</span>
+                                <span class="font-extrabold text-sky-950 text-[11px]">${escHtml(timeRange)}</span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
+                            <div class="flex justify-between"><span class="text-slate-600">Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.roomCost || 0)}</span></div>
+                            ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>` : ''}
+                            ${(data.disc || 0) > 0 ? `<div class="flex justify-between"><span class="text-rose-600">Giảm Voucher:</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
+                            ${(data.dep || 0) > 0 ? `<div class="flex justify-between"><span class="text-emerald-700">Tiền đặt cọc:</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
+                            ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thu trước:</span><span class="font-bold text-sky-700">${money(data.prepaid)}</span></div>` : ''}
+                            <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
+                                <span class="font-extrabold text-slate-900 uppercase text-[11px]">Số tiền thu lần này:</span>
+                                <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
+                            </div>
+                            ${(data.remain || 0) > 0 ? `<div class="flex justify-between items-center"><span class="font-bold text-rose-700 text-[11px]">Còn phải thanh toán:</span><span class="font-extrabold text-rose-700">${money(data.remain)}</span></div>` : ''}
+                        </div>
+
+                        ${ordersHtml}
+                        ${noteHtml}
+
+                        <div class="pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-500 flex justify-between">
+                            <span>Thu ngân: <b>${escHtml(data.staffName || 'Nhân sự')}</b></span>
+                            <span>${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-1">
+                        <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md">
+                            📸 Lưu ảnh về máy
+                        </button>
+                        <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
+                            Đóng
+                        </button>
+                    </div>
+                `;
+            }
+            document.getElementById('paymentReceiptModal')?.classList.remove('hidden');
+        }
+
+        function closePaymentReceiptModal() {
+            document.getElementById('paymentReceiptModal')?.classList.add('hidden');
+        }
+
+        function savePaymentReceiptImage() {
+            const d = currentPaymentReceiptData;
+            if (!d) return;
+            const brand = configState.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '' };
+            const timeRange = (d.checkIn && d.checkOut)
+                ? `14:00 ${fmtVNDate(d.checkIn)} -> 12:00 ${fmtVNDate(d.checkOut)} (${d.nights || calcNights(d.checkIn, d.checkOut)} đêm)`
+                : '-';
+
+            const canvas = document.createElement('canvas');
+            const W = 820;
+            const ctx = canvas.getContext('2d');
+
+            function wrapLines(text, maxW, font) {
+                ctx.font = font;
+                const words = String(text || '').split(/\s+/);
+                const lines = [];
+                let line = '';
+                for (const word of words) {
+                    const test = line ? line + ' ' + word : word;
+                    if (ctx.measureText(test).width > maxW && line) {
+                        lines.push(line);
+                        line = word;
+                    } else {
+                        line = test;
+                    }
+                }
+                if (line) lines.push(line);
+                return lines.length ? lines : ['-'];
+            }
+
+            const timeLines = wrapLines(timeRange, 520, 'bold 19px sans-serif');
+            const noteLines = d.note ? wrapLines(d.note, 520, 'bold 18px sans-serif') : [];
+            const extraOrderRows = Array.isArray(d.orders) ? d.orders.length : 0;
+
+            let estH = 660 + (timeLines.length - 1) * 26 + (noteLines.length ? 54 + (noteLines.length - 1) * 24 : 0) + (extraOrderRows ? 34 + extraOrderRows * 26 : 0);
+            if ((d.fnbSum || 0) > 0) estH += 34;
+            if ((d.disc || 0) > 0) estH += 34;
+            if ((d.dep || 0) > 0) estH += 34;
+            if ((d.prepaid || 0) > 0) estH += 34;
+            if ((d.remain || 0) > 0) estH += 36;
+
+            canvas.width = W;
+            canvas.height = estH;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, W, estH);
+
+            ctx.strokeStyle = '#10b981';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([12, 8]);
+            ctx.strokeRect(20, 20, W - 40, estH - 40);
+            ctx.setLineDash([]);
+
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#065f46';
+            ctx.font = 'bold 22px sans-serif';
+            ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), W / 2, 64);
+
+            if (brand.address || brand.phone) {
+                ctx.fillStyle = '#64748b';
+                ctx.font = '15px sans-serif';
+                const contactLine = [brand.address, brand.phone ? `Hotline: ${brand.phone}` : ''].filter(Boolean).join(' • ');
+                ctx.fillText(contactLine, W / 2, 90);
+            }
+
+            ctx.fillStyle = '#0f172a';
+            ctx.font = 'bold 28px sans-serif';
+            ctx.fillText(d.title || 'PHIẾU THU / BIÊN LAI', W / 2, 134);
+
+            ctx.fillStyle = '#047857';
+            ctx.font = 'bold 20px monospace';
+            ctx.fillText(`SỐ BIÊN LAI: ${d.receiptNo || '-'}`, W / 2, 168);
+
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(48, 188);
+            ctx.lineTo(W - 48, 188);
+            ctx.stroke();
+
+            ctx.textAlign = 'left';
+            let y = 224;
+            const drawRow = (label, valueLines, valColor = '#0f172a') => {
+                ctx.fillStyle = '#475569';
+                ctx.font = '19px sans-serif';
+                ctx.fillText(label, 52, y);
+                ctx.fillStyle = valColor;
+                ctx.font = 'bold 19px sans-serif';
+                valueLines.forEach((ln, idx) => {
+                    ctx.fillText(ln, 240, y + idx * 26);
+                });
+                y += 36 + (valueLines.length - 1) * 26;
+            };
+
+            drawRow('Khách hàng:', [d.guestName || '-'], '#0f172a');
+            if (d.phone) drawRow('Số điện thoại:', [d.phone]);
+            drawRow('Phòng / Hạng:', [d.roomLabel || '-'], '#3730a3');
+            if (d.source) drawRow('Nguồn đặt:', [d.source]);
+            drawRow('Thời gian đặt:', timeLines, '#0369a1');
+
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(48, y - 10);
+            ctx.lineTo(W - 48, y - 10);
+            ctx.stroke();
+            y += 18;
+
+            drawRow(`Tiền phòng (${d.nights || 1} đêm):`, [money(d.roomCost || 0)]);
+            if ((d.fnbSum || 0) > 0) drawRow('Dịch vụ / F&B:', [money(d.fnbSum)]);
+            if ((d.disc || 0) > 0) drawRow('Giảm Voucher:', [`-${money(d.disc)}`], '#be123c');
+            if ((d.dep || 0) > 0) drawRow('Tiền đặt cọc:', [money(d.dep)], '#047857');
+            if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [money(d.prepaid)], '#0369a1');
+            drawRow('Thu lần này:', [money(d.paidNow || 0)], '#047857');
+            if ((d.remain || 0) > 0) drawRow('Còn lại:', [money(d.remain)], '#be123c');
+
+            if (extraOrderRows) {
+                ctx.fillStyle = '#475569';
+                ctx.font = 'bold 17px sans-serif';
+                ctx.fillText('Chi tiết dịch vụ / F&B:', 52, y);
+                y += 28;
+                d.orders.forEach(o => {
+                    ctx.fillStyle = '#334155';
+                    ctx.font = '17px sans-serif';
+                    ctx.fillText(`• ${o.name} x${o.qty}`, 64, y);
+                    ctx.font = 'bold 17px sans-serif';
+                    ctx.fillText(money((o.price || 0) * (o.qty || 0)), 580, y);
+                    y += 26;
+                });
+                y += 8;
+            }
+
+            if (noteLines.length) {
+                drawRow('Ghi chú:', noteLines, '#92400e');
+            }
+
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.moveTo(48, y - 6);
+            ctx.lineTo(W - 48, y - 6);
+            ctx.stroke();
+            y += 24;
+
+            ctx.fillStyle = '#64748b';
+            ctx.font = '16px sans-serif';
+            ctx.fillText(`Thu ngân: ${d.staffName || 'Nhân sự'}   •   Thời gian: ${d.createdAtText || new Date().toLocaleString('vi-VN')}`, 52, y);
+
+            const safeNo = String(d.receiptNo || 'bien_lai').replace(/[^a-zA-Z0-9_-]/g, '_');
+            const safeGuest = stripVietnameseAccents(d.guestName || 'khach').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 24) || 'khach';
+            const link = document.createElement('a');
+            link.download = `${safeNo}_${safeGuest}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            toast('📸 Đã lưu ảnh phiếu thu về máy!');
+        }
+
         function submitWelfareLeave(staffId, containerId) {
             const st = staffList.find(s => s.id === staffId);
             if (!st) return;
@@ -11035,6 +11460,9 @@ ${detailText}`,
             switchReceiptModalTab,
             lockMonthlyPayrollSnapshot,
             saveWelfareReceiptImage,
+            openPaymentReceiptModal,
+            closePaymentReceiptModal,
+            savePaymentReceiptImage,
             closeStaffDetailModal,
             stepStaffDetailOffDays,
             saveStaffOffDays,
