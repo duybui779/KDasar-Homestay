@@ -8,6 +8,7 @@
     <meta property="og:title" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar">
     <meta property="og:description" content="Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11175,7 +11176,75 @@
             });
             if (amtNum > 0) params.set('amount', String(amtNum));
             const url = `https://img.vietqr.io/image/${KDASAR_BANK.bankId}-${KDASAR_BANK.accountNo}-compact2.png?${params.toString()}`;
-            return { url, addInfo, amtNum, ...KDASAR_BANK };
+            const emvPayload = buildVietQRPayload('970418', KDASAR_BANK.accountNo, amtNum, addInfo);
+            return { url, emvPayload, addInfo, amtNum, ...KDASAR_BANK };
+        }
+
+        function crc16CcittFalse(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= (str.charCodeAt(i) & 0xFF) << 8;
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+                    crc &= 0xFFFF;
+                }
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function buildVietQRPayload(bankBin, accountNo, amount, addInfo) {
+            const tlv = (tag, val) => {
+                const s = String(val || '');
+                return tag + String(s.length).padStart(2, '0') + s;
+            };
+            const amtNum = Math.max(0, Math.round(Number(amount || 0)));
+            const bankOrg = tlv('00', bankBin) + tlv('01', accountNo);
+            const merchant38 = tlv('00', 'A000000727') + tlv('01', bankOrg) + tlv('02', 'QRIBFTTA');
+            const cleanInfo = stripVietnameseAccents(addInfo || '').replace(/[^A-Za-z0-9 ]/g, '').trim().slice(0, 50);
+            let payload = tlv('00', '01')
+                + tlv('01', amtNum > 0 ? '12' : '11')
+                + tlv('38', merchant38)
+                + tlv('53', '704')
+                + (amtNum > 0 ? tlv('54', String(amtNum)) : '')
+                + tlv('58', 'VN')
+                + (cleanInfo ? tlv('62', tlv('08', cleanInfo)) : '')
+                + '6304';
+            return payload + crc16CcittFalse(payload);
+        }
+
+        function drawLocalQRCode(ctx, text, x, y, size) {
+            if (typeof window.qrcode !== 'function') return false;
+            try {
+                const qr = window.qrcode(0, 'M');
+                qr.addData(text);
+                qr.make();
+                const count = qr.getModuleCount();
+                const pad = 10;
+                const inner = size - pad * 2;
+                const cell = inner / count;
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(x, y, size, size);
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(x, y, size, size);
+                ctx.fillStyle = '#0f172a';
+                for (let r = 0; r < count; r++) {
+                    for (let c = 0; c < count; c++) {
+                        if (qr.isDark(r, c)) {
+                            ctx.fillRect(
+                                Math.floor(x + pad + c * cell),
+                                Math.floor(y + pad + r * cell),
+                                Math.ceil(cell),
+                                Math.ceil(cell)
+                            );
+                        }
+                    }
+                }
+                return true;
+            } catch (e) {
+                console.warn('drawLocalQRCode error:', e);
+                return false;
+            }
         }
 
         function loadSafeCanvasImage(url, timeoutMs = 3000) {
@@ -11535,8 +11604,9 @@
 
             const qrAmt = Number(d.paidNow || 0) > 0 ? Number(d.paidNow || 0) : Number(d.remain || 0);
             const qrInfo = buildKDasarVietQR(d.receiptNo, qrAmt);
-            const qrImg = await loadSafeCanvasImage(qrInfo.url);
-            const qrBlockH = qrImg ? 290 : 105;
+            const hasLocalQr = (typeof window.qrcode === 'function');
+            const qrImg = hasLocalQr ? null : await loadSafeCanvasImage(qrInfo.url, 1800);
+            const qrBlockH = (hasLocalQr || qrImg) ? 290 : 105;
 
             let estH = 660 + qrBlockH + (timeLines.length - 1) * 26 + (noteLines.length ? 54 + (noteLines.length - 1) * 24 : 0) + (extraOrderRows ? 34 + extraOrderRows * 26 : 0);
             if (d.isOta) {
@@ -11665,7 +11735,14 @@
             y += 20;
 
             ctx.textAlign = 'center';
-            if (qrImg) {
+            if (hasLocalQr) {
+                ctx.fillStyle = '#065f46';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText('QUÉT MÃ QR CHUYỂN KHOẢN THANH TOÁN (VIETQR)', W / 2, y);
+                y += 12;
+                drawLocalQRCode(ctx, qrInfo.emvPayload, (W - 196) / 2, y, 196);
+                y += 216;
+            } else if (qrImg) {
                 ctx.fillStyle = '#065f46';
                 ctx.font = 'bold 16px sans-serif';
                 ctx.fillText('QUÉT MÃ QR CHUYỂN KHOẢN THANH TOÁN', W / 2, y);
