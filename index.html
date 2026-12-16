@@ -1763,6 +1763,13 @@
                                 <button type="button" onclick="sendChatMsg()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold">Gửi</button>
                             </div>
                         </div>
+                        <div class="pt-1">
+                            <button type="button" onclick="openWelfareQuickModal()" class="w-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-900 font-extrabold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5">
+                                <i class="fa-solid fa-hand-holding-heart text-indigo-600"></i>
+                                <span>Chế Độ &amp; Lương Thưởng - Phúc Lợi (Xin nghỉ phép / Tạm ứng / Thôi việc)</span>
+                            </button>
+                        </div>
+                        <div id="welfareStatusNoticesSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="staffRejectNoticesSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="directorPriceAlertsSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="inboxWebBookingsSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
@@ -1978,11 +1985,7 @@
                                         <label class="text-[10px] font-bold text-teal-800 uppercase block mb-0.5">Nghỉ phép thỏa thuận (ngày)</label>
                                         <input id="newStfAgreedLeave" type="number" min="0" max="31" value="0" placeholder="VD: 1 hoặc 2" class="w-full border border-teal-300 rounded-xl p-2 bg-teal-50/40 font-extrabold text-center text-teal-900">
                                     </div>
-                                    <div>
-                                        <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Ngày nghỉ trong tháng</label>
-                                        <input id="newStfOffDays" type="number" min="0" max="31" value="0" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-center text-rose-800">
-                                    </div>
-                                    <div class="col-span-2 sm:col-span-1">
+                                    <div class="col-span-2 sm:col-span-2">
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
                                         <input id="newStfEquip" type="text" placeholder="VD: Chìa khóa phòng, bộ đàm..." class="w-full border rounded-xl p-2 bg-white">
                                     </div>
@@ -2035,6 +2038,37 @@
                             <div id="staffDetailBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-50"></div>
                             <div id="staffDetailFooter" class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0"></div>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Mục 5: Chế Độ & Lương Thưởng - Phúc Lợi -->
+                <div id="welfareSectionCard" class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
+                    <button type="button" onclick="toggleAccordion('acc-fin-welfare')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Chế Độ &amp; Lương Thưởng - Phúc Lợi</h4>
+                                <p class="text-[10px] text-indigo-800">Xin nghỉ phép • Xin tạm ứng lương (tối đa 40%) • Xin thôi việc</p>
+                            </div>
+                        </div>
+                        <i id="icon-acc-fin-welfare" class="fa-solid fa-chevron-down text-indigo-600 text-xs transition-transform duration-200"></i>
+                    </button>
+                    <div id="acc-fin-welfare" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-3 text-xs">
+                        <div id="welfareContainer"></div>
+                    </div>
+                </div>
+
+                <!-- MODAL CHẾ ĐỘ & PHÚC LỢI (CHO NHÂN VIÊN MỞ TỪ HỘP THƯ) -->
+                <div id="welfareQuickModal" class="fixed inset-0 bg-slate-950/85 z-[96] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-300 overflow-hidden my-auto">
+                        <div class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
+                            <div>
+                                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-hand-holding-heart mr-1.5 text-amber-300"></i>Chế Độ &amp; Lương Thưởng - Phúc Lợi</h3>
+                                <p class="text-[10px] text-indigo-100 mt-0.5">Xin nghỉ phép • Xin tạm ứng lương • Xin thôi việc</p>
+                            </div>
+                            <button type="button" onclick="closeWelfareQuickModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+                        <div id="welfareModalBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-50"></div>
                     </div>
                 </div>
 
@@ -4448,8 +4482,10 @@
             const unreadChats = getUnreadInternalChats();
             const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
             const unreadStaffRejects = getUnreadStaffRejectNotices(user);
+            const unreadWelfareNotices = getUnreadWelfareStatusNotices(user);
 
             const parts = [];
+            if (unreadWelfareNotices.length > 0) parts.push(`💼 ${unreadWelfareNotices.length} thông báo đơn chế độ`);
             if (unreadStaffRejects.length > 0) parts.push(`❌ ${unreadStaffRejects.length} hồ sơ nhân sự không duyệt`);
             if (unreadPriceAlerts.length > 0) parts.push(`💰 ${unreadPriceAlerts.length} sửa giá phòng`);
             if (approvalCount > 0) parts.push(`📝 ${approvalCount} đơn trình duyệt`);
@@ -4492,8 +4528,9 @@
             const unreadChats = getUnreadInternalChats();
             const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
             const unreadStaffRejects = getUnreadStaffRejectNotices(user);
+            const unreadWelfareNotices = getUnreadWelfareStatusNotices(user);
 
-            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length + unreadPriceAlerts.length + unreadStaffRejects.length;
+            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length + unreadPriceAlerts.length + unreadStaffRejects.length + unreadWelfareNotices.length;
             if (!total) {
                 updateTopNotificationBar();
                 return;
@@ -4506,6 +4543,20 @@
             document.getElementById('bookedSummaryModalFilter').innerHTML = '';
 
             let htmlParts = [];
+
+            if (unreadWelfareNotices.length) {
+                const wCards = unreadWelfareNotices.slice(0, 6).map(n => `<div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-300 space-y-1">
+                    <p class="font-extrabold text-xs text-indigo-950">${n.title || 'Thông báo đơn chế độ'}</p>
+                    <p class="text-[10px] text-slate-600">${n.detail || ''} • ${n.createdAtText || ''}</p>
+                </div>`).join('');
+                htmlParts.push(`<div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[10px] font-extrabold text-indigo-900 uppercase">Thông báo Chế độ &amp; Phúc lợi (${unreadWelfareNotices.length})</p>
+                        <button type="button" onclick="goToInboxFromNotice('', false)" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư &raquo;</button>
+                    </div>
+                    ${wCards}
+                </div>`);
+            }
 
             if (unreadStaffRejects.length) {
                 const rejCards = unreadStaffRejects.slice(0, 6).map(n => `<div class="p-2.5 bg-rose-50 rounded-xl border border-rose-300 space-y-1">
@@ -7726,7 +7777,9 @@
                 || (user?.email && a.requestedByEmail && user.email.toLowerCase() === a.requestedByEmail.toLowerCase());
             const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
             const isRejected = a.status === 'rejected';
-            const canApproveNow = isPending && exec && (!requiresMultiExecApproval() || !isSender);
+            const uEmailLow = (user?.email || '').trim().toLowerCase();
+            const alreadySignedWelfare = a.isWelfareReq && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+            const canApproveNow = isPending && exec && (a.isWelfareReq ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
             const header = document.getElementById('appDetailHeader');
             if (isPending) {
@@ -7861,15 +7914,89 @@
             const item = operationsList.find(o => o.id === id);
             if (!item) return;
 
+            const approverEmail = (user?.email || '').trim().toLowerCase();
+            const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+
+            if (item.isWelfareReq) {
+                const existingApprovers = Array.isArray(item.approvedByList) ? item.approvedByList.slice() : [];
+                const alreadyApproved = existingApprovers.some(x => (approverEmail && String(x.email || '').toLowerCase() === approverEmail) || (user?.id && x.id === user.id));
+                if (alreadyApproved) {
+                    toast('🔒 Bạn đã duyệt đơn này rồi — Đang chờ Giám đốc còn lại duyệt!');
+                    return;
+                }
+                existingApprovers.push({ id: user?.id || '', email: approverEmail, name: approverName, atText: nowText });
+                const requiredCount = requiresMultiExecApproval() ? 2 : 1;
+
+                if (existingApprovers.length < requiredCount) {
+                    await updateDoc(pubDoc('operations', id), {
+                        approvedByList: existingApprovers,
+                        status: 'pending_dir2',
+                        lastApprovedByName: approverName,
+                        lastApprovedAtText: nowText
+                    });
+                    toast(`✅ Đã ghi nhận duyệt (1/${requiredCount} Giám đốc) — Đã chuyển Giám đốc thứ 2 duyệt!`);
+                    return;
+                }
+
+                // Đủ 2 Giám đốc duyệt -> Hoàn tất & thực thi
+                const tStaff = staffList.find(x => x.id === item.targetStaffId);
+                if (item.welfareType === 'advance' && item.advanceAmt > 0) {
+                    await addDoc(pubCol('operations'), {
+                        kind: 'advance',
+                        text: `Tạm ứng lương: ${item.targetStaffName || ''} (${item.targetStaffCode || ''}) — ${item.welfareReason || ''}`,
+                        amt: Number(item.advanceAmt || 0),
+                        by: item.targetStaffName || item.by || 'Nhân viên',
+                        date: TODAY_STR,
+                        settled: false,
+                        createdAtMs: Date.now()
+                    });
+                } else if (item.welfareType === 'resign' && item.targetStaffId && tStaff) {
+                    await updateDoc(pubDoc('staff', item.targetStaffId), {
+                        status: 'resigned',
+                        resignDate: item.resignDate || TODAY_STR,
+                        resignReason: item.welfareReason || 'Xin thôi việc',
+                        resignedBy: existingApprovers.map(x => x.name).join(' & '),
+                        resignedAtText: nowText,
+                        perms: {
+                            calendar: false, rooms: false, dash: false, inv: false,
+                            inbox: false, fin: false, webcms: false,
+                            staffView: false, webNotify: false, webAnalytics: false
+                        }
+                    });
+                }
+
+                await updateDoc(pubDoc('operations', id), {
+                    done: true,
+                    status: 'approved',
+                    approvedByList: existingApprovers,
+                    approvedByName: existingApprovers.map(x => x.name).join(' & '),
+                    approvedByEmail: approverEmail,
+                    approvedAtText: nowText
+                });
+
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                    targetId: item.requestedById || '',
+                    staffEmail: (item.targetStaffEmail || '').toLowerCase(),
+                    title: `✅ Đơn đã được duyệt hoàn tất: ${item.text}`,
+                    detail: `Đã duyệt bởi: ${existingApprovers.map(x => x.name).join(' & ')}`,
+                    createdAtText: nowText,
+                    createdAtMs: Date.now(),
+                    read: false
+                });
+
+                toast('✅ Đã duyệt hoàn tất (2/2 Giám đốc) & thông báo cho người gửi!');
+                return;
+            }
+
             const isSelfSender = (user?.id && item.requestedById && user.id === item.requestedById)
                 || (user?.email && item.requestedByEmail && user.email.toLowerCase() === item.requestedByEmail.toLowerCase());
             if (requiresMultiExecApproval() && isSelfSender) {
                 toast('🔒 Yêu cầu này do bạn gửi — Cần Giám đốc còn lại xác nhận duyệt!');
                 return;
             }
-
-            const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
-            const nowText = new Date().toLocaleString('vi-VN');
 
             if (item.isRefundReq && item.bkId) {
                 const bk = bookingsList.find(b => b.id === item.bkId);
@@ -7948,7 +8075,29 @@
             }
 
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
-            const nowText = new Date().toLocaleString('vi-VN');
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            if (item.isWelfareReq) {
+                await updateDoc(pubDoc('operations', id), {
+                    done: true,
+                    status: 'rejected',
+                    approvedByName: approverName,
+                    approvedByEmail: user?.email || '',
+                    approvedAtText: nowText
+                });
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                    targetId: item.requestedById || '',
+                    staffEmail: (item.targetStaffEmail || '').toLowerCase(),
+                    title: `❌ Đơn KHÔNG được duyệt: ${item.text}`,
+                    detail: `Từ chối bởi: ${approverName}`,
+                    createdAtText: nowText,
+                    createdAtMs: Date.now(),
+                    read: false
+                });
+                toast('❌ Đã từ chối đơn & thông báo cho người gửi!');
+                return;
+            }
             if (item.isStaffApproval && item.staffId) {
                 try {
                     await deleteDoc(pubDoc('staff', item.staffId));
@@ -8306,8 +8455,10 @@
             const unreadStaffRejects = getUnreadStaffRejectNotices(user);
             document.getElementById('navBadge').innerText = pendingDels.length + pendApps.length + webReqs.length + unreadPriceAlerts.length + unreadStaffRejects.length;
 
+            renderWelfareStatusNoticesSection();
             renderStaffRejectNoticesSection();
             renderDirectorPriceAlertsSection();
+            renderWelfareSection('welfareContainer');
             renderInboxWebBookingsSection();
 
             document.getElementById('pendingDeleteSection').innerHTML = operationsList.filter(o => o.kind === 'pending_delete').map(d => {
@@ -8328,7 +8479,9 @@
                     || (user?.email && a.requestedByEmail && user.email.toLowerCase() === a.requestedByEmail.toLowerCase());
                 const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
                 const isRejected = a.status === 'rejected';
-                const canApproveNow = isPending && exec && (!requiresMultiExecApproval() || !isSender);
+                const uEmailLow = (user?.email || '').trim().toLowerCase();
+                const alreadySignedWelfare = a.isWelfareReq && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                const canApproveNow = isPending && exec && (a.isWelfareReq ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
                 let cardCls = 'bg-slate-50 border-slate-200';
                 let badgeHtml = '';
@@ -8405,19 +8558,10 @@
             const hrTitle = document.getElementById('hrSectionTitle');
 
             if (addStaffBtn) addStaffBtn.classList.toggle('hidden', !canManageStaff);
-            if (lockBanner) lockBanner.classList.toggle('hidden', !canManageStaff);
+            if (lockBanner) lockBanner.classList.add('hidden');
             if (summaryWrap) summaryWrap.classList.toggle('hidden', !canManageStaff);
             if (payrollBadge) payrollBadge.classList.toggle('hidden', !canManageStaff);
             if (hrTitle) hrTitle.innerText = canManageStaff ? 'Bảng Danh Sách Nhân Sự Tại Homestay' : 'Thông Tin Hồ Sơ Cá Nhân Của Bạn';
-
-            if (lockBanner && canManageStaff) {
-                lockBanner.className = execCount >= 2
-                    ? 'p-2.5 rounded-xl border text-[11px] font-bold bg-rose-50 border-rose-300 text-rose-900'
-                    : 'p-2.5 rounded-xl border text-[11px] font-bold bg-emerald-50 border-emerald-200 text-emerald-900';
-                lockBanner.innerText = execCount >= 2
-                    ? `🔒 Đang bật Đồng duyệt xóa Ban Lãnh Đạo (${execCount} Giám đốc / Phó GĐ).`
-                    : `ℹ️ Chỉ Giám đốc hoặc người được Giám đốc cấp quyền mới xem được toàn bộ danh sách nhân sự. Nhân viên chỉ xem được hồ sơ của chính mình.`;
-            }
 
             const visibleStaff = canManageStaff ? staffList : staffList.filter(s => s.email === user?.email || s.id === user?.id);
             const activeStaffForPayroll = visibleStaff.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
@@ -8451,7 +8595,7 @@
                                 <span class="font-extrabold px-1">${s.days}/${stdDays}d</span>
                                 <button type="button" onclick="adjustStaffWorkDays('${s.id}', 1)" class="w-4 h-4 rounded bg-white border font-extrabold">+</button>
                             </div>
-                            <span class="block text-[9px] font-bold text-rose-700 mt-0.5">Nghỉ tháng: ${offDays}d • Phép: ${agreedLeave}d</span>
+                            <span class="block text-[9px] font-bold text-teal-700 mt-0.5">Phép thỏa thuận: ${agreedLeave}d</span>
                         </td>
                         <td class="p-2 text-right font-extrabold text-emerald-700">${money(netSalary)}</td>
                         <td class="p-2 text-center space-x-1">
@@ -8662,7 +8806,6 @@
             if (document.getElementById('newStfWorkMode')) document.getElementById('newStfWorkMode').value = '26';
             if (document.getElementById('newStfDays')) document.getElementById('newStfDays').value = '26';
             if (document.getElementById('newStfAgreedLeave')) document.getElementById('newStfAgreedLeave').value = '0';
-            if (document.getElementById('newStfOffDays')) document.getElementById('newStfOffDays').value = '0';
             document.getElementById('newStfJoin').value = TODAY_STR;
             document.getElementById('newStfRole').value = 'housekeeper';
             onNewStaffRoleChange();
@@ -8759,7 +8902,6 @@
             const defaultDays = workMode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
             const days = Math.max(0, Math.min(31, Number(document.getElementById('newStfDays')?.value || defaultDays)));
             const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('newStfAgreedLeave')?.value || 0)));
-            const offDays = Math.max(0, Math.min(31, Number(document.getElementById('newStfOffDays')?.value || 0)));
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
             const cccd = document.getElementById('newStfCccd').value.trim();
             const cccdDate = document.getElementById('newStfCccdDate').value || '';
@@ -8779,7 +8921,7 @@
             const staffRef = await addDoc(pubCol('staff'), {
                 staffCode,
                 role, name, email, join, equip,
-                workMode, days, agreedLeave, offDays, offDaysNote: "", offDaysMonth: CURRENT_YM,
+                workMode, days, agreedLeave,
                 status: "active",
                 approvalStatus: "pending",
                 createdById: user?.id || '',
@@ -8810,7 +8952,7 @@
                 staffId: staffRef.id,
                 staffSnapshot: {
                     staffCode, role, name, email, join, base, allowance,
-                    workMode, days, agreedLeave, offDays, cccd, cccdDate, cccdPlace, equip
+                    workMode, days, agreedLeave, cccd, cccdDate, cccdPlace, equip
                 },
                 text: `👤 Duyệt hồ sơ nhân sự mới: ${name} (${ROLE_LABELS[role] || role})`,
                 reason: `Lương CB: ${money(base)} (${workMode === 'full_month' ? 'Trọn tháng ' + getDaysInMonth(CURRENT_YM) + ' ngày' : '26 ngày công'}) • Nghỉ phép thỏa thuận: ${agreedLeave} ngày`,
@@ -8950,12 +9092,11 @@
             const stdDays = workMode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
             const days = Math.max(0, Math.min(31, Number(document.getElementById('editStfDays')?.value ?? stdDays)));
             const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('editStfAgreedLeave')?.value || 0)));
-            const offDays = Math.max(0, Math.min(31, Number(document.getElementById('editStfOffDays')?.value || 0)));
             const equip = document.getElementById('editStfEquip')?.value.trim() || 'Không';
 
             await updateDoc(pubDoc('staff', staffId), {
                 name, email, role, join, cccd, cccdDate, cccdPlace,
-                base, allowance, workMode, days, agreedLeave, offDays, equip
+                base, allowance, workMode, days, agreedLeave, equip
             });
             toast(`✅ Đã lưu chỉnh sửa hồ sơ nhân sự ${name}!`);
             openStaffDetailModal(staffId, 'profile');
@@ -9065,21 +9206,7 @@
                         </div>
                     </div>
 
-                    <div class="bg-white p-3.5 rounded-2xl border border-rose-200 space-y-2">
-                        <div class="flex items-center justify-between">
-                            <span class="font-extrabold text-[11px] text-rose-800 uppercase"><i class="fa-solid fa-calendar-xmark mr-1"></i>Ngày Nghỉ Trong Tháng (${fmtYMText(CURRENT_YM)})</span>
-                            <span class="text-[11px] font-extrabold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">Đã nghỉ: ${offDays} ngày</span>
-                        </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                            <div class="sm:col-span-5 flex items-center gap-1.5">
-                                <button type="button" onclick="stepStaffDetailOffDays(-1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">-</button>
-                                <input id="stfDetailOffDays" type="number" min="0" max="31" value="${offDays}" ${!canManage ? 'readonly' : ''} class="flex-1 border border-rose-300 rounded-xl p-1.5 text-center font-extrabold text-rose-800 bg-rose-50/30">
-                                <button type="button" onclick="stepStaffDetailOffDays(1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">+</button>
-                            </div>
-                            <input id="stfDetailOffNote" type="text" value="${(s.offDaysNote || '').replace(/"/g, '&quot;')}" ${!canManage ? 'readonly' : ''} placeholder="Ghi chú ngày nghỉ (VD: Nghỉ 05/12, 12/12...)" class="sm:col-span-7 border rounded-xl px-2.5 py-2 bg-slate-50 text-xs">
-                        </div>
-                        ${canManage ? `<button type="button" onclick="saveStaffOffDays('${s.id}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💾 Lưu Ngày Nghỉ Trong Tháng</button>` : ''}
-                    </div>
+
 
                     <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
                         <div class="flex items-center justify-between">
@@ -9160,10 +9287,7 @@
                                 <label class="text-[10px] font-bold text-teal-800 uppercase block mb-0.5">Nghỉ phép thỏa thuận</label>
                                 <input id="editStfAgreedLeave" type="number" min="0" max="31" value="${agreedLeave}" class="w-full border border-teal-300 rounded-xl p-2 bg-teal-50/40 font-extrabold text-center text-teal-900">
                             </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Ngày nghỉ trong tháng</label>
-                                <input id="editStfOffDays" type="number" min="0" max="31" value="${offDays}" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-center text-rose-800">
-                            </div>
+
                             <div class="col-span-2 sm:col-span-3">
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
                                 <input id="editStfEquip" type="text" value="${(s.equip || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-white">
@@ -9921,6 +10045,390 @@
         }
 
         // ================= ĐƯA TOÀN BỘ HÀM LÊN WINDOW CHO SỰ KIỆN HTML =================
+
+        // ================= CHẾ ĐỘ & LƯƠNG THƯỞNG - PHÚC LỢI =================
+        let welfareActiveTab = 'leave';
+        let welfareSelectedStaffId = '';
+
+        function openWelfareQuickModal(tabKey) {
+            if (tabKey) welfareActiveTab = tabKey;
+            renderWelfareSection('welfareModalBody');
+            document.getElementById('welfareQuickModal')?.classList.remove('hidden');
+        }
+
+        function closeWelfareQuickModal() {
+            document.getElementById('welfareQuickModal')?.classList.add('hidden');
+        }
+
+        function switchWelfareTab(tabKey, containerId) {
+            welfareActiveTab = tabKey || 'leave';
+            renderWelfareSection(containerId || 'welfareContainer');
+        }
+
+        function onSelectWelfareStaff(staffId, containerId) {
+            welfareSelectedStaffId = staffId;
+            renderWelfareSection(containerId || 'welfareContainer');
+        }
+
+        function getUnreadWelfareStatusNotices(user) {
+            if (!user) return [];
+            const uEmail = (user.email || '').trim().toLowerCase();
+            return operationsList
+                .filter(o => o.kind === 'welfare_status_notice' && !o.read && (
+                    (uEmail && (String(o.targetEmail || '').toLowerCase() === uEmail || String(o.staffEmail || '').toLowerCase() === uEmail))
+                    || (user.id && o.targetId === user.id)
+                ))
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        }
+
+        async function markWelfareStatusNoticeRead(noticeId) {
+            if (!db) return;
+            await updateDoc(pubDoc('operations', noticeId), { read: true });
+        }
+
+        function renderWelfareStatusNoticesSection() {
+            const box = document.getElementById('welfareStatusNoticesSection');
+            if (!box) return;
+            const user = getCurrentStaffProfile();
+            const notices = getUnreadWelfareStatusNotices(user);
+            if (!notices.length) {
+                box.innerHTML = '';
+                return;
+            }
+            box.innerHTML = `<div class="p-2.5 rounded-2xl bg-indigo-50 border-2 border-indigo-300 space-y-2">
+                <span class="text-[10px] font-extrabold uppercase text-indigo-900">💼 Thông Báo Trạng Thái Đơn Chế Độ &amp; Phúc Lợi (${notices.length})</span>
+                <div class="space-y-1.5">${notices.map(n => `
+                    <div class="p-2.5 rounded-xl bg-white border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <p class="font-extrabold text-xs text-indigo-950">${n.title || ''}</p>
+                            <p class="text-[10px] text-slate-600">${n.detail || ''} • ${n.createdAtText || ''}</p>
+                        </div>
+                        <button type="button" onclick="markWelfareStatusNoticeRead('${n.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã xem</button>
+                    </div>
+                `).join('')}</div>
+            </div>`;
+        }
+
+        function renderWelfareSection(containerId = 'welfareContainer') {
+            const box = document.getElementById(containerId);
+            if (!box) return;
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user) || isExecutive(user);
+            const activeStaff = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
+            const myStaff = staffList.find(s => (user?.email && String(s.email || '').toLowerCase() === user.email.toLowerCase()) || (user?.id && s.id === user.id));
+
+            let targetStaff = null;
+            if (isDir) {
+                targetStaff = activeStaff.find(s => s.id === welfareSelectedStaffId) || myStaff || activeStaff[0] || null;
+                if (targetStaff) welfareSelectedStaffId = targetStaff.id;
+            } else {
+                targetStaff = myStaff || null;
+            }
+
+            const staffSelectorHtml = isDir
+                ? `<div>
+                    <label class="text-[10px] font-bold text-indigo-900 uppercase block mb-1">Chọn nhân sự từ hồ sơ hệ thống (Giám đốc điền thay hoặc tự điền):</label>
+                    <select onchange="onSelectWelfareStaff(this.value, '${containerId}')" class="w-full border border-indigo-300 rounded-xl p-2 bg-white font-bold text-indigo-950 text-xs">
+                        ${activeStaff.length ? activeStaff.map(st => `<option value="${st.id}" ${targetStaff?.id === st.id ? 'selected' : ''}>${st.staffCode || 'NV'} — ${st.name} (${ROLE_LABELS[st.role] || st.role})</option>`).join('') : '<option value="">Chưa có nhân sự đang làm việc</option>'}
+                    </select>
+                </div>`
+                : `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-900">🔒 Tài khoản nhân viên chỉ tự lập đơn cho chính hồ sơ của mình (không thể điền thay người khác).</div>`;
+
+            const staffInfoHtml = targetStaff
+                ? `<div class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
+                    <div><span class="text-[10px] text-slate-500 block">Mã nhân viên</span><b class="text-indigo-800">${targetStaff.staffCode || '-'}</b></div>
+                    <div><span class="text-[10px] text-slate-500 block">Họ và tên</span><b class="text-slate-900">${targetStaff.name}</b></div>
+                    <div><span class="text-[10px] text-slate-500 block">Vị trí / Chức vụ</span><b class="text-indigo-700">${ROLE_LABELS[targetStaff.role] || targetStaff.role}</b></div>
+                </div>`
+                : `<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 font-bold text-xs">⚠️ Không tìm thấy hồ sơ nhân sự hợp lệ trên hệ thống để lập đơn.</div>`;
+
+            const tabsHtml = `
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
+                    <button type="button" onclick="switchWelfareTab('leave','${containerId}')" class="py-1.5 px-2 rounded-xl font-extrabold text-[11px] transition ${welfareActiveTab === 'leave' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">🌴 Xin nghỉ phép</button>
+                    <button type="button" onclick="switchWelfareTab('advance','${containerId}')" class="py-1.5 px-2 rounded-xl font-extrabold text-[11px] transition ${welfareActiveTab === 'advance' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">💸 Tạm ứng lương</button>
+                    <button type="button" onclick="switchWelfareTab('resign','${containerId}')" class="py-1.5 px-2 rounded-xl font-extrabold text-[11px] transition ${welfareActiveTab === 'resign' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">🚪 Xin thôi việc</button>
+                </div>
+            `;
+
+            let formHtml = '';
+            if (targetStaff) {
+                if (welfareActiveTab === 'leave') {
+                    formHtml = `
+                        <div class="space-y-2.5 p-3 rounded-2xl border border-indigo-200 bg-white">
+                            <p class="font-extrabold text-xs text-indigo-900 uppercase">Đơn Xin Nghỉ Phép</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Từ ngày *</label>
+                                    <input id="${containerId}_leaveStartDate" type="date" value="${TODAY_STR}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Giờ bắt đầu *</label>
+                                    <input id="${containerId}_leaveStartTime" type="time" value="08:00" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Đến ngày *</label>
+                                    <input id="${containerId}_leaveEndDate" type="date" value="${TODAY_STR}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Giờ kết thúc *</label>
+                                    <input id="${containerId}_leaveEndTime" type="time" value="17:00" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do xin nghỉ *</label>
+                                <textarea id="${containerId}_leaveReason" rows="2" placeholder="Nhập lý do xin nghỉ phép..." class="w-full border rounded-xl p-2 bg-slate-50"></textarea>
+                            </div>
+                            <button type="button" onclick="submitWelfareLeave('${targetStaff.id}','${containerId}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Gửi Đơn Xin Nghỉ Phép (Duyệt 2 Giám đốc)</button>
+                        </div>
+                    `;
+                } else if (welfareActiveTab === 'advance') {
+                    const netSalary = calcStaffNetSalary(targetStaff);
+                    const maxAdv = Math.floor(netSalary * 0.4);
+                    const stdDays = getStaffStandardDays(targetStaff);
+                    formHtml = `
+                        <div class="space-y-2.5 p-3 rounded-2xl border border-amber-200 bg-white">
+                            <p class="font-extrabold text-xs text-amber-900 uppercase">Đơn Xin Tạm Ứng Lương (Tối đa 40%)</p>
+                            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                                <p>Lương tạm tính hiện tại (${targetStaff.days || 0}/${stdDays} ngày): <b class="text-indigo-800">${money(netSalary)}</b></p>
+                                <p>Hạn mức tạm ứng tối đa (40%): <b class="text-rose-700">${money(maxAdv)}</b></p>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số tiền tạm ứng (VNĐ) *</label>
+                                <input id="${containerId}_advAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Tối đa ${formatVndDots(maxAdv)}" class="w-full border rounded-xl p-2 bg-slate-50 font-extrabold text-amber-900">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do tạm ứng *</label>
+                                <textarea id="${containerId}_advReason" rows="2" placeholder="Nhập lý do tạm ứng lương..." class="w-full border rounded-xl p-2 bg-slate-50"></textarea>
+                            </div>
+                            <button type="button" onclick="submitWelfareAdvance('${targetStaff.id}','${containerId}')" class="w-full bg-amber-600 hover:bg-amber-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Gửi Đơn Xin Tạm Ứng (Duyệt 2 Giám đốc)</button>
+                        </div>
+                    `;
+                } else if (welfareActiveTab === 'resign') {
+                    formHtml = `
+                        <div class="space-y-2.5 p-3 rounded-2xl border border-rose-200 bg-white">
+                            <p class="font-extrabold text-xs text-rose-800 uppercase">Đơn Xin Thôi Việc</p>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thời gian dự kiến nghỉ việc *</label>
+                                <input id="${containerId}_resignDate" type="date" value="${TODAY_STR}" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/30 font-bold text-rose-900">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do xin thôi việc *</label>
+                                <textarea id="${containerId}_resignReason" rows="2" placeholder="Nêu rõ lý do xin thôi việc..." class="w-full border rounded-xl p-2 bg-slate-50"></textarea>
+                            </div>
+                            <button type="button" onclick="submitWelfareResign('${targetStaff.id}','${containerId}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">📤 Gửi Đơn Xin Thôi Việc (Duyệt 2 Giám đốc)</button>
+                        </div>
+                    `;
+                }
+            }
+
+            const uEmailLow = (user?.email || '').trim().toLowerCase();
+            const myWelfareReqs = operationsList
+                .filter(o => o.kind === 'approval' && o.isWelfareReq && (
+                    isDir
+                    || (uEmailLow && (String(o.requestedByEmail || '').toLowerCase() === uEmailLow || String(o.targetStaffEmail || '').toLowerCase() === uEmailLow))
+                    || (user?.id && o.requestedById === user.id)
+                ))
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0))
+                .slice(0, 20);
+
+            const historyHtml = `
+                <div class="space-y-2 pt-2 border-t border-slate-200">
+                    <p class="text-[10px] font-extrabold text-slate-600 uppercase">Lịch Sử Đơn Đã Gửi &amp; Trạng Thái Duyệt (${myWelfareReqs.length})</p>
+                    ${myWelfareReqs.length ? myWelfareReqs.map(w => {
+                        const approverCount = Array.isArray(w.approvedByList) ? w.approvedByList.length : 0;
+                        const reqCount = requiresMultiExecApproval() ? 2 : 1;
+                        let stBadge = `<span class="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full text-[9px] font-extrabold">⏳ Chờ duyệt (${approverCount}/${reqCount} GĐ)</span>`;
+                        if (w.status === 'approved' || (w.done && w.status !== 'rejected')) {
+                            stBadge = `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full text-[9px] font-extrabold">✅ Đã duyệt (${approverCount || reqCount}/${reqCount} GĐ)</span>`;
+                        } else if (w.status === 'rejected') {
+                            stBadge = `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full text-[9px] font-extrabold">❌ Đã từ chối</span>`;
+                        }
+                        return `<div class="p-2.5 rounded-xl border bg-white space-y-1">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="font-extrabold text-[11px] text-slate-900">${w.text}</p>
+                                ${stBadge}
+                            </div>
+                            <p class="text-[10px] text-slate-600">${w.reason || ''}</p>
+                            <p class="text-[10px] text-slate-500">🕒 Gửi lúc: <b>${w.requestedAtText || '-'}</b> • Tài khoản gửi: <b>${w.requestedByEmail || w.by || '-'}</b></p>
+                            ${w.approvedByName ? `<p class="text-[10px] font-bold ${w.status === 'rejected' ? 'text-rose-700' : 'text-emerald-700'}">${w.status === 'rejected' ? '❌ Từ chối bởi' : '✅ Duyệt bởi'}: ${w.approvedByName} (${w.approvedAtText || ''})</p>` : ''}
+                        </div>`;
+                    }).join('') : '<p class="text-[11px] text-slate-400 italic">Chưa có đơn chế độ nào được gửi.</p>'}
+                </div>
+            `;
+
+            box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml + historyHtml;
+        }
+
+        function submitWelfareLeave(staffId, containerId) {
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            const sDate = document.getElementById(`${containerId}_leaveStartDate`)?.value || '';
+            const sTime = document.getElementById(`${containerId}_leaveStartTime`)?.value || '';
+            const eDate = document.getElementById(`${containerId}_leaveEndDate`)?.value || '';
+            const eTime = document.getElementById(`${containerId}_leaveEndTime`)?.value || '';
+            const reason = (document.getElementById(`${containerId}_leaveReason`)?.value || '').trim();
+            if (!sDate || !sTime || !eDate || !eTime || !reason) {
+                toast('⚠️ Vui lòng nhập đầy đủ ngày giờ bắt đầu/kết thúc và lý do xin nghỉ!');
+                return;
+            }
+            const detailText = `Từ ${sTime} ${fmtVNDate(sDate)} đến ${eTime} ${fmtVNDate(eDate)} • Lý do: ${reason}`;
+            openYesNoConfirm(
+                'Xác nhận gửi đơn xin nghỉ phép',
+                `Xác nhận gửi đơn xin nghỉ phép cho ${st.name} (${st.staffCode || 'NV'})?
+${detailText}`,
+                async () => {
+                    const user = getCurrentStaffProfile();
+                    const now = new Date();
+                    const nowText = now.toLocaleString('vi-VN', { hour12: false });
+                    const senderName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : st.name;
+                    const senderEmail = (user?.email || '').trim().toLowerCase();
+                    const initialApprovers = isDirectorOnly(user)
+                        ? [{ id: user?.id || '', email: senderEmail, name: senderName, atText: nowText }]
+                        : [];
+
+                    await addDoc(pubCol('operations'), {
+                        kind: 'approval',
+                        isWelfareReq: true,
+                        welfareType: 'leave',
+                        targetStaffId: st.id,
+                        targetStaffCode: st.staffCode || '',
+                        targetStaffName: st.name,
+                        targetStaffEmail: st.email || '',
+                        targetStaffRole: st.role || '',
+                        leaveStartDate: sDate,
+                        leaveStartTime: sTime,
+                        leaveEndDate: eDate,
+                        leaveEndTime: eTime,
+                        welfareReason: reason,
+                        text: `🌴 Xin nghỉ phép: ${st.name} (${st.staffCode || 'NV'} - ${ROLE_LABELS[st.role] || st.role})`,
+                        reason: detailText,
+                        by: senderName,
+                        requestedById: user?.id || '',
+                        requestedByEmail: senderEmail,
+                        requestedAtText: nowText,
+                        createdAtMs: now.getTime(),
+                        approvedByList: initialApprovers,
+                        done: false,
+                        status: initialApprovers.length ? 'pending_dir2' : 'pending'
+                    });
+                    toast('⏳ Đã gửi đơn xin nghỉ phép chờ 2 Giám đốc duyệt!');
+                    renderWelfareSection(containerId);
+                }
+            );
+        }
+
+        function submitWelfareAdvance(staffId, containerId) {
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            const amt = parseVndNumber(document.getElementById(`${containerId}_advAmt`)?.value || 0);
+            const reason = (document.getElementById(`${containerId}_advReason`)?.value || '').trim();
+            const netSalary = calcStaffNetSalary(st);
+            const maxAdv = Math.floor(netSalary * 0.4);
+            if (amt <= 0) {
+                toast('⚠️ Nhập số tiền tạm ứng hợp lệ!');
+                return;
+            }
+            if (amt > maxAdv) {
+                toast(`⛔ Vượt quá hạn mức! Tối đa chỉ được tạm ứng 40% lương tạm tính (${money(maxAdv)})!`);
+                return;
+            }
+            if (!reason) {
+                toast('⚠️ Vui lòng nhập lý do tạm ứng!');
+                return;
+            }
+            const detailText = `Số tiền: ${money(amt)} (Lương tạm tính: ${money(netSalary)}, hạn mức 40%: ${money(maxAdv)}) • Lý do: ${reason}`;
+            openYesNoConfirm(
+                'Xác nhận gửi đơn tạm ứng lương',
+                `Xác nhận gửi đơn xin tạm ứng ${money(amt)} cho ${st.name} (${st.staffCode || 'NV'})?`,
+                async () => {
+                    const user = getCurrentStaffProfile();
+                    const now = new Date();
+                    const nowText = now.toLocaleString('vi-VN', { hour12: false });
+                    const senderName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : st.name;
+                    const senderEmail = (user?.email || '').trim().toLowerCase();
+                    const initialApprovers = isDirectorOnly(user)
+                        ? [{ id: user?.id || '', email: senderEmail, name: senderName, atText: nowText }]
+                        : [];
+
+                    await addDoc(pubCol('operations'), {
+                        kind: 'approval',
+                        isWelfareReq: true,
+                        welfareType: 'advance',
+                        targetStaffId: st.id,
+                        targetStaffCode: st.staffCode || '',
+                        targetStaffName: st.name,
+                        targetStaffEmail: st.email || '',
+                        targetStaffRole: st.role || '',
+                        advanceAmt: amt,
+                        welfareReason: reason,
+                        text: `💸 Xin tạm ứng lương: ${st.name} (${st.staffCode || 'NV'}) — ${money(amt)}`,
+                        reason: detailText,
+                        by: senderName,
+                        requestedById: user?.id || '',
+                        requestedByEmail: senderEmail,
+                        requestedAtText: nowText,
+                        createdAtMs: now.getTime(),
+                        approvedByList: initialApprovers,
+                        done: false,
+                        status: initialApprovers.length ? 'pending_dir2' : 'pending'
+                    });
+                    toast('⏳ Đã gửi đơn xin tạm ứng lương chờ 2 Giám đốc duyệt!');
+                    renderWelfareSection(containerId);
+                }
+            );
+        }
+
+        function submitWelfareResign(staffId, containerId) {
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            const rDate = document.getElementById(`${containerId}_resignDate`)?.value || TODAY_STR;
+            const reason = (document.getElementById(`${containerId}_resignReason`)?.value || '').trim();
+            if (!rDate || !reason) {
+                toast('⚠️ Vui lòng chọn ngày nghỉ việc và nêu lý do!');
+                return;
+            }
+            const detailText = `Thời gian nghỉ việc: ${fmtVNDate(rDate)} • Lý do: ${reason}`;
+            openYesNoConfirm(
+                'Xác nhận gửi đơn xin thôi việc',
+                `Xác nhận gửi đơn xin thôi việc của ${st.name} (${st.staffCode || 'NV'}) vào ngày ${fmtVNDate(rDate)}?`,
+                async () => {
+                    const user = getCurrentStaffProfile();
+                    const now = new Date();
+                    const nowText = now.toLocaleString('vi-VN', { hour12: false });
+                    const senderName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : st.name;
+                    const senderEmail = (user?.email || '').trim().toLowerCase();
+                    const initialApprovers = isDirectorOnly(user)
+                        ? [{ id: user?.id || '', email: senderEmail, name: senderName, atText: nowText }]
+                        : [];
+
+                    await addDoc(pubCol('operations'), {
+                        kind: 'approval',
+                        isWelfareReq: true,
+                        welfareType: 'resign',
+                        targetStaffId: st.id,
+                        targetStaffCode: st.staffCode || '',
+                        targetStaffName: st.name,
+                        targetStaffEmail: st.email || '',
+                        targetStaffRole: st.role || '',
+                        resignDate: rDate,
+                        welfareReason: reason,
+                        text: `🚪 Đơn xin thôi việc: ${st.name} (${st.staffCode || 'NV'} - ${ROLE_LABELS[st.role] || st.role})`,
+                        reason: detailText,
+                        by: senderName,
+                        requestedById: user?.id || '',
+                        requestedByEmail: senderEmail,
+                        requestedAtText: nowText,
+                        createdAtMs: now.getTime(),
+                        approvedByList: initialApprovers,
+                        done: false,
+                        status: initialApprovers.length ? 'pending_dir2' : 'pending'
+                    });
+                    toast('⏳ Đã gửi đơn xin thôi việc chờ 2 Giám đốc duyệt!');
+                    renderWelfareSection(containerId);
+                }
+            );
+        }
+
         Object.assign(window, {
             hideToast,
             closeActionModal,
@@ -10069,6 +10577,14 @@
             saveStaffProfileEdit,
             saveStaffPermissionsFromModal,
             markStaffRejectNoticeRead,
+            openWelfareQuickModal,
+            closeWelfareQuickModal,
+            switchWelfareTab,
+            onSelectWelfareStaff,
+            markWelfareStatusNoticeRead,
+            submitWelfareLeave,
+            submitWelfareAdvance,
+            submitWelfareResign,
             closeStaffDetailModal,
             stepStaffDetailOffDays,
             saveStaffOffDays,
