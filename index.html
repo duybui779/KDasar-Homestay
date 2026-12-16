@@ -5678,17 +5678,24 @@
                 const roomLabel = rid === 'FULL' ? configState.fullHomeName : getRoomDisplayName(rid, false);
                 const nightsCnt = calcNights(ci, co);
                 const estRoomCost = nightsCnt * effectiveUnitPrice;
-                const estRemain = Math.max(0, estRoomCost - disc - dep);
+                const otaNetRoom = isOta ? Math.max(0, estRoomCost - otaDiscount - otaCommission - otaTax) : estRoomCost;
+                const estRemain = isOta ? 0 : Math.max(0, estRoomCost - disc - dep);
                 const previewReceiptNo = getNextDocCode('KPT/');
 
                 openPaymentReceiptModal({
                     voucherMode: dep > 0 ? 'deposit' : 'booking',
-                    title: dep > 0 ? 'PHIẾU THU TIỀN CỌC ĐẶT PHÒNG' : 'BIÊN LAI XÁC NHẬN ĐẶT PHÒNG',
+                    title: isOta ? `BIÊN LAI ĐẶT PHÒNG OTA (${src || 'OTA'})` : (dep > 0 ? 'PHIẾU THU TIỀN CỌC ĐẶT PHÒNG' : 'BIÊN LAI XÁC NHẬN ĐẶT PHÒNG'),
                     receiptNo: previewReceiptNo,
                     guestName: finalGuest,
                     phone,
                     roomLabel,
                     source: src || 'Trực tiếp',
+                    isOta,
+                    otaCode,
+                    otaDiscount,
+                    otaCommission,
+                    otaTax,
+                    otaNetRoom,
                     checkIn: ci,
                     checkOut: co,
                     nights: nightsCnt,
@@ -5697,7 +5704,7 @@
                     disc,
                     dep,
                     prepaid: 0,
-                    paidNow: dep,
+                    paidNow: isOta ? 0 : dep,
                     remain: estRemain,
                     note,
                     staffName: createdByName,
@@ -6969,6 +6976,13 @@
                 phone: bk.phone || '',
                 roomLabel,
                 source: bk.source || 'Trực tiếp',
+                isOta,
+                isOtaReceivable,
+                otaCode: bk.otaCode || '',
+                otaDiscount,
+                otaCommission,
+                otaTax,
+                otaNetRoom,
                 checkIn: bk.checkIn,
                 checkOut: bk.checkOut,
                 nights,
@@ -6978,7 +6992,7 @@
                 dep,
                 prepaid,
                 paidNow: paidNowCo,
-                remain: remainCo,
+                remain: isOtaReceivable ? 0 : remainCo,
                 orders: cleanOrders,
                 note: bk.note || '',
                 staffName: coStaffName,
@@ -11052,6 +11066,26 @@
                         </div>
                     </div>
 
+                    ${data.isOta ? `
+                    <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1 text-xs">
+                        <span class="text-[10px] font-extrabold text-purple-900 uppercase block">🌐 Đối soát sàn OTA (${escHtml(data.source || 'OTA')}${data.otaCode ? ` • #${escHtml(data.otaCode)}` : ''})</span>
+                        <div class="flex justify-between"><span class="text-slate-600">Giá phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.roomCost || 0)}</span></div>
+                        ${(data.otaDiscount || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><span class="font-bold">-${money(data.otaDiscount)}</span></div>` : ''}
+                        ${(data.otaCommission || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><span class="font-bold">-${money(data.otaCommission)}</span></div>` : ''}
+                        ${(data.otaTax || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><span class="font-bold">-${money(data.otaTax)}</span></div>` : ''}
+                        <div class="flex justify-between items-center pt-1.5 border-t border-purple-200">
+                            <span class="font-extrabold text-purple-950 text-[11px]">Thực nhận từ OTA (Ghi công nợ):</span>
+                            <span class="font-black text-sm text-purple-800">${money(data.otaNetRoom || 0)}</span>
+                        </div>
+                    </div>
+                    <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
+                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ cộng thêm (Mì ly, than...):</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>` : `<div class="flex justify-between text-slate-500"><span>Dịch vụ cộng thêm tại quầy:</span><span>0đ</span></div>`}
+                        ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thu trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
+                        <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
+                            <span class="font-extrabold text-slate-900 uppercase text-[11px]">Khách thanh toán tại quầy:</span>
+                            <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
+                        </div>
+                    </div>` : `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
                         <div class="flex justify-between"><span class="text-slate-600">Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.roomCost || 0)}</span></div>
                         ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>` : ''}
@@ -11063,7 +11097,7 @@
                             <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
                         </div>
                         ${(data.remain || 0) > 0 ? `<div class="flex justify-between items-center"><span class="font-bold text-rose-700 text-[11px]">Còn phải thanh toán:</span><span class="font-extrabold text-rose-700">${money(data.remain)}</span></div>` : ''}
-                    </div>
+                    </div>` }
                     ${ordersHtml}
                     ${noteHtml}
                 `;
@@ -11271,6 +11305,12 @@
             const extraOrderRows = Array.isArray(d.orders) ? d.orders.length : 0;
 
             let estH = 660 + (timeLines.length - 1) * 26 + (noteLines.length ? 54 + (noteLines.length - 1) * 24 : 0) + (extraOrderRows ? 34 + extraOrderRows * 26 : 0);
+            if (d.isOta) {
+                estH += 40;
+                if ((d.otaDiscount || 0) > 0) estH += 34;
+                if ((d.otaCommission || 0) > 0) estH += 34;
+                if ((d.otaTax || 0) > 0) estH += 34;
+            }
             if ((d.fnbSum || 0) > 0) estH += 34;
             if ((d.disc || 0) > 0) estH += 34;
             if ((d.dep || 0) > 0) estH += 34;
@@ -11344,12 +11384,22 @@
             y += 18;
 
             drawRow(`Tiền phòng (${d.nights || 1} đêm):`, [money(d.roomCost || 0)]);
-            if ((d.fnbSum || 0) > 0) drawRow('Dịch vụ / F&B:', [money(d.fnbSum)]);
-            if ((d.disc || 0) > 0) drawRow('Giảm Voucher:', [`-${money(d.disc)}`], '#be123c');
-            if ((d.dep || 0) > 0) drawRow('Tiền đặt cọc:', [money(d.dep)], '#047857');
-            if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [money(d.prepaid)], '#0369a1');
-            drawRow('Thu lần này:', [money(d.paidNow || 0)], '#047857');
-            if ((d.remain || 0) > 0) drawRow('Còn lại:', [money(d.remain)], '#be123c');
+            if (d.isOta) {
+                if ((d.otaDiscount || 0) > 0) drawRow('Giảm giá OTA:', [`-${money(d.otaDiscount)}`], '#be123c');
+                if ((d.otaCommission || 0) > 0) drawRow('Hoa hồng OTA trừ:', [`-${money(d.otaCommission)}`], '#be123c');
+                if ((d.otaTax || 0) > 0) drawRow('Thuế OTA trừ:', [`-${money(d.otaTax)}`], '#be123c');
+                drawRow('Thực nhận OTA:', [`${money(d.otaNetRoom || 0)} (Công nợ ${d.source || 'OTA'})`], '#6b21a8');
+                if ((d.fnbSum || 0) > 0) drawRow('DV cộng thêm:', [money(d.fnbSum)]);
+                if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [`-${money(d.prepaid)}`], '#0369a1');
+                drawRow('Khách trả tại quầy:', [money(d.paidNow || 0)], '#047857');
+            } else {
+                if ((d.fnbSum || 0) > 0) drawRow('Dịch vụ / F&B:', [money(d.fnbSum)]);
+                if ((d.disc || 0) > 0) drawRow('Giảm Voucher:', [`-${money(d.disc)}`], '#be123c');
+                if ((d.dep || 0) > 0) drawRow('Tiền đặt cọc:', [money(d.dep)], '#047857');
+                if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [money(d.prepaid)], '#0369a1');
+                drawRow('Thu lần này:', [money(d.paidNow || 0)], '#047857');
+                if ((d.remain || 0) > 0) drawRow('Còn lại:', [money(d.remain)], '#be123c');
+            }
 
             if (extraOrderRows) {
                 ctx.fillStyle = '#475569';
