@@ -1763,6 +1763,7 @@
                                 <button type="button" onclick="sendChatMsg()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold">Gửi</button>
                             </div>
                         </div>
+                        <div id="staffRejectNoticesSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="directorPriceAlertsSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="inboxWebBookingsSection" class="pt-2 border-t border-slate-100 space-y-2"></div>
                         <div id="pendingDeleteSection" class="space-y-2"></div>
@@ -1962,15 +1963,26 @@
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Phụ cấp (VNĐ)</label>
                                         <input id="newStfAllowance" type="text" inputmode="numeric" data-vnd="1" value="0" class="w-full border rounded-xl p-2 bg-white font-extrabold text-emerald-700">
                                     </div>
+                                    <div class="col-span-2 sm:col-span-2">
+                                        <label class="text-[10px] font-bold text-indigo-800 uppercase block mb-0.5">Chế độ tính công tháng</label>
+                                        <select id="newStfWorkMode" onchange="onNewStaffWorkModeChange()" class="w-full border border-indigo-300 rounded-xl p-2 bg-indigo-50/40 font-bold text-indigo-900">
+                                            <option value="26">26 ngày công / tháng (Lương cơ bản cho 26 ngày)</option>
+                                            <option value="full_month">Trọn tháng (Tính từ ngày 1 đến hết ngày 30/31 của tháng)</option>
+                                        </select>
+                                    </div>
                                     <div>
-                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Công tháng mặc định</label>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số ngày công tháng</label>
                                         <input id="newStfDays" type="number" min="0" max="31" value="26" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-teal-800 uppercase block mb-0.5">Nghỉ phép thỏa thuận (ngày)</label>
+                                        <input id="newStfAgreedLeave" type="number" min="0" max="31" value="0" placeholder="VD: 1 hoặc 2" class="w-full border border-teal-300 rounded-xl p-2 bg-teal-50/40 font-extrabold text-center text-teal-900">
                                     </div>
                                     <div>
                                         <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Ngày nghỉ trong tháng</label>
                                         <input id="newStfOffDays" type="number" min="0" max="31" value="0" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-center text-rose-800">
                                     </div>
-                                    <div class="col-span-2">
+                                    <div class="col-span-2 sm:col-span-1">
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
                                         <input id="newStfEquip" type="text" placeholder="VD: Chìa khóa phòng, bộ đàm..." class="w-full border rounded-xl p-2 bg-white">
                                     </div>
@@ -4386,6 +4398,44 @@
             </div>`;
         }
 
+        function getUnreadStaffRejectNotices(user) {
+            if (!user) return [];
+            const uEmail = (user.email || '').trim().toLowerCase();
+            return operationsList
+                .filter(o => o.kind === 'staff_reject_notice' && !o.read && ((uEmail && String(o.targetEmail || '').toLowerCase() === uEmail) || (user.id && o.targetId === user.id)))
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+        }
+
+        async function markStaffRejectNoticeRead(noticeId) {
+            if (!db) return;
+            await updateDoc(pubDoc('operations', noticeId), { read: true });
+        }
+
+        function renderStaffRejectNoticesSection() {
+            const box = document.getElementById('staffRejectNoticesSection');
+            if (!box) return;
+            const user = getCurrentStaffProfile();
+            const notices = getUnreadStaffRejectNotices(user);
+            if (!notices.length) {
+                box.innerHTML = '';
+                return;
+            }
+            box.innerHTML = `<div class="p-2.5 rounded-2xl bg-rose-50 border-2 border-rose-400 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[10px] font-extrabold uppercase text-rose-900">❌ Thông Báo Hồ Sơ Nhân Sự Không Được Duyệt (${notices.length})</span>
+                </div>
+                <div class="space-y-1.5">${notices.map(n => `
+                    <div class="p-2.5 rounded-xl bg-white border border-rose-300 flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-0.5">
+                            <p class="font-extrabold text-xs text-rose-800">Hồ sơ "${n.staffName || ''}" (${n.staffEmail || ''}) KHÔNG được duyệt</p>
+                            <p class="text-[10px] text-slate-600">Hồ sơ đã bị xóa khỏi danh sách nhân sự • Người từ chối: <b>${n.rejectedByName || 'Giám đốc'}</b> • ${n.createdAtText || ''}</p>
+                        </div>
+                        <button type="button" onclick="markStaffRejectNoticeRead('${n.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã xem</button>
+                    </div>
+                `).join('')}</div>
+            </div>`;
+        }
+
         function updateTopNotificationBar() {
             const wrap = document.getElementById('topAlertBarWrap');
             const bar = document.getElementById('topAlertBar');
@@ -4397,8 +4447,10 @@
             const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
             const unreadChats = getUnreadInternalChats();
             const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
+            const unreadStaffRejects = getUnreadStaffRejectNotices(user);
 
             const parts = [];
+            if (unreadStaffRejects.length > 0) parts.push(`❌ ${unreadStaffRejects.length} hồ sơ nhân sự không duyệt`);
             if (unreadPriceAlerts.length > 0) parts.push(`💰 ${unreadPriceAlerts.length} sửa giá phòng`);
             if (approvalCount > 0) parts.push(`📝 ${approvalCount} đơn trình duyệt`);
             if (webReqs.length > 0) parts.push(`🛎️ ${webReqs.length} khách đặt phòng mới`);
@@ -4439,8 +4491,9 @@
             const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
             const unreadChats = getUnreadInternalChats();
             const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
+            const unreadStaffRejects = getUnreadStaffRejectNotices(user);
 
-            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length + unreadPriceAlerts.length;
+            const total = pendApps.length + pendDels.length + webReqs.length + unreadChats.length + unreadPriceAlerts.length + unreadStaffRejects.length;
             if (!total) {
                 updateTopNotificationBar();
                 return;
@@ -4453,6 +4506,20 @@
             document.getElementById('bookedSummaryModalFilter').innerHTML = '';
 
             let htmlParts = [];
+
+            if (unreadStaffRejects.length) {
+                const rejCards = unreadStaffRejects.slice(0, 6).map(n => `<div class="p-2.5 bg-rose-50 rounded-xl border border-rose-300 space-y-1">
+                    <p class="font-extrabold text-xs text-rose-800">❌ Hồ sơ "${n.staffName || ''}" không được duyệt &amp; đã xóa</p>
+                    <p class="text-[10px] text-slate-600">Từ chối bởi: <b>${n.rejectedByName || 'Giám đốc'}</b> • ${n.createdAtText || ''}</p>
+                </div>`).join('');
+                htmlParts.push(`<div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[10px] font-extrabold text-rose-900 uppercase">Hồ sơ nhân sự không duyệt (${unreadStaffRejects.length})</p>
+                        <button type="button" onclick="goToInboxFromNotice('', false)" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">Mở Hộp thư &raquo;</button>
+                    </div>
+                    ${rejCards}
+                </div>`);
+            }
 
             if (unreadPriceAlerts.length) {
                 const priceCards = unreadPriceAlerts.slice(0, 6).map(a => `<div class="p-2.5 bg-amber-50/80 rounded-xl border border-amber-300 space-y-1">
@@ -7732,6 +7799,32 @@
                     : `<p class="text-[11px] font-extrabold text-emerald-700">💰 Đề xuất: Không trả cọc — Giữ ${money(a.depAmt || 0)} vào Doanh thu</p>`;
             }
 
+            let staffApprovalHtml = '';
+            if (a.isStaffApproval && a.staffSnapshot) {
+                const sn = a.staffSnapshot;
+                const modeTxt = sn.workMode === 'full_month' ? `Trọn tháng (${getDaysInMonth(CURRENT_YM)} ngày)` : '26 ngày công/tháng';
+                staffApprovalHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-indigo-200 space-y-2 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                            <span class="font-extrabold text-indigo-900 uppercase">👤 Thông Tin Hồ Sơ Nhân Sự Trình Duyệt</span>
+                            <span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${ROLE_LABELS[sn.role] || sn.role}</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px]">
+                            <p>Họ và tên: <b>${sn.name || '-'}</b></p>
+                            <p>Email: <b>${sn.email || '-'}</b></p>
+                            <p>Ngày nhận việc: <b>${fmtVNDate(sn.join)}</b></p>
+                            <p>Lương cơ bản: <b class="text-indigo-800">${money(sn.base || 0)}</b></p>
+                            <p>Chế độ công: <b>${modeTxt}</b></p>
+                            <p>Công tháng: <b>${sn.days || 0} ngày</b></p>
+                            <p>Phụ cấp: <b class="text-emerald-700">${money(sn.allowance || 0)}</b></p>
+                            <p>Nghỉ phép thỏa thuận: <b class="text-teal-700">${Number(sn.agreedLeave || 0)} ngày</b></p>
+                            <p class="sm:col-span-2">CCCD: <b>${sn.cccd || 'Chưa nhập'}</b>${sn.cccdDate ? ` (Cấp ${fmtVNDate(sn.cccdDate)})` : ''}${sn.cccdPlace ? ` • ${sn.cccdPlace}` : ''}</p>
+                            <p class="sm:col-span-2">Thiết bị: <b>${sn.equip || 'Không'}</b></p>
+                        </div>
+                    </div>
+                `;
+            }
+
             document.getElementById('appDetailBody').innerHTML = `
                 <div class="p-3.5 rounded-2xl bg-white border-2 ${isPending ? 'border-rose-300' : (isRejected ? 'border-slate-300' : 'border-emerald-300')} space-y-1.5">
                     <p class="font-extrabold text-slate-900 text-xs sm:text-sm">${a.text}</p>
@@ -7740,6 +7833,7 @@
                     <p class="text-[11px] text-slate-600">👤 <b>Người gửi yêu cầu:</b> ${a.by}${a.requestedAtText ? ` • <b>Lúc:</b> ${a.requestedAtText}` : ''}</p>
                     ${!isPending ? `<p class="text-[11px] font-extrabold ${isRejected ? 'text-slate-700' : 'text-emerald-700'}">${isRejected ? '❌ Từ chối bởi' : '✅ Đã duyệt bởi'}: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>` : ''}
                 </div>
+                ${staffApprovalHtml}
                 ${bookingHtml}
             `;
 
@@ -7813,6 +7907,20 @@
                 }
             }
 
+            if (item.isStaffApproval && item.staffId) {
+                try {
+                    await updateDoc(pubDoc('staff', item.staffId), {
+                        approvalStatus: 'approved',
+                        status: 'active',
+                        approvedByName: approverName,
+                        approvedByEmail: user?.email || '',
+                        approvedAtText: nowText
+                    });
+                } catch (e) {
+                    console.warn('Không thể cập nhật trạng thái duyệt nhân sự:', e?.message || e);
+                }
+            }
+
             await updateDoc(pubDoc('operations', id), {
                 done: true,
                 status: 'approved',
@@ -7820,7 +7928,7 @@
                 approvedByEmail: user?.email || '',
                 approvedAtText: nowText
             });
-            toast('✅ Đã duyệt yêu cầu & cập nhật Hộp thư!');
+            toast(item.isStaffApproval ? '✅ Đã duyệt hoàn tất hồ sơ nhân sự!' : '✅ Đã duyệt yêu cầu & cập nhật Hộp thư!');
         }
 
         async function rejectGeneralItem(id) {
@@ -7841,6 +7949,28 @@
 
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
             const nowText = new Date().toLocaleString('vi-VN');
+            if (item.isStaffApproval && item.staffId) {
+                try {
+                    await deleteDoc(pubDoc('staff', item.staffId));
+                } catch (e) {
+                    console.warn('Không thể xóa hồ sơ nhân sự bị từ chối:', e?.message || e);
+                }
+                if (item.requestedByEmail || item.requestedById) {
+                    try {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'staff_reject_notice',
+                            targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                            targetId: item.requestedById || '',
+                            staffName: item.staffSnapshot?.name || '',
+                            staffEmail: item.staffSnapshot?.email || '',
+                            rejectedByName: approverName,
+                            createdAtText: nowText,
+                            createdAtMs: Date.now(),
+                            read: false
+                        });
+                    } catch (e) {}
+                }
+            }
             await updateDoc(pubDoc('operations', id), {
                 done: true,
                 status: 'rejected',
@@ -7848,7 +7978,7 @@
                 approvedByEmail: user?.email || '',
                 approvedAtText: nowText
             });
-            toast('❌ Đã từ chối yêu cầu & cập nhật Hộp thư!');
+            toast(item.isStaffApproval ? '❌ Đã từ chối — Hồ sơ nhân sự đã bị xóa & thông báo cho Giám đốc đề xuất!' : '❌ Đã từ chối yêu cầu & cập nhật Hộp thư!');
         }
 
         function openRestockFnbModal(fnbId) {
@@ -8131,6 +8261,26 @@
         }
 
         // ================= QUẢN TRỊ, NHÂN SỰ (CÓ PHÂN QUYỀN CẢNH BÁO WEB & LƯỢT NHẤP IP), SETUP PHÒNG =================
+        function getDaysInMonth(ymStr = CURRENT_YM) {
+            const parts = String(ymStr || CURRENT_YM).split('-');
+            const y = Number(parts[0]) || new Date().getFullYear();
+            const m = Number(parts[1]) || (new Date().getMonth() + 1);
+            return new Date(y, m, 0).getDate();
+        }
+        function getStaffStandardDays(s, ymStr = CURRENT_YM) {
+            return s?.workMode === 'full_month' ? getDaysInMonth(ymStr) : 26;
+        }
+        function getStaffWorkModeLabel(s, ymStr = CURRENT_YM) {
+            return s?.workMode === 'full_month' ? `Trọn tháng (${getDaysInMonth(ymStr)} ngày)` : '26 ngày công/tháng';
+        }
+        function calcStaffNetSalary(s, ymStr = CURRENT_YM) {
+            const base = Number(s?.base || 0);
+            const allow = Number(s?.allowance || 0);
+            const days = Number(s?.days || 0);
+            const stdDays = getStaffStandardDays(s, ymStr);
+            return Math.round((base / stdDays) * days) + allow;
+        }
+
         function renderFinTab() {
             const user = getCurrentStaffProfile();
             const exec = isExecutive(user);
@@ -8153,8 +8303,10 @@
             const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done);
             const webReqs = canSeeWebBookingAlerts(user) ? bookingsList.filter(b => b.status === 'web_pending') : [];
             const unreadPriceAlerts = getUnreadDirectorPriceAlerts(user);
-            document.getElementById('navBadge').innerText = pendingDels.length + pendApps.length + webReqs.length + unreadPriceAlerts.length;
+            const unreadStaffRejects = getUnreadStaffRejectNotices(user);
+            document.getElementById('navBadge').innerText = pendingDels.length + pendApps.length + webReqs.length + unreadPriceAlerts.length + unreadStaffRejects.length;
 
+            renderStaffRejectNoticesSection();
             renderDirectorPriceAlertsSection();
             renderInboxWebBookingsSection();
 
@@ -8268,35 +8420,38 @@
             }
 
             const visibleStaff = canManageStaff ? staffList : staffList.filter(s => s.email === user?.email || s.id === user?.id);
-            const activeStaffForPayroll = visibleStaff.filter(s => s.status !== 'resigned');
-            const totalPayroll = activeStaffForPayroll.reduce((sum, s) => sum + Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + Number(s.allowance || 0), 0);
+            const activeStaffForPayroll = visibleStaff.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
+            const totalPayroll = activeStaffForPayroll.reduce((sum, s) => sum + calcStaffNetSalary(s), 0);
             if (payrollBadge) payrollBadge.innerText = `Quỹ lương (${activeStaffForPayroll.length} đang làm): ${money(totalPayroll)}`;
 
             if (canManageStaff) {
                 document.getElementById('hrSummaryTbody').innerHTML = visibleStaff.map(s => {
                     const isResigned = s.status === 'resigned';
+                    const isPendingApproval = s.approvalStatus === 'pending';
                     const tenureDays = calcTotalTenureDays(s.join);
                     const allow = Number(s.allowance || 0);
                     const offDays = Number(s.offDays || 0);
-                    const netSalary = Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + allow;
+                    const agreedLeave = Number(s.agreedLeave || 0);
+                    const stdDays = getStaffStandardDays(s);
+                    const netSalary = calcStaffNetSalary(s);
                     const docCount = Array.isArray(s.docs) ? s.docs.length : 0;
-                    return `<tr class="${isResigned ? 'bg-slate-100/80 opacity-75' : ''}">
+                    return `<tr class="${isResigned ? 'bg-slate-100/80 opacity-75' : (isPendingApproval ? 'bg-amber-50/60' : '')}">
                         <td class="p-2">
                             <button type="button" onclick="openStaffDetailModal('${s.id}')" class="font-extrabold ${isResigned ? 'text-slate-600 line-through' : 'text-indigo-800 hover:text-indigo-600'} hover:underline text-left block cursor-pointer">${s.name}</button>
                             <span class="text-[9px] text-slate-500 block">${s.email}</span>
-                            ${isResigned ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded-full">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : ''}
+                            ${isResigned ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded-full">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : (isPendingApproval ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full">⏳ Chờ Giám đốc duyệt</span>` : '')}
                         </td>
                         <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
                         <td class="p-2 text-center font-bold">${fmtVNDate(s.join)}</td>
                         <td class="p-2 text-center font-extrabold text-indigo-700">${tenureDays} ngày</td>
-                        <td class="p-2 text-right font-bold">${money(s.base)}${allow > 0 ? `<span class="block text-[9px] text-emerald-700">+ Phụ cấp ${money(allow)}</span>` : ''}</td>
+                        <td class="p-2 text-right font-bold">${money(s.base)}<span class="block text-[9px] text-slate-500">Chuẩn: ${s.workMode === 'full_month' ? `Trọn tháng (${stdDays}d)` : '26 ngày'}</span>${allow > 0 ? `<span class="block text-[9px] text-emerald-700">+ Phụ cấp ${money(allow)}</span>` : ''}</td>
                         <td class="p-2 text-center">
                             <div class="inline-flex items-center gap-1 bg-amber-50 border border-amber-200 rounded-lg px-1.5 py-0.5">
                                 <button type="button" onclick="adjustStaffWorkDays('${s.id}', -1)" class="w-4 h-4 rounded bg-white border font-extrabold">-</button>
-                                <span class="font-extrabold px-1">${s.days} ngày</span>
+                                <span class="font-extrabold px-1">${s.days}/${stdDays}d</span>
                                 <button type="button" onclick="adjustStaffWorkDays('${s.id}', 1)" class="w-4 h-4 rounded bg-white border font-extrabold">+</button>
                             </div>
-                            <span class="block text-[9px] font-bold text-rose-700 mt-0.5">Nghỉ tháng: ${offDays} ngày</span>
+                            <span class="block text-[9px] font-bold text-rose-700 mt-0.5">Nghỉ tháng: ${offDays}d • Phép: ${agreedLeave}d</span>
                         </td>
                         <td class="p-2 text-right font-extrabold text-emerald-700">${money(netSalary)}</td>
                         <td class="p-2 text-center space-x-1">
@@ -8311,6 +8466,7 @@
 
             document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
                 const isResigned = s.status === 'resigned';
+                const isPendingApproval = s.approvalStatus === 'pending';
                 const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, webNotify: true, webAnalytics: false, staffView: false };
                 const isTargetDirector = (s.role === 'director');
                 const analChecked = isTargetDirector || p.webAnalytics === true;
@@ -8318,16 +8474,19 @@
                 const tenureDays = calcTotalTenureDays(s.join);
                 const allow = Number(s.allowance || 0);
                 const offDays = Number(s.offDays || 0);
+                const agreedLeave = Number(s.agreedLeave || 0);
+                const stdDays = getStaffStandardDays(s);
                 const docCount = Array.isArray(s.docs) ? s.docs.length : 0;
-                return `<div class="p-3 rounded-2xl border ${isResigned ? 'bg-slate-100 border-slate-300 opacity-80' : 'bg-slate-50'} space-y-2">
+                return `<div class="p-3 rounded-2xl border ${isResigned ? 'bg-slate-100 border-slate-300 opacity-80' : (isPendingApproval ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50')} space-y-2">
                     <div class="flex flex-wrap justify-between items-start gap-2">
                         <div>
                             <p class="font-extrabold text-indigo-700">
                                 <button type="button" onclick="openStaffDetailModal('${s.id}')" class="hover:underline text-left cursor-pointer ${isResigned ? 'line-through text-slate-600' : ''}">${s.name}</button>
                                 <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full ml-1">${ROLE_LABELS[s.role] || s.role}</span>
-                                ${isResigned ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full ml-1 font-extrabold">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : ''}
+                                ${isResigned ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full ml-1 font-extrabold">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : (isPendingApproval ? `<span class="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full ml-1 font-extrabold">⏳ Chờ Giám đốc duyệt</span>` : '')}
                             </p>
-                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b> • Nghỉ trong tháng: <b class="text-rose-700">${offDays} ngày</b></p>
+                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                            <p class="text-[10px] text-slate-600">Chế độ công: <b class="text-indigo-800">${getStaffWorkModeLabel(s)}</b> (${s.days || 0}/${stdDays} ngày) • Nghỉ phép thỏa thuận: <b class="text-teal-700">${agreedLeave} ngày</b> • Nghỉ trong tháng: <b class="text-rose-700">${offDays} ngày</b></p>
                             <p class="text-[10px] text-slate-600">CCCD: <b>${s.cccd || 'Chưa cập nhật'}</b>${s.cccdDate ? ` (Cấp ${fmtVNDate(s.cccdDate)})` : ''}${s.cccdPlace ? ` • ${s.cccdPlace}` : ''}</p>
                             <p class="text-[10px] text-slate-600">Lương cơ bản: <b class="text-indigo-800">${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
                         </div>
@@ -8508,6 +8667,9 @@
             document.getElementById('newStfEquip').value = '';
             document.getElementById('newStfSalary').value = '8.500.000';
             document.getElementById('newStfAllowance').value = '0';
+            if (document.getElementById('newStfWorkMode')) document.getElementById('newStfWorkMode').value = '26';
+            if (document.getElementById('newStfDays')) document.getElementById('newStfDays').value = '26';
+            if (document.getElementById('newStfAgreedLeave')) document.getElementById('newStfAgreedLeave').value = '0';
             if (document.getElementById('newStfOffDays')) document.getElementById('newStfOffDays').value = '0';
             document.getElementById('newStfJoin').value = TODAY_STR;
             document.getElementById('newStfRole').value = 'housekeeper';
@@ -8587,13 +8749,24 @@
             if (analChk) analChk.checked = isDirRole;
         }
 
+        function onNewStaffWorkModeChange() {
+            const mode = document.getElementById('newStfWorkMode')?.value || '26';
+            const daysInp = document.getElementById('newStfDays');
+            if (daysInp) {
+                daysInp.value = mode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
+            }
+        }
+
         async function addNewStaffMember() {
             const name = document.getElementById('newStfName').value.trim();
             const role = document.getElementById('newStfRole').value;
             const join = document.getElementById('newStfJoin').value || TODAY_STR;
             const base = parseVndNumber(document.getElementById('newStfSalary').value || 8500000);
             const allowance = parseVndNumber(document.getElementById('newStfAllowance').value || 0);
-            const days = Number(document.getElementById('newStfDays').value || 26);
+            const workMode = document.getElementById('newStfWorkMode')?.value || '26';
+            const defaultDays = workMode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
+            const days = Math.max(0, Math.min(31, Number(document.getElementById('newStfDays')?.value || defaultDays)));
+            const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('newStfAgreedLeave')?.value || 0)));
             const offDays = Math.max(0, Math.min(31, Number(document.getElementById('newStfOffDays')?.value || 0)));
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
             const cccd = document.getElementById('newStfCccd').value.trim();
@@ -8602,11 +8775,27 @@
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
             if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập!'); return; }
 
+            const user = getCurrentStaffProfile();
+            const creatorName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const now = new Date();
+            const nowText = now.toLocaleString('vi-VN', { hour12: false });
+            const nowMs = now.getTime();
+            const staffCode = 'NV-' + now.getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0');
+
             const canAnal = (role === 'director') || (document.getElementById('permNew_webAnalytics')?.checked || false);
             const canStaffView = (role === 'director') || (document.getElementById('permNew_staffView')?.checked || false);
-            await addDoc(pubCol('staff'), {
-                staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
-                role, name, email, join, equip, days, offDays, offDaysNote: "", offDaysMonth: CURRENT_YM, status: "active", base, allowance,
+            const staffRef = await addDoc(pubCol('staff'), {
+                staffCode,
+                role, name, email, join, equip,
+                workMode, days, agreedLeave, offDays, offDaysNote: "", offDaysMonth: CURRENT_YM,
+                status: "active",
+                approvalStatus: "pending",
+                createdById: user?.id || '',
+                createdByEmail: user?.email || '',
+                createdByName: creatorName,
+                createdAtText: nowText,
+                createdAtMs: nowMs,
+                base, allowance,
                 cccd, cccdDate, cccdPlace,
                 docs: pendingStaffDocs.slice(),
                 perms: {
@@ -8622,8 +8811,28 @@
                     webAnalytics: canAnal
                 }
             });
+
+            await addDoc(pubCol('operations'), {
+                kind: 'approval',
+                isStaffApproval: true,
+                staffId: staffRef.id,
+                staffSnapshot: {
+                    staffCode, role, name, email, join, base, allowance,
+                    workMode, days, agreedLeave, offDays, cccd, cccdDate, cccdPlace, equip
+                },
+                text: `👤 Duyệt hồ sơ nhân sự mới: ${name} (${ROLE_LABELS[role] || role})`,
+                reason: `Lương CB: ${money(base)} (${workMode === 'full_month' ? 'Trọn tháng ' + getDaysInMonth(CURRENT_YM) + ' ngày' : '26 ngày công'}) • Nghỉ phép thỏa thuận: ${agreedLeave} ngày`,
+                by: creatorName,
+                requestedById: user?.id || '',
+                requestedByEmail: user?.email || '',
+                requestedAtText: nowText,
+                createdAtMs: nowMs,
+                done: false,
+                status: 'pending'
+            });
+
             pendingStaffDocs = [];
-            toast(`✅ Đã lưu hồ sơ nhân sự ${name}!`);
+            toast(`⏳ Đã ghi nhận hồ sơ "${name}" và gửi Giám đốc còn lại duyệt!`);
         }
 
         function closeStaffDetailModal() {
@@ -8713,17 +8922,104 @@
             openStaffDetailModal(staffId);
         }
 
-        function openStaffDetailModal(staffId) {
+        let staffDetailActiveTab = 'profile';
+
+        function switchStaffDetailTab(staffId, tabKey) {
+            staffDetailActiveTab = tabKey || 'profile';
+            openStaffDetailModal(staffId, staffDetailActiveTab);
+        }
+
+        function onEditStaffWorkModeChange() {
+            const mode = document.getElementById('editStfWorkMode')?.value || '26';
+            const daysInp = document.getElementById('editStfDays');
+            if (daysInp) {
+                daysInp.value = mode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
+            }
+        }
+
+        async function saveStaffProfileEdit(staffId) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s || !db) return;
+            const user = getCurrentStaffProfile();
+            if (!canManageStaffList(user)) { toast('⛔ Bạn không có quyền chỉnh sửa hồ sơ!'); return; }
+
+            const name = document.getElementById('editStfName')?.value.trim();
+            const email = document.getElementById('editStfEmail')?.value.trim().toLowerCase();
+            if (!name || !email) { toast('⚠️ Họ tên và Email không được để trống!'); return; }
+
+            const role = document.getElementById('editStfRole')?.value || s.role || 'housekeeper';
+            const join = document.getElementById('editStfJoin')?.value || s.join || TODAY_STR;
+            const cccd = document.getElementById('editStfCccd')?.value.trim() || '';
+            const cccdDate = document.getElementById('editStfCccdDate')?.value || '';
+            const cccdPlace = document.getElementById('editStfCccdPlace')?.value.trim() || '';
+            const base = parseVndNumber(document.getElementById('editStfSalary')?.value || s.base || 8500000);
+            const allowance = parseVndNumber(document.getElementById('editStfAllowance')?.value || 0);
+            const workMode = document.getElementById('editStfWorkMode')?.value || '26';
+            const stdDays = workMode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
+            const days = Math.max(0, Math.min(31, Number(document.getElementById('editStfDays')?.value ?? stdDays)));
+            const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('editStfAgreedLeave')?.value || 0)));
+            const offDays = Math.max(0, Math.min(31, Number(document.getElementById('editStfOffDays')?.value || 0)));
+            const equip = document.getElementById('editStfEquip')?.value.trim() || 'Không';
+
+            await updateDoc(pubDoc('staff', staffId), {
+                name, email, role, join, cccd, cccdDate, cccdPlace,
+                base, allowance, workMode, days, agreedLeave, offDays, equip
+            });
+            toast(`✅ Đã lưu chỉnh sửa hồ sơ nhân sự ${name}!`);
+            openStaffDetailModal(staffId, 'profile');
+        }
+
+        async function saveStaffPermissionsFromModal(staffId) {
+            const s = staffList.find(x => x.id === staffId);
+            if (!s || !db) return;
+            const user = getCurrentStaffProfile();
+            if (!canManageStaffList(user)) { toast('⛔ Bạn không có quyền chỉnh sửa phân quyền!'); return; }
+            const isDir = isDirectorOnly(user);
+            const isTargetDirector = (s.role === 'director');
+
+            const nextPerms = {
+                ...(s.perms || {}),
+                calendar: Boolean(document.getElementById('editPerm_calendar')?.checked),
+                rooms: Boolean(document.getElementById('editPerm_rooms')?.checked),
+                dash: Boolean(document.getElementById('editPerm_dash')?.checked),
+                inv: Boolean(document.getElementById('editPerm_inv')?.checked),
+                inbox: Boolean(document.getElementById('editPerm_inbox')?.checked),
+                fin: Boolean(document.getElementById('editPerm_fin')?.checked),
+                webcms: Boolean(document.getElementById('editPerm_webcms')?.checked),
+                webNotify: Boolean(document.getElementById('editPerm_webNotify')?.checked),
+                staffView: isTargetDirector ? true : (isDir ? Boolean(document.getElementById('editPerm_staffView')?.checked) : Boolean(s.perms?.staffView)),
+                webAnalytics: isTargetDirector ? true : (isDir ? Boolean(document.getElementById('editPerm_webAnalytics')?.checked) : Boolean(s.perms?.webAnalytics))
+            };
+            if (nextPerms.webAnalytics || nextPerms.staffView) nextPerms.fin = true;
+
+            await updateDoc(pubDoc('staff', staffId), { perms: nextPerms });
+            toast(`✅ Đã lưu phân quyền cho ${s.name}!`);
+            openStaffDetailModal(staffId, 'perms');
+        }
+
+        function openStaffDetailModal(staffId, forceTab) {
             const s = staffList.find(x => x.id === staffId);
             if (!s) return;
+            if (forceTab) staffDetailActiveTab = forceTab;
+            else if (!['profile', 'edit', 'perms'].includes(staffDetailActiveTab)) staffDetailActiveTab = 'profile';
+
             const user = getCurrentStaffProfile();
             const canManage = canManageStaffList(user);
+            const isDir = isDirectorOnly(user);
+            const exec = isExecutive(user);
+            if (!canManage && staffDetailActiveTab !== 'profile') staffDetailActiveTab = 'profile';
+
             const canEditDocs = canManage || (user?.email === s.email || user?.id === s.id);
             const isResigned = s.status === 'resigned';
+            const isPendingApproval = s.approvalStatus === 'pending';
+            const isTargetDirector = (s.role === 'director');
             const tenureDays = calcTotalTenureDays(s.join);
             const allow = Number(s.allowance || 0);
             const offDays = Number(s.offDays || 0);
-            const netSalary = Math.round((Number(s.base || 0) / 30) * Number(s.days || 0)) + allow;
+            const agreedLeave = Number(s.agreedLeave || 0);
+            const stdDays = getStaffStandardDays(s);
+            const workModeLabel = getStaffWorkModeLabel(s);
+            const netSalary = calcStaffNetSalary(s);
             const docs = Array.isArray(s.docs) ? s.docs : [];
             const docsHtml = docs.length
                 ? `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${docs.map((d, idx) => `
@@ -8738,63 +9034,193 @@
             if (header) {
                 header.className = isResigned
                     ? 'p-3.5 sm:p-4 bg-slate-700 text-white flex items-center justify-between shrink-0'
-                    : 'p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0';
+                    : (isPendingApproval ? 'p-3.5 sm:p-4 bg-amber-600 text-white flex items-center justify-between shrink-0' : 'p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0');
             }
             document.getElementById('staffDetailTitle').innerHTML = `<i class="fa-solid fa-id-card mr-1.5 text-amber-300"></i>Hồ Sơ: ${s.name}`;
-            document.getElementById('staffDetailSub').innerText = `${ROLE_LABELS[s.role] || s.role} • ${isResigned ? '🚪 Đã thôi việc' : '🟢 Đang làm việc'}`;
+            document.getElementById('staffDetailSub').innerText = `${ROLE_LABELS[s.role] || s.role} • ${isResigned ? '🚪 Đã thôi việc' : (isPendingApproval ? '⏳ Chờ Giám đốc duyệt' : '🟢 Đang làm việc')}`;
 
-            document.getElementById('staffDetailBody').innerHTML = `
-                <div class="bg-white p-3.5 rounded-2xl border ${isResigned ? 'border-rose-300' : 'border-indigo-200'} space-y-1.5">
-                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-                        <p class="font-extrabold text-indigo-950 text-sm">${s.name} <span class="text-[10px] bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">${ROLE_LABELS[s.role] || s.role}</span></p>
-                        <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${isResigned ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${isResigned ? '🚪 Đã thôi việc' : '🟢 Đang làm việc'}</span>
-                    </div>
-                    ${isResigned ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-bold">🚪 Ngày thôi việc: ${s.resignDate ? fmtVNDate(s.resignDate) : '-'} • Lý do: ${s.resignReason || 'Thôi việc'}${s.resignedBy ? ` (Xác nhận: ${s.resignedBy})` : ''}</div>` : ''}
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
-                        <p>📧 Email: <b>${s.email}</b></p>
-                        <p>🪪 Mã NV: <b>${s.staffCode || '-'}</b></p>
-                        <p>📅 Ngày nhận việc: <b>${fmtVNDate(s.join)}</b></p>
-                        <p>⏱️ Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
-                        <p>💵 Lương cơ bản: <b>${money(s.base)}</b></p>
-                        <p>🎁 Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
-                        <p>📆 Công tháng: <b>${s.days || 0} ngày</b></p>
-                        <p>💰 Lương tạm tính: <b class="text-emerald-700">${money(netSalary)}</b></p>
-                        <p class="sm:col-span-2">🪪 CCCD: <b>${s.cccd || 'Chưa nhập'}</b> • Ngày cấp: <b>${s.cccdDate ? fmtVNDate(s.cccdDate) : '-'}</b> • Nơi cấp: <b>${s.cccdPlace || '-'}</b></p>
-                        <p class="sm:col-span-2">🔑 Thiết bị bàn giao: <b>${s.equip || 'Không'}</b></p>
-                    </div>
+            const tabNavHtml = canManage ? `
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
+                    <button type="button" onclick="switchStaffDetailTab('${s.id}','profile')" class="py-1.5 px-2 rounded-xl font-extrabold text-[11px] transition ${staffDetailActiveTab === 'profile' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">📋 Hồ sơ</button>
+                    <button type="button" onclick="switchStaffDetailTab('${s.id}','edit')" class="py-1.5 px-2 rounded-xl font-extrabold text-[11px] transition ${staffDetailActiveTab === 'edit' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">✏️ Sửa hồ sơ</button>
+                    <button type="button" onclick="switchStaffDetailTab('${s.id}','perms')" class="py-1.5 px-2 rounded-xl font-extrabold text-[11px] transition ${staffDetailActiveTab === 'perms' ? 'bg-indigo-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">🔐 Phân quyền</button>
                 </div>
+            ` : '';
 
-                <div class="bg-white p-3.5 rounded-2xl border border-rose-200 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-[11px] text-rose-800 uppercase"><i class="fa-solid fa-calendar-xmark mr-1"></i>Ngày Nghỉ Trong Tháng (${fmtYMText(CURRENT_YM)})</span>
-                        <span class="text-[11px] font-extrabold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">Đã nghỉ: ${offDays} ngày</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
-                        <div class="sm:col-span-5 flex items-center gap-1.5">
-                            <button type="button" onclick="stepStaffDetailOffDays(-1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">-</button>
-                            <input id="stfDetailOffDays" type="number" min="0" max="31" value="${offDays}" ${!canManage ? 'readonly' : ''} class="flex-1 border border-rose-300 rounded-xl p-1.5 text-center font-extrabold text-rose-800 bg-rose-50/30">
-                            <button type="button" onclick="stepStaffDetailOffDays(1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">+</button>
+            let bodyHtml = '';
+            if (staffDetailActiveTab === 'profile') {
+                bodyHtml = `
+                    <div class="bg-white p-3.5 rounded-2xl border ${isResigned ? 'border-rose-300' : (isPendingApproval ? 'border-amber-300' : 'border-indigo-200')} space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
+                            <p class="font-extrabold text-indigo-950 text-sm">${s.name} <span class="text-[10px] bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">${ROLE_LABELS[s.role] || s.role}</span></p>
+                            <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${isResigned ? 'bg-rose-100 text-rose-700' : (isPendingApproval ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${isResigned ? '🚪 Đã thôi việc' : (isPendingApproval ? '⏳ Chờ Giám đốc duyệt' : '🟢 Đang làm việc')}</span>
                         </div>
-                        <input id="stfDetailOffNote" type="text" value="${(s.offDaysNote || '').replace(/"/g, '&quot;')}" ${!canManage ? 'readonly' : ''} placeholder="Ghi chú ngày nghỉ (VD: Nghỉ 05/12, 12/12...)" class="sm:col-span-7 border rounded-xl px-2.5 py-2 bg-slate-50 text-xs">
+                        ${isResigned ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-bold">🚪 Ngày thôi việc: ${s.resignDate ? fmtVNDate(s.resignDate) : '-'} • Lý do: ${s.resignReason || 'Thôi việc'}${s.resignedBy ? ` (Xác nhận: ${s.resignedBy})` : ''}</div>` : ''}
+                        ${isPendingApproval ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-bold">⏳ Hồ sơ mới tạo bởi ${s.createdByName || 'Giám đốc'} — Đang chờ Giám đốc còn lại duyệt trong Hộp thư.</div>` : ''}
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
+                            <p>📧 Email: <b>${s.email}</b></p>
+                            <p>🪪 Mã NV: <b>${s.staffCode || '-'}</b></p>
+                            <p>📅 Ngày nhận việc: <b>${fmtVNDate(s.join)}</b></p>
+                            <p>⏱️ Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                            <p>💵 Lương cơ bản: <b>${money(s.base)}</b></p>
+                            <p>🎁 Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
+                            <p>📊 Chế độ công: <b class="text-indigo-800">${workModeLabel}</b></p>
+                            <p>📆 Công tháng: <b>${s.days || 0} / ${stdDays} ngày</b></p>
+                            <p>🌴 Nghỉ phép thỏa thuận: <b class="text-teal-700">${agreedLeave} ngày/tháng</b></p>
+                            <p>💰 Lương tạm tính: <b class="text-emerald-700">${money(netSalary)}</b></p>
+                            <p class="sm:col-span-2">🪪 CCCD: <b>${s.cccd || 'Chưa nhập'}</b> • Ngày cấp: <b>${s.cccdDate ? fmtVNDate(s.cccdDate) : '-'}</b> • Nơi cấp: <b>${s.cccdPlace || '-'}</b></p>
+                            <p class="sm:col-span-2">🔑 Thiết bị bàn giao: <b>${s.equip || 'Không'}</b></p>
+                        </div>
                     </div>
-                    ${canManage ? `<button type="button" onclick="saveStaffOffDays('${s.id}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💾 Lưu Ngày Nghỉ Trong Tháng</button>` : ''}
-                </div>
 
-                <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="font-extrabold text-[11px] text-slate-800 uppercase">Giấy tờ tùy thân (${docs.length} ảnh)</span>
-                        ${canEditDocs ? `<label class="cursor-pointer bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">
-                            + Gửi thêm ảnh
-                            <input type="file" accept="image/*" multiple class="hidden" onchange="addMoreStaffDocs('${s.id}', event)">
-                        </label>` : ''}
+                    <div class="bg-white p-3.5 rounded-2xl border border-rose-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-[11px] text-rose-800 uppercase"><i class="fa-solid fa-calendar-xmark mr-1"></i>Ngày Nghỉ Trong Tháng (${fmtYMText(CURRENT_YM)})</span>
+                            <span class="text-[11px] font-extrabold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full border border-rose-200">Đã nghỉ: ${offDays} ngày</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                            <div class="sm:col-span-5 flex items-center gap-1.5">
+                                <button type="button" onclick="stepStaffDetailOffDays(-1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">-</button>
+                                <input id="stfDetailOffDays" type="number" min="0" max="31" value="${offDays}" ${!canManage ? 'readonly' : ''} class="flex-1 border border-rose-300 rounded-xl p-1.5 text-center font-extrabold text-rose-800 bg-rose-50/30">
+                                <button type="button" onclick="stepStaffDetailOffDays(1)" ${!canManage ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border font-extrabold text-sm">+</button>
+                            </div>
+                            <input id="stfDetailOffNote" type="text" value="${(s.offDaysNote || '').replace(/"/g, '&quot;')}" ${!canManage ? 'readonly' : ''} placeholder="Ghi chú ngày nghỉ (VD: Nghỉ 05/12, 12/12...)" class="sm:col-span-7 border rounded-xl px-2.5 py-2 bg-slate-50 text-xs">
+                        </div>
+                        ${canManage ? `<button type="button" onclick="saveStaffOffDays('${s.id}')" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💾 Lưu Ngày Nghỉ Trong Tháng</button>` : ''}
                     </div>
-                    ${docsHtml}
-                </div>
-            `;
 
-            const canResign = canManage && s.email !== user?.email;
+                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-extrabold text-[11px] text-slate-800 uppercase">Giấy tờ tùy thân (${docs.length} ảnh)</span>
+                            ${canEditDocs ? `<label class="cursor-pointer bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">
+                                + Gửi thêm ảnh
+                                <input type="file" accept="image/*" multiple class="hidden" onchange="addMoreStaffDocs('${s.id}', event)">
+                            </label>` : ''}
+                        </div>
+                        ${docsHtml}
+                    </div>
+                `;
+            } else if (staffDetailActiveTab === 'edit') {
+                bodyHtml = `
+                    <div class="bg-white p-3.5 rounded-2xl border border-indigo-200 space-y-3">
+                        <p class="font-extrabold text-[11px] text-indigo-900 uppercase border-b border-slate-100 pb-1.5"><i class="fa-solid fa-pen-to-square mr-1"></i>Chỉnh Sửa Thông Tin Hồ Sơ Nhân Sự</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên *</label>
+                                <input id="editStfName" type="text" value="${(s.name || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Email đăng nhập *</label>
+                                <input id="editStfEmail" type="email" value="${(s.email || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Chức vụ / Vị trí</label>
+                                <select id="editStfRole" class="w-full border rounded-xl p-2 bg-white font-bold text-indigo-900">
+                                    <option value="housekeeper" ${s.role === 'housekeeper' ? 'selected' : ''}>🧹 Quản gia</option>
+                                    <option value="reception" ${s.role === 'reception' ? 'selected' : ''}>🛎️ Lễ tân</option>
+                                    <option value="manager" ${s.role === 'manager' ? 'selected' : ''}>📋 Quản lý</option>
+                                    <option value="vice_director" ${s.role === 'vice_director' ? 'selected' : ''}>👔 Phó Giám đốc</option>
+                                    <option value="director" ${s.role === 'director' ? 'selected' : ''}>👑 Giám đốc</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Ngày nhận việc</label>
+                                <input id="editStfJoin" type="date" value="${s.join || TODAY_STR}" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-bold text-emerald-900">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-amber-50/50 p-2.5 rounded-xl border border-amber-200">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số CCCD</label>
+                                <input id="editStfCccd" type="text" value="${(s.cccd || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-white font-bold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày cấp CCCD</label>
+                                <input id="editStfCccdDate" type="date" value="${s.cccdDate || ''}" class="w-full border rounded-xl p-2 bg-white font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Nơi cấp CCCD</label>
+                                <input id="editStfCccdPlace" type="text" value="${(s.cccdPlace || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-white font-semibold">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lương cơ bản (VNĐ)</label>
+                                <input id="editStfSalary" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(s.base || 8500000)}" class="w-full border rounded-xl p-2 bg-white font-extrabold text-indigo-800">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Phụ cấp (VNĐ)</label>
+                                <input id="editStfAllowance" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(s.allowance || 0)}" class="w-full border rounded-xl p-2 bg-white font-extrabold text-emerald-700">
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <label class="text-[10px] font-bold text-indigo-800 uppercase block mb-0.5">Chế độ tính công</label>
+                                <select id="editStfWorkMode" onchange="onEditStaffWorkModeChange()" class="w-full border border-indigo-300 rounded-xl p-2 bg-indigo-50/40 font-bold text-indigo-900">
+                                    <option value="26" ${s.workMode !== 'full_month' ? 'selected' : ''}>26 ngày công</option>
+                                    <option value="full_month" ${s.workMode === 'full_month' ? 'selected' : ''}>Trọn tháng (${getDaysInMonth(CURRENT_YM)} ngày)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số ngày công tháng</label>
+                                <input id="editStfDays" type="number" min="0" max="31" value="${s.days ?? stdDays}" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-teal-800 uppercase block mb-0.5">Nghỉ phép thỏa thuận</label>
+                                <input id="editStfAgreedLeave" type="number" min="0" max="31" value="${agreedLeave}" class="w-full border border-teal-300 rounded-xl p-2 bg-teal-50/40 font-extrabold text-center text-teal-900">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Ngày nghỉ trong tháng</label>
+                                <input id="editStfOffDays" type="number" min="0" max="31" value="${offDays}" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-extrabold text-center text-rose-800">
+                            </div>
+                            <div class="col-span-2 sm:col-span-3">
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
+                                <input id="editStfEquip" type="text" value="${(s.equip || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-white">
+                            </div>
+                        </div>
+
+                        <button type="button" onclick="saveStaffProfileEdit('${s.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">💾 Lưu Chỉnh Sửa Hồ Sơ</button>
+                    </div>
+                `;
+            } else if (staffDetailActiveTab === 'perms') {
+                const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, webNotify: true, webAnalytics: false, staffView: false };
+                const staffViewChecked = isTargetDirector || p.staffView === true;
+                const analChecked = isTargetDirector || p.webAnalytics === true;
+                bodyHtml = `
+                    <div class="bg-white p-3.5 rounded-2xl border border-indigo-200 space-y-3">
+                        <p class="font-extrabold text-[11px] text-indigo-900 uppercase border-b border-slate-100 pb-1.5"><i class="fa-solid fa-shield-halved mr-1"></i>Chỉnh Sửa Phân Quyền Hệ Thống</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_calendar" ${p.calendar !== false ? 'checked' : ''} class="accent-indigo-600"> 📅 Lịch &amp; Đặt phòng</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_rooms" ${p.rooms !== false ? 'checked' : ''} class="accent-indigo-600"> 🛏️ 6 Phòng &amp; F&amp;B</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_dash" ${p.dash !== false ? 'checked' : ''} class="accent-indigo-600"> 📈 Báo cáo tài chính</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_inv" ${p.inv !== false ? 'checked' : ''} class="accent-indigo-600"> 📦 Kho &amp; Tài sản</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_inbox" ${p.inbox !== false ? 'checked' : ''} class="accent-indigo-600"> 📬 Hộp thư &amp; Duyệt</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_fin" ${p.fin !== false ? 'checked' : ''} class="accent-indigo-600"> ⚙️ Quản trị / Cài đặt</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_webcms" ${p.webcms !== false ? 'checked' : ''} class="accent-indigo-600"> 🌐 Sửa Website</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 font-bold"><input type="checkbox" id="editPerm_webNotify" ${p.webNotify !== false ? 'checked' : ''} class="accent-amber-600"> 🔔 Cảnh báo đặt phòng Web</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-emerald-50 border-emerald-200 text-emerald-900 font-bold sm:col-span-2"><input type="checkbox" id="editPerm_staffView" ${staffViewChecked ? 'checked' : ''} ${(!isDir || isTargetDirector) ? 'disabled' : ''} class="accent-emerald-600"> 👥 Xem &amp; Quản lý Danh sách Nhân sự (do Giám đốc cấp)</label>
+                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-indigo-50 border-indigo-200 text-indigo-900 font-bold sm:col-span-2"><input type="checkbox" id="editPerm_webAnalytics" ${analChecked ? 'checked' : ''} ${(!isDir || isTargetDirector) ? 'disabled' : ''} class="accent-indigo-600"> 📊 Xem thống kê lượt nhấp &amp; IP khách</label>
+                        </div>
+                        <button type="button" onclick="saveStaffPermissionsFromModal('${s.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">💾 Lưu Phân Quyền</button>
+                    </div>
+                `;
+            }
+
+            document.getElementById('staffDetailBody').innerHTML = tabNavHtml + bodyHtml;
+
+            const pendingOp = isPendingApproval
+                ? operationsList.find(o => o.kind === 'approval' && o.isStaffApproval && o.staffId === s.id && !o.done && o.status !== 'rejected')
+                : null;
+            const isCreator = (user?.id && s.createdById && user.id === s.createdById)
+                || (user?.email && s.createdByEmail && user.email.toLowerCase() === s.createdByEmail.toLowerCase());
+            const canApprovePending = Boolean(pendingOp && exec && (!requiresMultiExecApproval() || !isCreator));
+            const canResign = canManage && s.email !== user?.email && !isPendingApproval;
+
             document.getElementById('staffDetailFooter').innerHTML = `
-                <div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    ${canApprovePending ? `
+                        <button type="button" onclick="closeStaffDetailModal();approveGeneralItem('${pendingOp.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-extrabold text-xs">✓ Duyệt hồ sơ</button>
+                        <button type="button" onclick="closeStaffDetailModal();rejectGeneralItem('${pendingOp.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl font-extrabold text-xs">✕ Từ chối</button>
+                    ` : ''}
                     ${canResign ? (isResigned
                         ? `<button type="button" onclick="restoreStaffMember('${s.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs">↩ Khôi phục làm việc</button>`
                         : `<button type="button" onclick="openResignStaffModal('${s.id}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-xs">🚪 Thôi việc</button>`)
@@ -9645,6 +10071,12 @@
             handleNewStaffDocsUpload,
             removePendingStaffDoc,
             openStaffDetailModal,
+            switchStaffDetailTab,
+            onNewStaffWorkModeChange,
+            onEditStaffWorkModeChange,
+            saveStaffProfileEdit,
+            saveStaffPermissionsFromModal,
+            markStaffRejectNoticeRead,
             closeStaffDetailModal,
             stepStaffDetailOffDays,
             saveStaffOffDays,
