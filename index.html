@@ -8464,7 +8464,10 @@
                 document.getElementById('hrSummaryTbody').innerHTML = '';
             }
 
-            document.getElementById('hrContainer').innerHTML = visibleStaff.map(s => {
+            const hrContainerEl = document.getElementById('hrContainer');
+            if (hrContainerEl) {
+                hrContainerEl.classList.toggle('hidden', canManageStaff);
+                hrContainerEl.innerHTML = canManageStaff ? '' : visibleStaff.map(s => {
                 const isResigned = s.status === 'resigned';
                 const isPendingApproval = s.approvalStatus === 'pending';
                 const p = s.perms || { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, webNotify: true, webAnalytics: false, staffView: false };
@@ -8494,20 +8497,9 @@
                             <i class="fa-solid fa-id-card mr-1"></i>Hồ sơ &amp; Giấy tờ (${docCount})
                         </button>
                     </div>
-                    ${canManageStaff ? `<div class="bg-white p-2 rounded-xl border flex flex-wrap gap-2 text-[10px] font-bold">
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.calendar !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','calendar',this.checked)"> Lịch phòng</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.rooms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','rooms',this.checked)"> 6 Phòng</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.dash !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','dash',this.checked)"> Tài chính</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.inv !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','inv',this.checked)"> Kho NXT</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.inbox !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','inbox',this.checked)"> Hộp thư</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.fin !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','fin',this.checked)"> Quản trị</label>
-                        <label class="flex items-center gap-1"><input type="checkbox" ${p.webcms !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webcms',this.checked)"> Sửa Web</label>
-                        <label class="flex items-center gap-1 text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200"><input type="checkbox" ${p.webNotify !== false ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webNotify',this.checked)" class="accent-amber-600"> 🔔 Cảnh báo đặt phòng Web</label>
-                        ${isDir && !isTargetDirector ? `<label class="flex items-center gap-1 text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200"><input type="checkbox" ${staffViewChecked ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','staffView',this.checked)" class="accent-emerald-600"> 👥 Xem DS Nhân sự</label>` : ''}
-                        ${isDir && !isTargetDirector ? `<label class="flex items-center gap-1 text-indigo-800 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"><input type="checkbox" ${analChecked ? 'checked' : ''} onchange="toggleStaffPerm('${s.id}','webAnalytics',this.checked)" class="accent-indigo-600"> 📊 Xem lượt nhấp &amp; IP</label>` : ''}
-                    </div>` : ''}
                 </div>`;
-            }).join('');
+                }).join('');
+            }
 
             document.getElementById('partnerListContainer').innerHTML = configState.partners.map((pt, idx) => `
                 <div class="p-2 rounded-xl border bg-slate-50 flex justify-between items-center">
