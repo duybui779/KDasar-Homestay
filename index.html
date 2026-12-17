@@ -704,6 +704,22 @@
         </div>
     </div>
 
+    <!-- POPUP QUY ĐỊNH PHỤ THU CHECK-IN / CHECK-OUT (MỤC 9 - DUYỆT 2 GIÁM ĐỐC) -->
+    <div id="checkinPolicyModal" class="hidden fixed inset-0 z-[112] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-gradient-to-r from-sky-900 to-slate-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-clock mr-2 text-amber-300"></i>Quy Định Phụ Thu Check-in / Check-out</h3>
+                    <p class="text-[10px] text-sky-200 mt-0.5">Tính vào Doanh thu phòng (không phải phí dịch vụ) • Duyệt 2 Giám đốc &amp; thông báo toàn bộ nhân sự</p>
+                </div>
+                <button type="button" onclick="closeCheckinPolicyModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="checkinPolicyModalBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
     <!-- POPUP XÁC THỰC MẬT KHẨU KHI CHUYỂN ĐỔI NGÂN HÀNG -->
     <div id="bankPasswordConfirmModal" class="hidden fixed inset-0 z-[124] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3">
         <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200">
@@ -1986,9 +2002,6 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="goToParStockSetup()" class="hidden sm:inline-flex bg-white text-indigo-700 border border-indigo-200 px-2.5 py-1.5 rounded-xl font-extrabold text-[10px]">
-                                ⚙️ Định mức phòng
-                            </button>
                             <button type="button" onclick="openCreateStockInModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs">
                                 + Nhập Kho
                             </button>
@@ -1996,11 +2009,6 @@
                     </div>
 
                     <div id="acc-inv-fnb" class="p-3.5 space-y-2.5 text-xs">
-                        <div class="flex justify-end sm:hidden">
-                            <button type="button" onclick="goToParStockSetup()" class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg font-extrabold text-[10px]">
-                                ⚙️ Định mức cố định phòng &raquo;
-                            </button>
-                        </div>
                         <div id="fnbContainer" class="space-y-2"></div>
                     </div>
                 </div>
@@ -2381,20 +2389,17 @@
                     </div>
 
                     <!-- Mục 9: Định mức đồ cố định từng phòng -->
-                    <div class="bg-white rounded-2xl border border-amber-300 shadow-xs overflow-hidden">
-                        <button type="button" onclick="toggleAccordion('acc-fin-parstock')" class="w-full p-3.5 flex items-center justify-between text-left bg-amber-50/40 transition">
+                    <div class="bg-white rounded-2xl border border-sky-300 shadow-xs overflow-hidden">
+                        <button type="button" onclick="openCheckinPolicyModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-sky-50/50 hover:bg-sky-50 transition">
                             <div class="flex items-center space-x-2.5">
-                                <span class="w-6 h-6 rounded-lg bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">9</span>
+                                <span class="w-6 h-6 rounded-lg bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">9</span>
                                 <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-amber-950 uppercase">Quy Định Định Mức Đồ Cố Định Phòng</h4>
-                                    <p class="text-[10px] text-amber-800">Setup nước suối, mì ly cố định từng phòng (Bắt buộc có sẵn trong kho)</p>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-sky-950 uppercase">Quy Định Phụ Thu Check-in / Check-out</h4>
+                                    <p class="text-[10px] text-sky-800">Cài đặt giờ chuẩn &amp; % phụ thu nhận sớm / trả trễ (Duyệt 2 GĐ • Doanh thu phòng)</p>
                                 </div>
                             </div>
-                            <i id="icon-acc-fin-parstock" class="fa-solid fa-chevron-down text-amber-600 text-xs transition-transform duration-200"></i>
+                            <span class="text-xs font-extrabold text-sky-700 shrink-0">Mở ›</span>
                         </button>
-                        <div id="acc-fin-parstock" class="hidden px-3.5 pb-3.5 pt-3 border-t border-amber-100 space-y-2.5 text-xs">
-                            <div id="parStockSetupContainer" class="space-y-3"></div>
-                        </div>
                     </div>
 
                     <!-- Mục 10: Thương hiệu & Đổi mật khẩu -->
@@ -4426,9 +4431,72 @@
             }
             return getDefaultRoomUnitPrice(bk?.roomId, bk?.isFullHome);
         }
+        const DEFAULT_CHECKIN_POLICY = {
+            standardCheckIn: '14:00',
+            standardCheckOut: '12:00',
+            early1From: '12:00', early1To: '14:00', early1Pct: 0,
+            early2From: '09:00', early2To: '12:00', early2Pct: 20,
+            early3From: '06:00', early3To: '09:00', early3Pct: 50,
+            late1From: '13:00', late1To: '15:00', late1Pct: 20,
+            late2From: '17:00', late2To: '23:59', late2Pct: 100
+        };
+
+        function getActiveCheckinPolicy() {
+            const list = (typeof operationsList !== 'undefined' && Array.isArray(operationsList)) ? operationsList : [];
+            const latest = list
+                .filter(o => o.kind === 'hr_decision' && o.decisionType === 'checkin_policy' && o.newPolicy)
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))[0];
+            return latest ? Object.assign({}, DEFAULT_CHECKIN_POLICY, latest.newPolicy) : Object.assign({}, DEFAULT_CHECKIN_POLICY);
+        }
+
+        function calcBookingSurcharges(bk) {
+            const unitPrice = getBookingUnitPrice(bk);
+            const pol = getActiveCheckinPolicy();
+            const earlyTier = bk.earlyCheckInTier || 'none';
+            const lateTier = bk.lateCheckOutTier || 'none';
+
+            let earlyPct = 0;
+            let earlyLabel = '';
+            if (earlyTier === 'early1') {
+                earlyPct = (bk.earlyCheckInPct !== undefined && bk.earlyCheckInPct !== null) ? Number(bk.earlyCheckInPct) : Number(pol.early1Pct || 0);
+                earlyLabel = `Check-in sớm ${pol.early1From}–${pol.early1To}`;
+            } else if (earlyTier === 'early2') {
+                earlyPct = (bk.earlyCheckInPct !== undefined && bk.earlyCheckInPct !== null) ? Number(bk.earlyCheckInPct) : Number(pol.early2Pct || 20);
+                earlyLabel = `Check-in sớm ${pol.early2From}–${pol.early2To}`;
+            } else if (earlyTier === 'early3') {
+                earlyPct = (bk.earlyCheckInPct !== undefined && bk.earlyCheckInPct !== null) ? Number(bk.earlyCheckInPct) : Number(pol.early3Pct || 50);
+                earlyLabel = `Check-in sớm ${pol.early3From}–${pol.early3To}`;
+            }
+
+            let latePct = 0;
+            let lateLabel = '';
+            if (lateTier === 'late1') {
+                latePct = (bk.lateCheckOutPct !== undefined && bk.lateCheckOutPct !== null) ? Number(bk.lateCheckOutPct) : Number(pol.late1Pct || 20);
+                lateLabel = `Check-out trễ ${pol.late1From}–${pol.late1To}`;
+            } else if (lateTier === 'late2') {
+                latePct = (bk.lateCheckOutPct !== undefined && bk.lateCheckOutPct !== null) ? Number(bk.lateCheckOutPct) : Number(pol.late2Pct || 100);
+                lateLabel = `Check-out sau ${pol.late2From}`;
+            }
+
+            const earlyCheckInFee = Math.round(unitPrice * Math.max(0, earlyPct) / 100);
+            const lateCheckOutFee = Math.round(unitPrice * Math.max(0, latePct) / 100);
+            return {
+                earlyCheckInTier: earlyTier,
+                earlyCheckInPct: earlyPct,
+                earlyCheckInFee,
+                earlyCheckInLabel: earlyLabel,
+                lateCheckOutTier: lateTier,
+                lateCheckOutPct: latePct,
+                lateCheckOutFee,
+                lateCheckOutLabel: lateLabel,
+                roomSurchargeTotal: earlyCheckInFee + lateCheckOutFee
+            };
+        }
+
         function bookingRoomTotal(bk) {
             const nights = calcNights(bk.checkIn, bk.checkOut);
-            return getBookingUnitPrice(bk) * nights;
+            const sur = calcBookingSurcharges(bk);
+            return getBookingUnitPrice(bk) * nights + sur.roomSurchargeTotal;
         }
         function bookingFnbTotal(bk) {
             return (bk.orders || []).reduce((s, o) => s + (Number(o.price || 0) * Number(o.qty || 0)), 0);
@@ -4508,7 +4576,9 @@
             const nights = calcNights(bk.checkIn, bk.checkOut);
             const unitPrice = getBookingUnitPrice(bk);
             const defPrice = getDefaultRoomUnitPrice(bk.roomId, bk.isFullHome);
-            const roomCost = unitPrice * nights;
+            const baseRoomCost = unitPrice * nights;
+            const sur = calcBookingSurcharges(bk);
+            const roomCost = baseRoomCost + sur.roomSurchargeTotal;
             const fnbSum = bookingFnbTotal(bk);
             const disc = parseVndNumber(bk.disc || 0);
             const dep = parseVndNumber(bk.dep || 0);
@@ -4520,7 +4590,12 @@
             const otaNetRoom = isOta ? Math.max(0, roomCost - otaDiscount - otaCommission - otaTax) : roomCost;
             const grandTotal = Math.max(0, roomCost + fnbSum - disc);
             const remain = Math.max(0, grandTotal - dep - prepaid);
-            return { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom };
+            return {
+                nights, unitPrice, defPrice, baseRoomCost, roomCost,
+                fnbSum, disc, dep, prepaid, grandTotal, remain,
+                isOta, otaDiscount, otaCommission, otaTax, otaNetRoom,
+                ...sur
+            };
         }
         function renderFnbQuickOrderHtml(bk, ctx = 'rm') {
             if (!fnbList.length) {
@@ -6090,7 +6165,8 @@
             const user = getCurrentStaffProfile();
             const isDir = isDirectorOnly(user);
             const roomLabel = bk.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(bk.roomId, false);
-            const { nights, unitPrice, defPrice, roomCost, fnbSum, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom } = calcBookingBilling(bk);
+            const { nights, unitPrice, defPrice, baseRoomCost, roomCost, fnbSum, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom, earlyCheckInTier, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutTier, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel, roomSurchargeTotal } = calcBookingBilling(bk);
+            const activePol = getActiveCheckinPolicy();
             const todayNow = getTodayISO();
             const isBeforeCheckIn = todayNow < bk.checkIn;
 
@@ -6105,10 +6181,29 @@
             document.getElementById('bookingDetailBody').innerHTML = `
                 <p>Phòng: <b class="text-rose-700">${roomLabel}</b> • Nguồn: <b>${bk.source}</b>${bk.otaCode ? ` • Mã OTA: <b class="text-purple-700">${bk.otaCode}</b>` : ''}</p>
                 <p>Khách (Che họ đệm): <b>${mask(bk.guest)} ${bk.year ? `(${bk.year})` : ''}</b></p>
-                <p>Từ: <b>14:00 ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>12:00 ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
+                <p>Từ: <b>${activePol.standardCheckIn} ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>${activePol.standardCheckOut} ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
                 <p>Trạng thái: <b class="text-rose-600">🔴 ${bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng')}</b></p>
                 <p>Giá phòng/đêm: <b class="text-indigo-800">${money(unitPrice)}</b>${unitPrice !== defPrice ? ` <span class="text-[10px] text-amber-700 font-bold">(Đã điều chỉnh từ ${money(defPrice)})</span>` : ''}</p>
+                ${roomSurchargeTotal > 0 ? `<p class="text-[11px] text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2 py-1">⏰ <b>Phụ thu giờ (Doanh thu phòng):</b> ${earlyCheckInFee > 0 ? `${escHtml(earlyCheckInLabel)} (${earlyCheckInPct}%): <b>+${money(earlyCheckInFee)}</b>` : ''}${(earlyCheckInFee > 0 && lateCheckOutFee > 0) ? ' • ' : ''}${lateCheckOutFee > 0 ? `${escHtml(lateCheckOutLabel)} (${lateCheckOutPct}%): <b>+${money(lateCheckOutFee)}</b>` : ''}</p>` : ''}
                 <p>Tổng tiền: <b>${money(grandTotal)}</b> ${fnbSum > 0 ? `<span class="text-[10px] text-indigo-700">(gồm Phí DV +${money(fnbSum)})</span>` : ''} • Đã cọc: <b class="text-emerald-600">${money(dep)}</b>${prepaid > 0 ? ` • Thu trước (chưa ghi DT): <b class="text-sky-700">${money(prepaid)}</b>` : ''} • Còn lại: <b class="text-rose-600">${money(isOta ? Math.max(0, fnbSum - prepaid) : remain)}</b></p>
+                ${bk.status !== 'checked_out' ? `
+                <div class="bg-sky-50/80 border border-sky-200 rounded-xl p-2 space-y-1.5 text-[11px]">
+                    <div class="font-extrabold text-[10px] text-sky-900 uppercase">⏰ Phụ thu Check-in sớm / Check-out trễ (Doanh thu phòng)</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <select id="bdEarlyCiTier" class="w-full border border-sky-200 rounded-lg p-1.5 bg-white font-bold text-[10px]">
+                            <option value="none" ${earlyCheckInTier === 'none' ? 'selected' : ''}>CI đúng giờ (${activePol.standardCheckIn}) • 0%</option>
+                            <option value="early1" ${earlyCheckInTier === 'early1' ? 'selected' : ''}>CI ${activePol.early1From}–${activePol.early1To} • ${activePol.early1Pct}% (${money(Math.round(unitPrice * Number(activePol.early1Pct||0) / 100))})</option>
+                            <option value="early2" ${earlyCheckInTier === 'early2' ? 'selected' : ''}>CI ${activePol.early2From}–${activePol.early2To} • ${activePol.early2Pct}% (${money(Math.round(unitPrice * Number(activePol.early2Pct||0) / 100))})</option>
+                            <option value="early3" ${earlyCheckInTier === 'early3' ? 'selected' : ''}>CI ${activePol.early3From}–${activePol.early3To} • ${activePol.early3Pct}% (${money(Math.round(unitPrice * Number(activePol.early3Pct||0) / 100))})</option>
+                        </select>
+                        <select id="bdLateCoTier" class="w-full border border-sky-200 rounded-lg p-1.5 bg-white font-bold text-[10px]">
+                            <option value="none" ${lateCheckOutTier === 'none' ? 'selected' : ''}>CO đúng giờ (${activePol.standardCheckOut}) • 0%</option>
+                            <option value="late1" ${lateCheckOutTier === 'late1' ? 'selected' : ''}>CO ${activePol.late1From}–${activePol.late1To} • ${activePol.late1Pct}% (${money(Math.round(unitPrice * Number(activePol.late1Pct||0) / 100))})</option>
+                            <option value="late2" ${lateCheckOutTier === 'late2' ? 'selected' : ''}>CO sau ${activePol.late2From} • ${activePol.late2Pct}% (${money(Math.round(unitPrice * Number(activePol.late2Pct||0) / 100))})</option>
+                        </select>
+                    </div>
+                    <button type="button" onclick="saveBookingCheckinSurcharge('${bk.id}')" class="w-full bg-sky-700 hover:bg-sky-800 text-white py-1.5 rounded-lg font-extrabold text-[10px]">💾 Cập nhật phụ thu giờ phòng</button>
+                </div>` : ''}
                 <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2 space-y-0.5 text-[11px]">
                     <p>👤 <b>Nhân sự bấm đặt:</b> ${bk.createdByName || (bk.source === 'Website Khách' ? 'Khách đặt qua Website' : 'Chưa ghi nhận')}${bk.createdByEmail ? ` <span class="text-slate-500">(${bk.createdByEmail})</span>` : ''}</p>
                     <p>🕒 <b>Thời gian ghi nhận:</b> ${bk.createdAtText || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('vi-VN') : (bk.submittedAtText || 'Chưa ghi nhận'))}</p>
@@ -7250,7 +7345,7 @@
         }
 
         async function executeCheckoutTransaction(bk, payMode, collectorName, onDone) {
-            const { nights, roomCost, fnbSum, disc, dep, prepaid, grandTotal: total, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom } = calcBookingBilling(bk);
+            const { nights, baseRoomCost, roomCost, fnbSum, disc, dep, prepaid, grandTotal: total, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel, roomSurchargeTotal } = calcBookingBilling(bk);
             const isDebt = (payMode === 'debt');
             const isOtaReceivable = (payMode === 'ota_receivable');
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
@@ -7290,7 +7385,15 @@
                 checkIn: bk.checkIn,
                 checkOut: bk.checkOut,
                 nights,
+                baseRoomCost,
                 roomCost,
+                earlyCheckInPct,
+                earlyCheckInFee,
+                earlyCheckInLabel,
+                lateCheckOutPct,
+                lateCheckOutFee,
+                lateCheckOutLabel,
+                roomSurchargeTotal,
                 fnbSum,
                 disc,
                 dep,
@@ -7378,7 +7481,15 @@
                     phone: bk.phone ?? '',
                     checkIn: bk.checkIn ?? '',
                     checkOut: bk.checkOut ?? '',
+                    baseRoomCost,
                     roomCost,
+                    earlyCheckInPct,
+                    earlyCheckInFee,
+                    earlyCheckInLabel,
+                    lateCheckOutPct,
+                    lateCheckOutFee,
+                    lateCheckOutLabel,
+                    roomSurchargeTotal,
                     fnbSum,
                     disc: Number(bk.disc || 0),
                     dep: Number(bk.dep || 0),
@@ -7400,8 +7511,8 @@
         async function checkoutBooking(bkId, isDebt) {
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) { toast('⚠️ Không tìm thấy booking để trả phòng!'); return; }
-            const roomCost = bookingRoomTotal(bk);
-            const fnbSum = bookingFnbTotal(bk);
+            const coBill = calcBookingBilling(bk);
+            const { baseRoomCost, roomCost, fnbSum, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel, roomSurchargeTotal } = coBill;
             const total = roomCost + fnbSum - Number(bk.disc || 0);
             const remain = Math.max(0, total - Number(bk.dep || 0));
             const roomLabel = bk.isFullHome ? configState.fullHomeName : bk.roomId;
@@ -7431,7 +7542,15 @@
                     checkIn: bk.checkIn,
                     checkOut: bk.checkOut,
                     nights: calcNights(bk.checkIn, bk.checkOut),
+                    baseRoomCost,
                     roomCost,
+                    earlyCheckInPct,
+                    earlyCheckInFee,
+                    earlyCheckInLabel,
+                    lateCheckOutPct,
+                    lateCheckOutFee,
+                    lateCheckOutLabel,
+                    roomSurchargeTotal,
                     fnbSum,
                     disc: Number(bk.disc || 0),
                     dep: Number(bk.dep || 0),
@@ -7528,8 +7647,8 @@
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
             const user = getCurrentStaffProfile();
-            const roomCost = bookingRoomTotal(bk);
-            const fnbSum = bookingFnbTotal(bk);
+            const a5Bill = calcBookingBilling(bk);
+            const { baseRoomCost, roomCost, fnbSum, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel } = a5Bill;
             const remain = Math.max(0, roomCost + fnbSum - Number(bk.disc || 0) - Number(bk.dep || 0));
             const fnbLines = (bk.orders || []).map(o => `<div class="flex justify-between text-[10px] pl-2 text-slate-600"><span>• ${o.name} x${o.qty}</span><span>${money(o.price * o.qty)}</span></div>`).join('');
 
@@ -7546,7 +7665,9 @@
                 <p class="text-[11px]">Khách: <b>${mask(bk.guest)}</b> • Phòng: <b>${getRoomDisplayName(bk.roomId, bk.isFullHome)}</b></p>
                 <p class="text-[10px] text-slate-500">Từ ngày ${fmtVNDate(bk.checkIn)} đến ngày ${fmtVNDate(bk.checkOut)}</p>
                 <div class="border-t border-b py-1.5 space-y-0.5 text-[11px]">
-                    <div class="flex justify-between"><span>Tiền phòng:</span><b>${money(roomCost)}</b></div>
+                    <div class="flex justify-between"><span>Tiền phòng:</span><b>${money(baseRoomCost)}</b></div>
+                    ${earlyCheckInFee > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(earlyCheckInLabel)} (${earlyCheckInPct}%):</span><b>${money(earlyCheckInFee)}</b></div>` : ''}
+                    ${lateCheckOutFee > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(lateCheckOutLabel)} (${lateCheckOutPct}%):</span><b>${money(lateCheckOutFee)}</b></div>` : ''}
                     <div class="flex justify-between"><span>Mì ly / Nước suối / Phụ thu:</span><b>+${money(fnbSum)}</b></div>
                     ${fnbLines}
                     <div class="flex justify-between"><span>Giảm Voucher:</span><b>-${money(bk.disc)}</b></div>
@@ -8393,7 +8514,36 @@
             document.getElementById('appDetailSub').innerText = statusText;
 
             let settlementDetailHtml = '';
-            if (a.welfareType === 'bank_change_decision') {
+            if (a.welfareType === 'checkin_policy_decision') {
+                const op = a.oldPolicy || {};
+                const np = a.newPolicy || {};
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+                const row = (lbl, oVal, nVal) => `<tr class="border-b border-slate-100"><td class="p-1.5 font-bold text-slate-700">${lbl}</td><td class="p-1.5 text-slate-500">${oVal}</td><td class="p-1.5 font-extrabold text-sky-900">${nVal}</td></tr>`;
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-sky-300 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-sky-900 uppercase">⏰ Đề Nghị Cập Nhật Quy Định Check-in / Check-out</span>
+                            <span class="bg-sky-100 text-sky-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full text-left text-[10px]">
+                                <thead><tr class="bg-slate-800 text-white"><th class="p-1.5">Hạng mục</th><th class="p-1.5">Cũ</th><th class="p-1.5">Mới đề xuất</th></tr></thead>
+                                <tbody>
+                                    ${row('Giờ Check-in chuẩn', op.standardCheckIn || '14:00', np.standardCheckIn || '14:00')}
+                                    ${row('Giờ Check-out chuẩn', op.standardCheckOut || '12:00', np.standardCheckOut || '12:00')}
+                                    ${row('CI sớm mức 1', `${op.early1From}–${op.early1To}: ${op.early1Pct}%`, `${np.early1From}–${np.early1To}: ${np.early1Pct}%`)}
+                                    ${row('CI sớm mức 2', `${op.early2From}–${op.early2To}: ${op.early2Pct}%`, `${np.early2From}–${np.early2To}: ${np.early2Pct}%`)}
+                                    ${row('CI sớm mức 3', `${op.early3From}–${op.early3To}: ${op.early3Pct}%`, `${np.early3From}–${np.early3To}: ${np.early3Pct}%`)}
+                                    ${row('CO trễ mức 1', `${op.late1From}–${op.late1To}: ${op.late1Pct}%`, `${np.late1From}–${np.late1To}: ${np.late1Pct}%`)}
+                                    ${row('CO trễ mức 2 (sau)', `Sau ${op.late2From}: ${op.late2Pct}%`, `Sau ${np.late2From}: ${np.late2Pct}%`)}
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-[10px] text-slate-600">Ghi chú: <b>${escHtml(a.welfareReason || a.reason || '-')}</b></p>
+                        <p class="text-[10px] text-sky-800 font-bold">💡 Áp dụng vào Doanh thu phòng (không tính phí dịch vụ) &amp; gửi thông báo toàn bộ nhân sự khi đủ ${reqCnt}/${reqCnt} GĐ duyệt.</p>
+                    </div>`;
+            } else if (a.welfareType === 'bank_change_decision') {
                 const ob = a.oldBank || {};
                 const nb = a.newBank || {};
                 const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
@@ -8685,6 +8835,14 @@
                     });
                     toast(`✅ Đã duyệt 2/2 Giám đốc & xuất phiếu chi lương ${issuedDocNo} (${money(amt)})!`);
                     if (typeof renderPayrollSettlementBody === 'function') renderPayrollSettlementBody();
+                }
+
+                if (item.welfareType === 'checkin_policy_decision') {
+                    issuedDocNo = await allocateNextDocCode('KQĐ/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    await finalizeCheckinPolicyDecision(item, issuedDocNo, existingApprovers, bothDirNames, nowText);
+                    toast(`✅ Đã duyệt 2/2 Giám đốc, áp dụng quy định Check-in/Check-out & phát hành ${issuedDocNo}!`);
+                    if (typeof renderCheckinPolicyModalBody === 'function') renderCheckinPolicyModalBody();
                 }
 
                 if (item.welfareType === 'bank_change_decision') {
@@ -10179,7 +10337,7 @@
             toast(isApproved ? '✅ Đã duyệt xóa!' : '🛡️ Đã từ chối xóa!');
         }
 
-        function renderParStockSetup() {
+        function renderParStockSetup() { return;
             const box = document.getElementById('parStockSetupContainer');
             if (!box) return;
             if (!fnbList.length) {
@@ -10233,7 +10391,7 @@
         }
 
         function goToRoomSetup() { showTab('fin'); openAccordion('acc-fin-roomsetup'); }
-        function goToParStockSetup() { showTab('fin'); openAccordion('acc-fin-parstock'); }
+        function goToParStockSetup() { openCheckinPolicyModal(); }
 
         async function addPartnerChannel() {
             const name = document.getElementById('newPartnerName').value.trim();
@@ -11381,6 +11539,266 @@
             document.getElementById('approvalDetailModal')?.classList.remove('hidden');
         }
 
+        function openCheckinPolicyModal() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền cập nhật quy định Check-in / Check-out!');
+                return;
+            }
+            renderCheckinPolicyModalBody();
+            document.getElementById('checkinPolicyModal')?.classList.remove('hidden');
+        }
+
+        function closeCheckinPolicyModal() {
+            document.getElementById('checkinPolicyModal')?.classList.add('hidden');
+        }
+
+        function renderCheckinPolicyModalBody() {
+            const box = document.getElementById('checkinPolicyModalBody');
+            if (!box) return;
+            const cur = getActiveCheckinPolicy();
+
+            const pendingList = (operationsList || [])
+                .filter(o => o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'checkin_policy_decision' && !o.done && o.status !== 'rejected')
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+
+            const historyList = (operationsList || [])
+                .filter(o => o.kind === 'hr_decision' && o.decisionType === 'checkin_policy')
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+
+            const pendingHtml = pendingList.length ? `
+                <div class="space-y-1.5">
+                    <h4 class="font-extrabold text-[10px] text-amber-800 uppercase">⏳ Yêu cầu đang chờ duyệt (${pendingList.length})</h4>
+                    ${pendingList.map(p => `<div onclick="openApprovalDetailModal('${p.id}')" class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 cursor-pointer hover:bg-amber-100">
+                        <div>
+                            <div class="font-bold text-slate-900">${escHtml(p.text || '')}</div>
+                            <div class="text-[10px] text-amber-800">Người đề xuất: ${escHtml(p.by || '')} (${escHtml(p.requestedAtText || '')}) • Đã ký: ${(p.approvedByList || []).length}/${requiresMultiExecApproval() ? 2 : 1} GĐ</div>
+                        </div>
+                        <span class="text-[10px] font-extrabold text-amber-900 whitespace-nowrap">Xem / Duyệt ›</span>
+                    </div>`).join('')}
+                </div>` : '';
+
+            const histHtml = `
+                <div class="space-y-1.5">
+                    <h4 class="font-extrabold text-[10px] text-slate-600 uppercase">📜 Lịch sử Quyết định quy định (${historyList.length})</h4>
+                    ${historyList.length ? `<div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-[10px] min-w-[560px]">
+                            <thead><tr class="bg-slate-900 text-white uppercase">
+                                <th class="p-2">Số QĐ</th><th class="p-2">Quy định áp dụng</th><th class="p-2">2 Giám đốc duyệt</th>
+                            </tr></thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                ${historyList.map(d => {
+                                    const np = d.newPolicy || {};
+                                    const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map(x => `${escHtml(x.name || '')} (${escHtml(x.atText || '')})`).join('<br>') : escHtml(d.approvedByName || '');
+                                    return `<tr onclick="openHrDecisionDocument('${d.id}')" class="hover:bg-sky-50 cursor-pointer">
+                                        <td class="p-2 font-mono font-extrabold text-sky-800 whitespace-nowrap">${escHtml(d.docCode || '')}</td>
+                                        <td class="p-2">CI: <b>${escHtml(np.standardCheckIn || '14:00')}</b> • CO: <b>${escHtml(np.standardCheckOut || '12:00')}</b><br>Sớm: ${np.early1Pct}% / ${np.early2Pct}% / ${np.early3Pct}% • Trễ: ${np.late1Pct}% / ${np.late2Pct}%</td>
+                                        <td class="p-2 text-slate-700">${aps}</td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>` : `<p class="text-[11px] text-slate-400 italic">Chưa có quyết định điều chỉnh nào — đang áp dụng mức mặc định hệ thống.</p>`}
+                </div>`;
+
+            box.innerHTML = `
+                <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200 space-y-1 text-[11px]">
+                    <div class="font-extrabold text-sky-900 uppercase">📌 Quy định đang áp dụng (Tính vào Doanh thu phòng)</div>
+                    <p>Giờ chuẩn: Check-in <b>${escHtml(cur.standardCheckIn)}</b> • Check-out <b>${escHtml(cur.standardCheckOut)}</b></p>
+                    <p>CI sớm: <b>${escHtml(cur.early1From)}–${escHtml(cur.early1To)}</b> (${cur.early1Pct}%) • <b>${escHtml(cur.early2From)}–${escHtml(cur.early2To)}</b> (${cur.early2Pct}%) • <b>${escHtml(cur.early3From)}–${escHtml(cur.early3To)}</b> (${cur.early3Pct}%)</p>
+                    <p>CO trễ: <b>${escHtml(cur.late1From)}–${escHtml(cur.late1To)}</b> (${cur.late1Pct}%) • Sau <b>${escHtml(cur.late2From)}</b> (${cur.late2Pct}% = tính 1 ngày mới)</p>
+                </div>
+
+                ${pendingHtml}
+
+                <div class="p-3.5 rounded-2xl bg-white border border-slate-200 space-y-2.5">
+                    <h4 class="font-extrabold text-[11px] text-slate-900 uppercase">✏️ Đề xuất cập nhật quy định mới (Cần 2 Giám đốc duyệt)</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-500">Giờ Check-in chuẩn</label>
+                            <input id="cpStdCi" type="time" value="${escHtml(cur.standardCheckIn)}" class="w-full border rounded-xl p-2 font-bold bg-slate-50">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-500">Giờ Check-out chuẩn</label>
+                            <input id="cpStdCo" type="time" value="${escHtml(cur.standardCheckOut)}" class="w-full border rounded-xl p-2 font-bold bg-slate-50">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                        <div class="font-extrabold text-[10px] text-emerald-800 uppercase">🟢 Phụ thu Check-in sớm (% giá phòng/đêm)</div>
+                        <div class="grid grid-cols-3 gap-1.5 items-center">
+                            <input id="cpE1From" type="time" value="${escHtml(cur.early1From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <input id="cpE1To" type="time" value="${escHtml(cur.early1To)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpE1Pct" type="number" min="0" max="200" value="${Number(cur.early1Pct || 0)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 items-center">
+                            <input id="cpE2From" type="time" value="${escHtml(cur.early2From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <input id="cpE2To" type="time" value="${escHtml(cur.early2To)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpE2Pct" type="number" min="0" max="200" value="${Number(cur.early2Pct || 0)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 items-center">
+                            <input id="cpE3From" type="time" value="${escHtml(cur.early3From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <input id="cpE3To" type="time" value="${escHtml(cur.early3To)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpE3Pct" type="number" min="0" max="200" value="${Number(cur.early3Pct || 0)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                        <div class="font-extrabold text-[10px] text-rose-800 uppercase">🔴 Phụ thu Check-out trễ (% giá phòng/đêm)</div>
+                        <div class="grid grid-cols-3 gap-1.5 items-center">
+                            <input id="cpL1From" type="time" value="${escHtml(cur.late1From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <input id="cpL1To" type="time" value="${escHtml(cur.late1To)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpL1Pct" type="number" min="0" max="200" value="${Number(cur.late1Pct || 0)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 items-center">
+                            <span class="text-[10px] font-bold text-slate-600 col-span-1">Sau giờ:</span>
+                            <input id="cpL2From" type="time" value="${escHtml(cur.late2From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpL2Pct" type="number" min="0" max="200" value="${Number(cur.late2Pct || 100)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500">Lý do điều chỉnh</label>
+                        <input id="cpReason" type="text" placeholder="Ví dụ: Điều chỉnh phụ thu mùa cao điểm..." class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                    </div>
+
+                    <button type="button" onclick="submitCheckinPolicyChange()" class="w-full bg-sky-700 hover:bg-sky-800 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">
+                        📝 Trình Duyệt Thay Đổi Quy Định (2 Giám đốc)
+                    </button>
+                </div>
+
+                ${histHtml}
+            `;
+        }
+
+        async function submitCheckinPolicyChange() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền trình duyệt quy định!');
+                return;
+            }
+            const oldPolicy = getActiveCheckinPolicy();
+            const newPolicy = {
+                standardCheckIn: document.getElementById('cpStdCi')?.value || '14:00',
+                standardCheckOut: document.getElementById('cpStdCo')?.value || '12:00',
+                early1From: document.getElementById('cpE1From')?.value || '12:00',
+                early1To: document.getElementById('cpE1To')?.value || '14:00',
+                early1Pct: Math.max(0, Number(document.getElementById('cpE1Pct')?.value || 0)),
+                early2From: document.getElementById('cpE2From')?.value || '09:00',
+                early2To: document.getElementById('cpE2To')?.value || '12:00',
+                early2Pct: Math.max(0, Number(document.getElementById('cpE2Pct')?.value || 0)),
+                early3From: document.getElementById('cpE3From')?.value || '06:00',
+                early3To: document.getElementById('cpE3To')?.value || '09:00',
+                early3Pct: Math.max(0, Number(document.getElementById('cpE3Pct')?.value || 0)),
+                late1From: document.getElementById('cpL1From')?.value || '13:00',
+                late1To: document.getElementById('cpL1To')?.value || '15:00',
+                late1Pct: Math.max(0, Number(document.getElementById('cpL1Pct')?.value || 0)),
+                late2From: document.getElementById('cpL2From')?.value || '17:00',
+                late2To: '23:59',
+                late2Pct: Math.max(0, Number(document.getElementById('cpL2Pct')?.value || 100))
+            };
+            const reason = (document.getElementById('cpReason')?.value || '').trim();
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            const actorName = user ? user.name : 'Giám đốc';
+
+            await addDoc(pubCol('operations'), {
+                kind: 'approval',
+                isWelfareReq: true,
+                welfareType: 'checkin_policy_decision',
+                text: `Đề nghị cập nhật quy định phụ thu Check-in/Check-out (CI ${newPolicy.standardCheckIn} / CO ${newPolicy.standardCheckOut})`,
+                oldPolicy,
+                newPolicy,
+                welfareReason: reason,
+                reason,
+                by: actorName,
+                requestedByName: actorName,
+                requestedByEmail: user?.email || '',
+                requestedAtText: nowText,
+                approvedByList: [],
+                done: false,
+                status: 'pending',
+                createdAtMs: Date.now(),
+                createdAtText: nowText
+            });
+            toast('✅ Đã gửi yêu cầu cập nhật quy định Check-in / Check-out chờ 2 Giám đốc duyệt!');
+            renderCheckinPolicyModalBody();
+        }
+
+        async function finalizeCheckinPolicyDecision(item, docCode, approvers, approverNames, nowText) {
+            const np = item.newPolicy || DEFAULT_CHECKIN_POLICY;
+            await addDoc(pubCol('operations'), {
+                kind: 'hr_decision',
+                docCode,
+                decisionType: 'checkin_policy',
+                targetStaffId: 'ALL',
+                targetStaffName: 'Toàn hệ thống',
+                effectiveDate: TODAY_STR,
+                oldPolicy: item.oldPolicy || DEFAULT_CHECKIN_POLICY,
+                newPolicy: np,
+                reason: item.welfareReason || item.reason || '',
+                by: item.requestedByName || item.by || '',
+                requestedByName: item.requestedByName || item.by || '',
+                requestedByEmail: item.requestedByEmail || '',
+                requestedAtText: item.requestedAtText || nowText,
+                approvedByList: approvers,
+                approvedByName: approverNames,
+                createdAtMs: Date.now(),
+                createdAtText: nowText
+            });
+            const notifyTargets = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
+            const summaryMsg = `CI ${np.standardCheckIn} • CO ${np.standardCheckOut} | Sớm: ${np.early1From}-${np.early1To} (${np.early1Pct}%), ${np.early2From}-${np.early2To} (${np.early2Pct}%), ${np.early3From}-${np.early3To} (${np.early3Pct}%) | Trễ: ${np.late1From}-${np.late1To} (${np.late1Pct}%), sau ${np.late2From} (${np.late2Pct}%)`;
+            await addDoc(pubCol('operations'), {
+                kind: 'price_alert',
+                alertType: 'checkin_policy_approved',
+                docCode,
+                text: `⏰ Quyết định ${docCode} cập nhật quy định phụ thu Check-in/Check-out đã duyệt 2/2 GĐ: ${summaryMsg}`,
+                reason: `Duyệt bởi: ${approverNames} lúc ${nowText}`,
+                by: approverNames,
+                createdAtMs: Date.now(),
+                createdAtText: nowText,
+                readBy: []
+            });
+            for (const target of notifyTargets) {
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetStaffId: target.id,
+                    targetStaffEmail: target.email || '',
+                    targetStaffName: target.name,
+                    issuedDocNo: docCode,
+                    welfareType: 'checkin_policy_decision',
+                    status: 'approved',
+                    text: `⏰ Quy định mới (${docCode}) phụ thu Check-in/Check-out (Doanh thu phòng): ${summaryMsg}`,
+                    createdAtMs: Date.now(),
+                    createdAtText: nowText,
+                    read: false
+                });
+            }
+        }
+
+        async function saveBookingCheckinSurcharge(bkId) {
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) return;
+            const earlyTier = document.getElementById('bdEarlyCiTier')?.value || 'none';
+            const lateTier = document.getElementById('bdLateCoTier')?.value || 'none';
+            const pol = getActiveCheckinPolicy();
+            const earlyPct = earlyTier === 'early1' ? Number(pol.early1Pct || 0) : (earlyTier === 'early2' ? Number(pol.early2Pct || 20) : (earlyTier === 'early3' ? Number(pol.early3Pct || 50) : 0));
+            const latePct = lateTier === 'late1' ? Number(pol.late1Pct || 20) : (lateTier === 'late2' ? Number(pol.late2Pct || 100) : 0);
+
+            await updateDoc(pubDoc('bookings', bk.id), {
+                earlyCheckInTier: earlyTier,
+                earlyCheckInPct: earlyPct,
+                lateCheckOutTier: lateTier,
+                lateCheckOutPct: latePct
+            });
+            bk.earlyCheckInTier = earlyTier;
+            bk.earlyCheckInPct = earlyPct;
+            bk.lateCheckOutTier = lateTier;
+            bk.lateCheckOutPct = latePct;
+            toast('✅ Đã cập nhật phụ thu Check-in sớm / Check-out trễ (tính vào Doanh thu phòng)!');
+            openBookingDetail(bk.id);
+            renderRoomsTab();
+        }
+
         function openBankConfigModal() {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user) && !isExecutive(user)) {
@@ -11789,6 +12207,26 @@
         function openHrDecisionDocument(opId) {
             const d = (operationsList || []).find(x => x.id === opId);
             if (!d) return;
+            if (d.decisionType === 'checkin_policy') {
+                const np = d.newPolicy || {};
+                const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ') : (d.approvedByName || '');
+                const summaryText = `CI chuẩn: ${np.standardCheckIn || '14:00'} • CO chuẩn: ${np.standardCheckOut || '12:00'} | CI sớm ${np.early1From}–${np.early1To}: ${np.early1Pct}% • ${np.early2From}–${np.early2To}: ${np.early2Pct}% • ${np.early3From}–${np.early3To}: ${np.early3Pct}% | CO trễ ${np.late1From}–${np.late1To}: ${np.late1Pct}% • Sau ${np.late2From}: ${np.late2Pct}% (Doanh thu phòng)`;
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: 'QUYẾT ĐỊNH PHỤ THU CHECK-IN / CHECK-OUT',
+                    receiptNo: d.docCode || 'KQĐ/',
+                    category: 'Quy định phụ thu giờ phòng',
+                    subjectName: "Toàn hệ thống K'Dasar",
+                    periodText: `Hiệu lực từ ${d.createdAtText || fmtVNDate(d.effectiveDate || '')}`,
+                    description: `${summaryText}${d.reason ? ` • Lý do: ${d.reason}` : ''}`,
+                    paidNow: 0,
+                    hideAmount: true,
+                    note: `Người đề xuất: ${d.requestedByName || d.by || ''} (${d.requestedAtText || ''}) • Duyệt: ${aps}`,
+                    staffName: d.approvedByName || 'Ban Giám đốc',
+                    createdAtText: d.createdAtText || ''
+                });
+                return;
+            }
             if (d.decisionType === 'bank_change') {
                 const ob = d.oldBank || {};
                 const nb = d.newBank || {};
@@ -13164,7 +13602,7 @@
                 `;
             } else {
                 const timeRange = (data.checkIn && data.checkOut)
-                    ? `14:00 ${fmtVNDate(data.checkIn)} ➔ 12:00 ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
+                    ? `${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)} ➔ ${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
                     : '-';
                 const ordersHtml = (Array.isArray(data.orders) && data.orders.length)
                     ? `<div class="pt-1.5 border-t border-dashed border-slate-200 space-y-1">
@@ -13180,15 +13618,17 @@
                         ${data.source ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Nguồn đặt:</span><span class="font-semibold text-slate-700">${escHtml(data.source)}</span></div>` : ''}
                         ${(data.checkIn && data.checkOut) ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200 space-y-0.5">
                             <span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lưu trú:</span>
-                            <p class="text-[11px] font-bold text-emerald-800">🟢 Nhận phòng: <b>14:00 ${fmtVNDate(data.checkIn)}</b></p>
-                            <p class="text-[11px] font-bold text-rose-800">🔴 Trả phòng: <b>12:00 ${fmtVNDate(data.checkOut)}</b> <span class="text-sky-900">(${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)</span></p>
+                            <p class="text-[11px] font-bold text-emerald-800">🟢 Nhận phòng: <b>${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)}</b></p>
+                            <p class="text-[11px] font-bold text-rose-800">🔴 Trả phòng: <b>${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)}</b> <span class="text-sky-900">(${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)</span></p>
                         </div>` : `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lập phiếu:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span></div>`}
                     </div>
 
                     ${data.isOta ? `
                     <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1 text-xs">
                         <span class="text-[10px] font-extrabold text-purple-900 uppercase block">🌐 Đối soát sàn OTA (${escHtml(data.source || 'OTA')}${data.otaCode ? ` • #${escHtml(data.otaCode)}` : ''})</span>
-                        <div class="flex justify-between"><span class="text-slate-600">Giá phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.roomCost || 0)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Giá phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
+                        ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
                         ${(data.otaDiscount || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><span class="font-bold">-${money(data.otaDiscount)}</span></div>` : ''}
                         ${(data.otaCommission || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><span class="font-bold">-${money(data.otaCommission)}</span></div>` : ''}
                         ${(data.otaTax || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><span class="font-bold">-${money(data.otaTax)}</span></div>` : ''}
@@ -13206,7 +13646,9 @@
                         </div>
                     </div>` : `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        <div class="flex justify-between"><span class="text-slate-600">Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.roomCost || 0)}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-600">Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
+                        ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
                         ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>` : ''}
                         ${(data.disc || 0) > 0 ? `<div class="flex justify-between"><span class="text-rose-600">Giảm Voucher:</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
                         ${(data.dep || 0) > 0 ? `<div class="flex justify-between"><span class="text-emerald-700">Tiền đặt cọc:</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
@@ -13543,7 +13985,9 @@
             ctx.stroke();
             y += 18;
 
-            drawRow(`Tiền phòng (${d.nights || 1} đêm):`, [money(d.roomCost || 0)]);
+            drawRow(`Tiền phòng (${d.nights || 1} đêm):`, [money(d.baseRoomCost !== undefined ? d.baseRoomCost : (d.roomCost || 0))]);
+            if ((d.earlyCheckInFee || 0) > 0) drawRow(`${d.earlyCheckInLabel || 'Check-in sớm'} (${d.earlyCheckInPct || 0}%):`, [`+${money(d.earlyCheckInFee)}`], '#0369a1');
+            if ((d.lateCheckOutFee || 0) > 0) drawRow(`${d.lateCheckOutLabel || 'Check-out trễ'} (${d.lateCheckOutPct || 0}%):`, [`+${money(d.lateCheckOutFee)}`], '#0369a1');
             if (d.isOta) {
                 if ((d.otaDiscount || 0) > 0) drawRow('Giảm giá OTA:', [`-${money(d.otaDiscount)}`], '#be123c');
                 if ((d.otaCommission || 0) > 0) drawRow('Hoa hồng OTA trừ:', [`-${money(d.otaCommission)}`], '#be123c');
@@ -14472,6 +14916,10 @@ ${detailText}`,
             closePayrollSettlementModal,
             shiftSettlementMonth,
             openSettlementPreviewModal,
+            openCheckinPolicyModal,
+            closeCheckinPolicyModal,
+            submitCheckinPolicyChange,
+            saveBookingCheckinSurcharge,
             openBankConfigModal,
             closeBankConfigModal,
             closeBankPasswordConfirmModal,
