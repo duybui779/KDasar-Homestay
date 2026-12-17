@@ -4438,7 +4438,8 @@
             early2From: '09:00', early2To: '12:00', early2Pct: 20,
             early3From: '06:00', early3To: '09:00', early3Pct: 50,
             late1From: '13:00', late1To: '15:00', late1Pct: 20,
-            late2From: '17:00', late2To: '23:59', late2Pct: 100
+            late2From: '15:00', late2To: '17:00', late2Pct: 50,
+            late3From: '17:00', late3To: '23:59', late3Pct: 100
         };
 
         function getActiveCheckinPolicy() {
@@ -4474,8 +4475,11 @@
                 latePct = (bk.lateCheckOutPct !== undefined && bk.lateCheckOutPct !== null) ? Number(bk.lateCheckOutPct) : Number(pol.late1Pct || 20);
                 lateLabel = `Check-out trễ ${pol.late1From}–${pol.late1To}`;
             } else if (lateTier === 'late2') {
-                latePct = (bk.lateCheckOutPct !== undefined && bk.lateCheckOutPct !== null) ? Number(bk.lateCheckOutPct) : Number(pol.late2Pct || 100);
-                lateLabel = `Check-out sau ${pol.late2From}`;
+                latePct = (bk.lateCheckOutPct !== undefined && bk.lateCheckOutPct !== null) ? Number(bk.lateCheckOutPct) : Number(pol.late2Pct || 50);
+                lateLabel = `Check-out trễ ${pol.late2From}–${pol.late2To}`;
+            } else if (lateTier === 'late3') {
+                latePct = (bk.lateCheckOutPct !== undefined && bk.lateCheckOutPct !== null) ? Number(bk.lateCheckOutPct) : Number(pol.late3Pct || 100);
+                lateLabel = `Check-out sau ${pol.late3From}`;
             }
 
             const earlyCheckInFee = Math.round(unitPrice * Math.max(0, earlyPct) / 100);
@@ -6199,7 +6203,8 @@
                         <select id="bdLateCoTier" class="w-full border border-sky-200 rounded-lg p-1.5 bg-white font-bold text-[10px]">
                             <option value="none" ${lateCheckOutTier === 'none' ? 'selected' : ''}>CO đúng giờ (${activePol.standardCheckOut}) • 0%</option>
                             <option value="late1" ${lateCheckOutTier === 'late1' ? 'selected' : ''}>CO ${activePol.late1From}–${activePol.late1To} • ${activePol.late1Pct}% (${money(Math.round(unitPrice * Number(activePol.late1Pct||0) / 100))})</option>
-                            <option value="late2" ${lateCheckOutTier === 'late2' ? 'selected' : ''}>CO sau ${activePol.late2From} • ${activePol.late2Pct}% (${money(Math.round(unitPrice * Number(activePol.late2Pct||0) / 100))})</option>
+                            <option value="late2" ${lateCheckOutTier === 'late2' ? 'selected' : ''}>CO ${activePol.late2From}–${activePol.late2To} • ${activePol.late2Pct}% (${money(Math.round(unitPrice * Number(activePol.late2Pct||0) / 100))})</option>
+                            <option value="late3" ${lateCheckOutTier === 'late3' ? 'selected' : ''}>CO sau ${activePol.late3From} • ${activePol.late3Pct}% (${money(Math.round(unitPrice * Number(activePol.late3Pct||0) / 100))})</option>
                         </select>
                     </div>
                     <button type="button" onclick="saveBookingCheckinSurcharge('${bk.id}')" class="w-full bg-sky-700 hover:bg-sky-800 text-white py-1.5 rounded-lg font-extrabold text-[10px]">💾 Cập nhật phụ thu giờ phòng</button>
@@ -8536,7 +8541,8 @@
                                     ${row('CI sớm mức 2', `${op.early2From}–${op.early2To}: ${op.early2Pct}%`, `${np.early2From}–${np.early2To}: ${np.early2Pct}%`)}
                                     ${row('CI sớm mức 3', `${op.early3From}–${op.early3To}: ${op.early3Pct}%`, `${np.early3From}–${np.early3To}: ${np.early3Pct}%`)}
                                     ${row('CO trễ mức 1', `${op.late1From}–${op.late1To}: ${op.late1Pct}%`, `${np.late1From}–${np.late1To}: ${np.late1Pct}%`)}
-                                    ${row('CO trễ mức 2 (sau)', `Sau ${op.late2From}: ${op.late2Pct}%`, `Sau ${np.late2From}: ${np.late2Pct}%`)}
+                                    ${row('CO trễ mức 2', `${op.late2From}–${op.late2To}: ${op.late2Pct}%`, `${np.late2From}–${np.late2To}: ${np.late2Pct}%`)}
+                                    ${row('CO trễ mức 3 (sau)', `Sau ${op.late3From || '17:00'}: ${op.late3Pct ?? 100}%`, `Sau ${np.late3From || '17:00'}: ${np.late3Pct ?? 100}%`)}
                                 </tbody>
                             </table>
                         </div>
@@ -11592,7 +11598,7 @@
                                     const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map(x => `${escHtml(x.name || '')} (${escHtml(x.atText || '')})`).join('<br>') : escHtml(d.approvedByName || '');
                                     return `<tr onclick="openHrDecisionDocument('${d.id}')" class="hover:bg-sky-50 cursor-pointer">
                                         <td class="p-2 font-mono font-extrabold text-sky-800 whitespace-nowrap">${escHtml(d.docCode || '')}</td>
-                                        <td class="p-2">CI: <b>${escHtml(np.standardCheckIn || '14:00')}</b> • CO: <b>${escHtml(np.standardCheckOut || '12:00')}</b><br>Sớm: ${np.early1Pct}% / ${np.early2Pct}% / ${np.early3Pct}% • Trễ: ${np.late1Pct}% / ${np.late2Pct}%</td>
+                                        <td class="p-2">CI: <b>${escHtml(np.standardCheckIn || '14:00')}</b> • CO: <b>${escHtml(np.standardCheckOut || '12:00')}</b><br>Sớm: ${np.early1Pct}% / ${np.early2Pct}% / ${np.early3Pct}% • Trễ: ${np.late1Pct}% / ${np.late2Pct}% / ${np.late3Pct ?? 100}%</td>
                                         <td class="p-2 text-slate-700">${aps}</td>
                                     </tr>`;
                                 }).join('')}
@@ -11606,7 +11612,7 @@
                     <div class="font-extrabold text-sky-900 uppercase">📌 Quy định đang áp dụng (Tính vào Doanh thu phòng)</div>
                     <p>Giờ chuẩn: Check-in <b>${escHtml(cur.standardCheckIn)}</b> • Check-out <b>${escHtml(cur.standardCheckOut)}</b></p>
                     <p>CI sớm: <b>${escHtml(cur.early1From)}–${escHtml(cur.early1To)}</b> (${cur.early1Pct}%) • <b>${escHtml(cur.early2From)}–${escHtml(cur.early2To)}</b> (${cur.early2Pct}%) • <b>${escHtml(cur.early3From)}–${escHtml(cur.early3To)}</b> (${cur.early3Pct}%)</p>
-                    <p>CO trễ: <b>${escHtml(cur.late1From)}–${escHtml(cur.late1To)}</b> (${cur.late1Pct}%) • Sau <b>${escHtml(cur.late2From)}</b> (${cur.late2Pct}% = tính 1 ngày mới)</p>
+                    <p>CO trễ: <b>${escHtml(cur.late1From)}–${escHtml(cur.late1To)}</b> (${cur.late1Pct}%) • <b>${escHtml(cur.late2From)}–${escHtml(cur.late2To)}</b> (${cur.late2Pct}%) • Sau <b>${escHtml(cur.late3From)}</b> (${cur.late3Pct}% = tính 1 ngày mới)</p>
                 </div>
 
                 ${pendingHtml}
@@ -11651,9 +11657,14 @@
                             <div class="flex items-center gap-1"><input id="cpL1Pct" type="number" min="0" max="200" value="${Number(cur.late1Pct || 0)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
                         </div>
                         <div class="grid grid-cols-3 gap-1.5 items-center">
-                            <span class="text-[10px] font-bold text-slate-600 col-span-1">Sau giờ:</span>
                             <input id="cpL2From" type="time" value="${escHtml(cur.late2From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
-                            <div class="flex items-center gap-1"><input id="cpL2Pct" type="number" min="0" max="200" value="${Number(cur.late2Pct || 100)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                            <input id="cpL2To" type="time" value="${escHtml(cur.late2To)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpL2Pct" type="number" min="0" max="200" value="${Number(cur.late2Pct || 50)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
+                        </div>
+                        <div class="grid grid-cols-3 gap-1.5 items-center">
+                            <span class="text-[10px] font-bold text-slate-600 col-span-1">Sau giờ:</span>
+                            <input id="cpL3From" type="time" value="${escHtml(cur.late3From)}" class="border rounded-lg p-1.5 font-bold bg-slate-50">
+                            <div class="flex items-center gap-1"><input id="cpL3Pct" type="number" min="0" max="200" value="${Number(cur.late3Pct || 100)}" class="w-full border rounded-lg p-1.5 font-bold text-right bg-white"><span class="font-extrabold">%</span></div>
                         </div>
                     </div>
 
@@ -11693,9 +11704,12 @@
                 late1From: document.getElementById('cpL1From')?.value || '13:00',
                 late1To: document.getElementById('cpL1To')?.value || '15:00',
                 late1Pct: Math.max(0, Number(document.getElementById('cpL1Pct')?.value || 0)),
-                late2From: document.getElementById('cpL2From')?.value || '17:00',
-                late2To: '23:59',
-                late2Pct: Math.max(0, Number(document.getElementById('cpL2Pct')?.value || 100))
+                late2From: document.getElementById('cpL2From')?.value || '15:00',
+                late2To: document.getElementById('cpL2To')?.value || '17:00',
+                late2Pct: Math.max(0, Number(document.getElementById('cpL2Pct')?.value || 50)),
+                late3From: document.getElementById('cpL3From')?.value || '17:00',
+                late3To: '23:59',
+                late3Pct: Math.max(0, Number(document.getElementById('cpL3Pct')?.value || 100))
             };
             const reason = (document.getElementById('cpReason')?.value || '').trim();
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
@@ -11746,7 +11760,7 @@
                 createdAtText: nowText
             });
             const notifyTargets = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
-            const summaryMsg = `CI ${np.standardCheckIn} • CO ${np.standardCheckOut} | Sớm: ${np.early1From}-${np.early1To} (${np.early1Pct}%), ${np.early2From}-${np.early2To} (${np.early2Pct}%), ${np.early3From}-${np.early3To} (${np.early3Pct}%) | Trễ: ${np.late1From}-${np.late1To} (${np.late1Pct}%), sau ${np.late2From} (${np.late2Pct}%)`;
+            const summaryMsg = `CI ${np.standardCheckIn} • CO ${np.standardCheckOut} | Sớm: ${np.early1From}-${np.early1To} (${np.early1Pct}%), ${np.early2From}-${np.early2To} (${np.early2Pct}%), ${np.early3From}-${np.early3To} (${np.early3Pct}%) | Trễ: ${np.late1From}-${np.late1To} (${np.late1Pct}%), ${np.late2From}-${np.late2To} (${np.late2Pct}%), sau ${np.late3From || '17:00'} (${np.late3Pct ?? 100}%)`;
             await addDoc(pubCol('operations'), {
                 kind: 'price_alert',
                 alertType: 'checkin_policy_approved',
@@ -11782,7 +11796,7 @@
             const lateTier = document.getElementById('bdLateCoTier')?.value || 'none';
             const pol = getActiveCheckinPolicy();
             const earlyPct = earlyTier === 'early1' ? Number(pol.early1Pct || 0) : (earlyTier === 'early2' ? Number(pol.early2Pct || 20) : (earlyTier === 'early3' ? Number(pol.early3Pct || 50) : 0));
-            const latePct = lateTier === 'late1' ? Number(pol.late1Pct || 20) : (lateTier === 'late2' ? Number(pol.late2Pct || 100) : 0);
+            const latePct = lateTier === 'late1' ? Number(pol.late1Pct || 20) : (lateTier === 'late2' ? Number(pol.late2Pct || 50) : (lateTier === 'late3' ? Number(pol.late3Pct || 100) : 0));
 
             await updateDoc(pubDoc('bookings', bk.id), {
                 earlyCheckInTier: earlyTier,
@@ -12210,7 +12224,7 @@
             if (d.decisionType === 'checkin_policy') {
                 const np = d.newPolicy || {};
                 const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ') : (d.approvedByName || '');
-                const summaryText = `CI chuẩn: ${np.standardCheckIn || '14:00'} • CO chuẩn: ${np.standardCheckOut || '12:00'} | CI sớm ${np.early1From}–${np.early1To}: ${np.early1Pct}% • ${np.early2From}–${np.early2To}: ${np.early2Pct}% • ${np.early3From}–${np.early3To}: ${np.early3Pct}% | CO trễ ${np.late1From}–${np.late1To}: ${np.late1Pct}% • Sau ${np.late2From}: ${np.late2Pct}% (Doanh thu phòng)`;
+                const summaryText = `CI chuẩn: ${np.standardCheckIn || '14:00'} • CO chuẩn: ${np.standardCheckOut || '12:00'} | CI sớm ${np.early1From}–${np.early1To}: ${np.early1Pct}% • ${np.early2From}–${np.early2To}: ${np.early2Pct}% • ${np.early3From}–${np.early3To}: ${np.early3Pct}% | CO trễ ${np.late1From}–${np.late1To}: ${np.late1Pct}% • ${np.late2From}–${np.late2To}: ${np.late2Pct}% • Sau ${np.late3From || '17:00'}: ${np.late3Pct ?? 100}% (Doanh thu phòng)`;
                 openPaymentReceiptModal({
                     voucherMode: 'income',
                     title: 'QUYẾT ĐỊNH PHỤ THU CHECK-IN / CHECK-OUT',
