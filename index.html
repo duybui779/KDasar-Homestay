@@ -123,6 +123,140 @@
     <!-- KHUNG IN PHIẾU CHUYÊN DỤNG -->
     <div id="docPrintSheet" class="hidden print:block p-4 bg-white text-slate-900"></div>
 
+
+    <!-- MODAL DANH MỤC TẠO CHỨNG TỪ -->
+    <div id="docCreateHubModal" class="fixed inset-0 bg-slate-950/85 z-[113] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-indigo-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-file-circle-plus mr-1.5 text-amber-300"></i>Danh Mục Tạo Chứng Từ</h3>
+                    <p class="text-[10px] text-indigo-200 mt-0.5">Điền thủ công để phát hành phiếu • Số phiếu tự động nhảy theo thứ tự hệ thống</p>
+                </div>
+                <button type="button" onclick="closeDocCreateHubModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div id="docCreateHubBody" class="p-3.5 sm:p-4 overflow-y-auto flex-1 bg-slate-50 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- MODAL TẠO CHỨNG TỪ THỦ CÔNG (KPT / KPC / KPN / KPX) -->
+    <div id="manualDocModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-slate-300 overflow-hidden my-auto">
+            <div id="manualDocHeader" class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 id="manualDocTitle" class="font-extrabold text-sm uppercase tracking-wide">Tạo Chứng Từ Thủ Công</h3>
+                    <p id="manualDocNextCode" class="text-[11px] text-amber-300 font-mono font-bold mt-0.5">Số phiếu dự kiến: ---</p>
+                </div>
+                <button type="button" onclick="closeManualDocModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-2.5 text-xs">
+                <input type="hidden" id="manualDocType" value="KPC">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ngày lập phiếu</label>
+                        <input id="manualDocDate" type="date" class="w-full border rounded-xl p-2 font-semibold bg-white">
+                    </div>
+                    <div id="manualDocCatWrap">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Loại / Hạng mục</label>
+                        <input id="manualDocCat" type="text" placeholder="VD: Mua sắm, Điện nước..." class="w-full border rounded-xl p-2 font-semibold bg-white">
+                    </div>
+                    <div id="manualDocFnbWrap" class="hidden">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Chọn mặt hàng kho</label>
+                        <select id="manualDocFnbId" class="w-full border rounded-xl p-2 font-bold bg-white"></select>
+                    </div>
+                </div>
+                <div>
+                    <label id="manualDocDescLbl" class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nội dung / Mặt hàng *</label>
+                    <input id="manualDocDesc" type="text" placeholder="Nhập ngắn gọn nội dung / tên mặt hàng..." class="w-full border rounded-xl p-2 font-semibold bg-white">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div id="manualDocAmtWrap">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số tiền (VNĐ) *</label>
+                        <input id="manualDocAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="0" class="w-full border rounded-xl p-2 font-extrabold text-indigo-800 bg-white">
+                    </div>
+                    <div id="manualDocQtyWrap" class="hidden">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số lượng *</label>
+                        <input id="manualDocQty" type="number" min="1" step="1" value="1" class="w-full border rounded-xl p-2 font-extrabold text-sky-800 bg-white">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ghi chú thêm</label>
+                        <input id="manualDocNote" type="text" placeholder="Tùy chọn..." class="w-full border rounded-xl p-2 bg-white">
+                    </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
+                    Số phiếu chính thức sẽ tự động cấp phát tăng dần theo chuỗi hệ thống ngay khi bấm Phát hành.
+                </div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                <button type="button" onclick="closeManualDocModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Hủy</button>
+                <button type="button" onclick="submitManualDocForm()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">
+                    <i class="fa-solid fa-paper-plane mr-1"></i>PHÁT HÀNH PHIẾU
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PHIẾU YÊU CẦU - ĐỀ XUẤT (KYC/00001) -->
+    <div id="proposalReqModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-amber-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-amber-600 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-file-signature mr-1.5"></i>Phiếu Yêu Cầu - Đề Xuất</h3>
+                    <p id="propNextCodeLbl" class="text-[11px] text-amber-100 font-mono font-bold mt-0.5">Mã dự kiến: KYC/00001</p>
+                </div>
+                <button type="button" onclick="closeProposalReqModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-2.5 text-xs">
+                <div class="grid grid-cols-3 gap-2 bg-amber-50/70 p-2.5 rounded-xl border border-amber-200">
+                    <div>
+                        <span class="text-[9px] font-bold text-slate-500 uppercase block">Tên nhân sự</span>
+                        <b id="propStaffName" class="text-slate-900 block truncate">-</b>
+                    </div>
+                    <div>
+                        <span class="text-[9px] font-bold text-slate-500 uppercase block">Mã số NV</span>
+                        <b id="propStaffCode" class="font-mono text-indigo-800 block truncate">-</b>
+                    </div>
+                    <div>
+                        <span class="text-[9px] font-bold text-slate-500 uppercase block">Chức vụ</span>
+                        <b id="propStaffRole" class="text-slate-800 block truncate">-</b>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Hạng mục đề xuất</label>
+                        <select id="propCategory" class="w-full border rounded-xl p-2 font-bold bg-white">
+                            <option value="Mua sắm thêm">🛒 Mua sắm thêm</option>
+                            <option value="Sửa chữa / Bảo trì">🔧 Sửa chữa / Bảo trì</option>
+                            <option value="Vật tư / Hàng hóa">📦 Vật tư / Hàng hóa</option>
+                            <option value="Nhân sự / Vận hành">📋 Nhân sự / Vận hành</option>
+                            <option value="Đề xuất khác">📝 Đề xuất khác</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Dự trù chi phí (VNĐ)</label>
+                        <input id="propEstAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Không bắt buộc" class="w-full border rounded-xl p-2 font-extrabold text-amber-800 bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiêu đề ngắn gọn (hiển thị 1 dòng) *</label>
+                    <input id="propTitle" type="text" placeholder="VD: Mua thêm 2 bộ chăn ga phòng P.102" class="w-full border rounded-xl p-2 font-bold bg-white">
+                </div>
+                <div>
+                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nội dung yêu cầu chi tiết *</label>
+                    <textarea id="propContent" rows="4" placeholder="Mô tả rõ lý do, số lượng, nhà cung cấp hoặc vấn đề cần Ban Giám đốc xem xét thông qua..." class="w-full border rounded-xl p-2 bg-white"></textarea>
+                </div>
+                <div class="p-2.5 rounded-xl bg-sky-50 border border-sky-200 text-[10px] text-sky-900 font-semibold">
+                    Phiếu sẽ được gửi trình <b>2 Giám đốc</b> xem xét. Sau khi duyệt hoặc từ chối, bạn vẫn luôn xem lại được <b>Ý kiến của Giám đốc</b> trong Hộp thư và Quản lý chứng từ.
+                </div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                <button type="button" onclick="closeProposalReqModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Hủy</button>
+                <button type="button" onclick="submitProposalRequest()" class="flex-1 bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">
+                    <i class="fa-solid fa-paper-plane mr-1"></i>GỬI TRÌNH 2 GIÁM ĐỐC
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL QUẢN LÝ HÓA ĐƠN & CHỨNG TỪ HỆ THỐNG -->
     <div id="docArchiveModal" class="fixed inset-0 bg-slate-950/85 z-[112] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
@@ -1827,6 +1961,20 @@
                             <i class="fa-solid fa-eye"></i><span>Ẩn/Hiện số</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Nút mở Danh Mục Tạo Chứng Từ -->
+                <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center space-x-2.5 min-w-0">
+                        <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-file-circle-plus"></i></span>
+                        <div class="min-w-0">
+                            <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase truncate">Danh Mục Tạo Chứng Từ</h4>
+                            <p class="text-[10px] text-slate-500 truncate">Phát hành thủ công phiếu thu/chi/kho &amp; Phiếu Yêu Cầu (KYC)</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="openDocCreateHubModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-plus"></i><span>Tạo Chứng Từ</span>
+                    </button>
                 </div>
 
                 <!-- Tồn quỹ lũy kế -->
@@ -8597,8 +8745,8 @@
             const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
             const isRejected = a.status === 'rejected';
             const uEmailLow = (user?.email || '').trim().toLowerCase();
-            const alreadySignedWelfare = a.isWelfareReq && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
-            const canApproveNow = isPending && exec && (a.isWelfareReq ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
+            const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+            const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
             const header = document.getElementById('appDetailHeader');
             if (isPending) {
@@ -8617,7 +8765,49 @@
             document.getElementById('appDetailSub').innerText = statusText;
 
             let settlementDetailHtml = '';
-            if (a.welfareType === 'checkin_policy_decision') {
+            if (a.isProposalReq) {
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const opinions = Array.isArray(a.directorOpinions) ? a.directorOpinions : [];
+                const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const opHtml = opinions.length
+                    ? opinions.map(op => `
+                        <div class="p-2 rounded-xl border ${op.action === 'reject' ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <b class="${op.action === 'reject' ? 'text-rose-800' : 'text-emerald-800'}">${escHtml(op.name || 'Giám đốc')} (${op.action === 'reject' ? 'Từ chối' : 'Đồng ý'})</b>
+                                <span class="text-slate-400">${escHtml(op.atText || '')}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-800 mt-1 font-semibold">${escHtml(op.opinion || 'Không ghi ý kiến thêm.')}</p>
+                        </div>`).join('')
+                    : `<p class="text-[11px] text-slate-400 italic">Chưa có ý kiến từ Ban Giám đốc.</p>`;
+                const canSignProp = isPending && exec && !approvers.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-amber-300 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-amber-900 uppercase">📝 Phiếu Yêu Cầu - Đề Xuất <span class="font-mono text-indigo-800">${escHtml(a.docCode || 'KYC/')}</span></span>
+                            <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2 rounded-xl border text-[11px]">
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Nhân sự</span><b>${escHtml(a.requestedByName || '-')}</b></div>
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Mã NV</span><b class="font-mono text-indigo-800">${escHtml(a.requestedByCode || '-')}</b></div>
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Chức vụ</span><b>${escHtml(a.requestedByRole || '-')}</b></div>
+                        </div>
+                        <div class="space-y-1">
+                            <p class="text-[11px]"><b>Hạng mục:</b> ${escHtml(a.category || '-')}${a.estAmt > 0 ? ` • <b>Dự trù:</b> <span class="text-amber-800 font-extrabold">${money(a.estAmt)}</span>` : ''}</p>
+                            <p class="text-[11px]"><b>Tiêu đề:</b> ${escHtml(a.title || a.text || '-')}</p>
+                            <div class="p-2.5 rounded-xl bg-amber-50/50 border border-amber-200 text-[11px] whitespace-pre-wrap">${escHtml(a.content || '-')}</div>
+                        </div>
+                        <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                            <b class="text-[10px] uppercase text-slate-600 block">💬 Ý kiến của Ban Giám đốc:</b>
+                            ${opHtml}
+                        </div>
+                        ${canSignProp ? `
+                        <div class="space-y-1 pt-2 border-t border-slate-200">
+                            <label class="text-[10px] font-extrabold uppercase text-indigo-900 block">Nhập ý kiến của Giám đốc (nhân sự sẽ xem được):</label>
+                            <textarea id="proposalDirectorOpinion" rows="2" placeholder="VD: Đồng ý mua đúng ngân sách / Cần báo giá thêm..." class="w-full border-2 border-indigo-300 rounded-xl p-2 text-xs bg-white"></textarea>
+                        </div>` : ''}
+                    </div>
+                `;
+            } else if (a.welfareType === 'checkin_policy_decision') {
                 const op = a.oldPolicy || {};
                 const np = a.newPolicy || {};
                 const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
@@ -8837,6 +9027,47 @@
             const approverEmail = (user?.email || '').trim().toLowerCase();
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+
+            if (item.isProposalReq) {
+                const existingApprovers = Array.isArray(item.approvedByList) ? item.approvedByList.slice() : [];
+                const alreadyApproved = existingApprovers.some(x => (approverEmail && String(x.email || '').toLowerCase() === approverEmail) || (user?.id && x.id === user.id));
+                if (alreadyApproved) {
+                    toast('🔒 Bạn đã duyệt phiếu yêu cầu này rồi — Đang chờ Giám đốc còn lại duyệt!');
+                    return;
+                }
+                const opEl = document.getElementById('proposalDirectorOpinion');
+                const opinion = opEl ? opEl.value.trim() : '';
+                existingApprovers.push({ id: user?.id || '', email: approverEmail, name: approverName, atText: nowText });
+                const existingOpinions = Array.isArray(item.directorOpinions) ? item.directorOpinions.slice() : [];
+                existingOpinions.push({ id: user?.id || '', email: approverEmail, name: approverName, action: 'approve', opinion: opinion || 'Đồng ý thông qua.', atText: nowText });
+                const requiredCount = Number(item.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const isFinal = existingApprovers.length >= requiredCount;
+                await updateDoc(pubDoc('operations', id), {
+                    approvedByList: existingApprovers,
+                    directorOpinions: existingOpinions,
+                    status: isFinal ? 'approved' : 'pending_dir2',
+                    done: isFinal,
+                    lastApprovedByName: approverName,
+                    lastApprovedAtText: nowText,
+                    ...(isFinal ? { approvedByName: existingApprovers.map(x => x.name).join(' & '), approvedAtText: nowText } : {})
+                });
+                if (isFinal) {
+                    await addDoc(pubCol('operations'), {
+                        kind: 'welfare_status_notice',
+                        targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                        targetId: item.requestedById || '',
+                        title: `✅ Đã duyệt ${item.docCode || 'KYC'}: ${item.title || item.text || ''}`,
+                        detail: `Ý kiến GĐ: ${existingOpinions.map(o => `${o.name}: ${o.opinion}`).join(' | ')}`,
+                        readBy: [],
+                        createdAtMs: Date.now()
+                    });
+                    toast(`✅ Đã duyệt hoàn tất ${item.docCode || 'phiếu yêu cầu'} (${existingApprovers.length}/${requiredCount} GĐ)!`);
+                } else {
+                    toast(`✅ Đã ghi nhận duyệt (1/${requiredCount} GĐ) — Đã chuyển Giám đốc thứ 2 xem xét!`);
+                }
+                if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                return;
+            }
 
             if (item.isWelfareReq) {
                 const existingApprovers = Array.isArray(item.approvedByList) ? item.approvedByList.slice() : [];
@@ -9076,8 +9307,35 @@
                 return;
             }
 
+            const approverEmail = (user?.email || '').trim().toLowerCase();
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            if (item.isProposalReq) {
+                const opEl = document.getElementById('proposalDirectorOpinion');
+                const opinion = opEl ? opEl.value.trim() : '';
+                const existingOpinions = Array.isArray(item.directorOpinions) ? item.directorOpinions.slice() : [];
+                existingOpinions.push({ id: user?.id || '', email: approverEmail, name: approverName, action: 'reject', opinion: opinion || 'Không thông qua.', atText: nowText });
+                await updateDoc(pubDoc('operations', id), {
+                    done: true,
+                    status: 'rejected',
+                    directorOpinions: existingOpinions,
+                    approvedByName: approverName,
+                    approvedByEmail: user?.email || '',
+                    approvedAtText: nowText
+                });
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                    targetId: item.requestedById || '',
+                    title: `❌ Từ chối ${item.docCode || 'KYC'}: ${item.title || item.text || ''}`,
+                    detail: `Từ chối bởi ${approverName} • Ý kiến: ${opinion || 'Không thông qua.'}`,
+                    readBy: [],
+                    createdAtMs: Date.now()
+                });
+                toast(`❌ Đã từ chối ${item.docCode || 'phiếu yêu cầu'} và lưu ý kiến Giám đốc!`);
+                if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                return;
+            }
             if (item.isWelfareReq) {
                 await updateDoc(pubDoc('operations', id), {
                     done: true,
@@ -9482,8 +9740,8 @@
                 const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
                 const isRejected = a.status === 'rejected';
                 const uEmailLow = (user?.email || '').trim().toLowerCase();
-                const alreadySignedWelfare = a.isWelfareReq && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
-                const canApproveNow = isPending && exec && (a.isWelfareReq ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
+                const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
                 let cardCls = 'bg-slate-50 border-slate-200';
                 let badgeHtml = '';
@@ -14463,6 +14721,7 @@ ${detailText}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || l.createdAtText || '-',
                     content: `${l.cat ? `[${l.cat}] ` : ''}${l.desc || ''}`.trim(),
+                    shortContent: String(l.desc || l.cat || '-').trim(),
                     amountText: `${isIn ? '+' : '-'}${money(l.amt || 0)}`,
                     amountCls: isIn ? 'text-emerald-700' : 'text-rose-700',
                     statusText: l.by ? `Người lập: ${l.by}` : '',
@@ -14481,6 +14740,7 @@ ${detailText}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || '-',
                     content: `Khách: ${inv.guest || '-'} • Phòng: ${inv.room || '-'}${inv.checkIn ? ` (${fmtShortVN(inv.checkIn)} ➔ ${fmtShortVN(inv.checkOut)})` : ''}`,
+                    shortContent: `${inv.guest || '-'}${inv.room ? ' • ' + inv.room : ''}`,
                     amountText: money(inv.total || 0),
                     amountCls: 'text-indigo-800',
                     statusText: inv.dep > 0 ? `Đã cọc ${money(inv.dep)}` : '',
@@ -14503,6 +14763,7 @@ ${detailText}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || d.createdAtText || '-',
                     content: `${isOta ? `[${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}] ` : '[Khách trực tiếp] '}${d.guestName || d.guest || '-'}${d.room ? ` • ${d.room}` : ''}${d.checkIn ? ` (${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)})` : ''}`,
+                    shortContent: `${d.guestName || d.guest || '-'}${d.source ? ' (' + d.source + ')' : ''}`,
                     amountText: money(d.amt || 0),
                     amountCls: d.paid ? 'text-emerald-700' : 'text-purple-800',
                     statusText: statusTxt,
@@ -14521,6 +14782,7 @@ ${detailText}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || a.createdAtText || '-',
                     content: `${a.text || '-'} • Người ứng: ${a.by || 'NV'}`,
+                    shortContent: String(a.text || '-').trim(),
                     amountText: money(a.amt || 0),
                     amountCls: 'text-amber-800',
                     statusText: a.settled ? `✅ Đã quyết toán (${money(a.spent || a.amt)})` : '⏳ Đang treo',
@@ -14547,6 +14809,7 @@ ${detailText}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || m.createdAtText || '-',
                     content: `${itemCode ? `[${itemCode}] ` : ''}${itemName} (SL: ${m.qty || 0}${unit ? ' ' + unit : ''})${batchCode ? ` • Lô: ${batchCode}` : ''}${m.note ? ` • ${m.note}` : ''}`,
+                    shortContent: itemName,
                     amountText: `${isIn ? '+' : '-'}${m.qty || 0} ${unit}`.trim(),
                     amountCls: isIn ? 'text-sky-700' : 'text-orange-700',
                     statusText: creator ? `Người lập: ${creator}` : '',
@@ -14570,6 +14833,7 @@ ${detailText}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || w.requestedAtText || '-',
                     content: `${w.targetStaffCode || ''} ${w.targetStaffName || '-'} • ${w.reason || w.welfareReason || '-'}`,
+                    shortContent: String(w.targetStaffName || '-').trim(),
                     amountText: wType === 'advance' ? money(w.advanceAmt || 0) : (isApp ? 'Đã duyệt' : (isRej ? 'Từ chối' : 'Chờ duyệt')),
                     amountCls: isApp ? 'text-emerald-700' : (isRej ? 'text-rose-700' : 'text-amber-700'),
                     statusText: isApp ? `✅ Đã phát hành (${w.approvedByName || 'GĐ'})` : (isRej ? '❌ Từ chối' : '⏳ Chờ Giám đốc duyệt'),
@@ -14599,6 +14863,28 @@ ${detailText}`,
                     statusText: o.approvedByName ? `Duyệt: ${o.approvedByName}` : '',
                     sortMs: Number(o.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
                     rawId: o.id
+                });
+            });
+
+            (operationsList || []).filter(o => o.kind === 'approval' && o.isProposalReq).forEach(p => {
+                const dateISO = p.date || (p.createdAt ? String(p.createdAt).slice(0, 10) : '');
+                const isApp = p.status === 'approved' || (p.done && p.status !== 'rejected');
+                const isRej = p.status === 'rejected';
+                const opinions = Array.isArray(p.directorOpinions) ? p.directorOpinions : [];
+                const lastOp = opinions.length ? opinions[opinions.length - 1].opinion : '';
+                docs.push({
+                    tabKey: 'KYC',
+                    typeLabel: 'Phiếu Yêu Cầu - Đề Xuất',
+                    code: p.docCode || `KYC/#${String(p.id || '').slice(-5).toUpperCase()}`,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || p.requestedAtText || '-',
+                    content: `${p.title || p.text || '-'} • ${p.content || ''} • NV: ${p.requestedByName || ''}${lastOp ? ` • Ý kiến GĐ: ${lastOp}` : ''}`,
+                    shortContent: String(p.title || p.category || p.text || '-').trim(),
+                    amountText: p.estAmt > 0 ? money(p.estAmt) : (isApp ? 'Đã duyệt' : (isRej ? 'Từ chối' : 'Chờ duyệt')),
+                    amountCls: isApp ? 'text-emerald-700' : (isRej ? 'text-rose-700' : 'text-amber-700'),
+                    statusText: isApp ? '✅ Đã duyệt' : (isRej ? '❌ Từ chối' : '⏳ Chờ 2 GĐ'),
+                    sortMs: Number(p.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: p.id
                 });
             });
 
@@ -14663,7 +14949,8 @@ ${detailText}`,
                 { key: 'KNP', label: '🌴 Nghỉ Phép' },
                 { key: 'KTU', label: '💵 Tạm Ứng Lương' },
                 { key: 'KTV', label: '🚪 Thôi Việc' },
-                { key: 'KQĐ', label: '📜 Quyết Định' }
+                { key: 'KQĐ', label: '📜 Quyết Định' },
+                { key: 'KYC', label: '📝 Yêu Cầu - Đề Xuất' }
             ];
 
             tabsBar.innerHTML = tabDefs.map(t => {
@@ -14704,22 +14991,17 @@ ${detailText}`,
 
             const rowsHtml = filtered.map(d => `
                 <tr onclick="openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="border-b border-slate-100 hover:bg-indigo-50/70 cursor-pointer transition">
-                    <td class="py-2.5 px-2.5 align-top whitespace-nowrap">
+                    <td class="py-2 px-2 align-middle whitespace-nowrap">
                         <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-indigo-900 border border-slate-200">${escHtml(d.code)}</span>
                         <span class="block text-[9px] text-slate-400 font-bold mt-0.5">${escHtml(d.typeLabel)}</span>
                     </td>
-                    <td class="py-2.5 px-2.5 align-top whitespace-nowrap font-semibold text-slate-700">${escHtml(d.dateDisplay)}</td>
-                    <td class="py-2.5 px-2.5 align-top">
-                        <div class="flex flex-wrap items-start justify-between gap-2">
-                            <div class="min-w-0 flex-1">
-                                <p class="font-bold text-slate-900 leading-snug">${escHtml(d.content)}</p>
-                                ${d.statusText ? `<p class="text-[10px] text-slate-500 mt-0.5">${escHtml(d.statusText)}</p>` : ''}
-                            </div>
-                            <div class="text-right shrink-0">
-                                <span class="font-extrabold text-xs ${d.amountCls}">${escHtml(d.amountText)}</span>
-                                <span class="block text-[9px] text-indigo-600 font-bold mt-0.5">Xem / Lưu ảnh / In &raquo;</span>
-                            </div>
-                        </div>
+                    <td class="py-2 px-2 align-middle whitespace-nowrap font-semibold text-slate-700 text-[11px]">${escHtml(d.dateDisplay)}</td>
+                    <td class="py-2 px-2 align-middle max-w-[160px] sm:max-w-[260px]">
+                        <p class="font-bold text-slate-900 text-[11px] whitespace-nowrap truncate" title="${escHtml(d.content)}">${escHtml(d.shortContent || d.content)}</p>
+                    </td>
+                    <td class="py-2 px-2 align-middle text-right whitespace-nowrap">
+                        <span class="font-extrabold text-[11px] ${d.amountCls}">${escHtml(d.amountText)}</span>
+                        <span class="block text-[9px] text-indigo-600 font-bold">Xem &raquo;</span>
                     </td>
                 </tr>
             `).join('');
@@ -14729,9 +15011,10 @@ ${detailText}`,
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-900 text-white text-[10px] uppercase">
-                                <th class="py-2.5 px-2.5 font-extrabold">Mã phiếu</th>
-                                <th class="py-2.5 px-2.5 font-extrabold">Ngày</th>
-                                <th class="py-2.5 px-2.5 font-extrabold">Nội dung</th>
+                                <th class="py-2 px-2 font-extrabold whitespace-nowrap">Mã phiếu</th>
+                                <th class="py-2 px-2 font-extrabold whitespace-nowrap">Ngày</th>
+                                <th class="py-2 px-2 font-extrabold whitespace-nowrap">Nội dung</th>
+                                <th class="py-2 px-2 font-extrabold text-right whitespace-nowrap">Giá trị</th>
                             </tr>
                         </thead>
                         <tbody>${rowsHtml}</tbody>
@@ -14741,6 +15024,10 @@ ${detailText}`,
         }
 
         function openArchiveDocument(tabKey, rawId) {
+            if (tabKey === 'KYC') {
+                openApprovalDetailModal(rawId);
+                return;
+            }
             if (tabKey === 'KHD') {
                 openSavedInvoiceModal(rawId);
                 return;
@@ -14857,8 +15144,185 @@ ${detailText}`,
             }
         }
 
+
+        function openDocCreateHubModal() {
+            const body = document.getElementById('docCreateHubBody');
+            if (!body) return;
+            const cards = [
+                { title: 'Phiếu Thu', code: getNextDocCode('KPT/', ledgerList), desc: 'Lập phiếu thu tiền thủ công vào sổ quỹ', color: 'border-emerald-300 bg-emerald-50/50 text-emerald-900', btn: 'bg-emerald-600 hover:bg-emerald-700', action: "openManualDocModal('KPT')" },
+                { title: 'Phiếu Chi', code: getNextDocCode('KPC/', ledgerList), desc: 'Lập phiếu chi tiền thủ công vào sổ quỹ', color: 'border-rose-300 bg-rose-50/50 text-rose-900', btn: 'bg-rose-600 hover:bg-rose-700', action: "openManualDocModal('KPC')" },
+                { title: 'Phiếu Nhập Kho', code: getNextDocCode('KPN/', fnbMovementsList), desc: 'Ghi nhận nhập hàng hóa / vật tư vào kho', color: 'border-sky-300 bg-sky-50/50 text-sky-900', btn: 'bg-sky-600 hover:bg-sky-700', action: "openManualDocModal('KPN')" },
+                { title: 'Phiếu Xuất Kho', code: getNextDocCode('KPX/', fnbMovementsList), desc: 'Ghi nhận xuất hàng hóa / vật tư khỏi kho', color: 'border-orange-300 bg-orange-50/50 text-orange-900', btn: 'bg-orange-600 hover:bg-orange-700', action: "openManualDocModal('KPX')" },
+                { title: 'Phiếu Yêu Cầu - Đề Xuất', code: getNextDocCode('KYC/', operationsList), desc: 'Trình 2 Giám đốc xem xét mua sắm / đề xuất (có ý kiến GĐ)', color: 'border-amber-400 bg-amber-50/70 text-amber-950', btn: 'bg-amber-600 hover:bg-amber-700', action: "openProposalReqModal()" },
+                { title: 'Đơn Nhân Sự (KNP / KTU / KTV)', code: 'Phúc lợi', desc: 'Xin nghỉ phép, tạm ứng lương hoặc đơn xin thôi việc', color: 'border-indigo-300 bg-indigo-50/50 text-indigo-950', btn: 'bg-indigo-600 hover:bg-indigo-700', action: "closeDocCreateHubModal(); openWelfareQuickModal();" }
+            ];
+            body.innerHTML = cards.map(c => `
+                <div class="p-3 rounded-2xl border-2 ${c.color} flex flex-col justify-between gap-2.5 shadow-2xs">
+                    <div>
+                        <div class="flex items-center justify-between gap-1">
+                            <h4 class="font-extrabold text-xs uppercase">${c.title}</h4>
+                            <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white border border-slate-200">${escHtml(c.code)}</span>
+                        </div>
+                        <p class="text-[11px] opacity-80 mt-1">${c.desc}</p>
+                    </div>
+                    <button type="button" onclick="${c.action}" class="w-full ${c.btn} text-white font-extrabold py-2 rounded-xl text-[11px] transition">+ Tạo phiếu này</button>
+                </div>
+            `).join('');
+            document.getElementById('docCreateHubModal')?.classList.remove('hidden');
+        }
+
+        function closeDocCreateHubModal() {
+            document.getElementById('docCreateHubModal')?.classList.add('hidden');
+        }
+
+        function openManualDocModal(type) {
+            closeDocCreateHubModal();
+            const isFnb = (type === 'KPN' || type === 'KPX');
+            const titles = { KPT: 'Lập Phiếu Thu Thủ Công', KPC: 'Lập Phiếu Chi Thủ Công', KPN: 'Lập Phiếu Nhập Kho', KPX: 'Lập Phiếu Xuất Kho' };
+            const colors = { KPT: 'bg-emerald-700', KPC: 'bg-rose-700', KPN: 'bg-sky-700', KPX: 'bg-orange-600' };
+            document.getElementById('manualDocType').value = type;
+            document.getElementById('manualDocHeader').className = `p-3.5 sm:p-4 ${colors[type] || 'bg-slate-900'} text-white flex items-center justify-between shrink-0`;
+            document.getElementById('manualDocTitle').innerText = titles[type] || 'Tạo Chứng Từ';
+            const nextCode = getNextDocCode(type + '/', isFnb ? fnbMovementsList : ledgerList);
+            document.getElementById('manualDocNextCode').innerText = `Số phiếu dự kiến: ${nextCode}`;
+            document.getElementById('manualDocDate').value = TODAY_STR;
+            document.getElementById('manualDocCat').value = '';
+            document.getElementById('manualDocDesc').value = '';
+            document.getElementById('manualDocAmt').value = '';
+            document.getElementById('manualDocQty').value = '1';
+            document.getElementById('manualDocNote').value = '';
+
+            document.getElementById('manualDocCatWrap').classList.toggle('hidden', isFnb);
+            document.getElementById('manualDocAmtWrap').classList.toggle('hidden', isFnb);
+            document.getElementById('manualDocFnbWrap').classList.toggle('hidden', !isFnb);
+            document.getElementById('manualDocQtyWrap').classList.toggle('hidden', !isFnb);
+            document.getElementById('manualDocDescLbl').innerText = isFnb ? 'Tên mặt hàng (nếu không chọn ở trên)' : 'Nội dung / Mặt hàng *';
+
+            if (isFnb) {
+                const sel = document.getElementById('manualDocFnbId');
+                sel.innerHTML = `<option value="">-- Nhập tay / Không chọn --</option>` +
+                    (fnbList || []).map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${f.stock || 0} ${escHtml(f.unit || '')})</option>`).join('');
+            }
+            document.getElementById('manualDocModal')?.classList.remove('hidden');
+        }
+
+        function closeManualDocModal() {
+            document.getElementById('manualDocModal')?.classList.add('hidden');
+        }
+
+        async function submitManualDocForm() {
+            const type = document.getElementById('manualDocType').value;
+            const dateVal = document.getElementById('manualDocDate').value || TODAY_STR;
+            const note = (document.getElementById('manualDocNote').value || '').trim();
+            const isFnb = (type === 'KPN' || type === 'KPX');
+
+            if (isFnb) {
+                const fnbId = document.getElementById('manualDocFnbId').value;
+                const manualName = (document.getElementById('manualDocDesc').value || '').trim();
+                const qty = Math.max(0, Number(document.getElementById('manualDocQty').value || 0));
+                if (qty <= 0) { toast('⚠️ Nhập số lượng lớn hơn 0!'); return; }
+                const item = fnbId ? (fnbList || []).find(f => f.id === fnbId) : null;
+                if (!item && !manualName) { toast('⚠️ Chọn mặt hàng kho hoặc nhập tên mặt hàng!'); return; }
+                const mvType = type === 'KPN' ? 'IN' : 'OUT';
+                const docCode = await recordFnbMovement(fnbId || '', mvType, qty, note || (mvType === 'IN' ? 'Nhập kho thủ công' : 'Xuất kho thủ công'), dateVal, {
+                    itemName: item?.name || manualName,
+                    unit: item?.unit || ''
+                });
+                if (item && db) {
+                    const nextStock = mvType === 'IN' ? Number(item.stock || 0) + qty : Math.max(0, Number(item.stock || 0) - qty);
+                    await updateDoc(pubDoc('fnb', item.id), { stock: nextStock });
+                }
+                closeManualDocModal();
+                toast(`✅ Đã phát hành ${docCode || type}!`);
+                renderDocArchiveList();
+                return;
+            }
+
+            const cat = (document.getElementById('manualDocCat').value || '').trim() || (type === 'KPT' ? 'Thu khác' : 'Chi khác');
+            const desc = (document.getElementById('manualDocDesc').value || '').trim();
+            const amt = parseVndNumber(document.getElementById('manualDocAmt').value);
+            if (!desc) { toast('⚠️ Nhập nội dung / mặt hàng!'); return; }
+            if (!Number.isFinite(amt) || amt <= 0) { toast('⚠️ Nhập số tiền hợp lệ lớn hơn 0!'); return; }
+            const lType = type === 'KPT' ? 'IN' : 'OUT';
+            const docCode = await recordLedgerEntry(lType, cat, desc, amt, 'manual_doc', '', dateVal, { note });
+            closeManualDocModal();
+            toast(`✅ Đã phát hành ${docCode || type}!`);
+            renderDocArchiveList();
+        }
+
+        function openProposalReqModal() {
+            closeDocCreateHubModal();
+            const user = getCurrentStaffProfile();
+            const nextCode = getNextDocCode('KYC/', operationsList);
+            document.getElementById('propNextCodeLbl').innerText = `Mã dự kiến: ${nextCode}`;
+            document.getElementById('propStaffName').innerText = user?.name || 'Chưa rõ';
+            document.getElementById('propStaffCode').innerText = user?.staffCode || user?.code || (user?.id ? String(user.id).slice(-5).toUpperCase() : 'NV');
+            document.getElementById('propStaffRole').innerText = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
+            document.getElementById('propTitle').value = '';
+            document.getElementById('propContent').value = '';
+            document.getElementById('propEstAmt').value = '';
+            document.getElementById('proposalReqModal')?.classList.remove('hidden');
+        }
+
+        function closeProposalReqModal() {
+            document.getElementById('proposalReqModal')?.classList.add('hidden');
+        }
+
+        async function submitProposalRequest() {
+            const user = getCurrentStaffProfile();
+            const title = (document.getElementById('propTitle').value || '').trim();
+            const body = (document.getElementById('propContent').value || '').trim();
+            const category = document.getElementById('propCategory').value || 'Đề xuất khác';
+            const estAmt = parseVndNumber(document.getElementById('propEstAmt').value);
+            if (!title) { toast('⚠️ Nhập tiêu đề ngắn gọn của đề xuất!'); return; }
+            if (!body) { toast('⚠️ Nhập nội dung yêu cầu chi tiết!'); return; }
+            if (!db) { toast('⚠️ Chưa kết nối dữ liệu Cloud!'); return; }
+
+            const docCode = await allocateNextDocCode('KYC/');
+            const now = new Date();
+            const roleLbl = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
+            const staffCode = user?.staffCode || user?.code || (user?.id ? String(user.id).slice(-5).toUpperCase() : 'NV');
+            const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+
+            await addDoc(pubCol('operations'), {
+                kind: 'approval',
+                isProposalReq: true,
+                docCode,
+                date: TODAY_STR,
+                category,
+                title,
+                content: body,
+                estAmt: Number.isFinite(estAmt) ? estAmt : 0,
+                text: `[${docCode}] ${title}`,
+                requestedById: user?.id || '',
+                requestedByEmail: (user?.email || '').toLowerCase(),
+                requestedByName: user?.name || 'Nhân viên',
+                requestedByCode: staffCode,
+                requestedByRole: roleLbl,
+                requestedAtText: now.toLocaleString('vi-VN', { hour12: false }),
+                approvedByList: [],
+                directorOpinions: [],
+                requiredApprovals: reqCnt,
+                status: 'pending',
+                done: false,
+                createdAt: now.toISOString(),
+                createdAtMs: now.getTime()
+            });
+            closeProposalReqModal();
+            toast(`✅ Đã gửi ${docCode} trình ${reqCnt} Giám đốc!`);
+            renderDocArchiveList();
+        }
+
         Object.assign(window, {
             hideToast,
+            openDocCreateHubModal,
+            closeDocCreateHubModal,
+            openManualDocModal,
+            closeManualDocModal,
+            submitManualDocForm,
+            openProposalReqModal,
+            closeProposalReqModal,
+            submitProposalRequest,
             fmtVNDate,
             renderStaffWelfareReceiptBody,
             closeActionModal,
