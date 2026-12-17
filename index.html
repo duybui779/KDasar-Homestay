@@ -91,7 +91,7 @@
     </div>
 
     <!-- ================= MODAL XÁC NHẬN / NHẬP LIỆU CHUNG ================= -->
-    <div id="actionModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-4 no-print">
+    <div id="actionModal" class="fixed inset-0 bg-slate-950/85 z-[130] hidden flex items-center justify-center p-4 no-print">
         <div class="bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3 text-xs border border-slate-200">
             <div class="flex justify-between items-center border-b pb-2.5">
                 <h3 id="actModalTitle" class="font-extrabold text-sm text-slate-900 uppercase">Xác nhận thao tác</h3>
@@ -482,6 +482,14 @@
                                     <div>
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Phụ cấp (VNĐ)</label>
                                         <input id="newStfAllowance" type="text" inputmode="numeric" data-vnd="1" value="0" class="w-full border rounded-xl p-2 bg-white font-extrabold text-emerald-700">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-amber-800 uppercase block mb-0.5">Lương thử việc (VNĐ/tháng)</label>
+                                        <input id="newStfProbSalary" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="formatVndInput(this)" placeholder="0 = tính lương chính thức" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-amber-900">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-amber-800 uppercase block mb-0.5">Số ngày thử việc</label>
+                                        <input id="newStfProbDays" type="number" min="0" max="365" value="0" placeholder="VD: 30 hoặc 60" class="w-full border border-amber-300 rounded-xl p-2 bg-amber-50/40 font-extrabold text-center text-amber-900">
                                     </div>
                                     <div class="col-span-2 sm:col-span-2">
                                         <label class="text-[10px] font-bold text-indigo-800 uppercase block mb-0.5">Chế độ tính công tháng</label>
@@ -9519,6 +9527,8 @@
             document.getElementById('newStfEquip').value = '';
             document.getElementById('newStfSalary').value = '8.500.000';
             document.getElementById('newStfAllowance').value = '0';
+            if (document.getElementById('newStfProbSalary')) document.getElementById('newStfProbSalary').value = '0';
+            if (document.getElementById('newStfProbDays')) document.getElementById('newStfProbDays').value = '0';
             if (document.getElementById('newStfWorkMode')) document.getElementById('newStfWorkMode').value = '26';
             if (document.getElementById('newStfDays')) document.getElementById('newStfDays').value = '26';
             if (document.getElementById('newStfAgreedLeave')) document.getElementById('newStfAgreedLeave').value = '0';
@@ -9614,6 +9624,8 @@
             const join = document.getElementById('newStfJoin').value || TODAY_STR;
             const base = parseVndNumber(document.getElementById('newStfSalary').value || 8500000);
             const allowance = parseVndNumber(document.getElementById('newStfAllowance').value || 0);
+            const probationSalary = parseVndNumber(document.getElementById('newStfProbSalary')?.value || 0);
+            const probationDays = Math.max(0, Math.min(365, Number(document.getElementById('newStfProbDays')?.value || 0)));
             const workMode = document.getElementById('newStfWorkMode')?.value || '26';
             const defaultDays = workMode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
             const days = Math.max(0, Math.min(31, Number(document.getElementById('newStfDays')?.value || defaultDays)));
@@ -9645,7 +9657,7 @@
                 createdByName: creatorName,
                 createdAtText: nowText,
                 createdAtMs: nowMs,
-                base, allowance,
+                base, allowance, probationSalary, probationDays,
                 cccd, cccdDate, cccdPlace,
                 docs: pendingStaffDocs.slice(),
                 perms: {
@@ -9913,6 +9925,7 @@
                             <p>⏱️ Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
                             <p>💵 Lương cơ bản: <b>${money(s.base)}</b>${s.salaryRaiseDocNo ? ` <span class="text-[10px] font-mono font-extrabold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded-full">Số QĐ: ${escHtml(s.salaryRaiseDocNo)}${s.salaryRaiseFromDate ? ` (từ ${fmtVNDate(s.salaryRaiseFromDate)})` : ''}</span>` : ''}</p>
                             <p>🎁 Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
+                            ${Number(s.probationDays || 0) > 0 ? `<p>⏳ Thử việc: <b class="text-amber-800">${money(s.probationSalary || 0)}/tháng • ${Number(s.probationDays)} ngày${s.join ? ` (đến ${fmtVNDate(addDaysISO(s.join, Number(s.probationDays) - 1))})` : ''}</b></p>` : ''}
                             <p>📊 Chế độ công: <b class="text-indigo-800">${workModeLabel}</b></p>
                             <p>📆 Công tháng: <b>${s.days || 0} / ${stdDays} ngày</b></p>
                             <p>🌴 Nghỉ phép thỏa thuận: <b class="text-teal-700">${agreedLeave} ngày/tháng</b></p>
@@ -10915,11 +10928,41 @@
             return calcRealTimeMonthRangeAndDays(s, ymStr).days;
         }
 
-        function calcRealTimeSalaryForMonth(s, ymStr = CURRENT_YM) {
-            const rtDays = calcRealTimeMonthWorkDays(s, ymStr);
+        function calcProbationSalarySplit(s, ymStr = CURRENT_YM) {
+            const info = calcRealTimeMonthRangeAndDays(s, ymStr);
             const stdDays = getStaffStandardDays(s, ymStr);
             const base = Number(s?.base || 0);
-            return Math.round((base / stdDays) * rtDays);
+            const probDaysCfg = Number(s?.probationDays || 0);
+            const probSalary = Number(s?.probationSalary || 0);
+            if (!s || !info.days || probDaysCfg <= 0 || probSalary <= 0 || !s.join) {
+                return {
+                    total: stdDays > 0 ? Math.round((base / stdDays) * info.days) : 0,
+                    probDays: 0, offDays: info.days, probEndISO: '', probSalary: 0, hasProbation: false
+                };
+            }
+            const probEndISO = addDaysISO(s.join, probDaysCfg - 1);
+            let probDays = 0;
+            let offDays = 0;
+            let cur = info.startDate;
+            let guard = 0;
+            while (cur <= info.endDate && guard < 40) {
+                if (cur <= probEndISO) probDays++;
+                else offDays++;
+                cur = addDaysISO(cur, 1);
+                guard++;
+            }
+            const used = probDays + offDays;
+            if (used > stdDays) {
+                const over = used - stdDays;
+                if (offDays >= over) offDays -= over;
+                else { probDays = Math.max(0, probDays - (over - offDays)); offDays = 0; }
+            }
+            const total = stdDays > 0 ? Math.round((probSalary / stdDays) * probDays + (base / stdDays) * offDays) : 0;
+            return { total, probDays, offDays, probEndISO, probSalary, hasProbation: probDays > 0 };
+        }
+
+        function calcRealTimeSalaryForMonth(s, ymStr = CURRENT_YM) {
+            return calcProbationSalarySplit(s, ymStr).total;
         }
 
         function getApprovedLeaveCountInMonth(staffId, ymStr) {
@@ -12528,7 +12571,10 @@
                         <span class="font-extrabold text-rose-700">-${money(leaveDeduction)}</span>
                     </div>` : (leaveInfo.days > 0 ? `<div class="px-2.5 py-1.5 bg-emerald-50/70 text-[10px] font-bold text-emerald-800 text-right">✅ Nghỉ ${leaveInfo.days} ngày trong hạn mức thỏa thuận (${agreedLeave} ngày) — không trừ lương</div>` : '')}
                     <div class="p-2.5 flex justify-between items-center gap-2">
-                        <span class="text-slate-500 font-bold">Lương theo ngày công</span>
+                        <span class="text-slate-500 font-bold">Lương theo ngày công${(() => {
+                            const ps = calcProbationSalarySplit(stEff, ym);
+                            return ps.hasProbation ? `<span class="block text-[9px] text-amber-800 font-bold">Thử việc: ${ps.probDays}d (${money(ps.probSalary)}) • Chính thức: ${ps.offDays}d</span>` : '';
+                        })()}</span>
                         <span class="font-extrabold text-slate-900">${money(baseEarned)}</span>
                     </div>
                     <div class="p-2.5 flex justify-between items-center gap-2">
