@@ -527,7 +527,7 @@
                                     <span class="text-[10px] font-extrabold text-indigo-900 uppercase block">Phân quyền chức năng trên hệ thống:</span>
                                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] font-semibold text-slate-700">
                                         <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_calendar" checked class="accent-indigo-600"> Lịch &amp; Đặt phòng</label>
-                                        <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_rooms" checked class="accent-indigo-600"> 6 Phòng &amp; F&amp;B</label>
+                                        
                                         <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_dash" class="accent-indigo-600"> Báo cáo tài chính</label>
                                         <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_inv" checked class="accent-indigo-600"> Kho &amp; Tài sản</label>
                                         <label class="flex items-center gap-1.5"><input type="checkbox" id="permNew_inbox" checked class="accent-indigo-600"> Hộp thư &amp; Duyệt</label>
@@ -1808,20 +1808,6 @@
                 </div>
             </section>
 
-            <!-- ================= TAB 2: 6 PHÒNG & GỌI THÊM F&B ================= -->
-            <section id="tab-rooms" class="tab-content hidden space-y-3">
-                <div class="flex flex-wrap justify-between items-center gap-2 px-1">
-                    <div>
-                        <h3 class="text-xs font-extrabold uppercase text-slate-700">Sơ đồ Phòng &amp; Gọi Thêm Mì Ly / Nước Suối</h3>
-                        <span class="text-[10px] text-indigo-600 font-bold">Phòng đã đặt tô đỏ • Chạm + cộng F&amp;B vào hóa đơn</span>
-                    </div>
-                    <button id="btnQuickSetupRooms" type="button" onclick="goToRoomSetup()" class="bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-1.5 rounded-xl shadow-2xs flex items-center gap-1">
-                        <i class="fa-solid fa-pen-to-square"></i><span>Đổi tên &amp; giá phòng</span>
-                    </button>
-                </div>
-                <div id="roomsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs"></div>
-            </section>
-
             <!-- ================= TAB 3: BÁO CÁO TÀI CHÍNH & LŨY KẾ THU CHI ================= -->
             <section id="tab-dash" class="tab-content hidden space-y-3">
                 <div class="bg-white p-3 rounded-2xl border border-indigo-200 shadow-xs space-y-2 text-xs">
@@ -2589,9 +2575,6 @@
         <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 z-20 shadow-lg text-[9px] sm:text-[10px] no-print">
             <button type="button" onclick="showTab('calendar')" class="bnav flex flex-col items-center text-indigo-600 font-bold" data-t="calendar">
                 <i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span>Lịch phòng</span>
-            </button>
-            <button type="button" onclick="showTab('rooms')" class="bnav flex flex-col items-center text-slate-400 font-semibold" data-t="rooms">
-                <i class="fa-solid fa-bed text-base mb-0.5"></i><span>6 Phòng</span>
             </button>
             <button type="button" onclick="showTab('dash')" class="bnav flex flex-col items-center text-slate-400 font-semibold" data-t="dash">
                 <i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span>Tài chính</span>
@@ -3584,7 +3567,7 @@
 
             const user = getCurrentStaffProfile();
             const perms = user?.perms || { calendar: true, rooms: true, dash: true, inv: true, fin: true, webcms: true, webNotify: true, webAnalytics: isDirectorOnly(user) };
-            ['calendar', 'rooms', 'dash', 'inv', 'inbox', 'fin', 'webcms'].forEach(t => {
+            ['calendar', 'dash', 'inv', 'inbox', 'fin', 'webcms'].forEach(t => {
                 const btn = document.querySelector(`.bnav[data-t="${t}"]`);
                 if (btn) btn.style.display = perms[t] !== false ? 'flex' : 'none';
             });
@@ -3603,7 +3586,7 @@
             document.getElementById('vcStart').value = TODAY_STR;
             document.getElementById('vcEnd').value = addDaysISO(TODAY_STR, 60);
 
-            const firstAllowed = ['calendar', 'rooms', 'dash', 'inv', 'inbox', 'fin', 'webcms'].find(t => perms[t] !== false) || 'calendar';
+            const firstAllowed = ['calendar', 'dash', 'inv', 'inbox', 'fin', 'webcms'].find(t => perms[t] !== false) || 'calendar';
             showTab(firstAllowed);
             populateWebsiteCmsEditor();
             renderInternalApp();
@@ -7233,7 +7216,9 @@
             const user = getCurrentStaffProfile();
             const isDir = isDirectorOnly(user);
 
-            document.getElementById('roomsContainer').innerHTML = configState.rooms.map(rm => {
+            const roomsContainerEl = document.getElementById('roomsContainer');
+            if (!roomsContainerEl) return;
+            roomsContainerEl.innerHTML = configState.rooms.map(rm => {
                 const activeBk = bookingsList.find(b =>
                     b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'web_pending' &&
                     (b.isFullHome || b.roomId === rm.id) &&
@@ -9952,7 +9937,7 @@
                 docs: pendingStaffDocs.slice(),
                 perms: {
                     calendar: document.getElementById('permNew_calendar').checked,
-                    rooms: document.getElementById('permNew_rooms').checked,
+                    rooms: Boolean(document.getElementById('permNew_rooms')?.checked),
                     dash: document.getElementById('permNew_dash').checked,
                     inv: document.getElementById('permNew_inv').checked,
                     inbox: document.getElementById('permNew_inbox')?.checked !== false,
@@ -10325,7 +10310,6 @@
                         <p class="font-extrabold text-[11px] text-indigo-900 uppercase border-b border-slate-100 pb-1.5"><i class="fa-solid fa-shield-halved mr-1"></i>Chỉnh Sửa Phân Quyền Hệ Thống</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-semibold text-slate-700">
                             <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_calendar" ${p.calendar !== false ? 'checked' : ''} class="accent-indigo-600"> 📅 Lịch &amp; Đặt phòng</label>
-                            <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_rooms" ${p.rooms !== false ? 'checked' : ''} class="accent-indigo-600"> 🛏️ 6 Phòng &amp; F&amp;B</label>
                             <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_dash" ${p.dash !== false ? 'checked' : ''} class="accent-indigo-600"> 📈 Báo cáo tài chính</label>
                             <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_inv" ${p.inv !== false ? 'checked' : ''} class="accent-indigo-600"> 📦 Kho &amp; Tài sản</label>
                             <label class="flex items-center gap-2 p-2 rounded-xl border bg-slate-50"><input type="checkbox" id="editPerm_inbox" ${p.inbox !== false ? 'checked' : ''} class="accent-indigo-600"> 📬 Hộp thư &amp; Duyệt</label>
@@ -14875,6 +14859,7 @@ ${detailText}`,
 
         Object.assign(window, {
             hideToast,
+            fmtVNDate,
             renderStaffWelfareReceiptBody,
             closeActionModal,
             onClickInternalPortalBtn,
