@@ -10818,8 +10818,9 @@
                             : (isPastMonth ? `<span class="text-[9px] font-bold text-amber-700">📅 Dữ liệu tháng cũ ${fmtYMText(welfareSelectedMonth)}</span>` : `<span class="text-[9px] font-bold text-indigo-700">⏱️ Tính theo thời gian thực tháng ${fmtYMText(welfareSelectedMonth)}</span>`)}
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5">
-                        <label class="text-[10px] font-bold text-slate-500">Tháng:</label>
+                        <button type="button" onclick="shiftWelfareMonth(-1)" class="bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-300 px-2 py-1 rounded-lg font-extrabold text-[10px]">◀ Tháng trước</button>
                         <input type="month" value="${welfareSelectedMonth}" onchange="onChangeWelfareMonth(this.value)" class="border border-indigo-300 rounded-lg px-2 py-1 text-[11px] font-extrabold text-indigo-900 bg-white">
+                        ${welfareSelectedMonth < CURRENT_YM ? `<button type="button" onclick="shiftWelfareMonth(1)" class="bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-300 px-2 py-1 rounded-lg font-extrabold text-[10px]">Tháng sau ▶</button>` : ''}
                         ${isDir ? `<button type="button" onclick="lockMonthlyPayrollSnapshot('${welfareSelectedMonth}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">🔒 Chốt tháng</button>` : ''}
                     </div>
                 </div>
@@ -11002,50 +11003,68 @@
             box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml;
         }
 
+        function shiftWelfareMonth(delta, staffIdToRefresh) {
+            const baseYm = welfareSelectedMonth || CURRENT_YM;
+            const [yStr, mStr] = baseYm.split('-');
+            const dt = new Date(Number(yStr), Number(mStr) - 1 + Number(delta || 0), 1);
+            const nextYm = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+            welfareSelectedMonth = nextYm;
+            renderWelfareSection();
+            if (staffIdToRefresh) openStaffPayrollInfoModal(staffIdToRefresh, nextYm);
+        }
+
         function getApprovedLeaveInfoInMonth(staffId, ymStr) {
-            const approvedLeaves = operationsList.filter(o =>
-                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'leave'
-                && (o.status === 'approved' || (o.done && o.status !== 'rejected'))
-                && o.targetStaffId === staffId
-                && String(o.leaveStartDate || o.createdAt || '').slice(0, 7) === ymStr
-            );
+            const matchMonth = o => {
+                const raw = o.leaveStartDate || o.date || o.createdAt || '';
+                if (raw && String(raw).slice(0, 7) === ymStr) return true;
+                if (o.createdAtMs) {
+                    const d = new Date(Number(o.createdAtMs));
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === ymStr;
+                }
+                return false;
+            };
+            const calcDays = o => {
+                const d = Number(o.leaveDays || 0);
+                if (d > 0) return d;
+                if (o.leaveStartDate && o.leaveEndDate) {
+                    const diff = Math.round((new Date(o.leaveEndDate) - new Date(o.leaveStartDate)) / 86400000) + 1;
+                    return Math.max(1, diff);
+                }
+                return 1;
+            };
             const allLeaves = operationsList.filter(o =>
                 o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'leave'
                 && o.targetStaffId === staffId
-                && String(o.leaveStartDate || o.createdAt || '').slice(0, 7) === ymStr
+                && matchMonth(o)
             );
-            const days = approvedLeaves.reduce((sum, o) => {
-                const d = Number(o.leaveDays || 0);
-                if (d > 0) return sum + d;
-                if (o.leaveStartDate && o.leaveEndDate) {
-                    const diff = Math.round((new Date(o.leaveEndDate) - new Date(o.leaveStartDate)) / 86400000) + 1;
-                    return sum + Math.max(1, diff);
-                }
-                return sum + 1;
-            }, 0);
-            return { days, count: approvedLeaves.length, allCount: allLeaves.length };
+            const approvedLeaves = allLeaves.filter(o => o.status === 'approved' || (o.done && o.status !== 'rejected'));
+            const pendingLeaves = allLeaves.filter(o => !o.done && o.status !== 'approved' && o.status !== 'rejected');
+            const days = approvedLeaves.reduce((sum, o) => sum + calcDays(o), 0);
+            const pendingDays = pendingLeaves.reduce((sum, o) => sum + calcDays(o), 0);
+            return { days, count: approvedLeaves.length, allCount: allLeaves.length, pendingCount: pendingLeaves.length, pendingDays };
         }
 
         function getApprovedAdvanceInfoInMonth(staffId, ymStr) {
             const matchMonth = o => {
-                const dt = String(o.date || o.createdAt || '').slice(0, 7);
-                if (dt) return dt === ymStr;
-                if (o.createdAtMs) return new Date(Number(o.createdAtMs)).toISOString().slice(0, 7) === ymStr;
+                const raw = o.date || o.createdAt || '';
+                if (raw && String(raw).slice(0, 7) === ymStr) return true;
+                if (o.createdAtMs) {
+                    const d = new Date(Number(o.createdAtMs));
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` === ymStr;
+                }
                 return false;
             };
-            const approvedAdv = operationsList.filter(o =>
-                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'advance'
-                && (o.status === 'approved' || (o.done && o.status !== 'rejected'))
-                && o.targetStaffId === staffId
-                && matchMonth(o)
-            );
+            const readAmt = o => Number(o.advanceAmt || o.advanceAmount || o.amount || o.amt || 0);
             const allAdv = operationsList.filter(o =>
                 o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'advance'
                 && o.targetStaffId === staffId
                 && matchMonth(o)
             );
-            const total = approvedAdv.reduce((sum, o) => sum + Number(o.advanceAmount || o.amount || o.amt || 0), 0);
-            return { total, count: approvedAdv.length, allCount: allAdv.length };
+            const approvedAdv = allAdv.filter(o => o.status === 'approved' || (o.done && o.status !== 'rejected'));
+            const pendingAdv = allAdv.filter(o => !o.done && o.status !== 'approved' && o.status !== 'rejected');
+            const total = approvedAdv.reduce((sum, o) => sum + readAmt(o), 0);
+            const pendingTotal = pendingAdv.reduce((sum, o) => sum + readAmt(o), 0);
+            return { total, count: approvedAdv.length, allCount: allAdv.length, pendingCount: pendingAdv.length, pendingTotal };
         }
 
         function closeStaffPayrollInfoModal() {
@@ -11056,9 +11075,13 @@
             document.getElementById('payrollCreateOrderMenu')?.classList.toggle('hidden');
         }
 
-        function openStaffPayrollInfoModal(staffId) {
+        function openStaffPayrollInfoModal(staffId, overrideYm) {
             const st = staffList.find(s => s.id === staffId);
             if (!st) return;
+            if (overrideYm) {
+                welfareSelectedMonth = overrideYm;
+                renderWelfareSection();
+            }
             const ym = welfareSelectedMonth || CURRENT_YM;
             const snapshot = payrollSnapshots[ym] || null;
             const snapRow = (snapshot && Array.isArray(snapshot.rows))
@@ -11068,21 +11091,50 @@
             const info = calcRealTimeMonthRangeAndDays(st, ym);
             const rtDays = snapRow ? Number(snapRow.rtDays || 0) : info.days;
             const stdDays = snapRow ? Number(snapRow.stdDays || 26) : getStaffStandardDays(st, ym);
+            const baseMonthly = Number(st.base || 0);
+            const dailyRate = stdDays > 0 ? Math.round(baseMonthly / stdDays) : 0;
             const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(st, ym);
             const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
             const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
 
+            const agreedLeave = Number(snapRow?.agreedLeave ?? st.agreedLeave ?? 0);
             const leaveInfo = getApprovedLeaveInfoInMonth(st.id, ym);
+            const excessLeaveDays = Math.max(0, leaveInfo.days - agreedLeave);
+            const leaveDeduction = excessLeaveDays * dailyRate;
+
             const advInfo = getApprovedAdvanceInfoInMonth(st.id, ym);
-            const estimatedTotal = Math.max(0, baseEarned + allowance + bonus - advInfo.total);
+            const estimatedTotal = Math.max(0, baseEarned + allowance + bonus - advInfo.total - leaveDeduction);
+
+            const savedMonths = Object.keys(payrollSnapshots || {}).sort().reverse();
 
             document.getElementById('payrollInfoTitle').innerText = `${st.staffCode || 'NV'} — ${st.name}`;
-            document.getElementById('payrollInfoSub').innerText = `${ROLE_LABELS[st.role] || st.role} • Tháng ${fmtYMText(ym)}`;
+            document.getElementById('payrollInfoSub').innerText = `${ROLE_LABELS[st.role] || st.role} • ${fmtYMText(ym)}`;
 
             const leaveClickable = leaveInfo.allCount > 0 || leaveInfo.days > 0;
-            const advClickable = advInfo.allCount > 0 || advInfo.total > 0;
+            const advClickable = advInfo.allCount > 0 || advInfo.total > 0 || advInfo.pendingTotal > 0;
+
+            const advDisplayHtml = advClickable
+                ? `<button type="button" onclick="openStaffWelfareReceiptModal('${st.id}', 'advance')" class="font-extrabold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-xl underline decoration-dotted cursor-pointer text-right">
+                    ${advInfo.total > 0 ? `-${money(advInfo.total)}` : '0đ'} (${advInfo.allCount} đơn) ›
+                    ${advInfo.pendingCount > 0 ? `<span class="block text-[9px] text-amber-700 font-bold no-underline">Chờ duyệt: ${money(advInfo.pendingTotal)}</span>` : ''}
+                   </button>`
+                : `<span class="font-extrabold text-slate-700">0đ</span>`;
+
+            const leaveDisplayHtml = leaveClickable
+                ? `<button type="button" onclick="openStaffWelfareReceiptModal('${st.id}', 'leave')" class="font-extrabold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-300 px-2.5 py-1 rounded-xl underline decoration-dotted cursor-pointer text-right">
+                    ${leaveInfo.days} ngày (${leaveInfo.allCount} đơn) ›
+                    <span class="block text-[9px] text-slate-600 font-bold no-underline">Thỏa thuận: ${agreedLeave} ngày${leaveInfo.pendingCount > 0 ? ` • Chờ duyệt: ${leaveInfo.pendingDays}d` : ''}</span>
+                   </button>`
+                : `<span class="font-extrabold text-slate-700 text-right">0 ngày<span class="block text-[9px] text-slate-500 font-normal">Thỏa thuận: ${agreedLeave} ngày</span></span>`;
 
             document.getElementById('staffPayrollInfoBody').innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-1.5 bg-indigo-50/70 p-2 rounded-2xl border border-indigo-200">
+                    <button type="button" onclick="shiftWelfareMonth(-1, '${st.id}')" class="bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 px-2.5 py-1 rounded-xl font-extrabold text-[10px]">◀ Tháng trước</button>
+                    <input type="month" value="${ym}" onchange="openStaffPayrollInfoModal('${st.id}', this.value)" class="border border-indigo-300 rounded-xl px-2 py-1 text-[11px] font-extrabold text-indigo-900 bg-white">
+                    ${ym < CURRENT_YM ? `<button type="button" onclick="shiftWelfareMonth(1, '${st.id}')" class="bg-white hover:bg-indigo-100 text-indigo-800 border border-indigo-300 px-2.5 py-1 rounded-xl font-extrabold text-[10px]">Sau ▶</button>` : `<span class="text-[9px] font-bold text-indigo-700 px-1">Hiện tại</span>`}
+                </div>
+                ${savedMonths.length ? `<div class="flex items-center gap-1 flex-wrap"><span class="text-[9px] font-bold text-slate-500">Đã chốt:</span>${savedMonths.slice(0, 6).map(mKey => `<button type="button" onclick="openStaffPayrollInfoModal('${st.id}', '${mKey}')" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold border ${mKey === ym ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${mKey}</button>`).join('')}</div>` : ''}
+
                 <div class="rounded-2xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200 overflow-hidden">
                     <div class="p-2.5 flex justify-between items-center gap-2">
                         <span class="text-slate-500 font-bold">Mã NV &amp; Họ tên</span>
@@ -11098,10 +11150,12 @@
                     </div>
                     <div class="p-2.5 flex justify-between items-center gap-2">
                         <span class="text-slate-500 font-bold">Số ngày nghỉ phép</span>
-                        ${leaveClickable
-                            ? `<button type="button" onclick="openStaffWelfareReceiptModal('${st.id}', 'leave')" class="font-extrabold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-300 px-2.5 py-1 rounded-xl underline decoration-dotted cursor-pointer">${leaveInfo.days || leaveInfo.count} ngày (${leaveInfo.allCount} đơn) ›</button>`
-                            : `<span class="font-extrabold text-slate-700">0 ngày</span>`}
+                        ${leaveDisplayHtml}
                     </div>
+                    ${excessLeaveDays > 0 ? `<div class="p-2.5 flex justify-between items-center gap-2 bg-rose-50">
+                        <span class="text-rose-800 font-bold">Trừ lương vượt phép (${excessLeaveDays}d × ${money(dailyRate)})</span>
+                        <span class="font-extrabold text-rose-700">-${money(leaveDeduction)}</span>
+                    </div>` : (leaveInfo.days > 0 ? `<div class="px-2.5 py-1.5 bg-emerald-50/70 text-[10px] font-bold text-emerald-800 text-right">✅ Nghỉ ${leaveInfo.days} ngày trong hạn mức thỏa thuận (${agreedLeave} ngày) — không trừ lương</div>` : '')}
                     <div class="p-2.5 flex justify-between items-center gap-2">
                         <span class="text-slate-500 font-bold">Lương theo ngày công</span>
                         <span class="font-extrabold text-slate-900">${money(baseEarned)}</span>
@@ -11112,9 +11166,7 @@
                     </div>
                     <div class="p-2.5 flex justify-between items-center gap-2">
                         <span class="text-slate-500 font-bold">Số tiền tạm ứng trong tháng</span>
-                        ${advClickable
-                            ? `<button type="button" onclick="openStaffWelfareReceiptModal('${st.id}', 'advance')" class="font-extrabold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-xl underline decoration-dotted cursor-pointer">-${money(advInfo.total)} (${advInfo.allCount} đơn) ›</button>`
-                            : `<span class="font-extrabold text-slate-700">0đ</span>`}
+                        ${advDisplayHtml}
                     </div>
                     <div class="p-2.5 flex justify-between items-center gap-2">
                         <span class="text-slate-500 font-bold">Tiền thưởng</span>
@@ -12876,6 +12928,7 @@ ${detailText}`,
             submitWelfareAdvance,
             submitWelfareResign,
             onChangeWelfareMonth,
+            shiftWelfareMonth,
             openStaffPayrollInfoModal,
             closeStaffPayrollInfoModal,
             togglePayrollCreateOrderMenu,
