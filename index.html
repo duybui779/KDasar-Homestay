@@ -661,6 +661,22 @@
         </div>
     </div>
 
+    <!-- POPUP PHÁT HÀNH THƯỞNG & TĂNG LƯƠNG (QUYẾT ĐỊNH KQĐ/xxxxx) -->
+    <div id="hrDecisionModal" class="hidden fixed inset-0 z-[112] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-gradient-to-r from-violet-900 to-indigo-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-scroll mr-2 text-amber-300"></i>Phát Hành Thưởng &amp; Tăng Lương</h3>
+                    <p class="text-[10px] text-indigo-200 mt-0.5">Bắt buộc 2 Giám đốc duyệt • Tự cấp số Quyết định KQĐ/00001 &amp; lưu trữ hệ thống</p>
+                </div>
+                <button type="button" onclick="closeHrDecisionModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="hrDecisionModalBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
     <!-- POPUP BẢNG THÔNG TIN LƯƠNG THƯỞNG & PHÚC LỢI NHÂN VIÊN -->
     <div id="staffPayrollInfoModal" class="hidden fixed inset-0 z-[114] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
         <div class="bg-white rounded-3xl w-full max-w-md max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
@@ -8573,6 +8589,14 @@
                     if (typeof renderPayrollSettlementBody === 'function') renderPayrollSettlementBody();
                 }
 
+                if (item.welfareType === 'bonus_decision' || item.welfareType === 'salary_raise_decision') {
+                    issuedDocNo = await allocateNextDocCode('KQĐ/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    await finalizeHrDecisionRecord(item, issuedDocNo, existingApprovers, bothDirNames, nowText);
+                    toast(`✅ Đã duyệt 2/2 Giám đốc & phát hành Quyết định ${issuedDocNo}!`);
+                    if (typeof renderHrDecisionModalBody === 'function') renderHrDecisionModalBody();
+                }
+
                 await updateDoc(pubDoc('operations', id), {
                     done: true,
                     status: 'approved',
@@ -9803,7 +9827,7 @@
                             <p>🪪 Mã NV: <b>${s.staffCode || '-'}</b></p>
                             <p>📅 Ngày nhận việc: <b>${fmtVNDate(s.join)}</b></p>
                             <p>⏱️ Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
-                            <p>💵 Lương cơ bản: <b>${money(s.base)}</b></p>
+                            <p>💵 Lương cơ bản: <b>${money(s.base)}</b>${s.salaryRaiseDocNo ? ` <span class="text-[10px] font-mono font-extrabold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded-full">Số QĐ: ${escHtml(s.salaryRaiseDocNo)}${s.salaryRaiseFromDate ? ` (từ ${fmtVNDate(s.salaryRaiseFromDate)})` : ''}</span>` : ''}</p>
                             <p>🎁 Phụ cấp: <b class="text-emerald-700">${money(allow)}</b></p>
                             <p>📊 Chế độ công: <b class="text-indigo-800">${workModeLabel}</b></p>
                             <p>📆 Công tháng: <b>${s.days || 0} / ${stdDays} ngày</b></p>
@@ -11137,6 +11161,354 @@
             box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml;
         }
 
+        let hrDecisionActiveTab = 'bonus';
+
+        function getStaffBonusDecisionsInMonth(st, ymStr) {
+            if (!st || !ymStr) return { total: 0, codes: [], items: [] };
+            const items = (operationsList || []).filter(o =>
+                o.kind === 'hr_decision'
+                && o.decisionType === 'bonus'
+                && String(o.effectiveDate || '').slice(0, 7) === ymStr
+                && (o.effectiveDate <= TODAY_STR)
+                && (o.targetStaffId === 'ALL' || o.targetStaffId === st.id)
+            );
+            const total = items.reduce((s, o) => s + Number(o.amount || 0), 0);
+            const codes = [...new Set(items.map(o => o.docCode).filter(Boolean))];
+            return { total, codes, items };
+        }
+
+        function getEffectiveBaseSalaryForMonth(st, ymStr) {
+            if (!st) return { base: 0, docNo: '', fromDate: '', oldBase: 0 };
+            const { lastDayISO } = getMonthDateBounds(ymStr || CURRENT_YM);
+            const raises = (operationsList || [])
+                .filter(o => o.kind === 'hr_decision' && o.decisionType === 'salary_raise' && o.targetStaffId === st.id && o.effectiveDate && o.effectiveDate <= lastDayISO)
+                .sort((a, b) => String(b.effectiveDate).localeCompare(String(a.effectiveDate)) || (Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)));
+            if (raises.length) {
+                const latest = raises[0];
+                return { base: Number(latest.newBase || st.base || 0), docNo: latest.docCode || '', fromDate: latest.effectiveDate || '', oldBase: Number(latest.oldBase || 0) };
+            }
+            if (st.salaryRaiseFromDate && st.salaryRaiseNewBase && st.salaryRaiseFromDate <= lastDayISO) {
+                return { base: Number(st.salaryRaiseNewBase), docNo: st.salaryRaiseDocNo || '', fromDate: st.salaryRaiseFromDate, oldBase: Number(st.salaryRaiseOldBase || 0) };
+            }
+            return { base: Number(st.base || 0), docNo: '', fromDate: '', oldBase: 0 };
+        }
+
+        function openSettlementPreviewModal(staffId, ymStr) {
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            const det = calcStaffSettlementDetail(st, ymStr);
+            const { lastDayISO, nextFirstISO } = getMonthDateBounds(ymStr);
+            const isMonthEnded = TODAY_STR > lastDayISO;
+            const header = document.getElementById('appDetailHeader');
+            header.className = 'p-4 bg-indigo-900 text-white flex items-center justify-between shrink-0';
+            document.getElementById('appDetailSub').innerText = isMonthEnded
+                ? `Chi tiết quyết toán • ${fmtYMText(ymStr)} (Đã mở quyết toán)`
+                : `Xem trước chi tiết • ${fmtYMText(ymStr)} (Khóa quyết toán đến ${fmtVNDate(nextFirstISO)})`;
+            const debtRows = det.linked.items.length ? `
+                <div class="border border-purple-200 rounded-xl overflow-hidden bg-white">
+                    <div class="bg-purple-100 text-purple-950 px-2.5 py-1.5 text-[10px] font-extrabold uppercase">Công nợ / Tạm ứng vận hành liên quan (${det.linked.items.length} khoản)</div>
+                    <table class="w-full text-[10px] border-collapse">
+                        <tbody class="divide-y divide-purple-100">
+                            ${det.linked.items.map(it => `<tr>
+                                <td class="p-1.5 font-mono font-bold text-purple-800 whitespace-nowrap">${escHtml(it.docCode)}</td>
+                                <td class="p-1.5 text-slate-600">${escHtml(it.desc)}</td>
+                                <td class="p-1.5 text-right font-extrabold text-rose-700 whitespace-nowrap">-${money(it.amt)}</td>
+                            </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>` : `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 italic">Không có công nợ / tạm ứng vận hành đang treo.</div>`;
+
+            document.getElementById('appDetailBody').innerHTML = `
+                <div class="space-y-2.5 text-xs">
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Nhân sự</span><b>${escHtml(st.staffCode || 'NV')} — ${escHtml(st.name)}</b></div>
+                        <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Ngày công</span><b>${det.rtDays}/${det.stdDays} ngày</b></div>
+                    </div>
+                    <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 text-[11px] bg-slate-50/50">
+                        <div class="p-2 flex justify-between"><span>Lương cơ bản tháng${det.effBaseInfo?.docNo ? ` <span class="font-mono text-violet-700">(QĐ: ${escHtml(det.effBaseInfo.docNo)})</span>` : ''}:</span><b>${money(det.baseMonthly)}</b></div>
+                        <div class="p-2 flex justify-between"><span>Lương theo ngày công:</span><b>${money(det.baseEarned)}</b></div>
+                        <div class="p-2 flex justify-between"><span>Phụ cấp:</span><b class="text-indigo-700">+${money(det.allowance)}</b></div>
+                        <div class="p-2 flex justify-between"><span>Tiền thưởng${det.bonusDecisionCodes?.length ? ` <span class="font-mono text-violet-700">(QĐ: ${escHtml(det.bonusDecisionCodes.join(', '))})</span>` : ''}:</span><b class="text-emerald-700">+${money(det.bonus)}</b></div>
+                        <div class="p-2 flex justify-between"><span>Trừ tạm ứng lương:</span><b class="text-amber-700">-${money(det.advInfo.total)}</b></div>
+                        <div class="p-2 flex justify-between"><span>Trừ nghỉ vượt phép (${det.excessLeaveDays} ngày):</span><b class="text-rose-700">-${money(det.leaveDeduction)}</b></div>
+                        <div class="p-2 flex justify-between"><span>Trừ công nợ / TƯ vận hành:</span><b class="text-purple-800">-${money(det.linkedDeduction)}</b></div>
+                        <div class="p-2.5 flex justify-between bg-emerald-50 text-sm font-black text-emerald-900"><span>THỰC LĨNH TẠM TÍNH:</span><span>${money(det.netPay)}</span></div>
+                    </div>
+                    ${debtRows}
+                </div>`;
+            document.getElementById('appDetailFooter').innerHTML = `<button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden')" class="w-full bg-slate-800 text-white py-2.5 rounded-xl font-extrabold text-xs">Đóng</button>`;
+            document.getElementById('approvalDetailModal')?.classList.remove('hidden');
+        }
+
+        function openHrDecisionModal(tabKey) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền phát hành Quyết định Thưởng & Tăng lương!');
+                return;
+            }
+            closeHrHubModal();
+            if (tabKey) hrDecisionActiveTab = tabKey;
+            renderHrDecisionModalBody();
+            document.getElementById('hrDecisionModal')?.classList.remove('hidden');
+        }
+
+        function closeHrDecisionModal() {
+            document.getElementById('hrDecisionModal')?.classList.add('hidden');
+        }
+
+        function switchHrDecisionTab(tabKey) {
+            hrDecisionActiveTab = tabKey || 'bonus';
+            renderHrDecisionModalBody();
+        }
+
+        function onSelectRaiseStaff(staffId) {
+            const st = staffList.find(s => s.id === staffId);
+            const curEl = document.getElementById('decRaiseCurrentBase');
+            if (curEl) curEl.innerText = st ? money(st.base || 0) : '0đ';
+        }
+
+        function renderHrDecisionModalBody() {
+            const box = document.getElementById('hrDecisionModalBody');
+            if (!box) return;
+            const activeStaff = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
+            const staffOptions = activeStaff.map(s => `<option value="${s.id}">${escHtml(s.staffCode || 'NV')} — ${escHtml(s.name)} (${escHtml(ROLE_LABELS[s.role] || s.role)})</option>`).join('');
+
+            const tabsHtml = `
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-200 p-1 rounded-2xl">
+                    <button type="button" onclick="switchHrDecisionTab('bonus')" class="py-2 rounded-xl font-extrabold text-xs transition ${hrDecisionActiveTab === 'bonus' ? 'bg-violet-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">🎁 Quyết Định Thưởng (Lễ / Tết)</button>
+                    <button type="button" onclick="switchHrDecisionTab('salary_raise')" class="py-2 rounded-xl font-extrabold text-xs transition ${hrDecisionActiveTab === 'salary_raise' ? 'bg-emerald-700 text-white shadow-xs' : 'text-slate-700 hover:bg-white/70'}">📈 Quyết Định Tăng Lương</button>
+                </div>`;
+
+            const formHtml = hrDecisionActiveTab === 'bonus' ? `
+                <div class="p-3.5 rounded-2xl bg-violet-50/70 border border-violet-200 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Đối tượng áp dụng</label>
+                            <select id="decBonusTarget" class="w-full border border-violet-300 rounded-xl p-2 bg-white font-bold">
+                                <option value="ALL">👥 Toàn bộ nhân sự đang làm việc</option>
+                                ${staffOptions}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày áp dụng (tự cộng thưởng)</label>
+                            <input id="decBonusDate" type="date" value="${TODAY_STR}" class="w-full border border-violet-300 rounded-xl p-2 bg-white font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số tiền thưởng (mỗi người)</label>
+                            <input id="decBonusAmt" type="text" inputmode="numeric" data-vnd="1" oninput="formatVndInput(this)" placeholder="VD: 1.000.000" class="w-full border border-violet-300 rounded-xl p-2 bg-white font-extrabold text-violet-900">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do / Dịp thưởng *</label>
+                            <input id="decBonusReason" type="text" placeholder="VD: Thưởng Tết Nguyên Đán 2027" class="w-full border border-violet-300 rounded-xl p-2 bg-white font-semibold">
+                        </div>
+                    </div>
+                    <button type="button" onclick="submitHrDecision('bonus')" class="w-full py-2.5 rounded-xl bg-violet-700 hover:bg-violet-800 text-white font-extrabold text-xs shadow-sm">
+                        📤 Trình Duyệt Quyết Định Thưởng (2 Giám Đốc)
+                    </button>
+                </div>` : `
+                <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Nhân sự được tăng lương</label>
+                            <select id="decRaiseTarget" onchange="onSelectRaiseStaff(this.value)" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-bold">
+                                ${staffOptions}
+                            </select>
+                            <p class="text-[10px] text-slate-600 mt-1">Lương cơ bản hiện tại: <b id="decRaiseCurrentBase" class="text-slate-900">${activeStaff[0] ? money(activeStaff[0].base || 0) : '0đ'}</b></p>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Áp dụng từ ngày *</label>
+                            <input id="decRaiseDate" type="date" value="${TODAY_STR}" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-bold">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Mức lương cơ bản mới *</label>
+                            <input id="decRaiseNewBase" type="text" inputmode="numeric" data-vnd="1" oninput="formatVndInput(this)" placeholder="VD: 8.500.000" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-extrabold text-emerald-900">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do tăng lương *</label>
+                            <input id="decRaiseReason" type="text" placeholder="VD: Hoàn thành tốt công việc năm 2026" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-semibold">
+                        </div>
+                    </div>
+                    <button type="button" onclick="submitHrDecision('salary_raise')" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm">
+                        📤 Trình Duyệt Quyết Định Tăng Lương (2 Giám Đốc)
+                    </button>
+                </div>`;
+
+            const issuedList = (operationsList || [])
+                .filter(o => o.kind === 'hr_decision')
+                .sort((a, b) => (Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)));
+            const pendingList = (operationsList || [])
+                .filter(o => o.kind === 'approval' && o.isWelfareReq && (o.welfareType === 'bonus_decision' || o.welfareType === 'salary_raise_decision') && !o.done && o.status !== 'rejected')
+                .sort((a, b) => (Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)));
+
+            const pendingHtml = pendingList.length ? `
+                <div class="space-y-1.5">
+                    <h4 class="font-extrabold text-[10px] text-amber-800 uppercase">⏳ Quyết định đang chờ Giám đốc thứ 2 duyệt (${pendingList.length})</h4>
+                    ${pendingList.map(p => `<div onclick="openApprovalDetailModal('${p.id}')" class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 cursor-pointer hover:bg-amber-100">
+                        <div>
+                            <div class="font-bold text-slate-900">${escHtml(p.text || '')}</div>
+                            <div class="text-[10px] text-amber-800">Áp dụng: ${fmtVNDate(p.effectiveDate || '')} • Đã ký: ${(p.approvedByList || []).length}/${requiresMultiExecApproval() ? 2 : 1} GĐ</div>
+                        </div>
+                        <span class="text-[10px] font-extrabold text-amber-900 whitespace-nowrap">Xem / Duyệt ›</span>
+                    </div>`).join('')}
+                </div>` : '';
+
+            const issuedHtml = `
+                <div class="space-y-1.5">
+                    <h4 class="font-extrabold text-[10px] text-slate-600 uppercase">📜 Danh sách Quyết định đã phát hành (${issuedList.length})</h4>
+                    ${issuedList.length ? `<div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-[11px] min-w-[540px]">
+                            <thead><tr class="bg-slate-900 text-white text-[10px] uppercase">
+                                <th class="p-2">Số QĐ</th><th class="p-2">Loại</th><th class="p-2">Đối tượng</th><th class="p-2">Áp dụng</th><th class="p-2 text-right">Mức tiền</th>
+                            </tr></thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                ${issuedList.map(d => `<tr onclick="openHrDecisionDocument('${d.id}')" class="hover:bg-violet-50 cursor-pointer">
+                                    <td class="p-2 font-mono font-extrabold text-violet-800 whitespace-nowrap">${escHtml(d.docCode || '')}</td>
+                                    <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${d.decisionType === 'bonus' ? 'bg-violet-100 text-violet-800' : 'bg-emerald-100 text-emerald-800'}">${d.decisionType === 'bonus' ? 'Thưởng' : 'Tăng lương'}</span></td>
+                                    <td class="p-2 font-bold text-slate-800">${d.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : escHtml(`${d.targetStaffCode || ''} ${d.targetStaffName || ''}`.trim())}</td>
+                                    <td class="p-2 whitespace-nowrap text-slate-600">${fmtVNDate(d.effectiveDate || '')}</td>
+                                    <td class="p-2 text-right font-extrabold ${d.decisionType === 'bonus' ? 'text-violet-700' : 'text-emerald-700'} whitespace-nowrap">${d.decisionType === 'bonus' ? money(d.amount || 0) : money(d.newBase || 0)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>` : `<p class="text-[11px] text-slate-400 italic">Chưa có quyết định nào được phát hành.</p>`}
+                </div>`;
+
+            box.innerHTML = tabsHtml + formHtml + pendingHtml + issuedHtml;
+        }
+
+        function openHrDecisionDocument(opId) {
+            const d = (operationsList || []).find(x => x.id === opId);
+            if (!d) return;
+            const isBonus = d.decisionType === 'bonus';
+            openPaymentReceiptModal({
+                voucherMode: 'income',
+                title: isBonus ? 'QUYẾT ĐỊNH THƯỞNG NHÂN SỰ' : 'QUYẾT ĐỊNH TĂNG LƯƠNG',
+                receiptNo: d.docCode || 'KQĐ/',
+                category: isBonus ? 'Quyết định thưởng' : 'Quyết định tăng lương',
+                subjectName: d.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
+                periodText: `Áp dụng từ ngày ${fmtVNDate(d.effectiveDate || '')}`,
+                description: isBonus
+                    ? `Thưởng ${money(d.amount || 0)}/người • Lý do: ${d.reason || '-'}`
+                    : `Tăng lương cơ bản từ ${money(d.oldBase || 0)} → ${money(d.newBase || 0)} • Lý do: ${d.reason || '-'}`,
+                paidNow: isBonus ? Number(d.amount || 0) : Number(d.newBase || 0),
+                amountLabel: isBonus ? 'Mức thưởng / người:' : 'Mức lương mới:',
+                note: `Ban Giám đốc phê duyệt: ${d.approvedByName || '2 Giám đốc'} • Lưu trữ hệ thống`,
+                staffName: d.approvedByName || 'Ban Giám đốc',
+                createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
+            });
+        }
+
+        async function submitHrDecision(decType) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) return;
+            const staffLabel = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const staffEmail = (user?.email || '').trim().toLowerCase();
+            const now = new Date();
+            const nowText = now.toLocaleString('vi-VN', { hour12: false });
+            const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+            const initialApprovers = [{ id: user?.id || '', email: staffEmail, name: staffLabel, atText: nowText }];
+
+            let payload = null;
+            if (decType === 'bonus') {
+                const targetId = document.getElementById('decBonusTarget')?.value || 'ALL';
+                const effDate = document.getElementById('decBonusDate')?.value || TODAY_STR;
+                const amt = parseVndNumber(document.getElementById('decBonusAmt')?.value || 0);
+                const reason = (document.getElementById('decBonusReason')?.value || '').trim();
+                if (amt <= 0 || !reason || !effDate) { toast('⚠️ Nhập đầy đủ số tiền thưởng, ngày áp dụng và lý do!'); return; }
+                const st = targetId === 'ALL' ? null : staffList.find(s => s.id === targetId);
+                payload = {
+                    kind: 'approval', isWelfareReq: true, welfareType: 'bonus_decision', decisionType: 'bonus',
+                    targetStaffId: targetId, targetStaffCode: st?.staffCode || '', targetStaffName: st ? st.name : 'Toàn bộ nhân sự',
+                    effectiveDate: effDate, amount: amt, welfareReason: reason,
+                    text: `🎁 Quyết định Thưởng (${money(amt)}/người) — ${st ? st.name : 'Toàn bộ nhân sự'}`,
+                    reason: `Áp dụng ngày ${fmtVNDate(effDate)} • Lý do: ${reason}`
+                };
+            } else {
+                const targetId = document.getElementById('decRaiseTarget')?.value || '';
+                const effDate = document.getElementById('decRaiseDate')?.value || TODAY_STR;
+                const newBase = parseVndNumber(document.getElementById('decRaiseNewBase')?.value || 0);
+                const reason = (document.getElementById('decRaiseReason')?.value || '').trim();
+                const st = staffList.find(s => s.id === targetId);
+                if (!st || newBase <= 0 || !reason || !effDate) { toast('⚠️ Chọn nhân sự và nhập đầy đủ mức lương mới, ngày áp dụng, lý do!'); return; }
+                payload = {
+                    kind: 'approval', isWelfareReq: true, welfareType: 'salary_raise_decision', decisionType: 'salary_raise',
+                    targetStaffId: st.id, targetStaffCode: st.staffCode || '', targetStaffName: st.name,
+                    effectiveDate: effDate, oldBase: Number(st.base || 0), newBase, welfareReason: reason,
+                    text: `📈 Quyết định Tăng lương: ${st.name} (${money(st.base || 0)} → ${money(newBase)})`,
+                    reason: `Áp dụng từ ngày ${fmtVNDate(effDate)} • Lý do: ${reason}`
+                };
+            }
+
+            if (initialApprovers.length >= reqCnt) {
+                const docCode = await allocateNextDocCode('KQĐ/');
+                await finalizeHrDecisionRecord(payload, docCode, initialApprovers, staffLabel, nowText);
+                toast(`✅ Đã phát hành Quyết định ${docCode}!`);
+            } else {
+                await addDoc(pubCol('operations'), {
+                    ...payload,
+                    by: staffLabel, requestedById: user?.id || '', requestedByEmail: staffEmail,
+                    requestedAtText: nowText, createdAtMs: now.getTime(),
+                    approvedByList: initialApprovers, done: false, status: 'pending_dir2'
+                });
+                toast(`📤 Đã gửi trình duyệt (1/${reqCnt} GĐ) — Chờ Giám đốc thứ 2 duyệt để cấp số KQĐ!`);
+            }
+            renderHrDecisionModalBody();
+        }
+
+        async function finalizeHrDecisionRecord(item, docCode, approvers, approverNames, nowText) {
+            await addDoc(pubCol('operations'), {
+                kind: 'hr_decision',
+                docCode,
+                decisionType: item.decisionType || (item.welfareType === 'bonus_decision' ? 'bonus' : 'salary_raise'),
+                targetStaffId: item.targetStaffId,
+                targetStaffCode: item.targetStaffCode || '',
+                targetStaffName: item.targetStaffName || '',
+                effectiveDate: item.effectiveDate,
+                amount: Number(item.amount || 0),
+                oldBase: Number(item.oldBase || 0),
+                newBase: Number(item.newBase || 0),
+                reason: item.welfareReason || item.reason || '',
+                approvedByList: approvers,
+                approvedByName: approverNames,
+                createdAtMs: Date.now(),
+                createdAtText: nowText
+            });
+            if ((item.decisionType === 'salary_raise' || item.welfareType === 'salary_raise_decision') && item.targetStaffId && item.targetStaffId !== 'ALL') {
+                const updateFields = {
+                    salaryRaiseDocNo: docCode,
+                    salaryRaiseFromDate: item.effectiveDate,
+                    salaryRaiseOldBase: Number(item.oldBase || 0),
+                    salaryRaiseNewBase: Number(item.newBase || 0)
+                };
+                if (item.effectiveDate <= TODAY_STR) updateFields.base = Number(item.newBase || 0);
+                await updateDoc(pubDoc('staff', item.targetStaffId), updateFields);
+            }
+            const notifyTargets = item.targetStaffId === 'ALL'
+                ? staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending')
+                : staffList.filter(s => s.id === item.targetStaffId);
+            for (const target of notifyTargets) {
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetStaffId: target.id,
+                    targetStaffEmail: target.email || '',
+                    targetStaffName: target.name,
+                    issuedDocNo: docCode,
+                    welfareType: item.decisionType === 'bonus' || item.welfareType === 'bonus_decision' ? 'bonus_decision' : 'salary_raise_decision',
+                    status: 'approved',
+                    text: (item.decisionType === 'bonus' || item.welfareType === 'bonus_decision')
+                        ? `🎁 Thông báo Quyết định Thưởng (${docCode}): +${money(item.amount || 0)} áp dụng ngày ${fmtVNDate(item.effectiveDate || '')} — ${item.welfareReason || ''}`
+                        : `📈 Thông báo Quyết định Tăng lương (${docCode}): ${money(item.oldBase || 0)} → ${money(item.newBase || 0)} từ ngày ${fmtVNDate(item.effectiveDate || '')}`,
+                    createdAtMs: Date.now(),
+                    createdAtText: nowText,
+                    readBy: []
+                });
+            }
+        }
+
         let settlementSelectedMonth = CURRENT_YM;
 
         function openHrHubModal() {
@@ -11155,6 +11527,10 @@
                 </button>
                 ${isDir ? `<button type="button" onclick="openPayrollSettlementModal()" class="w-full py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm flex items-center justify-between shadow-sm transition">
                     <span><i class="fa-solid fa-money-check-dollar mr-2"></i>Quyết Toán Lương</span>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>` : ''}
+                ${isDir ? `<button type="button" onclick="openHrDecisionModal('bonus')" class="w-full py-3.5 px-4 rounded-2xl bg-violet-700 hover:bg-violet-800 text-white font-extrabold text-sm flex items-center justify-between shadow-sm transition">
+                    <span><i class="fa-solid fa-scroll mr-2 text-amber-300"></i>Phát Hành Thưởng &amp; Tăng Lương</span>
                     <i class="fa-solid fa-chevron-right text-xs"></i>
                 </button>` : ''}
             `;
@@ -11311,11 +11687,16 @@
             const info = calcRealTimeMonthRangeAndDays(st, ymStr);
             const rtDays = snapRow ? Number(snapRow.rtDays || 0) : info.days;
             const stdDays = snapRow ? Number(snapRow.stdDays || 26) : getStaffStandardDays(st, ymStr);
-            const baseMonthly = Number(st.base || 0);
+            const effBaseInfo = getEffectiveBaseSalaryForMonth(st, ymStr);
+            const baseMonthly = effBaseInfo.base;
             const dailyRate = stdDays > 0 ? Math.round(baseMonthly / stdDays) : 0;
-            const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(st, ymStr);
+            const stEff = baseMonthly !== Number(st.base || 0) ? { ...st, base: baseMonthly } : st;
+            const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(stEff, ymStr);
             const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
-            const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
+            const bonusDecInfo = getStaffBonusDecisionsInMonth(st, ymStr);
+            const manualBonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
+            const bonus = manualBonus + bonusDecInfo.total;
+            const bonusDecisionCodes = bonusDecInfo.codes;
             const agreedLeave = Number(snapRow?.agreedLeave ?? st.agreedLeave ?? 0);
             const leaveInfo = getApprovedLeaveInfoInMonth(st.id, ymStr);
             const excessLeaveDays = Math.max(0, leaveInfo.days - agreedLeave);
@@ -11325,7 +11706,7 @@
             const includeLinked = linked.totalAmt > 0 && (settlementIncludeDebtMap[st.id] !== undefined ? settlementIncludeDebtMap[st.id] : true);
             const linkedDeduction = includeLinked ? linked.totalAmt : 0;
             const netPay = Math.max(0, baseEarned + allowance + bonus - advInfo.total - leaveDeduction - linkedDeduction);
-            return { rtDays, stdDays, dailyRate, baseEarned, allowance, bonus, agreedLeave, leaveInfo, excessLeaveDays, leaveDeduction, advInfo, linked, includeLinked, linkedDeduction, netPay };
+            return { rtDays, stdDays, dailyRate, baseEarned, baseMonthly, effBaseInfo, allowance, bonus, manualBonus, bonusDecInfo, bonusDecisionCodes, agreedLeave, leaveInfo, excessLeaveDays, leaveDeduction, advInfo, linked, includeLinked, linkedDeduction, netPay };
         }
 
         function renderPayrollSettlementBody() {
@@ -11359,11 +11740,20 @@
                     const reqCnt = requiresMultiExecApproval() ? 2 : 1;
                     actionHtml = `<button type="button" onclick="openApprovalDetailModal('${pendingApp.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[10px] shadow-xs">⏳ Chờ duyệt (${apCnt}/${reqCnt} GĐ)<br><span class="underline text-[9px]">👁️ Xem chi tiết</span></button>`;
                 } else if (canSettleEarly) {
-                    actionHtml = `<button type="button" onclick="settleStaffPayroll('${st.id}', '${ym}', true)" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] shadow-xs">🚪 Trình duyệt nghỉ việc</button>`;
+                    actionHtml = `<div class="flex flex-col items-center gap-1">
+                        <button type="button" onclick="openSettlementPreviewModal('${st.id}', '${ym}')" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[9px]">👁️ Xem chi tiết</button>
+                        <button type="button" onclick="settleStaffPayroll('${st.id}', '${ym}', true)" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] shadow-xs">🚪 Trình duyệt nghỉ việc</button>
+                    </div>`;
                 } else if (canSettle) {
-                    actionHtml = `<button type="button" onclick="settleStaffPayroll('${st.id}', '${ym}', false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] shadow-xs">📤 Trình duyệt quyết toán</button>`;
+                    actionHtml = `<div class="flex flex-col items-center gap-1">
+                        <button type="button" onclick="openSettlementPreviewModal('${st.id}', '${ym}')" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-[9px]">👁️ Xem chi tiết</button>
+                        <button type="button" onclick="settleStaffPayroll('${st.id}', '${ym}', false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] shadow-xs">📤 Trình duyệt quyết toán</button>
+                    </div>`;
                 } else {
-                    actionHtml = `<span class="inline-block px-2 py-1 rounded-xl bg-slate-100 text-slate-500 border border-slate-300 font-bold text-[10px]">🔒 Mở từ ${fmtVNDate(nextFirstISO)}</span>`;
+                    actionHtml = `<div class="flex flex-col items-center gap-1">
+                        <button type="button" onclick="openSettlementPreviewModal('${st.id}', '${ym}')" class="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-300 font-extrabold text-[10px]">👁️ Xem chi tiết</button>
+                        <span class="text-[9px] text-slate-500 font-bold">🔒 Mở từ ${fmtVNDate(nextFirstISO)}</span>
+                    </div>`;
                 }
 
                 const linkedHtml = det.linked.items.length
@@ -11506,7 +11896,8 @@
                 ? ` • Trừ CN/TƯ (${linkedItems.map(i => `${i.docCode}: ${money(i.amt)}`).join(', ')})`
                 : '';
             const descText = `${isResignEarly ? 'Trình duyệt quyết toán nghỉ việc' : 'Trình duyệt quyết toán lương'} ${periodText} — ${st.name} (${st.staffCode || 'NV'}) • Công ${det.rtDays}/${det.stdDays}d`;
-            const noteText = `Lương công: ${money(det.baseEarned)} • PC: ${money(det.allowance)} • Thưởng: ${money(det.bonus)} • TƯ lương: -${money(det.advInfo.total)} • Vượt phép (${det.excessLeaveDays}d): -${money(det.leaveDeduction)}${linkedCodesText}`;
+            const bonusDecNote = det.bonusDecisionCodes.length ? ` (Số QĐ thưởng: ${det.bonusDecisionCodes.join(', ')})` : '';
+            const noteText = `Lương công: ${money(det.baseEarned)} • PC: ${money(det.allowance)} • Thưởng: ${money(det.bonus)}${bonusDecNote} • TƯ lương: -${money(det.advInfo.total)} • Vượt phép (${det.excessLeaveDays}d): -${money(det.leaveDeduction)}${linkedCodesText}`;
 
             openPaymentReceiptModal({
                 voucherMode: 'expense',
@@ -11699,11 +12090,14 @@
             const info = calcRealTimeMonthRangeAndDays(st, ym);
             const rtDays = snapRow ? Number(snapRow.rtDays || 0) : info.days;
             const stdDays = snapRow ? Number(snapRow.stdDays || 26) : getStaffStandardDays(st, ym);
-            const baseMonthly = Number(st.base || 0);
+            const effBaseInfo = getEffectiveBaseSalaryForMonth(st, ym);
+            const baseMonthly = effBaseInfo.base;
             const dailyRate = stdDays > 0 ? Math.round(baseMonthly / stdDays) : 0;
-            const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(st, ym);
+            const stEff = baseMonthly !== Number(st.base || 0) ? { ...st, base: baseMonthly } : st;
+            const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(stEff, ym);
             const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
-            const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
+            const bonusDecInfo = getStaffBonusDecisionsInMonth(st, ym);
+            const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0)) + bonusDecInfo.total;
 
             const agreedLeave = Number(snapRow?.agreedLeave ?? st.agreedLeave ?? 0);
             const leaveInfo = getApprovedLeaveInfoInMonth(st.id, ym);
@@ -11777,7 +12171,7 @@
                         ${advDisplayHtml}
                     </div>
                     <div class="p-2.5 flex justify-between items-center gap-2">
-                        <span class="text-slate-500 font-bold">Tiền thưởng</span>
+                        <span class="text-slate-500 font-bold">Tiền thưởng${bonusDecInfo.codes.length ? `<span class="block text-[9px] text-violet-700 font-mono">QĐ: ${escHtml(bonusDecInfo.codes.join(', '))}</span>` : ''}</span>
                         <span class="font-extrabold text-emerald-700">+${money(bonus)}</span>
                     </div>
                 </div>
@@ -13148,6 +13542,24 @@ ${detailText}`,
                 });
             });
 
+            (operationsList || []).filter(o => o.kind === 'hr_decision').forEach(o => {
+                const isBonus = o.decisionType === 'bonus';
+                const dateISO = o.effectiveDate || (o.createdAtMs ? new Date(Number(o.createdAtMs)).toISOString().slice(0, 10) : '');
+                docs.push({
+                    tabKey: 'KQĐ',
+                    typeLabel: isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương',
+                    code: o.docCode || `KQĐ/#${String(o.id || '').slice(-5).toUpperCase()}`,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || o.createdAtText || '-',
+                    content: `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`,
+                    amountText: isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0),
+                    amountCls: isBonus ? 'text-violet-700' : 'text-emerald-700',
+                    statusText: o.approvedByName ? `Duyệt: ${o.approvedByName}` : '',
+                    sortMs: Number(o.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: o.id
+                });
+            });
+
             return docs.sort((a, b) => (b.sortMs || 0) - (a.sortMs || 0));
         }
 
@@ -13208,7 +13620,8 @@ ${detailText}`,
                 { key: 'KPX', label: '📤 Xuất Kho' },
                 { key: 'KNP', label: '🌴 Nghỉ Phép' },
                 { key: 'KTU', label: '💵 Tạm Ứng Lương' },
-                { key: 'KTV', label: '🚪 Thôi Việc' }
+                { key: 'KTV', label: '🚪 Thôi Việc' },
+                { key: 'KQĐ', label: '📜 Quyết Định' }
             ];
 
             tabsBar.innerHTML = tabDefs.map(t => {
@@ -13338,6 +13751,10 @@ ${detailText}`,
                     staffName: a.createdByName || a.by || 'NV',
                     createdAtText: a.createdAtText || fmtVNDate(a.from || '')
                 });
+                return;
+            }
+            if (tabKey === 'KQĐ') {
+                openHrDecisionDocument(rawId);
                 return;
             }
             if (tabKey === 'KPN' || tabKey === 'KPX') {
@@ -13545,6 +13962,13 @@ ${detailText}`,
             openPayrollSettlementModal,
             closePayrollSettlementModal,
             shiftSettlementMonth,
+            openSettlementPreviewModal,
+            openHrDecisionModal,
+            closeHrDecisionModal,
+            switchHrDecisionTab,
+            onSelectRaiseStaff,
+            submitHrDecision,
+            openHrDecisionDocument,
             toggleSettlementIncludeDebt,
             settleStaffPayroll,
             shiftWelfareMonth,
