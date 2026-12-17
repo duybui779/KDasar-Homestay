@@ -677,6 +677,29 @@
         </div>
     </div>
 
+    <!-- POPUP XÁC THỰC MẬT KHẨU KHI CHUYỂN ĐỔI NGÂN HÀNG -->
+    <div id="bankPasswordConfirmModal" class="hidden fixed inset-0 z-[124] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-gradient-to-r from-rose-800 to-slate-900 text-white p-4 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-lock mr-2 text-amber-300"></i>Xác Thực Mật Khẩu</h3>
+                <button type="button" onclick="closeBankPasswordConfirmModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div id="bankPwSummary" class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 font-bold leading-snug"></div>
+                <div>
+                    <label class="text-[10px] font-bold text-rose-700 uppercase block mb-1">Nhập lại mật khẩu tài khoản để xác nhận *</label>
+                    <input id="bankModalPwInput" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu đăng nhập hiện tại..." class="w-full border-2 border-rose-300 rounded-xl p-2.5 bg-white font-bold">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="closeBankPasswordConfirmModal()" class="py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold">Hủy</button>
+                    <button type="button" onclick="confirmBankPasswordAndSubmit()" class="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold">✅ Xác nhận</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- POPUP PHÁT HÀNH THƯỞNG & TĂNG LƯƠNG (QUYẾT ĐỊNH KQĐ/xxxxx) -->
     <div id="hrDecisionModal" class="hidden fixed inset-0 z-[112] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
         <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
@@ -11399,12 +11422,8 @@
                             <input id="bankNewReason" type="text" placeholder="VD: Đổi sang TK công ty mới" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-semibold">
                         </div>
                     </div>
-                    <div>
-                        <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">🔑 Nhập mật khẩu đăng nhập để xác thực *</label>
-                        <input id="bankConfirmPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu tài khoản Giám đốc đang đăng nhập..." class="w-full border-2 border-rose-300 rounded-xl p-2 bg-white font-bold">
-                    </div>
                     <button type="button" onclick="submitBankChangeRequest()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm">
-                        🛡️ Xác Nhận Mật Khẩu &amp; Trình Duyệt Đổi Ngân Hàng (2 Giám Đốc)
+                        🏦 Xác Nhận Chuyển Đổi Ngân Hàng
                     </button>
                 </div>
 
@@ -11413,7 +11432,15 @@
             `;
         }
 
-        async function submitBankChangeRequest() {
+        let pendingBankChangeDraft = null;
+
+        function closeBankPasswordConfirmModal() {
+            document.getElementById('bankPasswordConfirmModal')?.classList.add('hidden');
+            const inp = document.getElementById('bankModalPwInput');
+            if (inp) inp.value = '';
+        }
+
+        function submitBankChangeRequest() {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user) && !isExecutive(user)) return;
             const presetRaw = document.getElementById('bankNewPreset')?.value || '';
@@ -11421,14 +11448,9 @@
             const accountNo = (document.getElementById('bankNewAccountNo')?.value || '').replace(/\s+/g, '').trim();
             const accountName = (document.getElementById('bankNewAccountName')?.value || '').trim();
             const reason = (document.getElementById('bankNewReason')?.value || '').trim();
-            const password = document.getElementById('bankConfirmPassword')?.value || '';
 
             if (!bankId || !accountNo || !accountName || !reason) {
                 toast('⚠️ Vui lòng nhập đầy đủ ngân hàng, số tài khoản, chủ tài khoản và lý do đổi!');
-                return;
-            }
-            if (!password) {
-                toast('🔑 Vui lòng nhập mật khẩu đăng nhập Giám đốc để xác thực!');
                 return;
             }
 
@@ -11438,66 +11460,81 @@
                 accountNameAscii: toAsciiUpperName(accountName)
             };
 
-            openYesNoConfirm(
-                'Xác nhận đổi tài khoản ngân hàng',
-                `Bạn có ĐỒNG Ý gửi yêu cầu đổi từ ${oldBank.bankLabel} (${oldBank.accountNo}) sang ${newBank.bankLabel} (${newBank.accountNo} — ${newBank.accountName})?
-Lý do: ${reason}
-(Yêu cầu cần đủ 2 Giám đốc duyệt mới chính thức áp dụng)`,
-                async () => {
-                    // Xác thực lại mật khẩu đăng nhập với Firebase Auth
-                    try {
-                        const fbUser = auth?.currentUser;
-                        if (!fbUser || !fbUser.email) {
-                            toast('⚠️ Không xác định được phiên đăng nhập Email để xác thực mật khẩu!');
-                            return;
-                        }
-                        const cred = EmailAuthProvider.credential(fbUser.email, password);
-                        await reauthenticateWithCredential(fbUser, cred);
-                    } catch (err) {
-                        toast('⛔ Mật khẩu đăng nhập không chính xác! Vui lòng kiểm tra lại.');
-                        return;
-                    }
+            pendingBankChangeDraft = { oldBank, newBank, reason };
+            const sumEl = document.getElementById('bankPwSummary');
+            if (sumEl) {
+                sumEl.innerHTML = `Chuyển từ <b>${escHtml(oldBank.bankId)} ${escHtml(oldBank.accountNo)}</b> sang <b>${escHtml(newBank.bankLabel)} (${escHtml(newBank.accountNo)} — ${escHtml(newBank.accountName)})</b><br><span class="text-[10px] font-normal">Lý do: ${escHtml(reason)}</span>`;
+            }
+            const inp = document.getElementById('bankModalPwInput');
+            if (inp) inp.value = '';
+            document.getElementById('bankPasswordConfirmModal')?.classList.remove('hidden');
+            setTimeout(() => inp?.focus(), 80);
+        }
 
-                    const now = new Date();
-                    const nowText = now.toLocaleString('vi-VN', { hour12: false });
-                    const staffLabel = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
-                    const staffEmail = (user?.email || auth?.currentUser?.email || '').trim().toLowerCase();
-                    const reqCnt = requiresMultiExecApproval() ? 2 : 1;
-                    const initialApprovers = [{ id: user?.id || '', email: staffEmail, name: staffLabel, atText: nowText }];
+        async function confirmBankPasswordAndSubmit() {
+            const user = getCurrentStaffProfile();
+            if ((!isDirectorOnly(user) && !isExecutive(user)) || !pendingBankChangeDraft) return;
+            const password = document.getElementById('bankModalPwInput')?.value || '';
+            if (!password) {
+                toast('🔑 Vui lòng nhập lại mật khẩu tài khoản để xác nhận!');
+                return;
+            }
 
-                    const payload = {
-                        kind: 'approval',
-                        isWelfareReq: true,
-                        welfareType: 'bank_change_decision',
-                        decisionType: 'bank_change',
-                        oldBank: {
-                            bankId: oldBank.bankId, bankBin: oldBank.bankBin, bankLabel: oldBank.bankLabel,
-                            accountNo: oldBank.accountNo, accountName: oldBank.accountName, accountNameAscii: oldBank.accountNameAscii
-                        },
-                        newBank,
-                        welfareReason: reason,
-                        text: `🏦 Đổi tài khoản ngân hàng: ${oldBank.bankId} ${oldBank.accountNo} → ${newBank.bankId} ${newBank.accountNo} (${newBank.accountName})`,
-                        reason: `Lý do: ${reason} • TK đổi: ${staffLabel} (${staffEmail}) lúc ${nowText}`,
-                        by: staffLabel,
-                        requestedById: user?.id || '',
-                        requestedByName: staffLabel,
-                        requestedByEmail: staffEmail,
-                        requestedAtText: nowText,
-                        createdAtMs: now.getTime(),
-                        approvedByList: initialApprovers
-                    };
-
-                    if (initialApprovers.length >= reqCnt) {
-                        const docCode = await allocateNextDocCode('KQĐ/');
-                        await finalizeBankChangeDecision(payload, docCode, initialApprovers, staffLabel, nowText);
-                        toast(`✅ Đã cập nhật ngân hàng mới & phát hành Quyết định ${docCode}!`);
-                    } else {
-                        await addDoc(pubCol('operations'), { ...payload, done: false, status: 'pending_dir2' });
-                        toast(`📤 Đã xác thực mật khẩu & gửi trình duyệt (1/${reqCnt} GĐ) — Chờ Giám đốc thứ 2 duyệt!`);
-                    }
-                    renderBankConfigModalBody();
+            try {
+                const fbUser = auth?.currentUser;
+                if (!fbUser || !fbUser.email) {
+                    toast('⚠️ Không xác định được phiên đăng nhập Email để xác thực mật khẩu!');
+                    return;
                 }
-            );
+                const cred = EmailAuthProvider.credential(fbUser.email, password);
+                await reauthenticateWithCredential(fbUser, cred);
+            } catch (err) {
+                toast('⛔ Mật khẩu đăng nhập không chính xác! Vui lòng nhập lại.');
+                return;
+            }
+
+            const { oldBank, newBank, reason } = pendingBankChangeDraft;
+            pendingBankChangeDraft = null;
+            closeBankPasswordConfirmModal();
+
+            const now = new Date();
+            const nowText = now.toLocaleString('vi-VN', { hour12: false });
+            const staffLabel = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const staffEmail = (user?.email || auth?.currentUser?.email || '').trim().toLowerCase();
+            const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+            const initialApprovers = [{ id: user?.id || '', email: staffEmail, name: staffLabel, atText: nowText }];
+
+            const payload = {
+                kind: 'approval',
+                isWelfareReq: true,
+                welfareType: 'bank_change_decision',
+                decisionType: 'bank_change',
+                oldBank: {
+                    bankId: oldBank.bankId, bankBin: oldBank.bankBin, bankLabel: oldBank.bankLabel,
+                    accountNo: oldBank.accountNo, accountName: oldBank.accountName, accountNameAscii: oldBank.accountNameAscii
+                },
+                newBank,
+                welfareReason: reason,
+                text: `🏦 Đổi tài khoản ngân hàng: ${oldBank.bankId} ${oldBank.accountNo} → ${newBank.bankId} ${newBank.accountNo} (${newBank.accountName})`,
+                reason: `Lý do: ${reason} • TK đổi: ${staffLabel} (${staffEmail}) lúc ${nowText}`,
+                by: staffLabel,
+                requestedById: user?.id || '',
+                requestedByName: staffLabel,
+                requestedByEmail: staffEmail,
+                requestedAtText: nowText,
+                createdAtMs: now.getTime(),
+                approvedByList: initialApprovers
+            };
+
+            if (initialApprovers.length >= reqCnt) {
+                const docCode = await allocateNextDocCode('KQĐ/');
+                await finalizeBankChangeDecision(payload, docCode, initialApprovers, staffLabel, nowText);
+                toast(`✅ Đã cập nhật ngân hàng mới & phát hành Quyết định ${docCode}!`);
+            } else {
+                await addDoc(pubCol('operations'), { ...payload, done: false, status: 'pending_dir2' });
+                toast(`📤 Đã xác thực mật khẩu & trình duyệt Giám đốc thứ 2 (1/${reqCnt} GĐ)!`);
+            }
+            renderBankConfigModalBody();
         }
 
         async function finalizeBankChangeDecision(item, docCode, approvers, approverNames, nowText) {
@@ -11523,6 +11560,18 @@ Lý do: ${reason}
             const notifyTargets = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
             const nb = item.newBank || {};
             const ob = item.oldBank || {};
+            // Thông báo riêng trong Hộp thư cho CẢ 2 GIÁM ĐỐC cùng xem Quyết định đã duyệt
+            await addDoc(pubCol('operations'), {
+                kind: 'price_alert',
+                alertType: 'bank_change_approved',
+                docCode,
+                text: `📜 Quyết định đổi TK ngân hàng ${docCode} đã được 2/2 Giám đốc duyệt: ${ob.bankId || ''} ${ob.accountNo || ''} → ${nb.bankLabel || nb.bankId} • STK: ${nb.accountNo} (${nb.accountName})`,
+                reason: `TK đổi: ${item.requestedByName || item.by || ''} (${item.requestedAtText || ''}) • Duyệt bởi: ${approverNames} lúc ${nowText}`,
+                by: approverNames,
+                createdAtMs: Date.now(),
+                createdAtText: nowText,
+                readBy: []
+            });
             for (const target of notifyTargets) {
                 await addDoc(pubCol('operations'), {
                     kind: 'welfare_status_notice',
@@ -14340,6 +14389,8 @@ ${detailText}`,
             openSettlementPreviewModal,
             openBankConfigModal,
             closeBankConfigModal,
+            closeBankPasswordConfirmModal,
+            confirmBankPasswordAndSubmit,
             submitBankChangeRequest,
             openHrDecisionModal,
             closeHrDecisionModal,
