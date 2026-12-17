@@ -577,7 +577,26 @@
                 </div>
 
                     <!-- MODAL BIÊN LAI ĐƠN PHÚC LỢI NHÂN SỰ -->
-                <!-- POPUP TRUNG TÂM NHÂN SỰ (GỌN NHẸ) -->
+                <!-- POPUP HOA HỒNG OTA & SỔ KHÁCH NỢ -->
+    <div id="otaDebtPopupModal" class="hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-gradient-to-r from-purple-900 to-slate-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-hand-holding-dollar mr-2 text-amber-300"></i>Hoa Hồng OTA &amp; Sổ Khách Nợ</h3>
+                    <p class="text-[10px] text-purple-200 mt-0.5">Theo dõi hoa hồng đối tác OTA/Sale &amp; thu hồi công nợ (KCN)</p>
+                </div>
+                <button type="button" onclick="closeOtaDebtPopupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="acc-fin-ota" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs">
+                <div id="otaContainer" class="space-y-2"></div>
+                <div id="debtContainer" class="space-y-2 pt-2 border-t"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP TRUNG TÂM NHÂN SỰ (GỌN NHẸ) -->
     <div id="hrHubModal" class="hidden fixed inset-0 z-[106] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3">
         <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200">
             <div class="bg-gradient-to-r from-emerald-900 to-teal-900 text-white p-4 flex items-center justify-between">
@@ -1937,6 +1956,20 @@
                         <div id="dailyList" class="space-y-1.5 text-[11px]"></div>
                     </div>
                 </div>
+
+                <!-- Hoa Hồng OTA & Sổ Khách Nợ (mở popup) -->
+                <div class="bg-white rounded-2xl border-2 border-purple-200 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openOtaDebtPopupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-purple-50/40 hover:bg-purple-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-purple-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-hand-holding-dollar"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-purple-950 uppercase">Hoa Hồng OTA &amp; Sổ Khách Nợ</h4>
+                                <p class="text-[10px] text-purple-800">Duyệt hoa hồng sàn/sale &amp; theo dõi thu hồi công nợ KCN</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-purple-700 text-xs"></i>
+                    </button>
+                </div>
             </section>
 
             <!-- ================= TAB 4: KHO F&B, BẢNG KÊ MUA HÀNG, NXT & TÀI SẢN ================= -->
@@ -2229,25 +2262,6 @@
                             </div>
                         </div>
                         <div id="advContainer" class="space-y-2"></div>
-                    </div>
-                </div>
-
-                <!-- Mục 3: Hoa hồng OTA & Sổ Khách Nợ -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-fin-ota')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-purple-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Hoa hồng OTA &amp; Sổ Khách Nợ</h4>
-                                <p class="text-[10px] text-slate-500">Duyệt chi chiết khấu kênh bán &amp; thu hồi công nợ</p>
-                            </div>
-                        </div>
-                        <i id="icon-acc-fin-ota" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
-                    </button>
-
-                    <div id="acc-fin-ota" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
-                        <div id="otaContainer" class="space-y-2"></div>
-                        <div id="debtContainer" class="space-y-2 pt-2 border-t"></div>
                     </div>
                 </div>
 
@@ -11923,6 +11937,15 @@
 
         let settlementSelectedMonth = CURRENT_YM;
 
+        function openOtaDebtPopupModal() {
+            if (typeof renderFinTab === 'function') renderFinTab();
+            document.getElementById('otaDebtPopupModal')?.classList.remove('hidden');
+        }
+
+        function closeOtaDebtPopupModal() {
+            document.getElementById('otaDebtPopupModal')?.classList.add('hidden');
+        }
+
         function openHrHubModal() {
             const user = getCurrentStaffProfile();
             const isDir = isDirectorOnly(user) || isExecutive(user);
@@ -14423,6 +14446,8 @@ ${detailText}`,
             submitWelfareAdvance,
             submitWelfareResign,
             onChangeWelfareMonth,
+            openOtaDebtPopupModal,
+            closeOtaDebtPopupModal,
             openHrHubModal,
             closeHrHubModal,
             openHrListPopupModal,
