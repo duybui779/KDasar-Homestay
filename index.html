@@ -768,13 +768,13 @@
                             <label for="heroCheckIn" class="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">
                                 <i class="fa-regular fa-calendar text-pine-700 mr-1"></i>Ngày nhận phòng
                             </label>
-                            <input id="heroCheckIn" type="date" onchange="updateHeroEstimate()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-bold text-slate-800 focus:border-pine-700 outline-none">
+                            <input id="heroCheckIn" type="date" onchange="updateHeroEstimate('in')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-bold text-slate-800 focus:border-pine-700 outline-none">
                         </div>
                         <div class="lg:col-span-3">
                             <label for="heroCheckOut" class="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">
                                 <i class="fa-regular fa-calendar-check text-pine-700 mr-1"></i>Ngày trả phòng
                             </label>
-                            <input id="heroCheckOut" type="date" onchange="updateHeroEstimate()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-bold text-slate-800 focus:border-pine-700 outline-none">
+                            <input id="heroCheckOut" type="date" onchange="updateHeroEstimate('out')" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-bold text-slate-800 focus:border-pine-700 outline-none">
                         </div>
                         <div class="lg:col-span-3">
                             <label for="heroRoomSelect" class="block text-[11px] font-extrabold text-slate-500 uppercase tracking-wider mb-1.5">
@@ -1042,7 +1042,7 @@
                             <div>
                                 <p class="text-xs font-extrabold text-slate-400 uppercase">Địa chỉ Homestay</p>
                                 <p id="cntAddressDisplay" class="font-bold text-sm text-slate-900 mt-0.5">Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng</p>
-                                <a href="https://maps.google.com/?q=Da+Sar+Lac+Duong+Lam+Dong" target="_blank" rel="noopener noreferrer" onclick="trackWebEvent('click_map', 'Mở chỉ đường Google Maps')" class="inline-flex items-center gap-1 text-xs font-extrabold text-pine-700 hover:underline mt-1.5">
+                                <a href="https://maps.app.goo.gl/JaitcraUrkRKqaxS8" target="_blank" rel="noopener noreferrer" onclick="trackWebEvent('click_map', 'Mở chỉ đường Google Maps')" class="inline-flex items-center gap-1 text-xs font-extrabold text-pine-700 hover:underline mt-1.5">
                                     <span>Mở chỉ đường Google Maps</span>
                                     <i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
                                 </a>
@@ -1104,11 +1104,11 @@
                                 </div>
                                 <div>
                                     <label for="cntCheckIn" class="block text-xs font-bold text-slate-700 mb-1">Ngày nhận phòng *</label>
-                                    <input id="cntCheckIn" type="date" required onchange="updateContactPriceCalc()" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold focus:border-pine-700 outline-none">
+                                    <input id="cntCheckIn" type="date" required onchange="updateContactPriceCalc('in')" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold focus:border-pine-700 outline-none">
                                 </div>
                                 <div>
                                     <label for="cntCheckOut" class="block text-xs font-bold text-slate-700 mb-1">Ngày trả phòng *</label>
-                                    <input id="cntCheckOut" type="date" required onchange="updateContactPriceCalc()" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold focus:border-pine-700 outline-none">
+                                    <input id="cntCheckOut" type="date" required onchange="updateContactPriceCalc('out')" class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold focus:border-pine-700 outline-none">
                                 </div>
                                 <div>
                                     <label for="cntRoom" class="block text-xs font-bold text-slate-700 mb-1">Chọn hạng phòng *</label>
@@ -1168,7 +1168,7 @@
                 </div>
                 <div class="space-y-2">
                     <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Thông tin liên hệ</h4>
-                    <p><i class="fa-solid fa-location-dot text-amber-400 mr-2"></i><span id="ftrAddress">Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng</span></p>
+                    <p><a href="https://maps.app.goo.gl/JaitcraUrkRKqaxS8" target="_blank" rel="noopener noreferrer" onclick="trackWebEvent('click_map', 'Mở chỉ đường Google Maps (Footer)')" class="hover:text-amber-300 transition"><i class="fa-solid fa-location-dot text-amber-400 mr-2"></i><span id="ftrAddress">Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng</span></a></p>
                     <p><i class="fa-solid fa-phone text-amber-400 mr-2"></i>Hotline / Zalo: <strong id="ftrHotline" class="text-white">0367.079.249</strong></p>
                     <p><i class="fa-solid fa-envelope text-amber-400 mr-2"></i>Email: <strong class="text-white">kdasarhomestay@gmail.com</strong></p>
                     <p><i class="fa-solid fa-clock text-amber-400 mr-2"></i><span id="ftrCheckTimes">Check-in: 14:00 • Check-out: 12:00</span></p>
@@ -1200,11 +1200,11 @@
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="mdlCheckIn" class="block text-xs font-bold text-slate-600 mb-1">Nhận phòng</label>
-                        <input id="mdlCheckIn" type="date" required onchange="updateGuestModalCalc()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold">
+                        <input id="mdlCheckIn" type="date" required onchange="updateGuestModalCalc('in')" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold">
                     </div>
                     <div>
                         <label for="mdlCheckOut" class="block text-xs font-bold text-slate-600 mb-1">Trả phòng</label>
-                        <input id="mdlCheckOut" type="date" required onchange="updateGuestModalCalc()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold">
+                        <input id="mdlCheckOut" type="date" required onchange="updateGuestModalCalc('out')" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold">
                     </div>
                 </div>
 
@@ -3833,9 +3833,31 @@
             openLightbox(currentLightboxIndex);
         }
 
-        function updateHeroEstimate() {
-            const ci = document.getElementById('heroCheckIn').value;
-            const co = document.getElementById('heroCheckOut').value;
+        function enforceGuestDatePair(inId, outId, changedWhich) {
+            const inEl = document.getElementById(inId);
+            const outEl = document.getElementById(outId);
+            if (!inEl || !outEl) return { ci: TODAY_STR, co: addDaysISO(TODAY_STR, 1) };
+            const today = TODAY_STR;
+            inEl.min = today;
+            let ci = inEl.value || today;
+            if (ci < today) {
+                ci = today;
+                inEl.value = today;
+                if (changedWhich) toast('⚠️ Không thể chọn ngày lùi về trước hôm nay!');
+            }
+            const minOut = addDaysISO(ci, 1);
+            outEl.min = minOut;
+            let co = outEl.value || minOut;
+            if (co <= ci) {
+                co = minOut;
+                outEl.value = minOut;
+                if (changedWhich) toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!');
+            }
+            return { ci, co };
+        }
+
+        function updateHeroEstimate(changedWhich) {
+            const { ci, co } = enforceGuestDatePair('heroCheckIn', 'heroCheckOut', changedWhich);
             const val = document.getElementById('heroRoomSelect').value || '';
             const price = Number(val.split('|')[1] || 400000);
             const nights = calcNights(ci, co);
@@ -3853,25 +3875,31 @@
             if (optVal) sel.value = optVal;
             const chosenLabel = (optVal || sel.value || '').split('|')[0] || 'Trang chủ';
             trackWebEvent('click_book', `Bấm Đặt phòng: ${chosenLabel}`);
-            document.getElementById('mdlCheckIn').value = customCi || document.getElementById('heroCheckIn').value || TODAY_STR;
-            document.getElementById('mdlCheckOut').value = customCo || document.getElementById('heroCheckOut').value || addDaysISO(TODAY_STR, 1);
+            const initCi = customCi || document.getElementById('heroCheckIn').value || TODAY_STR;
+            const safeCi = initCi < TODAY_STR ? TODAY_STR : initCi;
+            const initCo = customCo || document.getElementById('heroCheckOut').value || addDaysISO(safeCi, 1);
+            const safeCo = initCo <= safeCi ? addDaysISO(safeCi, 1) : initCo;
+            document.getElementById('mdlCheckIn').value = safeCi;
+            document.getElementById('mdlCheckOut').value = safeCo;
             updateGuestModalCalc();
             document.getElementById('guestBookingModal').classList.remove('hidden');
         }
         function closeGuestBookingModal() { document.getElementById('guestBookingModal').classList.add('hidden'); }
 
-        function updateGuestModalCalc() {
+        function updateGuestModalCalc(changedWhich) {
+            const { ci, co } = enforceGuestDatePair('mdlCheckIn', 'mdlCheckOut', changedWhich);
             const val = document.getElementById('mdlRoom').value || '';
             const price = Number(val.split('|')[1] || 400000);
-            const nights = calcNights(document.getElementById('mdlCheckIn').value, document.getElementById('mdlCheckOut').value);
+            const nights = calcNights(ci, co);
             document.getElementById('mdlNightsLabel').innerText = `${nights} đêm × ${money(price)}/đêm`;
             document.getElementById('mdlTotalPrice').innerText = money(nights * price);
         }
 
-        function updateContactPriceCalc() {
+        function updateContactPriceCalc(changedWhich) {
+            const { ci, co } = enforceGuestDatePair('cntCheckIn', 'cntCheckOut', changedWhich);
             const val = document.getElementById('cntRoom').value || '';
             const price = Number(val.split('|')[1] || 400000);
-            const nights = calcNights(document.getElementById('cntCheckIn').value, document.getElementById('cntCheckOut').value);
+            const nights = calcNights(ci, co);
             document.getElementById('cntCalcDetail').innerText = `${nights} đêm × ${money(price)}/đêm`;
             document.getElementById('cntCalcTotal').innerText = money(nights * price);
         }
@@ -4002,7 +4030,8 @@
             const name = document.getElementById('mdlName').value.trim();
             const phone = document.getElementById('mdlPhone').value.trim();
             const note = document.getElementById('mdlNote').value.trim();
-            if (co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng!'); return; }
+            if (!ci || ci < TODAY_STR) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
+            if (!co || co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!'); return; }
             const nights = calcNights(ci, co);
             const btn = document.getElementById('mdlSubmitBtn');
             btn.disabled = true;
@@ -4024,7 +4053,8 @@
             const [roomName, unitPriceStr, tierId] = (document.getElementById('cntRoom').value || '').split('|');
             const guests = document.getElementById('cntGuests').value;
             const note = document.getElementById('cntNote').value.trim();
-            if (co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng!'); return; }
+            if (!ci || ci < TODAY_STR) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
+            if (!co || co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!'); return; }
             const nights = calcNights(ci, co);
             const btn = document.getElementById('cntSubmitBtn');
             btn.disabled = true;
@@ -12650,13 +12680,13 @@ ${detailText}`,
         function bootstrapApp() {
             const today = TODAY_STR;
             const tomorrow = addDaysISO(TODAY_STR, 1);
-            ['heroCheckIn', 'cntCheckIn'].forEach(id => {
+            ['heroCheckIn', 'cntCheckIn', 'mdlCheckIn'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.value = today;
+                if (el) { el.min = today; el.value = today; }
             });
-            ['heroCheckOut', 'cntCheckOut'].forEach(id => {
+            ['heroCheckOut', 'cntCheckOut', 'mdlCheckOut'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) el.value = tomorrow;
+                if (el) { el.min = tomorrow; el.value = tomorrow; }
             });
 
             loadWebCacheFromLocal();
