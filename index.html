@@ -416,7 +416,7 @@
                 </div>
 
                         <!-- MODAL THÊM NHÂN SỰ -->
-                    <div id="createStaffModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div id="createStaffModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
                         <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden my-auto">
                             <div class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
                                 <div>
@@ -540,7 +540,7 @@
                     </div>
 
                         <!-- MODAL CHI TIẾT HỒ SƠ NHÂN SỰ -->
-                    <div id="staffDetailModal" class="fixed inset-0 bg-slate-950/85 z-[96] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                    <div id="staffDetailModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
                         <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-300 overflow-hidden my-auto">
                             <div id="staffDetailHeader" class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
                                 <div>
@@ -569,7 +569,99 @@
                 </div>
 
                     <!-- MODAL BIÊN LAI ĐƠN PHÚC LỢI NHÂN SỰ -->
-                <!-- POPUP BẢNG THÔNG TIN LƯƠNG THƯỞNG & PHÚC LỢI NHÂN VIÊN -->
+                <!-- POPUP TRUNG TÂM NHÂN SỰ (GỌN NHẸ) -->
+    <div id="hrHubModal" class="hidden fixed inset-0 z-[106] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200">
+            <div class="bg-gradient-to-r from-emerald-900 to-teal-900 text-white p-4 flex items-center justify-between">
+                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-users mr-2 text-amber-300"></i>Nhân Sự</h3>
+                <button type="button" onclick="closeHrHubModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="hrHubModalBody" class="p-4 space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- POPUP DANH SÁCH NHÂN SỰ -->
+    <div id="hrListPopupModal" class="hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-5xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-emerald-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-id-card-clip mr-2 text-amber-300"></i>Danh Sách Nhân Sự</h3>
+                <button type="button" onclick="closeHrListPopupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="acc-fin-hr" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs">
+                <div id="execDualLockBanner" class="p-2.5 rounded-xl border text-[11px] font-bold"></div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-extrabold text-[11px] text-slate-800 uppercase">
+                                <i class="fa-solid fa-users text-emerald-700 mr-1"></i><span id="hrSectionTitle">Bảng Danh Sách Nhân Sự Tại Homestay</span>
+                            </span>
+                            <span id="hrTotalPayrollBadge" class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full border border-emerald-300">
+                                Quỹ lương: 0đ
+                            </span>
+                        </div>
+
+                        <button id="btnOpenCreateStaffModal" type="button" onclick="openCreateStaffModal()" class="hidden w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-user-plus text-amber-300"></i><span>+ THÊM HỒ SƠ NHÂN SỰ MỚI &amp; PHÂN QUYỀN</span>
+                        </button>
+
+                        <div id="hrSummaryTableWrap" class="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
+                            <table class="w-full text-left border-collapse text-[11px] min-w-[740px]">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
+                                        <th class="p-2">Mã ID &amp; Họ tên</th>
+                                        <th class="p-2">Vị trí</th>
+                                        <th class="p-2 text-center">Ngày nhận việc</th>
+                                        <th class="p-2 text-center">Số ngày làm việc</th>
+                                        <th class="p-2 text-right">Lương + Phụ cấp</th>
+                                        <th class="p-2 text-center">Công tháng</th>
+                                        <th class="p-2 text-right">Lương tạm tính</th>
+                                        <th class="p-2 text-center">Hồ sơ &amp; Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="hrSummaryTbody" class="divide-y divide-slate-200 bg-white"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="hrContainer" class="space-y-2.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP CHẾ ĐỘ, LƯƠNG THƯỞNG & PHÚC LỢI -->
+    <div id="hrWelfarePopupModal" class="hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-indigo-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-hand-holding-dollar mr-2 text-amber-300"></i>Chế Độ, Lương Thưởng &amp; Phúc Lợi</h3>
+                <button type="button" onclick="closeHrWelfarePopupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="acc-fin-welfare" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs">
+                <div id="welfareContainer"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- POPUP QUYẾT TOÁN LƯƠNG (CHỈ DÀNH CHO GIÁM ĐỐC) -->
+    <div id="payrollSettlementModal" class="hidden fixed inset-0 z-[110] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-gradient-to-r from-amber-800 to-slate-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-money-check-dollar mr-2 text-amber-300"></i>Quyết Toán Lương Nhân Sự</h3>
+                    <p class="text-[10px] text-amber-200 mt-0.5">Chỉ dành cho Giám đốc • Mở quyết toán sau ngày cuối tháng (hoặc khi có đơn thôi việc)</p>
+                </div>
+                <button type="button" onclick="closePayrollSettlementModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="payrollSettlementBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- POPUP BẢNG THÔNG TIN LƯƠNG THƯỞNG & PHÚC LỢI NHÂN VIÊN -->
     <div id="staffPayrollInfoModal" class="hidden fixed inset-0 z-[114] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
         <div class="bg-white rounded-3xl w-full max-w-md max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
             <div class="bg-gradient-to-r from-indigo-900 to-slate-900 text-white p-4 flex items-start justify-between gap-2 shrink-0">
@@ -1393,7 +1485,7 @@
         </div>
 
         <!-- MODAL / TAB CHI TIẾT YÊU CẦU CHỜ DUYỆT TRONG HỘP THƯ -->
-        <div id="approvalDetailModal" class="fixed inset-0 bg-slate-950/85 z-[65] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
+        <div id="approvalDetailModal" class="fixed inset-0 bg-slate-950/85 z-[122] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
             <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-500 overflow-hidden my-auto">
                 <div id="appDetailHeader" class="p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
                     <div>
@@ -2097,80 +2189,19 @@
                 </div>
 
                 <!-- Mục 4: Danh Sách Nhân Sự, Vị Trí, Ngày Nhận Việc, Lương & Phân Quyền -->
-                <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-fin-hr')" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/40 transition">
+                                <!-- Mục 4: Nhân Sự (Gom chung Danh Sách Nhân Sự, Lương Thưởng Phúc Lợi & Quyết Toán) -->
+                <div id="hrCompactHubCard" class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openHrHubModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/50 hover:bg-emerald-50 transition">
                         <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
+                            <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-users"></i></span>
                             <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Danh Sách Nhân Sự, Vị Trí, Ngày Nhận Việc &amp; Lương</h4>
-                                <p class="text-[10px] text-emerald-800">Ghi nhận ngày vào làm, vị trí, mức lương, số ngày làm việc &amp; phân quyền</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Nhân Sự</h4>
+                                <p class="text-[10px] text-emerald-800">Danh sách nhân sự • Lương thưởng, phúc lợi</p>
                             </div>
                         </div>
-                        <i id="icon-acc-fin-hr" class="fa-solid fa-chevron-down text-emerald-600 text-xs transition-transform duration-200 rotate-180"></i>
+                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs"></i>
                     </button>
-
-                    <div id="acc-fin-hr" class="px-3.5 pb-3.5 pt-3 border-t border-emerald-100 space-y-3 text-xs">
-                        <div id="execDualLockBanner" class="p-2.5 rounded-xl border text-[11px] font-bold"></div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="font-extrabold text-[11px] text-slate-800 uppercase">
-                                <i class="fa-solid fa-users text-emerald-700 mr-1"></i><span id="hrSectionTitle">Bảng Danh Sách Nhân Sự Tại Homestay</span>
-                            </span>
-                            <span id="hrTotalPayrollBadge" class="text-[10px] font-extrabold bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full border border-emerald-300">
-                                Quỹ lương: 0đ
-                            </span>
-                        </div>
-
-                        <button id="btnOpenCreateStaffModal" type="button" onclick="openCreateStaffModal()" class="hidden w-full bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm flex items-center justify-center gap-2">
-                            <i class="fa-solid fa-user-plus text-amber-300"></i><span>+ THÊM HỒ SƠ NHÂN SỰ MỚI &amp; PHÂN QUYỀN</span>
-                        </button>
-
-                        <div id="hrSummaryTableWrap" class="overflow-x-auto border border-slate-200 rounded-xl shadow-2xs">
-                            <table class="w-full text-left border-collapse text-[11px] min-w-[740px]">
-                                <thead>
-                                    <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
-                                        <th class="p-2">Mã ID &amp; Họ tên</th>
-                                        <th class="p-2">Vị trí</th>
-                                        <th class="p-2 text-center">Ngày nhận việc</th>
-                                        <th class="p-2 text-center">Số ngày làm việc</th>
-                                        <th class="p-2 text-right">Lương + Phụ cấp</th>
-                                        <th class="p-2 text-center">Công tháng</th>
-                                        <th class="p-2 text-right">Lương tạm tính</th>
-                                        <th class="p-2 text-center">Hồ sơ &amp; Thao tác</th>
-                                    </tr>
-                                </thead>
-                                <tbody id="hrSummaryTbody" class="divide-y divide-slate-200 bg-white"></tbody>
-                            </table>
-                        </div>
-
-                        <div id="hrContainer" class="space-y-2.5"></div>
-                    </div>
-
-
-
                 </div>
-
-                <!-- Mục 5: Chế Độ & Lương Thưởng - Phúc Lợi -->
-                <div id="welfareSectionCard" class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-fin-welfare')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Chế Độ &amp; Lương Thưởng - Phúc Lợi</h4>
-                                <p class="text-[10px] text-indigo-800">Xin nghỉ phép • Xin tạm ứng lương (tối đa 20%) • Xin thôi việc</p>
-                            </div>
-                        </div>
-                        <i id="icon-acc-fin-welfare" class="fa-solid fa-chevron-down text-indigo-600 text-xs transition-transform duration-200"></i>
-                    </button>
-                    <div id="acc-fin-welfare" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-3 text-xs">
-                        <div id="welfareContainer"></div>
-                    </div>
-                </div>
-
-
-
-
-
 
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
@@ -8268,6 +8299,55 @@
             else if (!isPending) statusText = `✅ Đã duyệt bởi ${a.approvedByName || 'Giám đốc'}`;
             document.getElementById('appDetailSub').innerText = statusText;
 
+            let settlementDetailHtml = '';
+            if (a.welfareType === 'payroll_settlement') {
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+                const debtItems = Array.isArray(a.linkedDebtItems) ? a.linkedDebtItems : [];
+                const approverListHtml = approvers.length
+                    ? approvers.map((ap, idx) => `<div class="flex justify-between text-[11px] bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><span class="font-bold text-emerald-900">✅ GĐ ${idx + 1}: ${escHtml(ap.name || ap.email || 'Giám đốc')}</span><span class="text-emerald-700 font-mono text-[10px]">${escHtml(ap.atText || '')}</span></div>`).join('')
+                    : `<p class="text-[11px] text-amber-700 italic">Chưa có Giám đốc nào ký duyệt.</p>`;
+                const debtTableHtml = debtItems.length ? `
+                    <div class="border border-purple-200 rounded-xl overflow-hidden bg-white">
+                        <div class="bg-purple-100 text-purple-950 px-2.5 py-1.5 text-[10px] font-extrabold uppercase">Các khoản công nợ / TƯ vận hành khấu trừ (${debtItems.length} khoản)</div>
+                        <table class="w-full text-[10px] border-collapse">
+                            <tbody class="divide-y divide-purple-100">
+                                ${debtItems.map(it => `<tr>
+                                    <td class="p-1.5 font-mono font-bold text-purple-800 whitespace-nowrap">${escHtml(it.docCode || '')}</td>
+                                    <td class="p-1.5 text-slate-600">${escHtml(it.desc || it.typeLabel || '')}</td>
+                                    <td class="p-1.5 text-right font-extrabold text-rose-700 whitespace-nowrap">-${money(it.amt || 0)}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>` : '';
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-amber-300 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-amber-900 uppercase">💰 Chi Tiết Đề Nghị Quyết Toán Lương</span>
+                            <span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Nhân sự</span><b class="text-slate-900">${escHtml(a.targetStaffCode || 'NV')} — ${escHtml(a.targetStaffName || '')}</b></div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Kỳ lương</span><b class="text-indigo-900">${escHtml(fmtYMText(a.settlementMonth || ''))} (${a.rtDays || 0}/${a.stdDays || 26} ngày)</b></div>
+                        </div>
+                        <div class="rounded-xl border border-slate-200 divide-y divide-slate-100 text-[11px] bg-slate-50/50">
+                            <div class="p-2 flex justify-between"><span>Lương theo ngày công:</span><b>${money(a.baseEarned || 0)}</b></div>
+                            <div class="p-2 flex justify-between"><span>Phụ cấp:</span><b class="text-indigo-700">+${money(a.allowance || 0)}</b></div>
+                            <div class="p-2 flex justify-between"><span>Tiền thưởng:</span><b class="text-emerald-700">+${money(a.bonus || 0)}</b></div>
+                            <div class="p-2 flex justify-between"><span>Trừ tạm ứng lương:</span><b class="text-amber-700">-${money(a.advanceDeducted || 0)}</b></div>
+                            <div class="p-2 flex justify-between"><span>Trừ nghỉ vượt phép (${a.excessLeaveDays || 0} ngày):</span><b class="text-rose-700">-${money(a.leaveDeducted || 0)}</b></div>
+                            <div class="p-2 flex justify-between"><span>Trừ công nợ / TƯ vận hành:</span><b class="text-purple-800">-${money(a.linkedDebtDeducted || 0)}</b></div>
+                            <div class="p-2.5 flex justify-between bg-emerald-50 text-sm font-black text-emerald-900"><span>THỰC LĨNH PHIẾU CHI:</span><span>${money(a.amount || 0)}</span></div>
+                        </div>
+                        ${debtTableHtml}
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Tiến độ duyệt (Bắt buộc 2 Giám đốc):</span>
+                            ${approverListHtml}
+                        </div>
+                        ${a.issuedDocNo ? `<div class="p-2 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-[11px] text-center">🧾 Đã xuất Phiếu Chi: <span class="font-mono">${escHtml(a.issuedDocNo)}</span></div>` : ''}
+                    </div>`;
+            }
+
             const bk = a.bkId ? bookingsList.find(b => b.id === a.bkId) : null;
             let bookingHtml = '';
             if (bk) {
@@ -8358,6 +8438,7 @@
                     ${!isPending ? `<p class="text-[11px] font-extrabold ${isRejected ? 'text-slate-700' : 'text-emerald-700'}">${isRejected ? '❌ Từ chối bởi' : '✅ Đã duyệt bởi'}: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>` : ''}
                 </div>
                 ${staffApprovalHtml}
+                ${settlementDetailHtml}
                 ${bookingHtml}
             `;
 
@@ -8437,7 +8518,60 @@
                     });
                 }
 
-                const issuedDocNo = getNextWelfareDocNo(item.welfareType);
+                let issuedDocNo = getNextWelfareDocNo(item.welfareType);
+                if (item.welfareType === 'payroll_settlement') {
+                    issuedDocNo = await allocateNextDocCode('KPC/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    const ymStr = item.settlementMonth || CURRENT_YM;
+                    const amt = Number(item.amount || 0);
+                    const descText = `${item.isResignEarly ? 'Quyết toán lương nghỉ việc' : 'Quyết toán lương'} ${fmtYMText(ymStr)} — ${item.targetStaffName || ''} (${item.targetStaffCode || 'NV'}) • Công ${item.rtDays || 0}/${item.stdDays || 26}d`;
+                    const debtItems = Array.isArray(item.linkedDebtItems) ? item.linkedDebtItems : [];
+                    const linkedCodesText = debtItems.length ? ` • Trừ CN/TƯ (${debtItems.map(i => `${i.docCode}: ${money(i.amt)}`).join(', ')})` : '';
+                    const noteText = `Lương công: ${money(item.baseEarned || 0)} • PC: ${money(item.allowance || 0)} • Thưởng: ${money(item.bonus || 0)} • TƯ lương: -${money(item.advanceDeducted || 0)} • Vượt phép (${item.excessLeaveDays || 0}d): -${money(item.leaveDeducted || 0)}${linkedCodesText} • Duyệt bởi: ${bothDirNames}`;
+                    await recordLedgerEntry('OUT', 'Lương nhân sự', amt, `${descText} (${noteText})`, TODAY_STR, {
+                        docCode: issuedDocNo,
+                        refSettlementKey: `${ymStr}_${item.targetStaffId}`,
+                        targetStaffId: item.targetStaffId,
+                        by: bothDirNames,
+                        approvedByList: existingApprovers
+                    });
+                    for (const it of debtItems) {
+                        if (!it.id) continue;
+                        const refDoc = pubDoc('operations', it.id);
+                        if (it.kind === 'debt') {
+                            await updateDoc(refDoc, { paid: true, paidDate: TODAY_STR, settledByPayrollDoc: issuedDocNo });
+                        } else if (it.kind === 'advance') {
+                            await updateDoc(refDoc, { settled: true, settledDate: TODAY_STR, settledByPayrollDoc: issuedDocNo });
+                        }
+                    }
+                    await addDoc(pubCol('operations'), {
+                        kind: 'payroll_settlement',
+                        docCode: issuedDocNo,
+                        settlementMonth: ymStr,
+                        isResignEarly: !!item.isResignEarly,
+                        targetStaffId: item.targetStaffId,
+                        targetStaffCode: item.targetStaffCode || '',
+                        targetStaffName: item.targetStaffName || '',
+                        amount: amt,
+                        baseEarned: Number(item.baseEarned || 0),
+                        allowance: Number(item.allowance || 0),
+                        bonus: Number(item.bonus || 0),
+                        advanceDeducted: Number(item.advanceDeducted || 0),
+                        leaveDeducted: Number(item.leaveDeducted || 0),
+                        linkedDebtDeducted: Number(item.linkedDebtDeducted || 0),
+                        linkedDebtCodes: debtItems.map(i => i.docCode),
+                        excessLeaveDays: Number(item.excessLeaveDays || 0),
+                        rtDays: Number(item.rtDays || 0),
+                        stdDays: Number(item.stdDays || 26),
+                        by: bothDirNames,
+                        approvedByList: existingApprovers,
+                        approvedByName: bothDirNames,
+                        createdAtMs: Date.now(),
+                        createdAtText: nowText
+                    });
+                    toast(`✅ Đã duyệt 2/2 Giám đốc & xuất phiếu chi lương ${issuedDocNo} (${money(amt)})!`);
+                    if (typeof renderPayrollSettlementBody === 'function') renderPayrollSettlementBody();
+                }
 
                 await updateDoc(pubDoc('operations', id), {
                     done: true,
@@ -11003,6 +11137,480 @@
             box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml;
         }
 
+        let settlementSelectedMonth = CURRENT_YM;
+
+        function openHrHubModal() {
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user) || isExecutive(user);
+            const body = document.getElementById('hrHubModalBody');
+            if (!body) return;
+            body.innerHTML = `
+                <button type="button" onclick="openHrListPopupModal()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-sm flex items-center justify-between shadow-sm transition">
+                    <span><i class="fa-solid fa-id-card-clip mr-2 text-amber-300"></i>Danh Sách Nhân Sự</span>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+                <button type="button" onclick="openHrWelfarePopupModal()" class="w-full py-3.5 px-4 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-sm flex items-center justify-between shadow-sm transition">
+                    <span><i class="fa-solid fa-hand-holding-dollar mr-2 text-amber-300"></i>Chế Độ, Lương Thưởng &amp; Phúc Lợi</span>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+                ${isDir ? `<button type="button" onclick="openPayrollSettlementModal()" class="w-full py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm flex items-center justify-between shadow-sm transition">
+                    <span><i class="fa-solid fa-money-check-dollar mr-2"></i>Quyết Toán Lương</span>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>` : ''}
+            `;
+            document.getElementById('hrHubModal')?.classList.remove('hidden');
+        }
+
+        function closeHrHubModal() {
+            document.getElementById('hrHubModal')?.classList.add('hidden');
+        }
+
+        function openHrListPopupModal() {
+            closeHrHubModal();
+            if (typeof renderHrTab === 'function') renderHrTab();
+            document.getElementById('hrListPopupModal')?.classList.remove('hidden');
+        }
+
+        function closeHrListPopupModal() {
+            document.getElementById('hrListPopupModal')?.classList.add('hidden');
+        }
+
+        function openHrWelfarePopupModal() {
+            closeHrHubModal();
+            renderWelfareSection();
+            document.getElementById('hrWelfarePopupModal')?.classList.remove('hidden');
+        }
+
+        function closeHrWelfarePopupModal() {
+            document.getElementById('hrWelfarePopupModal')?.classList.add('hidden');
+        }
+
+        function getMonthDateBounds(ymStr) {
+            const [yStr, mStr] = String(ymStr || CURRENT_YM).split('-');
+            const y = Number(yStr);
+            const m = Number(mStr);
+            const lastDay = new Date(y, m, 0).getDate();
+            const lastDayISO = `${y}-${String(m).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`;
+            const nextDate = new Date(y, m, 1);
+            const nextFirstISO = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-01`;
+            return { lastDayISO, nextFirstISO };
+        }
+
+        function openPayrollSettlementModal(overrideYm) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền truy cập mục Quyết Toán Lương!');
+                return;
+            }
+            closeHrHubModal();
+            if (overrideYm) settlementSelectedMonth = overrideYm;
+            else if (!settlementSelectedMonth) settlementSelectedMonth = CURRENT_YM;
+            renderPayrollSettlementBody();
+            document.getElementById('payrollSettlementModal')?.classList.remove('hidden');
+        }
+
+        function closePayrollSettlementModal() {
+            document.getElementById('payrollSettlementModal')?.classList.add('hidden');
+        }
+
+        function shiftSettlementMonth(delta) {
+            const baseYm = settlementSelectedMonth || CURRENT_YM;
+            const [yStr, mStr] = baseYm.split('-');
+            const dt = new Date(Number(yStr), Number(mStr) - 1 + Number(delta || 0), 1);
+            settlementSelectedMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+            renderPayrollSettlementBody();
+        }
+
+        function getStaffResignReqForSettlement(staffId) {
+            return operationsList.find(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'resign'
+                && o.targetStaffId === staffId && o.status !== 'rejected'
+            ) || null;
+        }
+
+        function getStaffPendingSettlementApproval(staffId, ymStr) {
+            return operationsList.find(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'payroll_settlement'
+                && o.settlementMonth === ymStr && o.targetStaffId === staffId
+                && !o.done && o.status !== 'rejected'
+            ) || null;
+        }
+
+        function getStaffSettlementRecord(staffId, ymStr) {
+            return operationsList.find(o =>
+                o.kind === 'payroll_settlement' && o.settlementMonth === ymStr && o.targetStaffId === staffId
+            ) || null;
+        }
+
+        const settlementIncludeDebtMap = {};
+
+        function toggleSettlementIncludeDebt(staffId, checked) {
+            settlementIncludeDebtMap[staffId] = !!checked;
+            renderPayrollSettlementBody();
+        }
+
+        function getStaffLinkedDebtsAndAdvances(st) {
+            if (!st) return { items: [], totalDebtAmt: 0, totalOpAdvAmt: 0, totalAmt: 0 };
+            const codeLow = String(st.staffCode || '').trim().toLowerCase();
+            const nameLow = String(st.name || '').trim().toLowerCase();
+            const matchStaff = (o) => {
+                if (o.targetStaffId && o.targetStaffId === st.id) return true;
+                if (o.staffId && o.staffId === st.id) return true;
+                if (codeLow) {
+                    const cFields = [o.staffCode, o.targetStaffCode, o.who, o.guest, o.desc, o.note, o.reason, o.by];
+                    if (cFields.some(v => String(v || '').toLowerCase().includes(codeLow))) return true;
+                }
+                if (nameLow && nameLow.length >= 2) {
+                    const nFields = [o.who, o.guest, o.targetStaffName, o.desc, o.note, o.reason];
+                    if (nFields.some(v => String(v || '').toLowerCase().includes(nameLow))) return true;
+                }
+                return false;
+            };
+
+            const items = [];
+            let totalDebtAmt = 0;
+            let totalOpAdvAmt = 0;
+
+            (operationsList || []).forEach(o => {
+                if (o.kind === 'debt' && !o.paid && matchStaff(o)) {
+                    const amt = Number(o.amt || 0);
+                    totalDebtAmt += amt;
+                    items.push({
+                        id: o.id,
+                        kind: 'debt',
+                        typeLabel: o.debtType === 'ota' ? 'Công nợ OTA' : 'Công nợ',
+                        docCode: o.docCode || ('KCN/' + String(o.id || '').slice(0, 6).toUpperCase()),
+                        date: o.date || o.issuedDate || '',
+                        desc: [o.guest || o.source, o.roomName, o.desc || o.note].filter(Boolean).join(' • ') || 'Công nợ chưa thu',
+                        amt
+                    });
+                } else if (o.kind === 'advance' && !o.settled && matchStaff(o)) {
+                    const amt = Number(o.amt || 0);
+                    totalOpAdvAmt += amt;
+                    items.push({
+                        id: o.id,
+                        kind: 'advance',
+                        typeLabel: 'Tạm ứng VH',
+                        docCode: o.docCode || ('PTU/' + String(o.id || '').slice(0, 6).toUpperCase()),
+                        date: o.date || '',
+                        desc: [o.who, o.desc || o.reason || o.note].filter(Boolean).join(' • ') || 'Tạm ứng vận hành chưa hoàn',
+                        amt
+                    });
+                }
+            });
+
+            items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+            return { items, totalDebtAmt, totalOpAdvAmt, totalAmt: totalDebtAmt + totalOpAdvAmt };
+        }
+
+        function calcStaffSettlementDetail(st, ymStr) {
+            const snapshot = payrollSnapshots[ymStr] || null;
+            const snapRow = (snapshot && Array.isArray(snapshot.rows))
+                ? snapshot.rows.find(r => r.staffId === st.id || (st.staffCode && r.staffCode === st.staffCode))
+                : null;
+            const info = calcRealTimeMonthRangeAndDays(st, ymStr);
+            const rtDays = snapRow ? Number(snapRow.rtDays || 0) : info.days;
+            const stdDays = snapRow ? Number(snapRow.stdDays || 26) : getStaffStandardDays(st, ymStr);
+            const baseMonthly = Number(st.base || 0);
+            const dailyRate = stdDays > 0 ? Math.round(baseMonthly / stdDays) : 0;
+            const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(st, ymStr);
+            const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
+            const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
+            const agreedLeave = Number(snapRow?.agreedLeave ?? st.agreedLeave ?? 0);
+            const leaveInfo = getApprovedLeaveInfoInMonth(st.id, ymStr);
+            const excessLeaveDays = Math.max(0, leaveInfo.days - agreedLeave);
+            const leaveDeduction = excessLeaveDays * dailyRate;
+            const advInfo = getApprovedAdvanceInfoInMonth(st.id, ymStr);
+            const linked = getStaffLinkedDebtsAndAdvances(st);
+            const includeLinked = linked.totalAmt > 0 && (settlementIncludeDebtMap[st.id] !== undefined ? settlementIncludeDebtMap[st.id] : true);
+            const linkedDeduction = includeLinked ? linked.totalAmt : 0;
+            const netPay = Math.max(0, baseEarned + allowance + bonus - advInfo.total - leaveDeduction - linkedDeduction);
+            return { rtDays, stdDays, dailyRate, baseEarned, allowance, bonus, agreedLeave, leaveInfo, excessLeaveDays, leaveDeduction, advInfo, linked, includeLinked, linkedDeduction, netPay };
+        }
+
+        function renderPayrollSettlementBody() {
+            const box = document.getElementById('payrollSettlementBody');
+            if (!box) return;
+            const ym = settlementSelectedMonth || CURRENT_YM;
+            const { lastDayISO, nextFirstISO } = getMonthDateBounds(ym);
+            const isMonthEnded = TODAY_STR > lastDayISO;
+
+            const list = staffList.filter(s => s.approvalStatus !== 'pending' && (s.status !== 'resigned' || getStaffResignReqForSettlement(s.id) || getStaffSettlementRecord(s.id, ym)));
+
+            const linkedSections = [];
+
+            const rowsHtml = list.length ? list.map(st => {
+                const det = calcStaffSettlementDetail(st, ym);
+                const settledRec = getStaffSettlementRecord(st.id, ym);
+                const resignReq = getStaffResignReqForSettlement(st.id);
+                const canSettleEarly = !isMonthEnded && !!resignReq;
+                const canSettle = !settledRec && (isMonthEnded || canSettleEarly);
+
+                if (det.linked.items.length) {
+                    linkedSections.push({ st, det, settledRec });
+                }
+
+                const pendingApp = getStaffPendingSettlementApproval(st.id, ym);
+                let actionHtml = '';
+                if (settledRec) {
+                    actionHtml = `<span class="inline-block px-2 py-1 rounded-xl bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px]">✅ Đã quyết toán<br><span class="font-mono text-[9px]">${escHtml(settledRec.docCode || '')}</span></span>`;
+                } else if (pendingApp) {
+                    const apCnt = Array.isArray(pendingApp.approvedByList) ? pendingApp.approvedByList.length : 0;
+                    const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+                    actionHtml = `<button type="button" onclick="openApprovalDetailModal('${pendingApp.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[10px] shadow-xs">⏳ Chờ duyệt (${apCnt}/${reqCnt} GĐ)<br><span class="underline text-[9px]">👁️ Xem chi tiết</span></button>`;
+                } else if (canSettleEarly) {
+                    actionHtml = `<button type="button" onclick="settleStaffPayroll('${st.id}', '${ym}', true)" class="px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] shadow-xs">🚪 Trình duyệt nghỉ việc</button>`;
+                } else if (canSettle) {
+                    actionHtml = `<button type="button" onclick="settleStaffPayroll('${st.id}', '${ym}', false)" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10px] shadow-xs">📤 Trình duyệt quyết toán</button>`;
+                } else {
+                    actionHtml = `<span class="inline-block px-2 py-1 rounded-xl bg-slate-100 text-slate-500 border border-slate-300 font-bold text-[10px]">🔒 Mở từ ${fmtVNDate(nextFirstISO)}</span>`;
+                }
+
+                const linkedHtml = det.linked.items.length
+                    ? `<label class="inline-flex items-center gap-1 mt-0.5 text-[9px] font-bold text-purple-800 cursor-pointer">
+                        <input type="checkbox" ${det.includeLinked ? 'checked' : ''} onchange="toggleSettlementIncludeDebt('${st.id}', this.checked)" class="rounded border-purple-400">
+                        <span>Trừ CN/TƯ (${det.linked.items.length} khoản): -${money(det.linked.totalAmt)}</span>
+                       </label>`
+                    : '';
+
+                return `<tr class="hover:bg-slate-50">
+                    <td class="p-2">
+                        <div class="font-extrabold text-slate-900">${escHtml(st.name)}</div>
+                        <div class="text-[10px] text-slate-500 font-mono">${escHtml(st.staffCode || 'NV')} • ${escHtml(ROLE_LABELS[st.role] || st.role)}</div>
+                        ${resignReq ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded-full">Có đơn xin thôi việc</span>` : ''}
+                    </td>
+                    <td class="p-2 text-center font-bold text-slate-700">${det.rtDays}/${det.stdDays}d</td>
+                    <td class="p-2 text-right">
+                        <div class="font-bold text-slate-800">${money(det.baseEarned + det.allowance + det.bonus)}</div>
+                        <div class="text-[9px] text-slate-500">Công: ${money(det.baseEarned)} • PC: ${money(det.allowance)}${det.bonus ? ` • Thưởng: ${money(det.bonus)}` : ''}</div>
+                    </td>
+                    <td class="p-2 text-right text-rose-700 font-bold">
+                        ${(det.advInfo.total + det.leaveDeduction + det.linkedDeduction) > 0 ? `-${money(det.advInfo.total + det.leaveDeduction + det.linkedDeduction)}` : '0đ'}
+                        ${det.advInfo.total > 0 ? `<div class="text-[9px] text-amber-700">TƯ lương: -${money(det.advInfo.total)}</div>` : ''}
+                        ${det.leaveDeduction > 0 ? `<div class="text-[9px] text-rose-600">Vượt phép ${det.excessLeaveDays}d: -${money(det.leaveDeduction)}</div>` : ''}
+                        ${linkedHtml}
+                    </td>
+                    <td class="p-2 text-right font-black text-emerald-800">${money(det.netPay)}</td>
+                    <td class="p-2 text-center whitespace-nowrap">${actionHtml}</td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="6" class="p-4 text-center text-slate-400 italic">Không có nhân sự cần quyết toán trong tháng này.</td></tr>`;
+
+            const grandLinkedAmt = linkedSections.reduce((s, x) => s + x.det.linked.totalAmt, 0);
+            const linkedSummaryHtml = linkedSections.length ? `
+                <div class="border-2 border-purple-200 rounded-2xl overflow-hidden bg-purple-50/40">
+                    <div class="bg-purple-900 text-white px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                        <span class="font-extrabold text-[11px] uppercase"><i class="fa-solid fa-file-invoice-dollar mr-1.5 text-amber-300"></i>Thống Kê Công Nợ &amp; Tạm Ứng Vận Hành Theo Mã NV / Tên Nhân Sự</span>
+                        <span class="font-black text-[11px] text-amber-300">Tổng: ${money(grandLinkedAmt)}</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-[11px] min-w-[650px]">
+                            <thead>
+                                <tr class="bg-purple-100 text-purple-950 font-extrabold text-[10px] uppercase">
+                                    <th class="p-2">Mã NV / Nhân sự</th>
+                                    <th class="p-2">Mã phiếu</th>
+                                    <th class="p-2">Ngày</th>
+                                    <th class="p-2">Loại</th>
+                                    <th class="p-2">Nội dung</th>
+                                    <th class="p-2 text-right">Số tiền</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-purple-100 bg-white">
+                                ${linkedSections.map(({ st, det }) => {
+                                    const itemRows = det.linked.items.map(it => `<tr class="hover:bg-purple-50/50">
+                                        <td class="p-2 font-bold text-slate-800 whitespace-nowrap">${escHtml(st.staffCode || 'NV')} — ${escHtml(st.name)}</td>
+                                        <td class="p-2 font-mono font-extrabold text-purple-800 whitespace-nowrap">${escHtml(it.docCode)}</td>
+                                        <td class="p-2 whitespace-nowrap text-slate-600">${fmtVNDate(it.date) || '-'}</td>
+                                        <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${it.kind === 'debt' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}">${escHtml(it.typeLabel)}</span></td>
+                                        <td class="p-2 text-slate-700">${escHtml(it.desc)}</td>
+                                        <td class="p-2 text-right font-extrabold text-rose-700 whitespace-nowrap">${money(it.amt)}</td>
+                                    </tr>`).join('');
+                                    const subRow = `<tr class="bg-purple-50 font-extrabold text-purple-950">
+                                        <td colspan="5" class="p-2 text-right text-[10px] uppercase">Cộng ${escHtml(st.staffCode || 'NV')} — ${escHtml(st.name)} (${det.linked.items.length} khoản):</td>
+                                        <td class="p-2 text-right text-purple-900 whitespace-nowrap">${money(det.linked.totalAmt)}</td>
+                                    </tr>`;
+                                    return itemRows + subRow;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            ` : `<div class="p-2.5 rounded-2xl border border-slate-200 bg-slate-50 text-[11px] text-slate-500 italic">✅ Không có khoản công nợ (KCN) hoặc tạm ứng vận hành (PTU) nào đang treo mang mã số hoặc tên nhân sự.</div>`;
+
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="shiftSettlementMonth(-1)" class="bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 px-2.5 py-1 rounded-xl font-extrabold text-[10px]">◀ Tháng trước</button>
+                        <input type="month" value="${ym}" onchange="openPayrollSettlementModal(this.value)" class="border border-amber-400 rounded-xl px-2 py-1 text-[11px] font-extrabold text-amber-950 bg-white">
+                        ${ym < CURRENT_YM ? `<button type="button" onclick="shiftSettlementMonth(1)" class="bg-white hover:bg-amber-50 text-slate-800 border border-slate-300 px-2.5 py-1 rounded-xl font-extrabold text-[10px]">Tháng sau ▶</button>` : ''}
+                    </div>
+                    <span class="text-[10px] font-bold text-slate-600">Hôm nay: <b>${fmtVNDate(TODAY_STR)}</b></span>
+                </div>
+
+                <div class="p-2.5 rounded-2xl border text-[11px] font-bold ${isMonthEnded ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-amber-50 border-amber-300 text-amber-900'}">
+                    ${isMonthEnded
+                        ? `✅ Đã qua ngày cuối tháng (${fmtVNDate(lastDayISO)}). Bạn có thể quyết toán lương tháng ${fmtYMText(ym)} cho toàn bộ nhân sự.`
+                        : `🔒 Chưa kết thúc tháng (cuối tháng là ${fmtVNDate(lastDayISO)}). Quyết toán lương chung chỉ mở từ ngày <b>${fmtVNDate(nextFirstISO)}</b>. Riêng nhân sự đã tạo <b>Đơn xin thôi việc</b> sẽ hiện nút quyết toán sớm.`}
+                </div>
+
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-left border-collapse text-[11px] min-w-[700px]">
+                        <thead>
+                            <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
+                                <th class="p-2">Nhân sự</th>
+                                <th class="p-2 text-center">Ngày công</th>
+                                <th class="p-2 text-right">Tổng thu nhập</th>
+                                <th class="p-2 text-right">Khấu trừ</th>
+                                <th class="p-2 text-right">Thực lĩnh</th>
+                                <th class="p-2 text-center">Quyết toán</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200 bg-white">${rowsHtml}</tbody>
+                    </table>
+                </div>
+
+                ${linkedSummaryHtml}
+            `;
+        }
+
+        async function settleStaffPayroll(staffId, ymStr, isResignEarly) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền quyết toán lương!');
+                return;
+            }
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            const { lastDayISO, nextFirstISO } = getMonthDateBounds(ymStr);
+            const resignReq = getStaffResignReqForSettlement(st.id);
+            if (TODAY_STR <= lastDayISO && !resignReq) {
+                toast(`🔒 Chưa hết tháng! Chỉ quyết toán được từ ngày ${fmtVNDate(nextFirstISO)} (hoặc khi có đơn xin thôi việc).`);
+                return;
+            }
+            if (getStaffSettlementRecord(st.id, ymStr)) {
+                toast('⚠️ Nhân sự này đã được quyết toán lương tháng này rồi!');
+                return;
+            }
+
+            if (getStaffPendingSettlementApproval(st.id, ymStr)) {
+                toast('⏳ Nhân sự này đang có đơn quyết toán chờ Giám đốc thứ 2 duyệt!');
+                return;
+            }
+
+            const det = calcStaffSettlementDetail(st, ymStr);
+            const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+            const periodText = fmtYMText(ymStr);
+            const staffLabel = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const staffEmail = (user?.email || '').trim().toLowerCase();
+            const linkedItems = det.includeLinked ? det.linked.items : [];
+            const linkedCodesText = linkedItems.length
+                ? ` • Trừ CN/TƯ (${linkedItems.map(i => `${i.docCode}: ${money(i.amt)}`).join(', ')})`
+                : '';
+            const descText = `${isResignEarly ? 'Trình duyệt quyết toán nghỉ việc' : 'Trình duyệt quyết toán lương'} ${periodText} — ${st.name} (${st.staffCode || 'NV'}) • Công ${det.rtDays}/${det.stdDays}d`;
+            const noteText = `Lương công: ${money(det.baseEarned)} • PC: ${money(det.allowance)} • Thưởng: ${money(det.bonus)} • TƯ lương: -${money(det.advInfo.total)} • Vượt phép (${det.excessLeaveDays}d): -${money(det.leaveDeduction)}${linkedCodesText}`;
+
+            openPaymentReceiptModal({
+                voucherMode: 'expense',
+                confirmMode: true,
+                title: isResignEarly ? 'ĐỀ NGHỊ QUYẾT TOÁN NGHỈ VIỆC (DUYỆT 2 GĐ)' : 'ĐỀ NGHỊ QUYẾT TOÁN LƯƠNG (DUYỆT 2 GĐ)',
+                receiptNo: reqCnt >= 2 ? 'CHỜ-2GĐ' : 'KPC/MỚI',
+                category: 'Lương nhân sự',
+                subjectName: `${st.staffCode || 'NV'} — ${st.name}`,
+                periodText,
+                description: descText,
+                paidNow: det.netPay,
+                note: `${noteText} • Phiếu chi KPC chỉ phát hành sau khi đủ ${reqCnt} Giám đốc duyệt.`,
+                staffName: staffLabel,
+                createdAtText: new Date().toLocaleString('vi-VN'),
+                onConfirm: async () => {
+                    const now = new Date();
+                    const nowText = now.toLocaleString('vi-VN', { hour12: false });
+                    const initialApprovers = [{ id: user?.id || '', email: staffEmail, name: staffLabel, atText: nowText }];
+
+                    if (initialApprovers.length >= reqCnt) {
+                        const docCode = await allocateNextDocCode('KPC/');
+                        await recordLedgerEntry('OUT', 'Lương nhân sự', det.netPay, `${descText} (${noteText})`, TODAY_STR, {
+                            docCode,
+                            refSettlementKey: `${ymStr}_${st.id}`,
+                            targetStaffId: st.id,
+                            by: staffLabel,
+                            approvedByList: initialApprovers
+                        });
+                        for (const it of linkedItems) {
+                            const refDoc = pubDoc('operations', it.id);
+                            if (it.kind === 'debt') {
+                                await updateDoc(refDoc, { paid: true, paidDate: TODAY_STR, settledByPayrollDoc: docCode });
+                            } else if (it.kind === 'advance') {
+                                await updateDoc(refDoc, { settled: true, settledDate: TODAY_STR, settledByPayrollDoc: docCode });
+                            }
+                        }
+                        await addDoc(pubCol('operations'), {
+                            kind: 'payroll_settlement',
+                            docCode,
+                            settlementMonth: ymStr,
+                            isResignEarly: !!isResignEarly,
+                            targetStaffId: st.id,
+                            targetStaffCode: st.staffCode || '',
+                            targetStaffName: st.name,
+                            amount: det.netPay,
+                            baseEarned: det.baseEarned,
+                            allowance: det.allowance,
+                            bonus: det.bonus,
+                            advanceDeducted: det.advInfo.total,
+                            leaveDeducted: det.leaveDeduction,
+                            linkedDebtDeducted: det.linkedDeduction,
+                            linkedDebtCodes: linkedItems.map(i => i.docCode),
+                            excessLeaveDays: det.excessLeaveDays,
+                            rtDays: det.rtDays,
+                            stdDays: det.stdDays,
+                            by: staffLabel,
+                            approvedByList: initialApprovers,
+                            approvedByName: staffLabel,
+                            createdAtMs: now.getTime(),
+                            createdAtText: nowText
+                        });
+                        toast(`✅ Đã quyết toán ${money(det.netPay)} cho ${st.name} (${docCode})!`);
+                    } else {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'approval',
+                            isWelfareReq: true,
+                            welfareType: 'payroll_settlement',
+                            settlementMonth: ymStr,
+                            isResignEarly: !!isResignEarly,
+                            targetStaffId: st.id,
+                            targetStaffCode: st.staffCode || '',
+                            targetStaffName: st.name,
+                            targetStaffRole: st.role || '',
+                            amount: det.netPay,
+                            baseEarned: det.baseEarned,
+                            allowance: det.allowance,
+                            bonus: det.bonus,
+                            advanceDeducted: det.advInfo.total,
+                            leaveDeducted: det.leaveDeduction,
+                            linkedDebtDeducted: det.linkedDeduction,
+                            linkedDebtItems: linkedItems,
+                            linkedDebtCodes: linkedItems.map(i => i.docCode),
+                            excessLeaveDays: det.excessLeaveDays,
+                            rtDays: det.rtDays,
+                            stdDays: det.stdDays,
+                            text: `💰 ${isResignEarly ? 'Quyết toán nghỉ việc' : 'Quyết toán lương'} ${periodText}: ${st.name} (${st.staffCode || 'NV'}) — Thực lĩnh ${money(det.netPay)}`,
+                            reason: noteText,
+                            by: staffLabel,
+                            requestedById: user?.id || '',
+                            requestedByEmail: staffEmail,
+                            requestedAtText: nowText,
+                            createdAtMs: now.getTime(),
+                            approvedByList: initialApprovers,
+                            done: false,
+                            status: 'pending_dir2'
+                        });
+                        toast(`📤 Đã gửi trình duyệt (1/${reqCnt} GĐ) — Chờ Giám đốc thứ 2 xem chi tiết & duyệt phiếu chi lương!`);
+                    }
+                    renderPayrollSettlementBody();
+                    renderWelfareSection();
+                }
+            });
+        }
+
         function shiftWelfareMonth(delta, staffIdToRefresh) {
             const baseYm = welfareSelectedMonth || CURRENT_YM;
             const [yStr, mStr] = baseYm.split('-');
@@ -12928,6 +13536,17 @@ ${detailText}`,
             submitWelfareAdvance,
             submitWelfareResign,
             onChangeWelfareMonth,
+            openHrHubModal,
+            closeHrHubModal,
+            openHrListPopupModal,
+            closeHrListPopupModal,
+            openHrWelfarePopupModal,
+            closeHrWelfarePopupModal,
+            openPayrollSettlementModal,
+            closePayrollSettlementModal,
+            shiftSettlementMonth,
+            toggleSettlementIncludeDebt,
+            settleStaffPayroll,
             shiftWelfareMonth,
             openStaffPayrollInfoModal,
             closeStaffPayrollInfoModal,
