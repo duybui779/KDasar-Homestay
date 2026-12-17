@@ -569,7 +569,23 @@
                 </div>
 
                     <!-- MODAL BIÊN LAI ĐƠN PHÚC LỢI NHÂN SỰ -->
-                <div id="staffWelfareReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[118] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+                <!-- POPUP BẢNG THÔNG TIN LƯƠNG THƯỞNG & PHÚC LỢI NHÂN VIÊN -->
+    <div id="staffPayrollInfoModal" class="hidden fixed inset-0 z-[114] bg-black/75 backdrop-blur-xs flex items-center justify-center p-3">
+        <div class="bg-white rounded-3xl w-full max-w-md max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-gradient-to-r from-indigo-900 to-slate-900 text-white p-4 flex items-start justify-between gap-2 shrink-0">
+                <div>
+                    <h3 id="payrollInfoTitle" class="font-extrabold text-sm sm:text-base">Bảng Thông Tin Lương Thưởng</h3>
+                    <p id="payrollInfoSub" class="text-[11px] text-indigo-200 mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="closeStaffPayrollInfoModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="staffPayrollInfoBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
+    <div id="staffWelfareReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[118] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
                     <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-300 overflow-hidden my-auto">
                         <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
                             <div>
@@ -10789,13 +10805,7 @@
             const myStaff = staffList.find(s => (user?.email && String(s.email || '').toLowerCase() === user.email.toLowerCase()) || (user?.id && s.id === user.id));
             const displayStaff = isDir ? activeStaff : (myStaff ? [myStaff] : []);
 
-            const actionBtnsHtml = `
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button type="button" onclick="openWelfareQuickModal('leave')" class="py-2 px-2 rounded-xl font-extrabold text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs">🌴 Xin nghỉ phép</button>
-                    <button type="button" onclick="openWelfareQuickModal('advance')" class="py-2 px-2 rounded-xl font-extrabold text-[11px] bg-amber-600 hover:bg-amber-700 text-white shadow-xs">💸 Tạm ứng lương</button>
-                    <button type="button" onclick="openWelfareQuickModal('resign')" class="py-2 px-2 rounded-xl font-extrabold text-[11px] bg-rose-600 hover:bg-rose-700 text-white shadow-xs">🚪 Xin thôi việc</button>
-                </div>
-            `;
+            const actionBtnsHtml = `<p class="text-[10px] text-slate-500 italic">Nhấp vào từng nhân viên bên dưới để xem bảng lương tạm tính, lịch sử nghỉ phép/tạm ứng và <b>Tạo đơn</b>.</p>`;
 
             const snapshot = payrollSnapshots[welfareSelectedMonth] || null;
             const isPastMonth = welfareSelectedMonth < CURRENT_YM;
@@ -10848,10 +10858,10 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-200 bg-white">
-                            ${rowsToRender.length ? rowsToRender.map(r => `<tr>
+                            ${rowsToRender.length ? rowsToRender.map(r => `<tr onclick="openStaffPayrollInfoModal('${r.staffId}')" class="hover:bg-indigo-50/50 cursor-pointer transition">
                                 <td class="p-2 font-mono font-bold text-slate-600">${r.staffCode || '-'}</td>
                                 <td class="p-2">
-                                    <button type="button" onclick="openStaffWelfareReceiptModal('${r.staffId}')" class="font-extrabold text-indigo-800 hover:text-indigo-600 hover:underline text-left cursor-pointer">${r.name}</button>
+                                    <button type="button" onclick="openStaffPayrollInfoModal('${r.staffId}')" class="font-extrabold text-indigo-800 hover:text-indigo-600 hover:underline text-left cursor-pointer">${r.name}</button>
                                 </td>
                                 <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[r.role] || r.role}</span></td>
                                 <td class="p-2 text-center">
@@ -10990,6 +11000,153 @@
             }
 
             box.innerHTML = tabsHtml + staffSelectorHtml + staffInfoHtml + formHtml;
+        }
+
+        function getApprovedLeaveInfoInMonth(staffId, ymStr) {
+            const approvedLeaves = operationsList.filter(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'leave'
+                && (o.status === 'approved' || (o.done && o.status !== 'rejected'))
+                && o.targetStaffId === staffId
+                && String(o.leaveStartDate || o.createdAt || '').slice(0, 7) === ymStr
+            );
+            const allLeaves = operationsList.filter(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'leave'
+                && o.targetStaffId === staffId
+                && String(o.leaveStartDate || o.createdAt || '').slice(0, 7) === ymStr
+            );
+            const days = approvedLeaves.reduce((sum, o) => {
+                const d = Number(o.leaveDays || 0);
+                if (d > 0) return sum + d;
+                if (o.leaveStartDate && o.leaveEndDate) {
+                    const diff = Math.round((new Date(o.leaveEndDate) - new Date(o.leaveStartDate)) / 86400000) + 1;
+                    return sum + Math.max(1, diff);
+                }
+                return sum + 1;
+            }, 0);
+            return { days, count: approvedLeaves.length, allCount: allLeaves.length };
+        }
+
+        function getApprovedAdvanceInfoInMonth(staffId, ymStr) {
+            const matchMonth = o => {
+                const dt = String(o.date || o.createdAt || '').slice(0, 7);
+                if (dt) return dt === ymStr;
+                if (o.createdAtMs) return new Date(Number(o.createdAtMs)).toISOString().slice(0, 7) === ymStr;
+                return false;
+            };
+            const approvedAdv = operationsList.filter(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'advance'
+                && (o.status === 'approved' || (o.done && o.status !== 'rejected'))
+                && o.targetStaffId === staffId
+                && matchMonth(o)
+            );
+            const allAdv = operationsList.filter(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'advance'
+                && o.targetStaffId === staffId
+                && matchMonth(o)
+            );
+            const total = approvedAdv.reduce((sum, o) => sum + Number(o.advanceAmount || o.amount || o.amt || 0), 0);
+            return { total, count: approvedAdv.length, allCount: allAdv.length };
+        }
+
+        function closeStaffPayrollInfoModal() {
+            document.getElementById('staffPayrollInfoModal')?.classList.add('hidden');
+        }
+
+        function togglePayrollCreateOrderMenu() {
+            document.getElementById('payrollCreateOrderMenu')?.classList.toggle('hidden');
+        }
+
+        function openStaffPayrollInfoModal(staffId) {
+            const st = staffList.find(s => s.id === staffId);
+            if (!st) return;
+            const ym = welfareSelectedMonth || CURRENT_YM;
+            const snapshot = payrollSnapshots[ym] || null;
+            const snapRow = (snapshot && Array.isArray(snapshot.rows))
+                ? snapshot.rows.find(r => r.staffId === st.id || (st.staffCode && r.staffCode === st.staffCode))
+                : null;
+
+            const info = calcRealTimeMonthRangeAndDays(st, ym);
+            const rtDays = snapRow ? Number(snapRow.rtDays || 0) : info.days;
+            const stdDays = snapRow ? Number(snapRow.stdDays || 26) : getStaffStandardDays(st, ym);
+            const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(st, ym);
+            const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
+            const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
+
+            const leaveInfo = getApprovedLeaveInfoInMonth(st.id, ym);
+            const advInfo = getApprovedAdvanceInfoInMonth(st.id, ym);
+            const estimatedTotal = Math.max(0, baseEarned + allowance + bonus - advInfo.total);
+
+            document.getElementById('payrollInfoTitle').innerText = `${st.staffCode || 'NV'} — ${st.name}`;
+            document.getElementById('payrollInfoSub').innerText = `${ROLE_LABELS[st.role] || st.role} • Tháng ${fmtYMText(ym)}`;
+
+            const leaveClickable = leaveInfo.allCount > 0 || leaveInfo.days > 0;
+            const advClickable = advInfo.allCount > 0 || advInfo.total > 0;
+
+            document.getElementById('staffPayrollInfoBody').innerHTML = `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 divide-y divide-slate-200 overflow-hidden">
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Mã NV &amp; Họ tên</span>
+                        <span class="font-extrabold text-slate-900 text-right">${escHtml(st.staffCode || 'NV')} • ${escHtml(st.name)}</span>
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Chức vụ</span>
+                        <span class="font-extrabold text-indigo-800 bg-indigo-50 px-2.5 py-0.5 rounded-full">${escHtml(ROLE_LABELS[st.role] || st.role)}</span>
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Số ngày làm việc trong tháng</span>
+                        <span class="font-extrabold text-slate-900">${rtDays} / ${stdDays} ngày</span>
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Số ngày nghỉ phép</span>
+                        ${leaveClickable
+                            ? `<button type="button" onclick="openStaffWelfareReceiptModal('${st.id}', 'leave')" class="font-extrabold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-300 px-2.5 py-1 rounded-xl underline decoration-dotted cursor-pointer">${leaveInfo.days || leaveInfo.count} ngày (${leaveInfo.allCount} đơn) ›</button>`
+                            : `<span class="font-extrabold text-slate-700">0 ngày</span>`}
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Lương theo ngày công</span>
+                        <span class="font-extrabold text-slate-900">${money(baseEarned)}</span>
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Số tiền phụ cấp</span>
+                        <span class="font-extrabold text-indigo-700">+${money(allowance)}</span>
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Số tiền tạm ứng trong tháng</span>
+                        ${advClickable
+                            ? `<button type="button" onclick="openStaffWelfareReceiptModal('${st.id}', 'advance')" class="font-extrabold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300 px-2.5 py-1 rounded-xl underline decoration-dotted cursor-pointer">-${money(advInfo.total)} (${advInfo.allCount} đơn) ›</button>`
+                            : `<span class="font-extrabold text-slate-700">0đ</span>`}
+                    </div>
+                    <div class="p-2.5 flex justify-between items-center gap-2">
+                        <span class="text-slate-500 font-bold">Tiền thưởng</span>
+                        <span class="font-extrabold text-emerald-700">+${money(bonus)}</span>
+                    </div>
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border-2 border-emerald-300 text-center space-y-1">
+                    <span class="text-[10px] font-extrabold text-emerald-900 uppercase tracking-wide block">Tổng cộng mức lương tạm tính</span>
+                    <div class="font-black text-2xl text-emerald-800">${money(estimatedTotal)}</div>
+                    <p class="text-[10px] italic text-slate-600">(Ghi chú: Mức lương bảo mật không cung cấp ra bên ngoài)</p>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <button type="button" onclick="togglePayrollCreateOrderMenu()" class="w-full py-2.5 rounded-2xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs shadow-sm">
+                        ➕ Tạo đơn
+                    </button>
+                    <div id="payrollCreateOrderMenu" class="hidden grid grid-cols-1 gap-1.5 bg-slate-50 p-2 rounded-2xl border border-slate-200">
+                        <button type="button" onclick="openWelfareQuickModal('leave', '${st.id}')" class="w-full py-2 px-3 rounded-xl font-extrabold text-xs bg-indigo-600 hover:bg-indigo-700 text-white text-left flex items-center justify-between">
+                            <span>🌴 Xin nghỉ phép</span><i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="openWelfareQuickModal('advance', '${st.id}')" class="w-full py-2 px-3 rounded-xl font-extrabold text-xs bg-amber-600 hover:bg-amber-700 text-white text-left flex items-center justify-between">
+                            <span>💸 Xin tạm ứng lương</span><i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </button>
+                        <button type="button" onclick="openWelfareQuickModal('resign', '${st.id}')" class="w-full py-2 px-3 rounded-xl font-extrabold text-xs bg-rose-600 hover:bg-rose-700 text-white text-left flex items-center justify-between">
+                            <span>🚪 Xin thôi việc</span><i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('staffPayrollInfoModal')?.classList.remove('hidden');
         }
 
         function openStaffWelfareReceiptModal(staffId, tabKey) {
@@ -12719,6 +12876,9 @@ ${detailText}`,
             submitWelfareAdvance,
             submitWelfareResign,
             onChangeWelfareMonth,
+            openStaffPayrollInfoModal,
+            closeStaffPayrollInfoModal,
+            togglePayrollCreateOrderMenu,
             openStaffWelfareReceiptModal,
             closeStaffWelfareReceiptModal,
             switchReceiptModalTab,
