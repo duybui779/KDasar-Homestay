@@ -13153,10 +13153,7 @@
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                             <span class="text-[10px] font-extrabold text-slate-500 uppercase block mb-0.5">Nội dung:</span>
                             <span class="font-bold text-slate-900 block">${escHtml(data.description || '-')}</span>
-                            ${sd ? `<div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-300 text-[11px] text-slate-600 space-y-0.5">
-                                <p>🕒 Ngày giờ lập phiếu: <b class="text-slate-800">${escHtml(data.createdAtText || '-')}</b></p>
-                                <p>👤 Tài khoản lập phiếu: <b class="text-slate-800">${escHtml(data.staffName || 'Nhân sự')}${data.staffEmail ? ` (${escHtml(data.staffEmail)})` : ''}</b></p>
-                            </div>` : ''}
+
                         </div>
                     </div>
                     ${(!data.hideAmount) ? `<div class="pt-2 border-t border-dashed border-slate-300 flex justify-between items-center">
@@ -13286,21 +13283,9 @@
                                 </div>
                             </div>`;
                         })() : ''}
-                        ${(() => {
-                            const flowParts = [];
-                            if (data.flowText) flowParts.push(data.flowText);
-                            else {
-                                if (data.source) flowParts.push(`Nguồn: ${data.source}`);
-                                if (data.refDebtCode) flowParts.push(`Từ công nợ: ${data.refDebtCode}`);
-                                if (data.decisionCode) flowParts.push(`Theo QĐ: ${data.decisionCode}`);
-                                if (data.staffName) flowParts.push(`Lập: ${data.staffName}`);
-                                if (data.approvedByName) flowParts.push(`Duyệt: ${data.approvedByName}`);
-                            }
-                            return flowParts.length ? `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-[10px] text-slate-700 leading-snug"><span class="font-extrabold text-slate-500 uppercase mr-1">🔗 Luồng:</span><span class="font-semibold">${escHtml(flowParts.join(' → '))}</span></div>` : '';
-                        })()}
-                        <div class="pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-500 space-y-0.5">
-                            <div class="flex justify-between gap-2"><span>Người lập: <b>${escHtml(data.staffName || 'Nhân sự')}</b></span></div>
-                            <div class="flex justify-between gap-2"><span>🕒 Thời gian lập phiếu: <b class="text-slate-700">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</b></span></div>
+                        <div class="pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-500 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                            <span>Người lập: <b class="text-slate-700">${escHtml(data.staffName || 'Nhân sự')}</b></span>
+                            <span>Thời gian lập phiếu: <b class="text-slate-700">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</b></span>
                         </div>
                     </div>
                     ${actionBtnsHtml}
@@ -13375,7 +13360,7 @@
                 const periodLines = d.periodText ? wrapLines(d.periodText, 500, 'bold 19px sans-serif') : [];
                 const noteLines = d.note ? wrapLines(d.note, 500, 'bold 18px sans-serif') : [];
                 const stockH = sd ? 156 : 0;
-                const accountH = sd ? 76 : 0;
+                const accountH = 0;
                 const amtH = d.hideAmount ? -38 : 0;
                 const estH = 540 + stockH + accountH + amtH + (d.refDebtCode ? 38 : 0) + (descLines.length - 1) * 26 + (periodLines.length ? 36 + (periodLines.length - 1) * 26 : 0) + (noteLines.length ? 36 + (noteLines.length - 1) * 24 : 0);
                 canvas.width = W;
@@ -13435,10 +13420,7 @@
                 }
                 if (periodLines.length) drawRow('Thời gian:', periodLines, '#0369a1');
                 drawRow('Nội dung:', descLines);
-                if (sd) {
-                    drawRow('Ngày giờ lập:', [d.createdAtText || '-'], '#334155');
-                    drawRow('TK lập phiếu:', [d.staffEmail ? `${d.staffName || 'Nhân sự'} (${d.staffEmail})` : (d.staffName || 'Nhân sự')], '#334155');
-                }
+
                 if (!d.hideAmount) {
                     const amtLabel = d.amountLabel || (isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:'));
                     drawRow(amtLabel, [money(d.paidNow || 0)], isExpense ? '#be123c' : (isAdvance ? '#4338ca' : '#047857'));
@@ -13452,20 +13434,6 @@
                 ctx.stroke();
                 y += 28;
 
-                const vFlowParts = [];
-                if (d.flowText) vFlowParts.push(d.flowText);
-                else {
-                    if (d.refDebtCode) vFlowParts.push(`Từ CN: ${d.refDebtCode}`);
-                    if (d.staffName) vFlowParts.push(`Lập: ${d.staffName}`);
-                    if (d.approvedByName) vFlowParts.push(`Duyệt: ${d.approvedByName}`);
-                }
-                ctx.fillStyle = '#475569';
-                ctx.font = '14px sans-serif';
-                if (vFlowParts.length) {
-                    const fLine = `Luồng: ${vFlowParts.join(' → ')}`;
-                    ctx.fillText(fLine.slice(0, 78), 52, y);
-                    y += 22;
-                }
                 ctx.fillStyle = '#64748b';
                 ctx.font = '15px sans-serif';
                 ctx.fillText(`Người lập: ${d.staffName || 'Nhân sự'}   •   Lập lúc: ${d.createdAtText || new Date().toLocaleString('vi-VN')}`, 52, y);
