@@ -4243,15 +4243,33 @@
             if (val <= 0 || !db) return '';
             const prefix = type === 'IN' ? 'KPN/' : 'KPX/';
             const docCode = extraFields.docCode || await allocateNextDocCode(prefix);
+            const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === fnbId) : null;
+            const mvDate = customDate || TODAY_STR;
+            const itemCode = extraFields.itemCode || item?.itemCode || '';
+            const itemName = extraFields.itemName || item?.name || '';
+            const unit = extraFields.unit || item?.unit || '';
+            const batchCode = extraFields.batchCode || item?.batchCode || (itemCode ? buildBatchCode(itemCode, item?.purchaseDate || mvDate) : '');
+            const user = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
+            const accountLabel = extraFields.by || extraFields.staff || (user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự');
+            const accountEmail = extraFields.byEmail || user?.email || '';
+            const nowObj = new Date();
             await addDoc(pubCol('fnb_movements'), {
                 docCode,
-                date: customDate || TODAY_STR,
+                date: mvDate,
                 fnbId,
                 type,
                 qty: val,
                 note: note || '',
-                createdAt: new Date().toISOString(),
-                createdAtMs: Date.now(),
+                itemCode,
+                itemName,
+                unit,
+                batchCode,
+                by: accountLabel,
+                byEmail: accountEmail,
+                staff: accountLabel,
+                createdAtText: nowObj.toLocaleString('vi-VN'),
+                createdAt: nowObj.toISOString(),
+                createdAtMs: nowObj.getTime(),
                 ...extraFields
             });
             return docCode;
@@ -11399,22 +11417,52 @@
 
             let detailsHtml = '';
             if (isVoucher) {
-                const amtLabel = isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:');
+                const amtLabel = data.amountLabel || (isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:'));
+                const sd = data.stockDetails || null;
+                const stockTableHtml = sd ? `
+                    <div class="rounded-xl border border-slate-200 overflow-hidden bg-white">
+                        <div class="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-200">
+                            <div class="p-2">
+                                <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Mã hàng</span>
+                                <span class="font-mono font-extrabold text-indigo-800 text-xs">${escHtml(sd.itemCode || '---')}</span>
+                            </div>
+                            <div class="p-2">
+                                <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Số lô</span>
+                                <span class="font-mono font-extrabold text-purple-800 text-xs">${escHtml(sd.batchCode || '---')}</span>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-3 divide-x divide-slate-200">
+                            <div class="col-span-2 p-2">
+                                <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Hàng hóa</span>
+                                <span class="font-extrabold text-slate-900 text-xs">${escHtml(sd.itemName || 'Hàng hóa')}</span>
+                            </div>
+                            <div class="p-2 text-right">
+                                <span class="text-[10px] font-extrabold text-slate-400 uppercase block">Số lượng</span>
+                                <span class="font-black text-emerald-700 text-xs">${escHtml(sd.qtyText || '0')}</span>
+                            </div>
+                        </div>
+                    </div>
+                ` : '';
                 detailsHtml = `
                     <div class="space-y-1.5 text-xs">
                         ${data.refDebtCode ? `<div class="flex justify-between gap-2 p-2 rounded-xl bg-purple-50 border border-purple-200"><span class="text-purple-800 font-bold">Nguồn từ số công nợ:</span><span class="font-mono font-extrabold text-purple-900">${escHtml(data.refDebtCode)}</span></div>` : ''}
                         ${data.category ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Hạng mục:</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.category)}</span></div>` : ''}
-                        ${data.subjectName ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Đối tượng:</span><span class="font-extrabold text-indigo-900 text-right">${escHtml(data.subjectName)}</span></div>` : ''}
+                        ${(!sd && data.subjectName) ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Đối tượng:</span><span class="font-extrabold text-indigo-900 text-right">${escHtml(data.subjectName)}</span></div>` : ''}
+                        ${stockTableHtml}
                         ${data.periodText ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian áp dụng:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.periodText)}</span></div>` : ''}
                         <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
                             <span class="text-[10px] font-extrabold text-slate-500 uppercase block mb-0.5">Nội dung:</span>
-                            <span class="font-bold text-slate-900">${escHtml(data.description || '-')}</span>
+                            <span class="font-bold text-slate-900 block">${escHtml(data.description || '-')}</span>
+                            ${sd ? `<div class="mt-1.5 pt-1.5 border-t border-dashed border-slate-300 text-[11px] text-slate-600 space-y-0.5">
+                                <p>🕒 Ngày giờ lập phiếu: <b class="text-slate-800">${escHtml(data.createdAtText || '-')}</b></p>
+                                <p>👤 Tài khoản lập phiếu: <b class="text-slate-800">${escHtml(data.staffName || 'Nhân sự')}${data.staffEmail ? ` (${escHtml(data.staffEmail)})` : ''}</b></p>
+                            </div>` : ''}
                         </div>
                     </div>
-                    <div class="pt-2 border-t border-dashed border-slate-300 flex justify-between items-center">
+                    ${(!data.hideAmount) ? `<div class="pt-2 border-t border-dashed border-slate-300 flex justify-between items-center">
                         <span class="font-extrabold text-slate-900 uppercase text-[11px]">${amtLabel}</span>
                         <span class="font-black text-base ${amtColor}">${money(data.paidNow || 0)}</span>
-                    </div>
+                    </div>` : ''}
                     ${noteHtml}
                 `;
             } else {
@@ -11609,10 +11657,14 @@
             }
 
             if (isVoucher) {
-                const descLines = wrapLines(d.description || '-', 520, 'bold 19px sans-serif');
-                const periodLines = d.periodText ? wrapLines(d.periodText, 520, 'bold 19px sans-serif') : [];
-                const noteLines = d.note ? wrapLines(d.note, 520, 'bold 18px sans-serif') : [];
-                const estH = 540 + (d.refDebtCode ? 38 : 0) + (descLines.length - 1) * 26 + (periodLines.length ? 36 + (periodLines.length - 1) * 26 : 0) + (noteLines.length ? 36 + (noteLines.length - 1) * 24 : 0);
+                const sd = d.stockDetails || null;
+                const descLines = wrapLines(d.description || '-', 500, 'bold 19px sans-serif');
+                const periodLines = d.periodText ? wrapLines(d.periodText, 500, 'bold 19px sans-serif') : [];
+                const noteLines = d.note ? wrapLines(d.note, 500, 'bold 18px sans-serif') : [];
+                const stockH = sd ? 156 : 0;
+                const accountH = sd ? 76 : 0;
+                const amtH = d.hideAmount ? -38 : 0;
+                const estH = 540 + stockH + accountH + amtH + (d.refDebtCode ? 38 : 0) + (descLines.length - 1) * 26 + (periodLines.length ? 36 + (periodLines.length - 1) * 26 : 0) + (noteLines.length ? 36 + (noteLines.length - 1) * 24 : 0);
                 canvas.width = W;
                 canvas.height = estH;
 
@@ -11661,11 +11713,23 @@
 
                 if (d.refDebtCode) drawRow('Từ số công nợ:', [d.refDebtCode], '#6b21a8');
                 if (d.category) drawRow('Hạng mục:', [d.category]);
-                if (d.subjectName) drawRow('Đối tượng:', [d.subjectName], '#3730a3');
+                if (!sd && d.subjectName) drawRow('Đối tượng:', [d.subjectName], '#3730a3');
+                if (sd) {
+                    drawRow('Mã hàng:', [sd.itemCode || '---'], '#3730a3');
+                    drawRow('Hàng hóa:', [sd.itemName || 'Hàng hóa'], '#0f172a');
+                    drawRow('Số lượng:', [sd.qtyText || '0'], '#047857');
+                    drawRow('Số lô:', [sd.batchCode || '---'], '#6b21a8');
+                }
                 if (periodLines.length) drawRow('Thời gian:', periodLines, '#0369a1');
                 drawRow('Nội dung:', descLines);
-                const amtLabel = isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:');
-                drawRow(amtLabel, [money(d.paidNow || 0)], isExpense ? '#be123c' : (isAdvance ? '#4338ca' : '#047857'));
+                if (sd) {
+                    drawRow('Ngày giờ lập:', [d.createdAtText || '-'], '#334155');
+                    drawRow('TK lập phiếu:', [d.staffEmail ? `${d.staffName || 'Nhân sự'} (${d.staffEmail})` : (d.staffName || 'Nhân sự')], '#334155');
+                }
+                if (!d.hideAmount) {
+                    const amtLabel = d.amountLabel || (isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:'));
+                    drawRow(amtLabel, [money(d.paidNow || 0)], isExpense ? '#be123c' : (isAdvance ? '#4338ca' : '#047857'));
+                }
                 if (noteLines.length) drawRow('Ghi chú:', noteLines, '#92400e');
 
                 ctx.strokeStyle = '#cbd5e1';
@@ -12219,6 +12283,12 @@ ${detailText}`,
             (fnbMovementsList || []).forEach(m => {
                 const isIn = m.type === 'IN';
                 const tabKey = isIn ? 'KPN' : 'KPX';
+                const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === m.fnbId) : null;
+                const itemCode = m.itemCode || item?.itemCode || '';
+                const itemName = m.itemName || item?.name || 'Hàng hóa';
+                const unit = m.unit || item?.unit || '';
+                const batchCode = m.batchCode || item?.batchCode || (itemCode ? buildBatchCode(itemCode, item?.purchaseDate || m.date) : '');
+                const creator = m.by || m.staff || '';
                 const code = m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`;
                 const dateISO = m.date || (m.createdAt ? String(m.createdAt).slice(0, 10) : '');
                 docs.push({
@@ -12227,10 +12297,10 @@ ${detailText}`,
                     code,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || m.createdAtText || '-',
-                    content: `${m.itemName || 'Hàng hóa'} (SL: ${m.qty || 0})${m.note ? ` • ${m.note}` : ''}`,
-                    amountText: `${isIn ? '+' : '-'}${m.qty || 0} ${m.unit || ''}`.trim(),
+                    content: `${itemCode ? `[${itemCode}] ` : ''}${itemName} (SL: ${m.qty || 0}${unit ? ' ' + unit : ''})${batchCode ? ` • Lô: ${batchCode}` : ''}${m.note ? ` • ${m.note}` : ''}`,
+                    amountText: `${isIn ? '+' : '-'}${m.qty || 0} ${unit}`.trim(),
                     amountCls: isIn ? 'text-sky-700' : 'text-orange-700',
-                    statusText: m.by ? `Người lập: ${m.by}` : '',
+                    statusText: creator ? `Người lập: ${creator}` : '',
                     sortMs: Number(m.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
                     rawId: m.id
                 });
@@ -12457,18 +12527,37 @@ ${detailText}`,
                 const m = fnbMovementsList.find(x => x.id === rawId);
                 if (!m) return;
                 const isIn = m.type === 'IN';
+                const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === m.fnbId) : null;
+                const itemCode = m.itemCode || item?.itemCode || '---';
+                const itemName = m.itemName || item?.name || 'Hàng hóa';
+                const unit = m.unit || item?.unit || '';
+                const batchCode = m.batchCode || item?.batchCode || (itemCode !== '---' ? buildBatchCode(itemCode, item?.purchaseDate || m.date) : '---');
+                const createdAtFull = m.createdAtText
+                    || (m.createdAt ? new Date(m.createdAt).toLocaleString('vi-VN') : '')
+                    || (m.createdAtMs ? new Date(Number(m.createdAtMs)).toLocaleString('vi-VN') : '')
+                    || fmtVNDate(m.date || '');
+                const creator = m.by || m.staff || 'Nhân sự';
+                const totalVal = Number(m.totalCost || m.amt || 0);
                 openPaymentReceiptModal({
                     voucherMode: isIn ? 'income' : 'expense',
                     title: isIn ? 'PHIẾU NHẬP KHO HÀNG HÓA' : 'PHIẾU XUẤT KHO HÀNG HÓA',
                     receiptNo: m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`,
                     category: isIn ? 'Nhập kho F&B' : 'Xuất kho F&B',
-                    subjectName: m.itemName || 'Hàng hóa',
-                    description: `${isIn ? 'Nhập' : 'Xuất'} ${m.qty || 0} ${m.unit || ''} ${m.itemName || ''}`.trim(),
+                    stockDetails: {
+                        itemCode,
+                        itemName,
+                        qtyText: `${m.qty || 0}${unit ? ' ' + unit : ''}`,
+                        batchCode
+                    },
+                    description: m.note || `${isIn ? 'Nhập' : 'Xuất'} ${m.qty || 0}${unit ? ' ' + unit : ''} ${itemName}`.trim(),
                     periodText: fmtVNDate(m.date || ''),
-                    paidNow: Number(m.totalCost || m.amt || 0),
-                    note: m.note || '',
-                    staffName: m.by || 'Nhân sự',
-                    createdAtText: m.createdAtText || fmtVNDate(m.date || '')
+                    paidNow: totalVal,
+                    hideAmount: totalVal <= 0,
+                    amountLabel: isIn ? 'Tổng tiền nhập:' : 'Giá trị xuất kho:',
+                    note: '',
+                    staffName: creator,
+                    staffEmail: m.byEmail || '',
+                    createdAtText: createdAtFull
                 });
             }
         }
