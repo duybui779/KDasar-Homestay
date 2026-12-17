@@ -164,7 +164,7 @@
                         <select id="manualDocFnbId" class="w-full border rounded-xl p-2 font-bold bg-white"></select>
                     </div>
                 </div>
-                <div>
+                <div id="manualDocDescWrap">
                     <label id="manualDocDescLbl" class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Nội dung / Mặt hàng *</label>
                     <input id="manualDocDesc" type="text" placeholder="Nhập ngắn gọn nội dung / tên mặt hàng..." class="w-full border rounded-xl p-2 font-semibold bg-white">
                 </div>
@@ -183,13 +183,13 @@
                     </div>
                 </div>
                 <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
-                    Số phiếu chính thức sẽ tự động cấp phát tăng dần theo chuỗi hệ thống ngay khi bấm Phát hành.
+                    🔒 Chứng từ tạo thủ công phải được <b>2 Giám đốc phê duyệt</b> mới chính thức phát hành mã số &amp; ghi nhận vào sổ quỹ / kho hàng.
                 </div>
             </div>
             <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
                 <button type="button" onclick="closeManualDocModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Hủy</button>
                 <button type="button" onclick="submitManualDocForm()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">
-                    <i class="fa-solid fa-paper-plane mr-1"></i>PHÁT HÀNH PHIẾU
+                    <i class="fa-solid fa-paper-plane mr-1"></i>GỬI TRÌNH 2 GIÁM ĐỐC DUYỆT
                 </button>
             </div>
         </div>
@@ -8745,8 +8745,8 @@
             const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
             const isRejected = a.status === 'rejected';
             const uEmailLow = (user?.email || '').trim().toLowerCase();
-            const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
-            const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
+            const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq || a.isManualDocReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+            const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
             const header = document.getElementById('appDetailHeader');
             if (isPending) {
@@ -8765,7 +8765,51 @@
             document.getElementById('appDetailSub').innerText = statusText;
 
             let settlementDetailHtml = '';
-            if (a.isProposalReq) {
+            if (a.isManualDocReq) {
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const opinions = Array.isArray(a.directorOpinions) ? a.directorOpinions : [];
+                const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const isFnb = (a.docType === 'KPN' || a.docType === 'KPX');
+                const opHtml = opinions.length
+                    ? opinions.map(op => `
+                        <div class="p-2 rounded-xl border ${op.action === 'reject' ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <b class="${op.action === 'reject' ? 'text-rose-800' : 'text-emerald-800'}">${escHtml(op.name || 'Giám đốc')} (${op.action === 'reject' ? 'Từ chối' : 'Đồng ý'})</b>
+                                <span class="text-slate-400">${escHtml(op.atText || '')}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-800 mt-1 font-semibold">${escHtml(op.opinion || 'Không ghi ý kiến thêm.')}</p>
+                        </div>`).join('')
+                    : `<p class="text-[11px] text-slate-400 italic">Chưa có ý kiến từ Ban Giám đốc.</p>`;
+                const canSignDoc = isPending && exec && !approvers.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-indigo-300 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-indigo-900 uppercase">📄 ${escHtml(a.docTypeName || a.docType)} ${a.issuedDocCode ? `<span class="font-mono text-emerald-700">${escHtml(a.issuedDocCode)}</span>` : '<span class="text-amber-700">(Chờ cấp mã)</span>'}</span>
+                            <span class="bg-indigo-100 text-indigo-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2 rounded-xl border text-[11px]">
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Người lập</span><b>${escHtml(a.requestedByName || '-')}</b></div>
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Mã NV</span><b class="font-mono text-indigo-800">${escHtml(a.requestedByCode || '-')}</b></div>
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Ngày lập</span><b>${escHtml(fmtVNDate(a.date || ''))}</b></div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-slate-50 border space-y-1 text-[11px]">
+                            ${isFnb
+                                ? `<p><b>Mặt hàng:</b> ${escHtml(a.itemName || a.desc || '-')}</p><p><b>Số lượng:</b> <b class="text-indigo-800">${a.qty || 0} ${escHtml(a.unit || '')}</b></p>`
+                                : `<p><b>Hạng mục:</b> ${escHtml(a.cat || '-')}</p><p><b>Nội dung:</b> ${escHtml(a.desc || '-')}</p><p><b>Số tiền:</b> <b class="text-indigo-800">${money(a.amt || 0)}</b></p>`}
+                            ${a.note ? `<p><b>Ghi chú:</b> ${escHtml(a.note)}</p>` : ''}
+                        </div>
+                        <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                            <b class="text-[10px] uppercase text-slate-600 block">💬 Ý kiến Ban Giám đốc:</b>
+                            ${opHtml}
+                        </div>
+                        ${canSignDoc ? `
+                        <div class="space-y-1 pt-2 border-t border-slate-200">
+                            <label class="text-[10px] font-extrabold uppercase text-indigo-900 block">Ý kiến của Giám đốc (tùy chọn):</label>
+                            <textarea id="proposalDirectorOpinion" rows="2" placeholder="Nhập nhận xét hoặc lý do duyệt/từ chối..." class="w-full border-2 border-indigo-300 rounded-xl p-2 text-xs bg-white"></textarea>
+                        </div>` : ''}
+                    </div>
+                `;
+            } else if (a.isProposalReq) {
                 const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
                 const opinions = Array.isArray(a.directorOpinions) ? a.directorOpinions : [];
                 const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
@@ -9027,6 +9071,94 @@
             const approverEmail = (user?.email || '').trim().toLowerCase();
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+
+            if (item.isManualDocReq) {
+                const existingApprovers = Array.isArray(item.approvedByList) ? item.approvedByList.slice() : [];
+                const alreadyApproved = existingApprovers.some(x => (approverEmail && String(x.email || '').toLowerCase() === approverEmail) || (user?.id && x.id === user.id));
+                if (alreadyApproved) {
+                    toast('🔒 Bạn đã duyệt chứng từ này rồi — Đang chờ Giám đốc còn lại duyệt!');
+                    return;
+                }
+                const opEl = document.getElementById('proposalDirectorOpinion');
+                const opinion = opEl ? opEl.value.trim() : '';
+                existingApprovers.push({ id: user?.id || '', email: approverEmail, name: approverName, atText: nowText });
+                const existingOpinions = Array.isArray(item.directorOpinions) ? item.directorOpinions.slice() : [];
+                existingOpinions.push({ id: user?.id || '', email: approverEmail, name: approverName, action: 'approve', opinion: opinion || 'Đồng ý phát hành.', atText: nowText });
+                const requiredCount = Number(item.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const isFinal = existingApprovers.length >= requiredCount;
+
+                if (!isFinal) {
+                    await updateDoc(pubDoc('operations', id), {
+                        approvedByList: existingApprovers,
+                        directorOpinions: existingOpinions,
+                        status: 'pending_dir2',
+                        lastApprovedByName: approverName,
+                        lastApprovedAtText: nowText
+                    });
+                    toast(`✅ Đã ghi nhận duyệt (1/${requiredCount} GĐ) — Chờ Giám đốc thứ 2 duyệt để phát hành!`);
+                    if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                    return;
+                }
+
+                let issuedDocCode = '';
+                const bothNames = existingApprovers.map(x => x.name).join(' & ');
+                if (item.docType === 'KPN' || item.docType === 'KPX') {
+                    const mvType = item.docType === 'KPN' ? 'IN' : 'OUT';
+                    const fnbItem = item.fnbId ? (fnbList || []).find(f => f.id === item.fnbId) : null;
+                    if (item.docType === 'KPX') {
+                        if (!fnbItem) {
+                            toast('⛔ Mặt hàng xuất kho không còn tồn tại trong kho!');
+                            return;
+                        }
+                        if (Number(item.qty || 0) > Number(fnbItem.stock || 0)) {
+                            toast(`⛔ Tồn kho hiện tại (${Number(fnbItem.stock || 0)}) không đủ để xuất ${item.qty}!`);
+                            return;
+                        }
+                    }
+                    issuedDocCode = await recordFnbMovement(item.fnbId || '', mvType, item.qty, item.note || (mvType === 'IN' ? 'Nhập kho thủ công (2 GĐ duyệt)' : 'Xuất kho thủ công (2 GĐ duyệt)'), item.date || TODAY_STR, {
+                        itemName: fnbItem?.name || item.itemName || item.desc,
+                        unit: fnbItem?.unit || item.unit || '',
+                        by: item.requestedByName || 'NV',
+                        approvedByName: bothNames,
+                        approvedByList: existingApprovers
+                    });
+                    if (fnbItem && db) {
+                        const nextStock = mvType === 'IN' ? Number(fnbItem.stock || 0) + Number(item.qty || 0) : Math.max(0, Number(fnbItem.stock || 0) - Number(item.qty || 0));
+                        await updateDoc(pubDoc('fnb', fnbItem.id), { stock: nextStock });
+                    }
+                } else {
+                    const lType = item.docType === 'KPT' ? 'IN' : 'OUT';
+                    issuedDocCode = await recordLedgerEntry(lType, item.cat || (lType === 'IN' ? 'Thu khác' : 'Chi khác'), item.desc || '-', item.amt, 'manual_doc', id, item.date || TODAY_STR, {
+                        note: item.note || '',
+                        by: item.requestedByName || 'NV',
+                        approvedByName: bothNames,
+                        approvedByList: existingApprovers
+                    });
+                }
+
+                await updateDoc(pubDoc('operations', id), {
+                    approvedByList: existingApprovers,
+                    directorOpinions: existingOpinions,
+                    status: 'approved',
+                    done: true,
+                    issuedDocCode,
+                    approvedByName: bothNames,
+                    approvedAtText: nowText
+                });
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                    targetId: item.requestedById || '',
+                    title: `✅ Đã phát hành ${issuedDocCode}: ${item.desc || item.itemName || ''}`,
+                    detail: `Đã đủ ${requiredCount} Giám đốc duyệt • Ý kiến: ${existingOpinions.map(o => `${o.name}: ${o.opinion}`).join(' | ')}`,
+                    readBy: [],
+                    createdAtMs: Date.now()
+                });
+                toast(`✅ Đã duyệt & phát hành chính thức ${issuedDocCode}!`);
+                renderDocArchiveList();
+                if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                return;
+            }
 
             if (item.isProposalReq) {
                 const existingApprovers = Array.isArray(item.approvedByList) ? item.approvedByList.slice() : [];
@@ -9310,6 +9442,32 @@
             const approverEmail = (user?.email || '').trim().toLowerCase();
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            if (item.isManualDocReq) {
+                const opEl = document.getElementById('proposalDirectorOpinion');
+                const opinion = opEl ? opEl.value.trim() : '';
+                const existingOpinions = Array.isArray(item.directorOpinions) ? item.directorOpinions.slice() : [];
+                existingOpinions.push({ id: user?.id || '', email: approverEmail, name: approverName, action: 'reject', opinion: opinion || 'Không duyệt phát hành.', atText: nowText });
+                await updateDoc(pubDoc('operations', id), {
+                    done: true,
+                    status: 'rejected',
+                    directorOpinions: existingOpinions,
+                    approvedByName: approverName,
+                    approvedByEmail: user?.email || '',
+                    approvedAtText: nowText
+                });
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetEmail: (item.requestedByEmail || '').toLowerCase(),
+                    targetId: item.requestedById || '',
+                    title: `❌ Từ chối ${item.docTypeName || item.docType}: ${item.desc || item.itemName || ''}`,
+                    detail: `Từ chối bởi ${approverName} • Ý kiến: ${opinion || 'Không duyệt phát hành.'}`,
+                    readBy: [],
+                    createdAtMs: Date.now()
+                });
+                toast(`❌ Đã từ chối ${item.docTypeName || item.docType} — không phát hành mã số!`);
+                if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                return;
+            }
             if (item.isProposalReq) {
                 const opEl = document.getElementById('proposalDirectorOpinion');
                 const opinion = opEl ? opEl.value.trim() : '';
@@ -9740,8 +9898,8 @@
                 const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
                 const isRejected = a.status === 'rejected';
                 const uEmailLow = (user?.email || '').trim().toLowerCase();
-                const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
-                const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
+                const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq || a.isManualDocReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
                 let cardCls = 'bg-slate-50 border-slate-200';
                 let badgeHtml = '';
@@ -15192,16 +15350,25 @@ ${detailText}`,
             document.getElementById('manualDocQty').value = '1';
             document.getElementById('manualDocNote').value = '';
 
+            const isKpx = (type === 'KPX');
             document.getElementById('manualDocCatWrap').classList.toggle('hidden', isFnb);
             document.getElementById('manualDocAmtWrap').classList.toggle('hidden', isFnb);
             document.getElementById('manualDocFnbWrap').classList.toggle('hidden', !isFnb);
             document.getElementById('manualDocQtyWrap').classList.toggle('hidden', !isFnb);
-            document.getElementById('manualDocDescLbl').innerText = isFnb ? 'Tên mặt hàng (nếu không chọn ở trên)' : 'Nội dung / Mặt hàng *';
+            document.getElementById('manualDocDescWrap').classList.toggle('hidden', isKpx);
+            document.getElementById('manualDocDescLbl').innerText = isFnb ? 'Tên mặt hàng mới (nếu không chọn ở trên)' : 'Nội dung / Mặt hàng *';
 
             if (isFnb) {
                 const sel = document.getElementById('manualDocFnbId');
-                sel.innerHTML = `<option value="">-- Nhập tay / Không chọn --</option>` +
-                    (fnbList || []).map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${f.stock || 0} ${escHtml(f.unit || '')})</option>`).join('');
+                if (isKpx) {
+                    const inStock = (fnbList || []).filter(f => Number(f.stock || 0) > 0);
+                    sel.innerHTML = inStock.length
+                        ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.stock || 0)} ${escHtml(f.unit || '')})</option>`).join('')
+                        : `<option value="">-- Kho hiện không còn mặt hàng tồn &gt; 0 --</option>`;
+                } else {
+                    sel.innerHTML = `<option value="">-- Nhập tên hàng mới bên dưới --</option>` +
+                        (fnbList || []).map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.stock || 0)} ${escHtml(f.unit || '')})</option>`).join('');
+                }
             }
             document.getElementById('manualDocModal')?.classList.remove('hidden');
         }
@@ -15215,39 +15382,75 @@ ${detailText}`,
             const dateVal = document.getElementById('manualDocDate').value || TODAY_STR;
             const note = (document.getElementById('manualDocNote').value || '').trim();
             const isFnb = (type === 'KPN' || type === 'KPX');
+            const isKpx = (type === 'KPX');
+            const user = getCurrentStaffProfile();
+            if (!db) { toast('⚠️ Chưa kết nối dữ liệu Cloud!'); return; }
+
+            const roleLbl = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
+            const staffCode = user?.staffCode || user?.code || (user?.id ? String(user.id).slice(-5).toUpperCase() : 'NV');
+            const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+            const now = new Date();
+            const typeNames = { KPT: 'Phiếu Thu', KPC: 'Phiếu Chi', KPN: 'Phiếu Nhập Kho', KPX: 'Phiếu Xuất Kho' };
+
+            let payload = {
+                kind: 'approval',
+                isManualDocReq: true,
+                docType: type,
+                docTypeName: typeNames[type] || type,
+                date: dateVal,
+                note,
+                requestedById: user?.id || '',
+                requestedByEmail: (user?.email || '').toLowerCase(),
+                requestedByName: user?.name || 'Nhân viên',
+                requestedByCode: staffCode,
+                requestedByRole: roleLbl,
+                requestedAtText: now.toLocaleString('vi-VN', { hour12: false }),
+                approvedByList: [],
+                directorOpinions: [],
+                requiredApprovals: reqCnt,
+                status: 'pending',
+                done: false,
+                createdAt: now.toISOString(),
+                createdAtMs: now.getTime()
+            };
 
             if (isFnb) {
                 const fnbId = document.getElementById('manualDocFnbId').value;
-                const manualName = (document.getElementById('manualDocDesc').value || '').trim();
+                const manualName = isKpx ? '' : (document.getElementById('manualDocDesc').value || '').trim();
                 const qty = Math.max(0, Number(document.getElementById('manualDocQty').value || 0));
                 if (qty <= 0) { toast('⚠️ Nhập số lượng lớn hơn 0!'); return; }
                 const item = fnbId ? (fnbList || []).find(f => f.id === fnbId) : null;
-                if (!item && !manualName) { toast('⚠️ Chọn mặt hàng kho hoặc nhập tên mặt hàng!'); return; }
-                const mvType = type === 'KPN' ? 'IN' : 'OUT';
-                const docCode = await recordFnbMovement(fnbId || '', mvType, qty, note || (mvType === 'IN' ? 'Nhập kho thủ công' : 'Xuất kho thủ công'), dateVal, {
-                    itemName: item?.name || manualName,
-                    unit: item?.unit || ''
-                });
-                if (item && db) {
-                    const nextStock = mvType === 'IN' ? Number(item.stock || 0) + qty : Math.max(0, Number(item.stock || 0) - qty);
-                    await updateDoc(pubDoc('fnb', item.id), { stock: nextStock });
+                if (isKpx) {
+                    if (!item) { toast('⛔ Phiếu Xuất Kho bắt buộc chọn mặt hàng có sẵn trong kho!'); return; }
+                    if (qty > Number(item.stock || 0)) { toast(`⛔ Số lượng xuất (${qty}) vượt tồn kho hiện tại (${Number(item.stock || 0)} ${item.unit || ''})!`); return; }
+                } else if (!item && !manualName) {
+                    toast('⚠️ Chọn mặt hàng kho hoặc nhập tên mặt hàng mới!');
+                    return;
                 }
-                closeManualDocModal();
-                toast(`✅ Đã phát hành ${docCode || type}!`);
-                renderDocArchiveList();
-                return;
+                const itemName = item?.name || manualName;
+                const unit = item?.unit || '';
+                payload.fnbId = item?.id || '';
+                payload.itemName = itemName;
+                payload.unit = unit;
+                payload.qty = qty;
+                payload.desc = itemName;
+                payload.text = `[CHỜ DUYỆT ${type}] ${itemName} (SL: ${qty}${unit ? ' ' + unit : ''})`;
+            } else {
+                const cat = (document.getElementById('manualDocCat').value || '').trim() || (type === 'KPT' ? 'Thu khác' : 'Chi khác');
+                const desc = (document.getElementById('manualDocDesc').value || '').trim();
+                const amt = parseVndNumber(document.getElementById('manualDocAmt').value);
+                if (!desc) { toast('⚠️ Nhập nội dung / mặt hàng!'); return; }
+                if (!Number.isFinite(amt) || amt <= 0) { toast('⚠️ Nhập số tiền hợp lệ lớn hơn 0!'); return; }
+                payload.cat = cat;
+                payload.desc = desc;
+                payload.amt = amt;
+                payload.text = `[CHỜ DUYỆT ${type}] ${desc} (${money(amt)})`;
             }
 
-            const cat = (document.getElementById('manualDocCat').value || '').trim() || (type === 'KPT' ? 'Thu khác' : 'Chi khác');
-            const desc = (document.getElementById('manualDocDesc').value || '').trim();
-            const amt = parseVndNumber(document.getElementById('manualDocAmt').value);
-            if (!desc) { toast('⚠️ Nhập nội dung / mặt hàng!'); return; }
-            if (!Number.isFinite(amt) || amt <= 0) { toast('⚠️ Nhập số tiền hợp lệ lớn hơn 0!'); return; }
-            const lType = type === 'KPT' ? 'IN' : 'OUT';
-            const docCode = await recordLedgerEntry(lType, cat, desc, amt, 'manual_doc', '', dateVal, { note });
+            await addDoc(pubCol('operations'), payload);
             closeManualDocModal();
-            toast(`✅ Đã phát hành ${docCode || type}!`);
-            renderDocArchiveList();
+            toast(`✅ Đã gửi yêu cầu ${typeNames[type] || type} trình ${reqCnt} Giám đốc phê duyệt!`);
+            if (typeof renderInboxTab === 'function') renderInboxTab();
         }
 
         function openProposalReqModal() {
