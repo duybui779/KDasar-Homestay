@@ -661,6 +661,22 @@
         </div>
     </div>
 
+    <!-- POPUP CẬP NHẬT NGÂN HÀNG CHUYỂN KHOẢN (CHỈ DÀNH CHO GIÁM ĐỐC) -->
+    <div id="bankConfigModal" class="hidden fixed inset-0 z-[112] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
+            <div class="bg-gradient-to-r from-emerald-900 to-slate-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-building-columns mr-2 text-amber-300"></i>Cập Nhật Ngân Hàng Chuyển Khoản</h3>
+                    <p class="text-[10px] text-emerald-200 mt-0.5">Xác thực mật khẩu • Xác nhận Đồng ý/Không • Bắt buộc 2 Giám đốc duyệt &amp; ra Quyết định KQĐ</p>
+                </div>
+                <button type="button" onclick="closeBankConfigModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div id="bankConfigModalBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs"></div>
+        </div>
+    </div>
+
     <!-- POPUP PHÁT HÀNH THƯỞNG & TĂNG LƯƠNG (QUYẾT ĐỊNH KQĐ/xxxxx) -->
     <div id="hrDecisionModal" class="hidden fixed inset-0 z-[112] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
         <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
@@ -2236,6 +2252,20 @@
                         </button>
                     </div>
 
+                    <!-- Cập nhật Ngân hàng chuyển khoản (2 Giám đốc duyệt + Mật khẩu) -->
+                    <div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-building-columns"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Cập Nhật Ngân Hàng Chuyển Khoản</h4>
+                                <p id="bankConfigEntrySub" class="text-[10px] text-slate-500">Đổi STK nhận VietQR • Xác thực mật khẩu • Duyệt 2 Giám đốc &amp; lưu Quyết định KQĐ</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="openBankConfigModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved"></i><span>Đổi Ngân Hàng</span>
+                        </button>
+                    </div>
+
 
 
                     <!-- Mục 6: Zalo ZNS & Mã ID Voucher -->
@@ -2542,6 +2572,8 @@
             signInAnonymously,
             signInWithCustomToken,
             signInWithEmailAndPassword,
+            EmailAuthProvider,
+            reauthenticateWithCredential,
             sendPasswordResetEmail,
             updatePassword,
             signOut,
@@ -8316,7 +8348,28 @@
             document.getElementById('appDetailSub').innerText = statusText;
 
             let settlementDetailHtml = '';
-            if (a.welfareType === 'payroll_settlement') {
+            if (a.welfareType === 'bank_change_decision') {
+                const ob = a.oldBank || {};
+                const nb = a.newBank || {};
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-emerald-300 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-emerald-900 uppercase">🏦 Đề Nghị Đổi Tài Khoản Ngân Hàng</span>
+                            <span class="bg-emerald-100 text-emerald-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Ngân hàng CŨ</span><b>${escHtml(ob.bankLabel || ob.bankId || '')}</b><br><span class="font-mono">${escHtml(ob.accountNo || '')}</span><br>${escHtml(ob.accountName || '')}</div>
+                            <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-300"><span class="text-[9px] text-emerald-700 uppercase block font-bold">Ngân hàng MỚI</span><b class="text-emerald-900">${escHtml(nb.bankLabel || nb.bankId || '')}</b><br><span class="font-mono font-extrabold text-emerald-800">${escHtml(nb.accountNo || '')}</span><br><b>${escHtml(nb.accountName || '')}</b></div>
+                        </div>
+                        <p class="text-[11px] text-slate-700"><b>TK đề xuất đổi:</b> ${escHtml(a.requestedByName || a.by || '')} (${escHtml(a.requestedByEmail || '')}) • <b>Lúc:</b> ${escHtml(a.requestedAtText || '')}</p>
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Người duyệt &amp; thời gian duyệt:</span>
+                            ${approvers.map((ap, i) => `<div class="flex justify-between text-[11px] bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><span class="font-bold text-emerald-900">✅ GĐ ${i + 1}: ${escHtml(ap.name || '')}</span><span class="text-emerald-700 font-mono text-[10px]">${escHtml(ap.atText || '')}</span></div>`).join('')}
+                        </div>
+                    </div>`;
+            } else if (a.welfareType === 'payroll_settlement') {
                 const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
                 const reqCnt = requiresMultiExecApproval() ? 2 : 1;
                 const debtItems = Array.isArray(a.linkedDebtItems) ? a.linkedDebtItems : [];
@@ -8587,6 +8640,14 @@
                     });
                     toast(`✅ Đã duyệt 2/2 Giám đốc & xuất phiếu chi lương ${issuedDocNo} (${money(amt)})!`);
                     if (typeof renderPayrollSettlementBody === 'function') renderPayrollSettlementBody();
+                }
+
+                if (item.welfareType === 'bank_change_decision') {
+                    issuedDocNo = await allocateNextDocCode('KQĐ/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    await finalizeBankChangeDecision(item, issuedDocNo, existingApprovers, bothDirNames, nowText);
+                    toast(`✅ Đã duyệt 2/2 Giám đốc, đổi tài khoản ngân hàng & phát hành Quyết định ${issuedDocNo}!`);
+                    if (typeof renderBankConfigModalBody === 'function') renderBankConfigModalBody();
                 }
 
                 if (item.welfareType === 'bonus_decision' || item.welfareType === 'salary_raise_decision') {
@@ -11240,6 +11301,245 @@
             document.getElementById('approvalDetailModal')?.classList.remove('hidden');
         }
 
+        function openBankConfigModal() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền cập nhật tài khoản ngân hàng!');
+                return;
+            }
+            renderBankConfigModalBody();
+            document.getElementById('bankConfigModal')?.classList.remove('hidden');
+        }
+
+        function closeBankConfigModal() {
+            document.getElementById('bankConfigModal')?.classList.add('hidden');
+        }
+
+        function renderBankConfigModalBody() {
+            const box = document.getElementById('bankConfigModalBody');
+            if (!box) return;
+            const cur = getActiveBankConfig();
+            const bankOpts = VN_BANK_PRESETS.map(b => `<option value="${b.bankId}|${b.bankBin}|${escHtml(b.bankLabel)}" ${b.bankId === cur.bankId ? 'selected' : ''}>${escHtml(b.bankLabel)} (${b.bankId})</option>`).join('');
+
+            const pendingList = (operationsList || [])
+                .filter(o => o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'bank_change_decision' && !o.done && o.status !== 'rejected')
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+
+            const historyList = (operationsList || [])
+                .filter(o => o.kind === 'hr_decision' && o.decisionType === 'bank_change')
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+
+            const pendingHtml = pendingList.length ? `
+                <div class="space-y-1.5">
+                    <h4 class="font-extrabold text-[10px] text-amber-800 uppercase">⏳ Yêu cầu đổi ngân hàng đang chờ duyệt (${pendingList.length})</h4>
+                    ${pendingList.map(p => `<div onclick="openApprovalDetailModal('${p.id}')" class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 flex items-center justify-between gap-2 cursor-pointer hover:bg-amber-100">
+                        <div>
+                            <div class="font-bold text-slate-900">${escHtml(p.text || '')}</div>
+                            <div class="text-[10px] text-amber-800">Người đổi: ${escHtml(p.by || '')} (${escHtml(p.requestedAtText || '')}) • Đã ký: ${(p.approvedByList || []).length}/${requiresMultiExecApproval() ? 2 : 1} GĐ</div>
+                        </div>
+                        <span class="text-[10px] font-extrabold text-amber-900 whitespace-nowrap">Xem / Duyệt ›</span>
+                    </div>`).join('')}
+                </div>` : '';
+
+            const histHtml = `
+                <div class="space-y-1.5">
+                    <h4 class="font-extrabold text-[10px] text-slate-600 uppercase">📜 Lịch sử Quyết định đổi tài khoản ngân hàng (${historyList.length})</h4>
+                    ${historyList.length ? `<div class="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table class="w-full text-left border-collapse text-[10px] min-w-[620px]">
+                            <thead><tr class="bg-slate-900 text-white uppercase">
+                                <th class="p-2">Số QĐ</th><th class="p-2">Cũ → Mới</th><th class="p-2">Người đổi &amp; Giờ đổi</th><th class="p-2">2 Giám đốc duyệt &amp; Giờ duyệt</th>
+                            </tr></thead>
+                            <tbody class="divide-y divide-slate-200 bg-white">
+                                ${historyList.map(d => {
+                                    const ob = d.oldBank || {};
+                                    const nb = d.newBank || {};
+                                    const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map(x => `${escHtml(x.name || '')} (${escHtml(x.atText || '')})`).join('<br>') : escHtml(d.approvedByName || '');
+                                    return `<tr onclick="openHrDecisionDocument('${d.id}')" class="hover:bg-emerald-50 cursor-pointer">
+                                        <td class="p-2 font-mono font-extrabold text-emerald-800 whitespace-nowrap">${escHtml(d.docCode || '')}</td>
+                                        <td class="p-2"><span class="line-through text-slate-400">${escHtml(ob.bankId || '')} ${escHtml(ob.accountNo || '')}</span><br><b class="text-emerald-800">${escHtml(nb.bankId || '')} • ${escHtml(nb.accountNo || '')} • ${escHtml(nb.accountName || '')}</b></td>
+                                        <td class="p-2 text-slate-700">${escHtml(d.requestedByName || d.by || '')}<br><span class="text-slate-500 font-mono text-[9px]">${escHtml(d.requestedAtText || '')}</span></td>
+                                        <td class="p-2 text-emerald-900 font-bold text-[9px]">${aps}</td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>` : `<p class="text-[11px] text-slate-400 italic">Chưa có quyết định đổi ngân hàng nào (đang dùng mặc định BIDV 8841533665).</p>`}
+                </div>`;
+
+            box.innerHTML = `
+                <div class="p-3 rounded-2xl bg-emerald-50 border-2 border-emerald-200 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold text-emerald-900 uppercase">🏦 Tài khoản đang áp dụng cho mọi mã VietQR</span>
+                        <span class="font-mono text-[10px] font-extrabold bg-white text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-full">${escHtml(cur.docCode || 'Mặc định')}</span>
+                    </div>
+                    <p class="font-black text-sm text-slate-900">${escHtml(cur.bankLabel)} (${escHtml(cur.bankId)}) • STK: <span class="font-mono text-emerald-800">${escHtml(cur.accountNo)}</span></p>
+                    <p class="text-[11px] text-slate-700">Chủ tài khoản: <b>${escHtml(cur.accountName)}</b> (${escHtml(cur.accountNameAscii)})</p>
+                    ${cur.updatedAtText ? `<p class="text-[10px] text-slate-500">Cập nhật lúc: ${escHtml(cur.updatedAtText)} • Duyệt bởi: ${escHtml(cur.approvedByName || '-')}</p>` : ''}
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5">
+                    <h4 class="font-extrabold text-[11px] text-slate-800 uppercase">🔐 Đề Xuất Đổi Tài Khoản Ngân Hàng Mới</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Chọn ngân hàng *</label>
+                            <select id="bankNewPreset" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-bold">${bankOpts}</select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số tài khoản mới *</label>
+                            <input id="bankNewAccountNo" type="text" placeholder="Nhập STK mới..." class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-mono font-extrabold text-emerald-900">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Tên chủ tài khoản mới *</label>
+                            <input id="bankNewAccountName" type="text" placeholder="VD: Nguyễn Văn A" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lý do đổi tài khoản *</label>
+                            <input id="bankNewReason" type="text" placeholder="VD: Đổi sang TK công ty mới" class="w-full border border-emerald-300 rounded-xl p-2 bg-white font-semibold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">🔑 Nhập mật khẩu đăng nhập để xác thực *</label>
+                        <input id="bankConfirmPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu tài khoản Giám đốc đang đăng nhập..." class="w-full border-2 border-rose-300 rounded-xl p-2 bg-white font-bold">
+                    </div>
+                    <button type="button" onclick="submitBankChangeRequest()" class="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs shadow-sm">
+                        🛡️ Xác Nhận Mật Khẩu &amp; Trình Duyệt Đổi Ngân Hàng (2 Giám Đốc)
+                    </button>
+                </div>
+
+                ${pendingHtml}
+                ${histHtml}
+            `;
+        }
+
+        async function submitBankChangeRequest() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) return;
+            const presetRaw = document.getElementById('bankNewPreset')?.value || '';
+            const [bankId, bankBin, bankLabel] = presetRaw.split('|');
+            const accountNo = (document.getElementById('bankNewAccountNo')?.value || '').replace(/\s+/g, '').trim();
+            const accountName = (document.getElementById('bankNewAccountName')?.value || '').trim();
+            const reason = (document.getElementById('bankNewReason')?.value || '').trim();
+            const password = document.getElementById('bankConfirmPassword')?.value || '';
+
+            if (!bankId || !accountNo || !accountName || !reason) {
+                toast('⚠️ Vui lòng nhập đầy đủ ngân hàng, số tài khoản, chủ tài khoản và lý do đổi!');
+                return;
+            }
+            if (!password) {
+                toast('🔑 Vui lòng nhập mật khẩu đăng nhập Giám đốc để xác thực!');
+                return;
+            }
+
+            const oldBank = getActiveBankConfig();
+            const newBank = {
+                bankId, bankBin, bankLabel, accountNo, accountName,
+                accountNameAscii: toAsciiUpperName(accountName)
+            };
+
+            openYesNoConfirm(
+                'Xác nhận đổi tài khoản ngân hàng',
+                `Bạn có ĐỒNG Ý gửi yêu cầu đổi từ ${oldBank.bankLabel} (${oldBank.accountNo}) sang ${newBank.bankLabel} (${newBank.accountNo} — ${newBank.accountName})?
+Lý do: ${reason}
+(Yêu cầu cần đủ 2 Giám đốc duyệt mới chính thức áp dụng)`,
+                async () => {
+                    // Xác thực lại mật khẩu đăng nhập với Firebase Auth
+                    try {
+                        const fbUser = auth?.currentUser;
+                        if (!fbUser || !fbUser.email) {
+                            toast('⚠️ Không xác định được phiên đăng nhập Email để xác thực mật khẩu!');
+                            return;
+                        }
+                        const cred = EmailAuthProvider.credential(fbUser.email, password);
+                        await reauthenticateWithCredential(fbUser, cred);
+                    } catch (err) {
+                        toast('⛔ Mật khẩu đăng nhập không chính xác! Vui lòng kiểm tra lại.');
+                        return;
+                    }
+
+                    const now = new Date();
+                    const nowText = now.toLocaleString('vi-VN', { hour12: false });
+                    const staffLabel = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                    const staffEmail = (user?.email || auth?.currentUser?.email || '').trim().toLowerCase();
+                    const reqCnt = requiresMultiExecApproval() ? 2 : 1;
+                    const initialApprovers = [{ id: user?.id || '', email: staffEmail, name: staffLabel, atText: nowText }];
+
+                    const payload = {
+                        kind: 'approval',
+                        isWelfareReq: true,
+                        welfareType: 'bank_change_decision',
+                        decisionType: 'bank_change',
+                        oldBank: {
+                            bankId: oldBank.bankId, bankBin: oldBank.bankBin, bankLabel: oldBank.bankLabel,
+                            accountNo: oldBank.accountNo, accountName: oldBank.accountName, accountNameAscii: oldBank.accountNameAscii
+                        },
+                        newBank,
+                        welfareReason: reason,
+                        text: `🏦 Đổi tài khoản ngân hàng: ${oldBank.bankId} ${oldBank.accountNo} → ${newBank.bankId} ${newBank.accountNo} (${newBank.accountName})`,
+                        reason: `Lý do: ${reason} • TK đổi: ${staffLabel} (${staffEmail}) lúc ${nowText}`,
+                        by: staffLabel,
+                        requestedById: user?.id || '',
+                        requestedByName: staffLabel,
+                        requestedByEmail: staffEmail,
+                        requestedAtText: nowText,
+                        createdAtMs: now.getTime(),
+                        approvedByList: initialApprovers
+                    };
+
+                    if (initialApprovers.length >= reqCnt) {
+                        const docCode = await allocateNextDocCode('KQĐ/');
+                        await finalizeBankChangeDecision(payload, docCode, initialApprovers, staffLabel, nowText);
+                        toast(`✅ Đã cập nhật ngân hàng mới & phát hành Quyết định ${docCode}!`);
+                    } else {
+                        await addDoc(pubCol('operations'), { ...payload, done: false, status: 'pending_dir2' });
+                        toast(`📤 Đã xác thực mật khẩu & gửi trình duyệt (1/${reqCnt} GĐ) — Chờ Giám đốc thứ 2 duyệt!`);
+                    }
+                    renderBankConfigModalBody();
+                }
+            );
+        }
+
+        async function finalizeBankChangeDecision(item, docCode, approvers, approverNames, nowText) {
+            await addDoc(pubCol('operations'), {
+                kind: 'hr_decision',
+                docCode,
+                decisionType: 'bank_change',
+                targetStaffId: 'ALL',
+                targetStaffName: 'Toàn hệ thống',
+                effectiveDate: TODAY_STR,
+                oldBank: item.oldBank || {},
+                newBank: item.newBank || {},
+                reason: item.welfareReason || item.reason || '',
+                by: item.requestedByName || item.by || '',
+                requestedByName: item.requestedByName || item.by || '',
+                requestedByEmail: item.requestedByEmail || '',
+                requestedAtText: item.requestedAtText || nowText,
+                approvedByList: approvers,
+                approvedByName: approverNames,
+                createdAtMs: Date.now(),
+                createdAtText: nowText
+            });
+            const notifyTargets = staffList.filter(s => s.status !== 'resigned' && s.approvalStatus !== 'pending');
+            const nb = item.newBank || {};
+            const ob = item.oldBank || {};
+            for (const target of notifyTargets) {
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetStaffId: target.id,
+                    targetStaffEmail: target.email || '',
+                    targetStaffName: target.name,
+                    issuedDocNo: docCode,
+                    welfareType: 'bank_change_decision',
+                    status: 'approved',
+                    text: `🏦 Thông báo đổi TK ngân hàng (${docCode}): ${ob.bankId || ''} ${ob.accountNo || ''} → ${nb.bankLabel || nb.bankId} • STK: ${nb.accountNo} • Chủ TK: ${nb.accountName}`,
+                    createdAtMs: Date.now(),
+                    createdAtText: nowText,
+                    readBy: []
+                });
+            }
+        }
+
         function openHrDecisionModal(tabKey) {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user) && !isExecutive(user)) {
@@ -11383,6 +11683,26 @@
         function openHrDecisionDocument(opId) {
             const d = (operationsList || []).find(x => x.id === opId);
             if (!d) return;
+            if (d.decisionType === 'bank_change') {
+                const ob = d.oldBank || {};
+                const nb = d.newBank || {};
+                const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ') : (d.approvedByName || '');
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: 'QUYẾT ĐỊNH ĐỔI TÀI KHOẢN NGÂN HÀNG',
+                    receiptNo: d.docCode || 'KQĐ/',
+                    category: 'Quyết định đổi ngân hàng',
+                    subjectName: "Toàn hệ thống K'Dasar",
+                    periodText: `Hiệu lực từ ${d.createdAtText || fmtVNDate(d.effectiveDate || '')}`,
+                    description: `Cũ: ${ob.bankLabel || ob.bankId || ''} (${ob.accountNo || ''} — ${ob.accountName || ''}) → Mới: ${nb.bankLabel || nb.bankId || ''} (${nb.accountNo || ''} — ${nb.accountName || ''}) • Lý do: ${d.reason || '-'}`,
+                    paidNow: 0,
+                    hideAmount: true,
+                    note: `TK đổi: ${d.requestedByName || d.by || ''} (${d.requestedByEmail || ''}) lúc ${d.requestedAtText || ''} • Duyệt: ${aps}`,
+                    staffName: d.approvedByName || 'Ban Giám đốc',
+                    createdAtText: d.createdAtText || ''
+                });
+                return;
+            }
             const isBonus = d.decisionType === 'bonus';
             openPaymentReceiptModal({
                 voucherMode: 'income',
@@ -12461,13 +12781,63 @@
                 .replace(/'/g, '&#39;');
         }
 
-        const KDASAR_BANK = {
+        const VN_BANK_PRESETS = [
+            { bankId: 'BIDV', bankBin: '970418', bankLabel: 'Ngân hàng BIDV' },
+            { bankId: 'VCB', bankBin: '970436', bankLabel: 'Ngân hàng Vietcombank' },
+            { bankId: 'ICB', bankBin: '970415', bankLabel: 'Ngân hàng VietinBank' },
+            { bankId: 'VBA', bankBin: '970405', bankLabel: 'Ngân hàng Agribank' },
+            { bankId: 'TCB', bankBin: '970407', bankLabel: 'Ngân hàng Techcombank' },
+            { bankId: 'MB', bankBin: '970422', bankLabel: 'Ngân hàng MB Bank' },
+            { bankId: 'ACB', bankBin: '970416', bankLabel: 'Ngân hàng ACB' },
+            { bankId: 'VPB', bankBin: '970432', bankLabel: 'Ngân hàng VPBank' },
+            { bankId: 'STB', bankBin: '970403', bankLabel: 'Ngân hàng Sacombank' },
+            { bankId: 'TPB', bankBin: '970423', bankLabel: 'Ngân hàng TPBank' },
+            { bankId: 'HDB', bankBin: '970437', bankLabel: 'Ngân hàng HDBank' },
+            { bankId: 'VIB', bankBin: '970441', bankLabel: 'Ngân hàng VIB' },
+            { bankId: 'SHB', bankBin: '970443', bankLabel: 'Ngân hàng SHB' },
+            { bankId: 'EIB', bankBin: '970431', bankLabel: 'Ngân hàng Eximbank' },
+            { bankId: 'MSB', bankBin: '970426', bankLabel: 'Ngân hàng MSB' },
+            { bankId: 'OCB', bankBin: '970448', bankLabel: 'Ngân hàng OCB' }
+        ];
+
+        const DEFAULT_KDASAR_BANK = {
             bankId: 'BIDV',
+            bankBin: '970418',
             bankLabel: 'Ngân hàng BIDV',
             accountNo: '8841533665',
             accountName: 'Ngô Thị Thanh',
             accountNameAscii: 'NGO THI THANH'
         };
+
+        const KDASAR_BANK = { ...DEFAULT_KDASAR_BANK };
+
+        function toAsciiUpperName(name) {
+            return String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase();
+        }
+
+        function getActiveBankConfig() {
+            const approvedChanges = (typeof operationsList !== 'undefined' && Array.isArray(operationsList))
+                ? operationsList.filter(o => o.kind === 'hr_decision' && o.decisionType === 'bank_change' && o.newBank && o.newBank.accountNo)
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0))
+                : [];
+            if (approvedChanges.length) {
+                const latest = approvedChanges[0];
+                const nb = latest.newBank;
+                return {
+                    bankId: nb.bankId || DEFAULT_KDASAR_BANK.bankId,
+                    bankBin: nb.bankBin || DEFAULT_KDASAR_BANK.bankBin,
+                    bankLabel: nb.bankLabel || DEFAULT_KDASAR_BANK.bankLabel,
+                    accountNo: nb.accountNo || DEFAULT_KDASAR_BANK.accountNo,
+                    accountName: nb.accountName || DEFAULT_KDASAR_BANK.accountName,
+                    accountNameAscii: nb.accountNameAscii || toAsciiUpperName(nb.accountName || DEFAULT_KDASAR_BANK.accountName),
+                    docCode: latest.docCode || '',
+                    updatedAtText: latest.createdAtText || '',
+                    requestedBy: latest.requestedByName || latest.by || '',
+                    approvedByName: latest.approvedByName || ''
+                };
+            }
+            return { ...DEFAULT_KDASAR_BANK, docCode: 'Mặc định hệ thống', updatedAtText: '', requestedBy: '', approvedByName: '' };
+        }
 
         function resolveVietQrContentLabel(rawText) {
             const s = String(rawText || '').toLowerCase()
@@ -12489,14 +12859,15 @@
             const contentLabel = resolveVietQrContentLabel(purposeText);
             const addInfo = `${contentLabel} ${cleanCode}`.slice(0, 60);
             const amtNum = Math.max(0, Math.round(Number(amount || 0)));
+            const bankCfg = getActiveBankConfig();
             const params = new URLSearchParams({
                 addInfo,
-                accountName: KDASAR_BANK.accountNameAscii
+                accountName: bankCfg.accountNameAscii
             });
             if (amtNum > 0) params.set('amount', String(amtNum));
-            const url = `https://img.vietqr.io/image/${KDASAR_BANK.bankId}-${KDASAR_BANK.accountNo}-compact2.png?${params.toString()}`;
-            const emvPayload = buildVietQRPayload('970418', KDASAR_BANK.accountNo, amtNum, addInfo);
-            return { url, emvPayload, addInfo, amtNum, ...KDASAR_BANK };
+            const url = `https://img.vietqr.io/image/${bankCfg.bankId}-${bankCfg.accountNo}-compact2.png?${params.toString()}`;
+            const emvPayload = buildVietQRPayload(bankCfg.bankBin || '970418', bankCfg.accountNo, amtNum, addInfo);
+            return { url, emvPayload, addInfo, amtNum, ...bankCfg };
         }
 
         function crc16CcittFalse(str) {
@@ -13543,17 +13914,21 @@ ${detailText}`,
             });
 
             (operationsList || []).filter(o => o.kind === 'hr_decision').forEach(o => {
+                const isBank = o.decisionType === 'bank_change';
                 const isBonus = o.decisionType === 'bonus';
                 const dateISO = o.effectiveDate || (o.createdAtMs ? new Date(Number(o.createdAtMs)).toISOString().slice(0, 10) : '');
+                const nb = o.newBank || {};
                 docs.push({
                     tabKey: 'KQĐ',
-                    typeLabel: isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương',
+                    typeLabel: isBank ? 'QĐ Đổi Ngân Hàng' : (isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương'),
                     code: o.docCode || `KQĐ/#${String(o.id || '').slice(-5).toUpperCase()}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || o.createdAtText || '-',
-                    content: `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`,
-                    amountText: isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0),
-                    amountCls: isBonus ? 'text-violet-700' : 'text-emerald-700',
+                    content: isBank
+                        ? `Đổi TK ngân hàng → ${nb.bankId || ''} ${nb.accountNo || ''} (${nb.accountName || ''}) • TK đổi: ${o.requestedByName || o.by || ''}`
+                        : `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`,
+                    amountText: isBank ? (nb.bankId || 'VietQR') : (isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0)),
+                    amountCls: isBank ? 'text-emerald-800' : (isBonus ? 'text-violet-700' : 'text-emerald-700'),
                     statusText: o.approvedByName ? `Duyệt: ${o.approvedByName}` : '',
                     sortMs: Number(o.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
                     rawId: o.id
@@ -13963,6 +14338,9 @@ ${detailText}`,
             closePayrollSettlementModal,
             shiftSettlementMonth,
             openSettlementPreviewModal,
+            openBankConfigModal,
+            closeBankConfigModal,
+            submitBankChangeRequest,
             openHrDecisionModal,
             closeHrDecisionModal,
             switchHrDecisionTab,
