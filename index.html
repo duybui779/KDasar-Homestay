@@ -13181,10 +13181,11 @@
                         ${data.phone ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Số điện thoại:</span><span class="font-bold text-slate-800">${escHtml(data.phone)}</span></div>` : ''}
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Phòng / Hạng:</span><span class="font-extrabold text-indigo-900 text-right">${escHtml(data.roomLabel || '-')}</span></div>
                         ${data.source ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Nguồn đặt:</span><span class="font-semibold text-slate-700">${escHtml(data.source)}</span></div>` : ''}
-                        <div class="p-2 rounded-xl bg-sky-50 border border-sky-200">
-                            <span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian đặt phòng:</span>
-                            <span class="font-extrabold text-sky-950 text-[11px]">${escHtml(timeRange)}</span>
-                        </div>
+                        ${(data.checkIn && data.checkOut) ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200 space-y-0.5">
+                            <span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lưu trú:</span>
+                            <p class="text-[11px] font-bold text-emerald-800">🟢 Nhận phòng: <b>14:00 ${fmtVNDate(data.checkIn)}</b></p>
+                            <p class="text-[11px] font-bold text-rose-800">🔴 Trả phòng: <b>12:00 ${fmtVNDate(data.checkOut)}</b> <span class="text-sky-900">(${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)</span></p>
+                        </div>` : `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lập phiếu:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span></div>`}
                     </div>
 
                     ${data.isOta ? `
@@ -13285,9 +13286,21 @@
                                 </div>
                             </div>`;
                         })() : ''}
-                        <div class="pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-500 flex justify-between">
-                            <span>Người lập: <b>${escHtml(data.staffName || 'Nhân sự')}</b></span>
-                            <span>${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span>
+                        ${(() => {
+                            const flowParts = [];
+                            if (data.flowText) flowParts.push(data.flowText);
+                            else {
+                                if (data.source) flowParts.push(`Nguồn: ${data.source}`);
+                                if (data.refDebtCode) flowParts.push(`Từ công nợ: ${data.refDebtCode}`);
+                                if (data.decisionCode) flowParts.push(`Theo QĐ: ${data.decisionCode}`);
+                                if (data.staffName) flowParts.push(`Lập: ${data.staffName}`);
+                                if (data.approvedByName) flowParts.push(`Duyệt: ${data.approvedByName}`);
+                            }
+                            return flowParts.length ? `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-[10px] text-slate-700 leading-snug"><span class="font-extrabold text-slate-500 uppercase mr-1">🔗 Luồng:</span><span class="font-semibold">${escHtml(flowParts.join(' → '))}</span></div>` : '';
+                        })()}
+                        <div class="pt-2 border-t border-dashed border-slate-200 text-[10px] text-slate-500 space-y-0.5">
+                            <div class="flex justify-between gap-2"><span>Người lập: <b>${escHtml(data.staffName || 'Nhân sự')}</b></span></div>
+                            <div class="flex justify-between gap-2"><span>🕒 Thời gian lập phiếu: <b class="text-slate-700">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</b></span></div>
                         </div>
                     </div>
                     ${actionBtnsHtml}
@@ -13439,9 +13452,23 @@
                 ctx.stroke();
                 y += 28;
 
+                const vFlowParts = [];
+                if (d.flowText) vFlowParts.push(d.flowText);
+                else {
+                    if (d.refDebtCode) vFlowParts.push(`Từ CN: ${d.refDebtCode}`);
+                    if (d.staffName) vFlowParts.push(`Lập: ${d.staffName}`);
+                    if (d.approvedByName) vFlowParts.push(`Duyệt: ${d.approvedByName}`);
+                }
+                ctx.fillStyle = '#475569';
+                ctx.font = '14px sans-serif';
+                if (vFlowParts.length) {
+                    const fLine = `Luồng: ${vFlowParts.join(' → ')}`;
+                    ctx.fillText(fLine.slice(0, 78), 52, y);
+                    y += 22;
+                }
                 ctx.fillStyle = '#64748b';
-                ctx.font = '16px sans-serif';
-                ctx.fillText(`Người lập: ${d.staffName || 'Nhân sự'}   •   Thời gian: ${d.createdAtText || new Date().toLocaleString('vi-VN')}`, 52, y);
+                ctx.font = '15px sans-serif';
+                ctx.fillText(`Người lập: ${d.staffName || 'Nhân sự'}   •   Lập lúc: ${d.createdAtText || new Date().toLocaleString('vi-VN')}`, 52, y);
 
                 const safeNo = String(d.receiptNo || 'phieu').replace(/[^a-zA-Z0-9_-]/g, '_');
                 const link = document.createElement('a');
@@ -14213,18 +14240,37 @@ ${detailText}`,
                 const l = ledgerList.find(x => x.id === rawId);
                 if (!l) return;
                 const isIn = l.type === 'IN';
+                const linkedBk = l.bkId ? (bookingsList || []).find(b => b.id === l.bkId) : null;
+                const approversTxt = Array.isArray(l.approvedByList) && l.approvedByList.length
+                    ? l.approvedByList.map(x => `${x.name}${x.atText ? ` (${x.atText})` : ''}`).join(' & ')
+                    : (l.approvedByName || '');
+                const createdFull = l.createdAtText
+                    || (l.createdAt ? new Date(l.createdAt).toLocaleString('vi-VN') : '')
+                    || (l.createdAtMs ? new Date(Number(l.createdAtMs)).toLocaleString('vi-VN') : '')
+                    || fmtVNDate(l.date || '');
+                const flowParts = [];
+                if (linkedBk?.source) flowParts.push(`Nguồn đặt: ${linkedBk.source}`);
+                if (l.refDebtCode) flowParts.push(`Từ công nợ: ${l.refDebtCode}`);
+                if (l.refSettlementKey) flowParts.push('Quyết toán lương');
+                if (l.by) flowParts.push(`Lập: ${l.by}`);
+                if (approversTxt) flowParts.push(`Duyệt: ${approversTxt}`);
                 openPaymentReceiptModal({
                     voucherMode: isIn ? 'income' : 'expense',
                     title: isIn ? 'PHIẾU THU TIỀN' : 'PHIẾU CHI TIỀN',
                     receiptNo: l.docCode || `${tabKey}/#${String(l.id || '').slice(-5).toUpperCase()}`,
                     refDebtCode: l.refDebtCode || '',
                     category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
+                    checkIn: linkedBk?.checkIn || l.checkIn || '',
+                    checkOut: linkedBk?.checkOut || l.checkOut || '',
+                    source: linkedBk?.source || l.source || '',
+                    approvedByName: approversTxt,
+                    flowText: flowParts.join(' → '),
                     description: l.desc || '-',
                     periodText: fmtVNDate(l.date || ''),
                     paidNow: Number(l.amt || 0),
                     note: l.note || '',
                     staffName: l.by || 'Nhân sự',
-                    createdAtText: l.createdAtText || fmtVNDate(l.date || '')
+                    createdAtText: createdFull
                 });
                 return;
             }
