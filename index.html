@@ -188,7 +188,13 @@
                     <button type="button" id="frBtn_YEAR" onclick="setFinReportFilter('YEAR')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700 border border-slate-300">Năm nay</button>
                     <button type="button" id="frBtn_ALL" onclick="setFinReportFilter('ALL')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-white text-slate-700 border border-slate-300">Tất cả</button>
                 </div>
-                <input id="finReportMonthInp" type="month" onchange="setFinReportFilter('MONTH')" class="border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold bg-white text-slate-800">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <div class="inline-flex rounded-xl border border-indigo-200 bg-white p-0.5">
+                        <button type="button" id="frView_TABLE" onclick="setFinReportViewMode('TABLE')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-indigo-700 text-white"><i class="fa-solid fa-table-list mr-1"></i>Bảng số liệu</button>
+                        <button type="button" id="frView_CHART" onclick="setFinReportViewMode('CHART')" class="px-2.5 py-1 rounded-lg text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-50"><i class="fa-solid fa-chart-column mr-1"></i>Biểu đồ</button>
+                    </div>
+                    <input id="finReportMonthInp" type="month" onchange="setFinReportFilter('MONTH')" class="border border-slate-300 rounded-xl px-2.5 py-1 text-xs font-bold bg-white text-slate-800">
+                </div>
             </div>
             <div id="finReportBody" class="p-3 sm:p-4 overflow-y-auto flex-1 text-xs bg-slate-50/50 space-y-3"></div>
             <div class="px-4 py-2.5 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
@@ -1306,6 +1312,31 @@
                         <div id="staffWelfareReceiptBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-100"></div>
                     </div>
                 </div>
+
+    <!-- ================= MODAL BẢNG KÊ THU & CHI CHI TIẾT (GỌN 1 HÀNG) ================= -->
+    <div id="cashLedgerModal" class="hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] overflow-hidden shadow-2xl flex flex-col border border-indigo-200">
+            <div class="px-4 py-3 bg-indigo-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-list-check mr-1.5 text-amber-300"></i>Bảng Kê Thu &amp; Chi Chi Tiết</h3>
+                    <p id="cashLedgerModalSub" class="text-[10px] text-indigo-200 mt-0.5">Nhấp từng dòng để xem phiếu thu/chi đầy đủ</p>
+                </div>
+                <button type="button" onclick="closeCashLedgerModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="px-3 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <div class="flex gap-1">
+                    <button type="button" onclick="setLedgerTypeFilter('ALL')" id="fltLed_ALL" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
+                    <button type="button" onclick="setLedgerTypeFilter('IN')" id="fltLed_IN" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">🟢 Thu (+)</button>
+                    <button type="button" onclick="setLedgerTypeFilter('OUT')" id="fltLed_OUT" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">🔴 Chi (-)</button>
+                </div>
+                <span id="ledgerCountBadge" class="text-[10px] font-extrabold text-slate-600">0 giao dịch</span>
+            </div>
+            <div id="cashLedgerList" class="p-2.5 overflow-y-auto flex-1 space-y-1 bg-slate-50/60 text-xs"></div>
+            <div class="px-4 py-2 bg-white border-t border-slate-200 flex justify-end shrink-0">
+                <button type="button" onclick="closeCashLedgerModal()" class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ================= MODAL KẾ HOẠCH LÀM VIỆC (TUẦN) ================= -->
     <div id="workPlanModal" class="hidden fixed inset-0 z-[109] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print">
@@ -2454,7 +2485,21 @@
                         <span id="cumMarginBadge" class="text-[10px] font-extrabold bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full">Lũy kế dương</span>
                     </div>
                     <p id="cumNetBalance" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-300">0đ</p>
-                    <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-white/15 text-[11px]">
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-2 border-t border-white/15 text-[11px]" id="cumAccountBreakGrid">
+                        <div class="bg-amber-500/15 p-2 rounded-xl border border-amber-300/30">
+                            <span class="text-[9px] text-amber-200 uppercase block">💵 Tiền mặt (TM01)</span>
+                            <b id="cumCashBal" class="text-amber-100 font-extrabold">0đ</b>
+                        </div>
+                        <div class="bg-sky-500/15 p-2 rounded-xl border border-sky-300/30">
+                            <span class="text-[9px] text-sky-200 uppercase block">🏦 Ngân hàng (TM02)</span>
+                            <b id="cumBankBal" class="text-sky-100 font-extrabold">0đ</b>
+                        </div>
+                        <div id="cumWalletWrap" class="hidden bg-purple-500/15 p-2 rounded-xl border border-purple-300/30 col-span-2 sm:col-span-1">
+                            <span class="text-[9px] text-purple-200 uppercase block">📱 Ví điện tử (TM03)</span>
+                            <b id="cumWalletBal" class="text-purple-100 font-extrabold">0đ</b>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1.5 pt-1.5 border-t border-white/10 text-[11px]">
                         <div class="bg-white/10 p-2 rounded-xl">
                             <span class="text-[9px] text-indigo-200 uppercase block">Tồn quỹ đầu kỳ</span>
                             <b id="cumOpeningBal" class="text-white font-extrabold">0đ</b>
@@ -2501,7 +2546,7 @@
 
                     <div onclick="openAdvanceSummaryModal()" class="bg-white p-3 rounded-2xl border-2 border-amber-200 hover:border-amber-500 shadow-xs cursor-pointer transition">
                         <div class="flex justify-between items-center">
-                            <span class="text-[10px] text-amber-700 font-extrabold uppercase">Tạm ứng vận hành treo</span>
+                            <span class="text-[10px] text-amber-700 font-extrabold uppercase">Các khoản tạm ứng</span>
                             <span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-1.5 py-0.2 rounded">Xem &raquo;</span>
                         </div>
                         <p id="dashAdv" class="text-base font-extrabold text-amber-600 mt-1">0đ</p>
@@ -2509,43 +2554,17 @@
                     </div>
                 </div>
 
-                <!-- Mục 1: Bảng Kê Thu & Chi Chi Tiết -->
+                <!-- Bảng Kê Thu & Chi Chi Tiết (Mở Popup gọn 1 hàng) -->
                 <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-dash-ledger')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Bảng Kê Thu &amp; Chi Chi Tiết (Kèm Lũy Kế)</h4>
-                                <p class="text-[10px] text-indigo-700">Nhận cọc = Thu • Trả cọc hủy = Chi • Mua hàng hóa = Chi</p>
+                    <button type="button" onclick="openCashLedgerModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 hover:bg-indigo-50 transition">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-list-check"></i></span>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase truncate">Bảng Kê Thu &amp; Chi Chi Tiết</h4>
+                                <p class="text-[10px] text-indigo-700 truncate">Nhấp để mở popup • Danh sách gọn 1 hàng (<span id="ledgerCountBadgeInline">0</span> giao dịch)</p>
                             </div>
                         </div>
-                        <i id="icon-acc-dash-ledger" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200 rotate-180"></i>
-                    </button>
-
-                    <div id="acc-dash-ledger" class="px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <div class="flex gap-1">
-                                <button type="button" onclick="setLedgerTypeFilter('ALL')" id="fltLed_ALL" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
-                                <button type="button" onclick="setLedgerTypeFilter('IN')" id="fltLed_IN" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">🟢 Khoản Thu (+)</button>
-                                <button type="button" onclick="setLedgerTypeFilter('OUT')" id="fltLed_OUT" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">🔴 Khoản Chi (-)</button>
-                            </div>
-                            <span id="ledgerCountBadge" class="text-[10px] font-bold text-slate-500">0 giao dịch</span>
-                        </div>
-                        <div id="cashLedgerList" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
-                    </div>
-                </div>
-
-                <!-- Mục 2: Nhập Khoản Chi Trực Tiếp -->
-                <div id="directExpenseCard" class="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openCreateExpenseModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/40 hover:bg-rose-50 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-rose-950 uppercase">Nhập Khoản Chi (Thuê nhà, Điện, Nước, Mua hàng...)</h4>
-                                <p class="text-[10px] text-rose-700">Bấm để mở tab nhập khoản chi &amp; tạo loại chi phí mới</p>
-                            </div>
-                        </div>
-                        <span class="text-[11px] font-extrabold text-white bg-rose-600 px-3 py-1.5 rounded-xl shadow-xs shrink-0">+ Nhập khoản chi</span>
+                        <i class="fa-solid fa-chevron-right text-indigo-600 text-xs shrink-0"></i>
                     </button>
                 </div>
 
@@ -9391,6 +9410,20 @@
                 }
             });
 
+            let cumCashTM01 = 0;
+            let cumBankTM02 = 0;
+            let cumWalletTM03 = 0;
+            allWithCum.forEach(tx => {
+                const val = Number(tx.amt || 0);
+                const txYM = (tx.date || '').slice(0, 7);
+                if (!ledgerShowAllMonths && txYM > ledgerFilterYM) return;
+                const signed = tx.type === 'IN' ? val : -val;
+                const acc = inferCashAccountCode(tx);
+                if (acc === 'TM01') cumCashTM01 += signed;
+                else if (acc === 'TM03') cumWalletTM03 += signed;
+                else cumBankTM02 += signed;
+            });
+
             const cumClosingBal = cumIn - cumOut;
             const monthNet = monthIn - monthOut;
 
@@ -9399,6 +9432,14 @@
             document.getElementById('cumOpeningBal').innerText = canSee ? money(openingBal) : '******';
             document.getElementById('cumTotalIn').innerText = canSee ? `+${money(cumIn)}` : '******';
             document.getElementById('cumTotalOut').innerText = canSee ? `-${money(cumOut)}` : '******';
+            const cashEl = document.getElementById('cumCashBal');
+            const bankEl = document.getElementById('cumBankBal');
+            const walletEl = document.getElementById('cumWalletBal');
+            const walletWrap = document.getElementById('cumWalletWrap');
+            if (cashEl) cashEl.innerText = canSee ? money(cumCashTM01) : '******';
+            if (bankEl) bankEl.innerText = canSee ? money(cumBankTM02) : '******';
+            if (walletEl) walletEl.innerText = canSee ? money(cumWalletTM03) : '******';
+            if (walletWrap) walletWrap.classList.toggle('hidden', cumWalletTM03 === 0);
 
             const advHold = operationsList.filter(o => o.kind === 'advance' && !o.settled).reduce((s, a) => s + Number(a.amt || 0), 0);
             const unpaidDebts = operationsList.filter(o => o.kind === 'debt' && !o.paid);
@@ -9424,35 +9465,32 @@
                 return matchMonth && matchType;
             }).reverse();
 
-            document.getElementById('ledgerCountBadge').innerText = `${filteredRows.length} giao dịch`;
+            const badgeEl = document.getElementById('ledgerCountBadge');
+            if (badgeEl) badgeEl.innerText = `${filteredRows.length} giao dịch`;
+            const inlineBadgeEl = document.getElementById('ledgerCountBadgeInline');
+            if (inlineBadgeEl) inlineBadgeEl.innerText = `${filteredRows.length}`;
+            const subEl = document.getElementById('cashLedgerModalSub');
+            if (subEl) subEl.innerText = `${ledgerShowAllMonths ? 'Tất cả các tháng' : fmtYMText(ledgerFilterYM)} • ${filteredRows.length} giao dịch • Nhấp từng dòng xem phiếu đầy đủ`;
             const listBox = document.getElementById('cashLedgerList');
-            if (!canSee) {
-                listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-500">Số liệu đang ẩn hoặc chỉ dành cho Ban Lãnh Đạo.</div>`;
-            } else if (!filteredRows.length) {
-                listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-400 italic">Chưa có giao dịch Thu / Chi nào trong kỳ này.</div>`;
-            } else {
-                listBox.innerHTML = filteredRows.map(tx => {
-                    const isIn = tx.type === 'IN';
-                    return `<div onclick="openLedgerItemDetailModal('${tx.id}')" class="p-2.5 rounded-xl border cursor-pointer hover:shadow-sm transition ${isIn ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400' : 'bg-rose-50/40 border-rose-200 hover:border-rose-400'} space-y-1">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[9px] font-extrabold px-1.5 py-0.2 rounded ${isIn ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${isIn ? '🟢 THU' : '🔴 CHI'}</span>
-                                    ${tx.docCode ? `<span class="text-[9px] font-mono font-extrabold bg-slate-800 text-white px-1.5 py-0.2 rounded">${tx.docCode}</span>` : ''}<span class="text-[10px] font-extrabold text-slate-800">${tx.cat}</span>
-                                    <span class="text-[10px] text-slate-400">• ${fmtVNDate(tx.date)}</span>
-                                </div>
-                                <p class="text-[11px] font-semibold text-slate-700 mt-0.5">${tx.desc}</p>
-                                <p class="text-[10px] text-slate-500 mt-0.5">👤 ${tx.by || 'Hệ thống'} • 🕒 ${fmtLedgerDateTime(tx)}</p>
+            if (listBox) {
+                if (!canSee) {
+                    listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-500">Số liệu đang ẩn hoặc chỉ dành cho Ban Lãnh Đạo.</div>`;
+                } else if (!filteredRows.length) {
+                    listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-400 italic">Chưa có giao dịch Thu / Chi nào trong kỳ này.</div>`;
+                } else {
+                    listBox.innerHTML = filteredRows.map(tx => {
+                        const isIn = tx.type === 'IN';
+                        const shortLabel = tx.desc || tx.cat || '';
+                        return `<div onclick="openLedgerItemDetailModal('${escHtml(tx.id)}')" class="px-2.5 py-1.5 rounded-lg border cursor-pointer hover:bg-slate-50 transition flex items-center justify-between gap-2 flex-nowrap ${isIn ? 'bg-white border-emerald-200 text-emerald-700' : 'bg-white border-rose-200 text-rose-700'}">
+                            <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                                <span class="text-[10px] font-mono shrink-0 opacity-75">${escHtml(fmtShortVN(tx.date))}</span>
+                                ${tx.docCode ? `<span class="text-[9.5px] font-mono font-bold shrink-0 opacity-85">${escHtml(tx.docCode)}</span>` : ''}
+                                <span class="text-[11px] font-semibold truncate">${escHtml(shortLabel)}</span>
                             </div>
-                            <div class="text-right shrink-0">
-                                <span class="font-extrabold text-xs ${isIn ? 'text-emerald-700' : 'text-rose-700'} block">${isIn ? '+' : '-'}${money(tx.amt)}</span>
-                                <span class="text-[9px] font-extrabold text-indigo-800 bg-indigo-50 px-1.5 py-0.2 rounded border border-indigo-200 inline-block mt-0.5">
-                                    Lũy kế: ${money(tx.runningBalance)}
-                                </span>
-                            </div>
-                        </div>
-                    </div>`;
-                }).join('');
+                            <span class="text-[11px] font-extrabold font-mono whitespace-nowrap shrink-0">${isIn ? '+' : '-'}${money(tx.amt)}</span>
+                        </div>`;
+                    }).join('');
+                }
             }
 
             renderDailyReportsList();
@@ -9606,16 +9644,12 @@
             document.getElementById('revModalSubtitle').innerText = `${revModalAllMode ? 'Toàn bộ khoản Thu' : fmtYMText(ym)} • ${rows.length} giao dịch`;
             document.getElementById('revModalSummary').innerHTML = `<div class="bg-white p-2 rounded-xl border col-span-3"><span class="text-[9px] font-bold text-slate-400 uppercase block">Tổng đã Thu</span><b class="text-sm text-emerald-700">+${money(sumIn)}</b></div>`;
             document.getElementById('revModalBody').innerHTML = rows.length
-                ? rows.map(r => `<div onclick="openLedgerItemDetailModal('${r.id}')" class="p-2.5 bg-white rounded-xl border border-emerald-200 hover:border-emerald-500 flex justify-between items-center gap-2 cursor-pointer transition">
-                    <div class="min-w-0">
-                        <span class="text-[10px] font-extrabold text-emerald-700">${r.docCode ? r.docCode + ' • ' : ''}${r.cat} • ${fmtVNDate(r.date)}</span>
-                        <p class="font-bold text-slate-800">${r.desc}</p>
-                        <p class="text-[10px] text-slate-500 mt-0.5">👤 ${r.by || 'Hệ thống'} • 🕒 ${fmtLedgerDateTime(r)}</p>
+                ? rows.map(r => `<div onclick="openLedgerItemDetailModal('${escHtml(r.id)}')" class="px-2.5 py-1.5 bg-white rounded-lg border border-emerald-200 hover:bg-emerald-50 flex items-center justify-between gap-2 flex-nowrap cursor-pointer transition text-emerald-700">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                        <span class="text-[10px] font-mono shrink-0 opacity-80">${escHtml(fmtShortVN(r.date))}</span>
+                        <span class="text-[11px] font-semibold truncate">${escHtml(r.desc || r.cat || '')}</span>
                     </div>
-                    <div class="text-right shrink-0">
-                        <b class="text-emerald-700 block">+${money(r.amt)}</b>
-                        <span class="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Xem HĐ &raquo;</span>
-                    </div>
+                    <b class="text-[11px] font-mono whitespace-nowrap shrink-0">+${money(r.amt)}</b>
                 </div>`).join('')
                 : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Thu nào trong ${revModalAllMode ? 'lịch sử' : fmtYMText(ym)}.</p>`;
         }
@@ -9643,16 +9677,12 @@
             document.getElementById('expModalSubtitle').innerText = `${expModalAllMode ? 'Toàn bộ khoản Chi' : fmtYMText(ym)} • ${rows.length} giao dịch`;
             document.getElementById('expModalSummary').innerHTML = `<div class="bg-white p-2 rounded-xl border col-span-3"><span class="text-[9px] font-bold text-slate-400 uppercase block">Tổng đã Chi</span><b class="text-sm text-rose-700">-${money(sumOut)}</b></div>`;
             document.getElementById('expModalBody').innerHTML = rows.length
-                ? rows.map(r => `<div onclick="openLedgerItemDetailModal('${r.id}')" class="p-2.5 bg-white rounded-xl border border-rose-200 hover:border-rose-500 flex justify-between items-center gap-2 cursor-pointer transition">
-                    <div class="min-w-0">
-                        <span class="text-[10px] font-extrabold text-rose-700">${r.docCode ? r.docCode + ' • ' : ''}${r.cat} • ${fmtVNDate(r.date)}</span>
-                        <p class="font-bold text-slate-800">${r.desc}</p>
-                        <p class="text-[10px] text-slate-500 mt-0.5">👤 Người nhập: <b>${r.by || 'Hệ thống'}</b> • 🕒 ${fmtLedgerDateTime(r)}</p>
+                ? rows.map(r => `<div onclick="openLedgerItemDetailModal('${escHtml(r.id)}')" class="px-2.5 py-1.5 bg-white rounded-lg border border-rose-200 hover:bg-rose-50 flex items-center justify-between gap-2 flex-nowrap cursor-pointer transition text-rose-700">
+                    <div class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                        <span class="text-[10px] font-mono shrink-0 opacity-80">${escHtml(fmtShortVN(r.date))}</span>
+                        <span class="text-[11px] font-semibold truncate">${escHtml(r.desc || r.cat || '')}</span>
                     </div>
-                    <div class="text-right shrink-0">
-                        <b class="text-rose-700 block">-${money(r.amt)}</b>
-                        <span class="text-[9px] font-bold text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded inline-block mt-0.5">Xem HĐ &raquo;</span>
-                    </div>
+                    <b class="text-[11px] font-mono whitespace-nowrap shrink-0">-${money(r.amt)}</b>
                 </div>`).join('')
                 : `<p class="text-center text-slate-400 italic p-4">Chưa có khoản Chi nào trong ${expModalAllMode ? 'lịch sử' : fmtYMText(ym)}.</p>`;
         }
@@ -9701,7 +9731,7 @@
             header.className = 'p-4 bg-purple-700 text-white flex items-center justify-between shrink-0';
             document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Chi Tiết Công Nợ Cần Thu (OTA &amp; Khách Nợ)';
 
-            const allDebts = operationsList.filter(o => o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const allDebts = operationsList.filter(o => o.kind === 'debt' && o.debtType !== 'supplier').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
             const otaPend = allDebts.filter(d => !d.paid && d.debtType === 'ota');
             const dirPend = allDebts.filter(d => !d.paid && d.debtType !== 'ota');
             const paidList = allDebts.filter(d => !!d.paid);
@@ -18594,14 +18624,7 @@ ${detailText}`,
                 txCount++;
                 const code = l.acctCode || (typeof inferAcctCodeFromLedger === 'function' ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, l) : (l.type === 'IN' ? 'DT08' : 'CP46'));
                 addAmt(code, amt);
-                let cashAcc = String(l.accountCode || '').trim().toUpperCase();
-                if (!cashAcc) {
-                    const hint = `${l.payMethod || ''} ${l.method || ''} ${l.cat || ''} ${l.desc || ''}`.toLowerCase();
-                    if (hint.includes('tiền mặt') || hint.includes('tien mat') || hint.includes('tm01') || hint.includes('cash')) cashAcc = 'TM01';
-                    else if (hint.includes('momo') || hint.includes('zalopay') || hint.includes('vnpay') || hint.includes('ví điện tử') || hint.includes('tm03')) cashAcc = 'TM03';
-                    else cashAcc = 'TM02';
-                }
-                addCash(cashAcc, l.type === 'IN' ? amt : -amt);
+                addCash(inferCashAccountCode(l), l.type === 'IN' ? amt : -amt);
             });
 
             (fnbMovementsList || []).forEach(m => {
@@ -18736,6 +18759,12 @@ ${detailText}`,
                 : (_finReportFilter === 'YEAR' ? `Năm ${String(selectedYm).slice(0, 4)}`
                 : (_finReportFilter === 'QUARTER' ? `Quý ${Math.ceil((parseInt(String(selectedYm).slice(5, 7), 10) || 1) / 3)}/${String(selectedYm).slice(0, 4)}`
                 : `Tháng ${String(selectedYm).slice(5, 7)}/${String(selectedYm).slice(0, 4)}`));
+
+            if (_finReportViewMode === 'CHART') {
+                body.innerHTML = buildFinReportChartsHtml(selectedYm, periodLabel, dtRows, gtRows, cpRows, totalDt, netDt, totalCp, netProfit);
+                if (metaEl) metaEl.innerText = `Biểu đồ & So sánh 3 tháng gần nhất • Kỳ đang xem: ${periodLabel}`;
+                return;
+            }
 
             body.innerHTML = `
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -19554,7 +19583,234 @@ ${detailText}`,
             }
         }
 
+        // ================= HELPER TÀI KHOẢN TIỀN & POPUP BẢNG KÊ =================
+        function inferCashAccountCode(l) {
+            let cashAcc = String(l?.accountCode || '').trim().toUpperCase();
+            if (cashAcc === 'TM01' || cashAcc === 'TM02' || cashAcc === 'TM03') return cashAcc;
+            const hint = `${l?.payMethod || ''} ${l?.method || ''} ${l?.cat || ''} ${l?.desc || ''}`.toLowerCase();
+            if (hint.includes('tiền mặt') || hint.includes('tien mat') || hint.includes('tm01') || hint.includes('cash')) return 'TM01';
+            if (hint.includes('momo') || hint.includes('zalopay') || hint.includes('vnpay') || hint.includes('ví điện tử') || hint.includes('tm03')) return 'TM03';
+            return 'TM02';
+        }
+
+        function openCashLedgerModal() {
+            const modal = document.getElementById('cashLedgerModal');
+            if (!modal) return;
+            renderDashboard();
+            modal.classList.remove('hidden');
+        }
+
+        function closeCashLedgerModal() {
+            document.getElementById('cashLedgerModal')?.classList.add('hidden');
+        }
+
+        // ================= BIỂU ĐỒ BÁO CÁO TÀI CHÍNH & SO SÁNH 3 THÁNG GẦN NHẤT =================
+        let _finReportViewMode = 'TABLE';
+
+        function setFinReportViewMode(mode) {
+            _finReportViewMode = mode === 'CHART' ? 'CHART' : 'TABLE';
+            const btnT = document.getElementById('frView_TABLE');
+            const btnC = document.getElementById('frView_CHART');
+            if (btnT) btnT.className = _finReportViewMode === 'TABLE'
+                ? 'px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-indigo-700 text-white'
+                : 'px-2.5 py-1 rounded-lg text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-50';
+            if (btnC) btnC.className = _finReportViewMode === 'CHART'
+                ? 'px-2.5 py-1 rounded-lg text-[10.5px] font-extrabold bg-indigo-700 text-white'
+                : 'px-2.5 py-1 rounded-lg text-[10.5px] font-bold text-indigo-800 hover:bg-indigo-50';
+            renderFinReportContent();
+        }
+
+        function shiftYmString(ymStr, delta) {
+            const parts = String(ymStr || CURRENT_YM).split('-').map(Number);
+            const dt = new Date((parts[0] || 2026), ((parts[1] || 1) - 1) + Number(delta || 0), 1);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function fmtShortMoney(v) {
+            const n = Number(v || 0);
+            const abs = Math.abs(n);
+            const sign = n < 0 ? '-' : '';
+            if (abs >= 1e9) return `${sign}${(abs / 1e9).toFixed(2).replace(/\.00$/, '')}tỷ`;
+            if (abs >= 1e6) return `${sign}${(abs / 1e6).toFixed(abs >= 1e7 ? 1 : 2).replace(/\.?0+$/, '')}tr`;
+            if (abs >= 1e3) return `${sign}${Math.round(abs / 1e3)}k`;
+            return `${sign}${Math.round(abs)}`;
+        }
+
+        function calcMonthlyFinMetrics(ym) {
+            let dt = 0, gt = 0, cp = 0;
+            (ledgerList || []).forEach(l => {
+                const d = String(l.date || l.createdAt || '').slice(0, 7);
+                if (d !== ym) return;
+                const amt = Number(l.amt || 0);
+                if (!Number.isFinite(amt) || amt <= 0) return;
+                const code = String(l.acctCode || (typeof inferAcctCodeFromLedger === 'function' ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, l) : (l.type === 'IN' ? 'DT08' : 'CP46')) || '').toUpperCase();
+                if (code.startsWith('DT')) dt += amt;
+                else if (code.startsWith('GT')) gt += amt;
+                else if (code.startsWith('CP')) cp += amt;
+            });
+            (fnbMovementsList || []).forEach(m => {
+                const d = String(m.date || m.createdAt || '').slice(0, 7);
+                if (d !== ym) return;
+                const val = Number(m.totalAmt || (Number(m.unitPrice || 0) * Number(m.qty || 0)) || 0);
+                if (val <= 0) return;
+                if (m.type === 'OUT' && m.mappedExpenseCode && String(m.mappedExpenseCode).toUpperCase().startsWith('CP')) {
+                    cp += val;
+                }
+            });
+            const netDt = dt - gt;
+            const profit = netDt - cp;
+            const margin = netDt > 0 ? (profit / netDt) * 100 : 0;
+            return { ym, label: `T${Number(ym.slice(5, 7))}/${ym.slice(2, 4)}`, dt, gt, netDt, cp, profit, margin };
+        }
+
+        function buildFinReportChartsHtml(selectedYm, periodLabel, dtRows, gtRows, cpRows, totalDt, netDt, totalCp, netProfit) {
+            const months = [-2, -1, 0].map(off => calcMonthlyFinMetrics(shiftYmString(selectedYm, off)));
+            const maxVal = Math.max(100000, ...months.flatMap(m => [m.dt, m.cp, Math.abs(m.profit)]));
+
+            // Grouped SVG Bar Chart for last 3 months
+            const svgW = 540, svgH = 220, padL = 48, padR = 16, padT = 26, padB = 34;
+            const plotW = svgW - padL - padR;
+            const plotH = svgH - padT - padB;
+            const groupW = plotW / 3;
+            const barW = Math.min(28, groupW / 4.2);
+
+            const gridLines = [0, 0.25, 0.5, 0.75, 1].map(t => {
+                const y = padT + plotH * (1 - t);
+                return `<line x1="${padL}" y1="${y}" x2="${svgW - padR}" y2="${y}" stroke="#e2e8f0" stroke-dasharray="${t === 0 ? '' : '3,3'}"/>
+                    <text x="${padL - 6}" y="${y + 3}" text-anchor="end" font-size="9" fill="#64748b" font-weight="700">${fmtShortMoney(maxVal * t)}</text>`;
+            }).join('');
+
+            const barGroups = months.map((m, idx) => {
+                const cx = padL + groupW * idx + groupW / 2;
+                const specs = [
+                    { val: m.dt, color: '#059669', dx: -barW * 1.15 },
+                    { val: m.cp, color: '#e11d48', dx: 0 },
+                    { val: Math.max(0, m.profit), raw: m.profit, color: m.profit >= 0 ? '#4338ca' : '#be123c', dx: barW * 1.15 }
+                ];
+                const rects = specs.map(sp => {
+                    const vDisplay = sp.raw !== undefined ? sp.raw : sp.val;
+                    const h = Math.max(2, (Math.abs(vDisplay) / maxVal) * plotH);
+                    const y = padT + plotH - h;
+                    const x = cx + sp.dx - barW / 2;
+                    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="4" fill="${sp.color}" opacity="${sp.raw < 0 ? '0.65' : '0.92'}"/>
+                        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-size="8.5" fill="${sp.color}" font-weight="800">${fmtShortMoney(vDisplay)}</text>`;
+                }).join('');
+                return `${rects}<text x="${cx}" y="${svgH - 12}" text-anchor="middle" font-size="11" fill="#1e293b" font-weight="800">${escHtml(m.label)}</text>`;
+            }).join('');
+
+            const pctDiff = (cur, prev) => {
+                if (prev <= 0) return cur > 0 ? '<span class="text-emerald-700 font-extrabold">Mới</span>' : '<span class="text-slate-400">0%</span>';
+                const p = ((cur - prev) / prev) * 100;
+                const cls = p >= 0 ? 'text-emerald-700' : 'text-rose-700';
+                return `<span class="${cls} font-extrabold">${p >= 0 ? '▲ +' : '▼ '}${p.toFixed(1)}%</span>`;
+            };
+
+            const mPrev = months[1];
+            const mCur = months[2];
+            const topCp = [...cpRows].sort((a, b) => b.amt - a.amt).slice(0, 6);
+            const topDt = [...dtRows].sort((a, b) => b.amt - a.amt).slice(0, 6);
+
+            const renderBars = (items, total, barCls, textCls) => {
+                if (!items.length || total <= 0) return `<p class="text-[11px] text-slate-400 italic py-2">Chưa có phát sinh trong kỳ ${escHtml(periodLabel)}.</p>`;
+                return items.map(it => {
+                    const pct = Math.min(100, (it.amt / total) * 100);
+                    return `<div class="space-y-0.5">
+                        <div class="flex justify-between text-[10.5px] gap-2">
+                            <span class="font-bold text-slate-700 truncate">${escHtml(it.code)} • ${escHtml(it.detail)}</span>
+                            <span class="font-mono font-extrabold ${textCls} whitespace-nowrap">${money(it.amt)} (${pct.toFixed(1)}%)</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${barCls}" style="width:${pct.toFixed(1)}%"></div></div>
+                    </div>`;
+                }).join('');
+            };
+
+            const insights = [];
+            if (mPrev.dt > 0) {
+                const dtPct = ((mCur.dt - mPrev.dt) / mPrev.dt) * 100;
+                insights.push(dtPct >= 0
+                    ? `📈 Doanh thu tháng ${mCur.label} <b>tăng ${dtPct.toFixed(1)}%</b> so với ${mPrev.label} (${money(mPrev.dt)} → ${money(mCur.dt)}).`
+                    : `📉 Doanh thu tháng ${mCur.label} <b>giảm ${Math.abs(dtPct).toFixed(1)}%</b> so với ${mPrev.label} (${money(mPrev.dt)} → ${money(mCur.dt)}). Cần đẩy mạnh khuyến mãi hoặc kênh OTA.`);
+            }
+            if (mPrev.cp > 0) {
+                const cpPct = ((mCur.cp - mPrev.cp) / mPrev.cp) * 100;
+                insights.push(cpPct > 10
+                    ? `⚠️ Chi phí tháng ${mCur.label} <b>tăng ${cpPct.toFixed(1)}%</b> so với ${mPrev.label}. Rà soát khoản chi lớn nhất bên dưới.`
+                    : `✅ Chi phí tháng ${mCur.label} biến động <b>${cpPct >= 0 ? '+' : ''}${cpPct.toFixed(1)}%</b> so với ${mPrev.label} (đang kiểm soát ổn định).`);
+            }
+            if (topCp[0] && totalCp > 0) {
+                insights.push(`🎯 Khoản chi lớn nhất kỳ này: <b>${escHtml(topCp[0].detail)}</b> (${money(topCp[0].amt)}, chiếm <b>${((topCp[0].amt / totalCp) * 100).toFixed(1)}%</b> tổng chi phí).`);
+            }
+            if (!insights.length) insights.push(`ℹ️ Cần ít nhất dữ liệu doanh thu/chi phí trong tháng ${mPrev.label} và ${mCur.label} để phân tích xu hướng chiến lược.`);
+
+            return `
+                <div class="bg-white rounded-2xl border border-indigo-200 p-3.5 space-y-2.5 shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-extrabold text-xs uppercase text-indigo-950"><i class="fa-solid fa-chart-column mr-1 text-indigo-600"></i>So sánh 3 tháng gần nhất (${escHtml(months[0].label)} – ${escHtml(months[2].label)})</h4>
+                            <p class="text-[10px] text-slate-500">Số liệu trích trực tiếp từ Sổ Thu Chi &amp; Báo cáo Tài chính</p>
+                        </div>
+                        <div class="flex items-center gap-2 text-[10px] font-bold">
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600 inline-block"></span>Doanh thu</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600 inline-block"></span>Chi phí</span>
+                            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-indigo-700 inline-block"></span>Lợi nhuận</span>
+                        </div>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full min-w-[340px] h-auto">${gridLines}${barGroups}</svg>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-[11px] border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-700">
+                                    <th class="px-2 py-1.5 text-left font-extrabold rounded-l-lg">Tháng</th>
+                                    <th class="px-2 py-1.5 text-right font-extrabold">Doanh thu (DT)</th>
+                                    <th class="px-2 py-1.5 text-right font-extrabold">Chi phí (CP)</th>
+                                    <th class="px-2 py-1.5 text-right font-extrabold">Lợi nhuận ròng</th>
+                                    <th class="px-2 py-1.5 text-right font-extrabold rounded-r-lg">Biên LN</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${months.map((m, i) => `<tr class="${i === 2 ? 'bg-indigo-50/60 font-extrabold' : ''}">
+                                    <td class="px-2 py-1.5 font-extrabold text-slate-800">${escHtml(m.label)}</td>
+                                    <td class="px-2 py-1.5 text-right font-mono text-emerald-700 font-bold">${money(m.dt)}</td>
+                                    <td class="px-2 py-1.5 text-right font-mono text-rose-700 font-bold">${money(m.cp)}</td>
+                                    <td class="px-2 py-1.5 text-right font-mono font-extrabold ${m.profit >= 0 ? 'text-indigo-800' : 'text-rose-800'}">${m.profit >= 0 ? '+' : ''}${money(m.profit)}</td>
+                                    <td class="px-2 py-1.5 text-right font-mono font-bold">${m.netDt > 0 ? m.margin.toFixed(1) + '%' : '—'}</td>
+                                </tr>`).join('')}
+                                <tr class="bg-slate-50 border-t-2 border-slate-200">
+                                    <td class="px-2 py-1.5 font-extrabold text-slate-600 text-[10px]">So với ${escHtml(mPrev.label)}</td>
+                                    <td class="px-2 py-1.5 text-right text-[10.5px]">${pctDiff(mCur.dt, mPrev.dt)}</td>
+                                    <td class="px-2 py-1.5 text-right text-[10.5px]">${pctDiff(mCur.cp, mPrev.cp)}</td>
+                                    <td class="px-2 py-1.5 text-right text-[10.5px]">${pctDiff(mCur.profit, mPrev.profit)}</td>
+                                    <td class="px-2 py-1.5 text-right text-[10.5px] font-bold">${mCur.netDt > 0 && mPrev.netDt > 0 ? `${(mCur.margin - mPrev.margin) >= 0 ? '+' : ''}${(mCur.margin - mPrev.margin).toFixed(1)}đ%` : '—'}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1 text-[11px] text-amber-950">
+                        <p class="font-extrabold uppercase text-[10px] text-amber-800"><i class="fa-solid fa-lightbulb mr-1"></i>Gợi ý phân tích nhanh</p>
+                        ${insights.map(t => `<p>${t}</p>`).join('')}
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div class="bg-white rounded-2xl border border-emerald-200 p-3 space-y-2 shadow-xs">
+                        <h4 class="font-extrabold text-[11px] uppercase text-emerald-900">Cơ cấu Doanh thu (${escHtml(periodLabel)}) • ${money(totalDt)}</h4>
+                        ${renderBars(topDt, totalDt, 'bg-emerald-500', 'text-emerald-700')}
+                    </div>
+                    <div class="bg-white rounded-2xl border border-rose-200 p-3 space-y-2 shadow-xs">
+                        <h4 class="font-extrabold text-[11px] uppercase text-rose-900">Cơ cấu Chi phí (${escHtml(periodLabel)}) • ${money(totalCp)}</h4>
+                        ${renderBars(topCp, totalCp, 'bg-rose-500', 'text-rose-700')}
+                    </div>
+                </div>
+            `;
+        }
+
         Object.assign(window, {
+            openCashLedgerModal,
+            closeCashLedgerModal,
+            setFinReportViewMode,
+            inferCashAccountCode,
             openWorkPlanModal,
             closeWorkPlanModal,
             shiftWorkPlanWeek,
