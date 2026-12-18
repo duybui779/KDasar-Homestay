@@ -9309,8 +9309,11 @@
 
             const advHold = operationsList.filter(o => o.kind === 'advance' && !o.settled).reduce((s, a) => s + Number(a.amt || 0), 0);
             const unpaidDebts = operationsList.filter(o => o.kind === 'debt' && !o.paid);
-            const otaDebtHold = unpaidDebts.filter(d => d.debtType === 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
-            const directDebtHold = unpaidDebts.filter(d => d.debtType !== 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
+            const receivableDebts = unpaidDebts.filter(d => d.debtType !== 'supplier');
+            const otaDebts = receivableDebts.filter(d => d.debtType === 'ota');
+            const directDebts = receivableDebts.filter(d => d.debtType !== 'ota');
+            const otaDebtHold = otaDebts.reduce((s, d) => s + Number(d.amt || 0), 0);
+            const directDebtHold = directDebts.reduce((s, d) => s + Number(d.amt || 0), 0);
             const totalDebtHold = otaDebtHold + directDebtHold;
 
             document.getElementById('dashRev').innerText = canSee ? money(monthIn) : '****** đ';
@@ -9320,7 +9323,7 @@
             const recEl = document.getElementById('dashTotalReceivable');
             const recBreakEl = document.getElementById('dashReceivableBreak');
             if (recEl) recEl.innerText = money(totalDebtHold);
-            if (recBreakEl) recBreakEl.innerText = `🌐 OTA (${unpaidDebts.filter(d => d.debtType === 'ota').length} đơn): ${money(otaDebtHold)} • 👤 Khách nợ (${unpaidDebts.filter(d => d.debtType !== 'ota').length} đơn): ${money(directDebtHold)}`;
+            if (recBreakEl) recBreakEl.innerText = `🌐 OTA (${otaDebts.length} đơn): ${money(otaDebtHold)} • 👤 Khách nợ (${directDebts.length} đơn): ${money(directDebtHold)}`;
 
             let filteredRows = allWithCum.filter(tx => {
                 const matchMonth = ledgerShowAllMonths || ((tx.date || '').slice(0, 7) === ledgerFilterYM);
@@ -18498,9 +18501,14 @@ ${detailText}`,
                 txCount++;
                 const code = l.acctCode || (typeof inferAcctCodeFromLedger === 'function' ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, l) : (l.type === 'IN' ? 'DT08' : 'CP46'));
                 addAmt(code, amt);
-                if (l.accountCode) {
-                    addCash(l.accountCode, l.type === 'IN' ? amt : -amt);
+                let cashAcc = String(l.accountCode || '').trim().toUpperCase();
+                if (!cashAcc) {
+                    const hint = `${l.payMethod || ''} ${l.method || ''} ${l.cat || ''} ${l.desc || ''}`.toLowerCase();
+                    if (hint.includes('tiền mặt') || hint.includes('tien mat') || hint.includes('tm01') || hint.includes('cash')) cashAcc = 'TM01';
+                    else if (hint.includes('momo') || hint.includes('zalopay') || hint.includes('vnpay') || hint.includes('ví điện tử') || hint.includes('tm03')) cashAcc = 'TM03';
+                    else cashAcc = 'TM02';
                 }
+                addCash(cashAcc, l.type === 'IN' ? amt : -amt);
             });
 
             (fnbMovementsList || []).forEach(m => {
@@ -18515,15 +18523,44 @@ ${detailText}`,
                 }
             });
 
+            let allTimeReceivable = 0;
+            let allTimePayable = 0;
+            let allTimeAdvanceHold = 0;
+            let priorPeriodReceivable = 0;
+            let priorPeriodAdvance = 0;
+            let periodReceivableTotal = 0;
+            let periodAdvanceTotal = 0;
+
             (operationsList || []).forEach(o => {
+                if (o.kind === 'advance') {
+                    if (o.settled) return;
+                    const amt = Number(o.amt || 0);
+                    if (amt <= 0) return;
+                    allTimeAdvanceHold += amt;
+                    if (_matchFinReportDate(o.from || o.createdAt, _finReportFilter, selectedYm)) {
+                        periodAdvanceTotal += amt;
+                        txCount++;
+                        addAmt('PT05', amt);
+                    } else {
+                        priorPeriodAdvance += amt;
+                    }
+                    return;
+                }
                 if (o.kind !== 'debt') return;
-                if (!_matchFinReportDate(o.issuedDate || o.createdAt, _finReportFilter, selectedYm)) return;
                 if (o.paid) return;
                 const amt = Number(o.amt || 0);
                 if (amt <= 0) return;
+                const isSupplier = o.debtType === 'supplier';
+                if (isSupplier) allTimePayable += amt;
+                else allTimeReceivable += amt;
+                if (!_matchFinReportDate(o.issuedDate || o.createdAt, _finReportFilter, selectedYm)) {
+                    if (!isSupplier) priorPeriodReceivable += amt;
+                    return;
+                }
+                if (!isSupplier) periodReceivableTotal += amt;
                 let dCode = o.acctCode || '';
                 if (!dCode) {
-                    if (o.debtType === 'supplier') dCode = 'PP01';
+                    if (isSupplier) dCode = 'PP01';
                     else if (o.debtType === 'ota') {
                         const s = String(o.source || '').toLowerCase();
                         dCode = s.includes('agoda') ? 'PT02' : (s.includes('booking') ? 'PT03' : 'PT04');
@@ -18595,7 +18632,7 @@ ${detailText}`,
                     </div>`;
             };
 
-            const hasAny = dtRows.length || gtRows.length || cpRows.length || tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length;
+            const hasAny = dtRows.length || gtRows.length || cpRows.length || tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length || allTimeReceivable || allTimeAdvanceHold || allTimePayable;
             if (!hasAny) {
                 body.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 font-bold">Chưa có danh mục nào phát sinh trong kỳ đã chọn.</div>`;
                 if (metaEl) metaEl.innerText = '0 danh mục phát sinh';
@@ -18636,17 +18673,45 @@ ${detailText}`,
                     ${(dtRows.length || gtRows.length || cpRows.length) ? `<div class="px-3.5 py-2.5 rounded-2xl ${netProfit >= 0 ? 'bg-indigo-900' : 'bg-rose-800'} text-white flex justify-between items-center font-black text-sm"><span>= LỢI NHUẬN RÒNG (DT THUẦN − CP)</span><span class="font-mono">${netProfit >= 0 ? '+' : ''}${money(netProfit)}</span></div>` : ''}
                 </div>
 
-                ${(tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length) ? `
                 <div class="space-y-2.5 pt-2 border-t-2 border-dashed border-slate-300">
-                    <h4 class="font-black text-[11px] uppercase text-slate-800 tracking-wide px-1">Phần II — Quỹ Tiền, Công Nợ, Đặt Cọc, Kho &amp; Nguồn Vốn (Không tính Lãi/Lỗ)</h4>
-                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng)', tmRows, '', 0, 'bg-sky-50 text-sky-950 border-sky-200')}
+                    <h4 class="font-black text-[11px] uppercase text-slate-800 tracking-wide px-1">Phần II — Quỹ Tiền, Công Nợ, Tạm Ứng, Đặt Cọc, Kho &amp; Nguồn Vốn (Không tính Lãi/Lỗ)</h4>
+                    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-[11px]">
+                        <p class="font-extrabold text-slate-700 uppercase text-[10px]">Đối soát số dư chưa tất toán (Lũy kế toàn thời gian — khớp màn Tài chính)</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                            <div class="bg-white rounded-xl border border-indigo-200 px-2.5 py-1.5 flex justify-between items-center">
+                                <span class="text-slate-600 font-bold">Phải thu chưa thu:</span>
+                                <b class="font-mono text-indigo-800">${money(allTimeReceivable)}</b>
+                            </div>
+                            <div class="bg-white rounded-xl border border-amber-200 px-2.5 py-1.5 flex justify-between items-center">
+                                <span class="text-slate-600 font-bold">Tạm ứng đang treo:</span>
+                                <b class="font-mono text-amber-800">${money(allTimeAdvanceHold)}</b>
+                            </div>
+                            <div class="bg-white rounded-xl border border-orange-200 px-2.5 py-1.5 flex justify-between items-center">
+                                <span class="text-slate-600 font-bold">Phải trả NCC:</span>
+                                <b class="font-mono text-orange-800">${money(allTimePayable)}</b>
+                            </div>
+                        </div>
+                        ${(priorPeriodReceivable > 0 || priorPeriodAdvance > 0) && _finReportFilter !== 'ALL' ? `
+                        <p class="text-[10.5px] font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                            ⚠️ Ngoài kỳ ${escHtml(periodLabel)} còn tồn: ${priorPeriodReceivable > 0 ? `<b>${money(priorPeriodReceivable)}</b> công nợ phải thu` : ''}${(priorPeriodReceivable > 0 && priorPeriodAdvance > 0) ? ' và ' : ''}${priorPeriodAdvance > 0 ? `<b>${money(priorPeriodAdvance)}</b> tạm ứng chưa quyết toán` : ''} từ các kỳ khác. Bấm nút <b>"Tất cả"</b> để gộp toàn bộ.
+                        </p>` : ''}
+                    </div>
+                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng trong kỳ)', tmRows, 'Tổng biến động ròng quỹ tiền', sumRows(tmRows), 'bg-sky-50 text-sky-950 border-sky-200')}
                     ${renderSection('Tiền khách đặt cọc / trả trước (DC)', dcRows, 'Tổng DC phát sinh', sumRows(dcRows), 'bg-purple-50 text-purple-950 border-purple-200')}
-                    ${renderSection('Công nợ phải thu & Đặt cọc thuê nhà (PT)', ptRows, 'Tổng phải thu chưa thu', sumRows(ptRows), 'bg-indigo-50 text-indigo-950 border-indigo-200')}
+                    ${renderSection('Công nợ phải thu, Tạm ứng & Đặt cọc thuê nhà (PT)', ptRows, 'Tổng phải thu & tạm ứng phát sinh trong kỳ', sumRows(ptRows), 'bg-indigo-50 text-indigo-950 border-indigo-200')}
                     ${renderSection('Công nợ phải trả (PP)', ppRows, 'Tổng phải trả chưa thanh toán', sumRows(ppRows), 'bg-orange-50 text-orange-950 border-orange-200')}
                     ${renderSection('Hàng hóa & Vật tư kho (HH / VT)', hhVtRows, 'Tổng giá trị ghi nhận', sumRows(hhVtRows), 'bg-teal-50 text-teal-950 border-teal-200')}
                     ${renderSection('Tài sản & Công cụ dụng cụ (TS / CC)', tsCcRows, 'Tổng phát sinh', sumRows(tsCcRows), 'bg-slate-100 text-slate-900 border-slate-300')}
-                    ${renderSection('Vốn chủ, Khoản vay & Trả gốc / Rút vốn (NV)', nvRows, 'Tổng phát sinh vốn/vay', sumRows(nvRows), 'bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200')}
-                </div>` : ''}
+                    ${nvRows.length
+                        ? renderSection('Vốn chủ, Khoản vay & Trả gốc / Rút vốn (NV)', nvRows, 'Tổng phát sinh vốn/vay', sumRows(nvRows), 'bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200')
+                        : `<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                            <div class="px-3 py-2 font-extrabold text-[11px] uppercase border-b bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200 flex justify-between items-center">
+                                <span>Vốn chủ, Khoản vay &amp; Trả gốc / Rút vốn (NV)</span>
+                                <span class="font-mono">0đ</span>
+                            </div>
+                            <div class="px-3 py-2 text-[11px] text-slate-400 font-semibold">Chưa có chứng từ vốn chủ hoặc khoản vay (NV01–NV08) phát sinh trong kỳ ${escHtml(periodLabel)}.</div>
+                        </div>`}
+                </div>
             `;
 
             const activeCatCount = dtRows.length + gtRows.length + cpRows.length + tmRows.length + dcRows.length + ptRows.length + ppRows.length + hhVtRows.length + tsCcRows.length + nvRows.length;
