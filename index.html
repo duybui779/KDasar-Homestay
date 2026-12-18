@@ -2490,6 +2490,34 @@
                         <i class="fa-solid fa-chevron-right text-purple-700 text-xs"></i>
                     </button>
                 </div>
+
+                <!-- Báo Cáo Tài Chính Theo Danh Mục Kế Toán (Ẩn mục = 0) -->
+                <div id="finReportHubCard" class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openFinReportModal('MONTH')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/60 hover:bg-indigo-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Báo Cáo Tài Chính (Theo Mã Kế Toán)</h4>
+                                <p class="text-[10px] text-indigo-800">Kết quả kinh doanh (DT • GT • CP • Lãi/Lỗ) &amp; Dòng tiền/Công nợ/Vốn — tự ẩn mục = 0</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-indigo-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
+                <!-- Mục 12 (Hàng cuối cùng): Danh Mục Tài Chính Kế Toán Chuẩn (Gốc Excel) -->
+                <div id="finCategoryHubCard" class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openFinCategoryModal('list')" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/60 hover:bg-emerald-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">12</span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Danh Mục Tài Chính Kế Toán</h4>
+                                <p class="text-[10px] text-emerald-800">118 mã quản trị chuẩn (117 gốc + PT08 mở rộng) • 15 hướng dẫn sử dụng</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
             </section>
 
             <!-- ================= TAB 4: KHO F&B, BẢNG KÊ MUA HÀNG, NXT & TÀI SẢN ================= -->
@@ -2760,37 +2788,6 @@
             <!-- ================= TAB 5: QUẢN TRỊ / GĐ ================= -->
             <section id="tab-fin" class="tab-content hidden space-y-3">
 
-                <!-- Mục 2: Tạm ứng Vận hành -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-fin-adv')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Tạm ứng Vận hành (Từ ngày ... đến ngày ...)</h4>
-                                <p class="text-[10px] text-slate-500">Tách bạch ứng lương &amp; đối soát quyết toán</p>
-                            </div>
-                        </div>
-                        <i id="icon-acc-fin-adv" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
-                    </button>
-
-                    <div id="acc-fin-adv" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2.5 text-xs">
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-50 p-2.5 rounded-xl border">
-                            <input id="advText" type="text" placeholder="Mục đích tạm ứng..." class="col-span-2 border rounded-xl p-2 bg-white">
-                            <input id="advAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Số tiền (VNĐ)" class="border rounded-xl p-2 bg-white font-bold text-amber-800">
-                            <button type="button" onclick="addAdvance()" class="bg-indigo-600 text-white px-3 py-2 rounded-xl font-bold">+ Lập phiếu</button>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày</label>
-                                <input id="advFrom" type="date" class="w-full border rounded-xl p-1.5 bg-white font-semibold">
-                            </div>
-                            <div>
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Đến ngày</label>
-                                <input id="advTo" type="date" class="w-full border rounded-xl p-1.5 bg-white font-semibold">
-                            </div>
-                        </div>
-                        <div id="advContainer" class="space-y-2"></div>
-                    </div>
-                </div>
-
                 <!-- Mục 4: Danh Sách Nhân Sự, Vị Trí, Ngày Nhận Việc, Lương & Phân Quyền -->
                                 <!-- Mục 4: Nhân Sự (Gom chung Danh Sách Nhân Sự, Lương Thưởng Phúc Lợi & Quyết Toán) -->
                 <div id="hrCompactHubCard" class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
@@ -3004,33 +3001,6 @@
                     </div>
                 </div>
 
-                <!-- Báo Cáo Tài Chính Theo Danh Mục Kế Toán (Ẩn mục = 0) -->
-                <div id="finReportHubCard" class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openFinReportModal('MONTH')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/60 hover:bg-indigo-50 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-7 h-7 rounded-xl bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-chart-pie"></i></span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Báo Cáo Tài Chính (Theo Mã Kế Toán)</h4>
-                                <p class="text-[10px] text-indigo-800">Kết quả kinh doanh (DT • GT • CP • Lãi/Lỗ) &amp; Dòng tiền/Công nợ/Vốn — tự ẩn mục = 0</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-indigo-700 text-xs shrink-0"></i>
-                    </button>
-                </div>
-
-                <!-- Mục 12 (Hàng cuối cùng): Danh Mục Tài Chính Kế Toán Chuẩn (Gốc Excel) -->
-                <div id="finCategoryHubCard" class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openFinCategoryModal('list')" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/60 hover:bg-emerald-50 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">12</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Danh Mục Tài Chính Kế Toán</h4>
-                                <p class="text-[10px] text-emerald-800">118 mã quản trị chuẩn (117 gốc + PT08 mở rộng) • 15 hướng dẫn sử dụng</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
-                    </button>
-                </div>
             </section>
 
             <!-- ================= TAB 6: SỬA GIAO DIỆN WEBSITE KHÁCH (TÁCH ĐỘC LẬP TỪNG ẢNH <= 200KB) ================= -->
@@ -4212,8 +4182,10 @@
             document.getElementById('bookCheckOut').value = addDaysISO(TODAY_STR, 1);
             document.getElementById('expFrom').value = TODAY_STR;
             document.getElementById('expTo').value = TODAY_STR;
-            document.getElementById('advFrom').value = TODAY_STR;
-            document.getElementById('advTo').value = addDaysISO(TODAY_STR, 5);
+            const advFromEl = document.getElementById('advFrom');
+            const advToEl = document.getElementById('advTo');
+            if (advFromEl) advFromEl.value = TODAY_STR;
+            if (advToEl) advToEl.value = addDaysISO(TODAY_STR, 5);
             document.getElementById('ledgerMonthInput').value = ledgerFilterYM;
             document.getElementById('newFnbBuyDate').value = TODAY_STR;
             document.getElementById('newFnbExp').value = addDaysISO(TODAY_STR, 90);
@@ -11415,10 +11387,13 @@
                 : `<p class="text-slate-400 italic text-center py-6">Chưa có tin nhắn nội bộ.</p>`;
 
             const advs = operationsList.filter(o => o.kind === 'advance');
-            document.getElementById('advContainer').innerHTML = advs.map(a => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
+            const advContainerEl = document.getElementById('advContainer');
+            if (advContainerEl) {
+                advContainerEl.innerHTML = advs.map(a => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
                 <div><p class="font-bold">${a.text} (${a.by})</p><p class="text-[10px] text-slate-500">${money(a.amt)} • ${a.settled ? '🟢 Đã quyết toán' : '⏳ Đang treo'}</p></div>
                 ${!a.settled && exec ? `<button type="button" onclick="settleAdvanceModal('${a.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Quyết toán</button>` : ''}
             </div>`).join('');
+            }
 
             const otas = operationsList.filter(o => o.kind === 'ota');
             document.getElementById('otaContainer').innerHTML = otas.map(o => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
