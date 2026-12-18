@@ -14942,94 +14942,342 @@
 
             if (isVoucher) {
                 const sd = d.stockDetails || null;
-                const descLines = wrapLines(d.description || '-', 500, 'bold 19px sans-serif');
-                const periodLines = d.periodText ? wrapLines(d.periodText, 500, 'bold 19px sans-serif') : [];
-                const noteLines = d.note ? wrapLines(d.note, 500, 'bold 18px sans-serif') : [];
-                const stockH = sd ? 156 : 0;
-                const accountH = 0;
-                const amtH = d.hideAmount ? -38 : 0;
-                const estH = 540 + stockH + accountH + amtH + (d.refDebtCode ? 38 : 0) + (descLines.length - 1) * 26 + (periodLines.length ? 36 + (periodLines.length - 1) * 26 : 0) + (noteLines.length ? 36 + (noteLines.length - 1) * 24 : 0);
-                canvas.width = W;
-                canvas.height = estH;
+                const scale = 2;
+                const VW = 520;
+                const outerPad = 18;
+                const cardX = outerPad, cardY = outerPad, cardW = VW - outerPad * 2;
+                const innerX = cardX + 20, innerW = cardW - 40;
 
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, W, estH);
-
-                ctx.strokeStyle = isExpense ? '#f43f5e' : (isAdvance ? '#6366f1' : '#10b981');
-                ctx.lineWidth = 4;
-                ctx.setLineDash([12, 8]);
-                ctx.strokeRect(20, 20, W - 40, estH - 40);
-                ctx.setLineDash([]);
-
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#065f46';
-                ctx.font = 'bold 22px sans-serif';
-                ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), W / 2, 64);
-
-                ctx.fillStyle = '#0f172a';
-                ctx.font = 'bold 28px sans-serif';
-                ctx.fillText(d.title || 'PHIẾU', W / 2, 114);
-
-                ctx.fillStyle = isExpense ? '#be123c' : (isAdvance ? '#4338ca' : '#047857');
-                ctx.font = 'bold 20px monospace';
-                ctx.fillText(`SỐ PHIẾU: ${d.receiptNo || '-'}`, W / 2, 150);
-
-                ctx.strokeStyle = '#cbd5e1';
-                ctx.lineWidth = 1.5;
-                ctx.beginPath();
-                ctx.moveTo(48, 174);
-                ctx.lineTo(W - 48, 174);
-                ctx.stroke();
-
-                ctx.textAlign = 'left';
-                let y = 216;
-                const drawRow = (label, valueLines, valColor = '#0f172a') => {
-                    ctx.fillStyle = '#475569';
-                    ctx.font = '19px sans-serif';
-                    ctx.fillText(label, 52, y);
-                    ctx.fillStyle = valColor;
-                    ctx.font = 'bold 19px sans-serif';
-                    valueLines.forEach((ln, idx) => {
-                        ctx.fillText(ln, 240, y + idx * 26);
-                    });
-                    y += 38 + (valueLines.length - 1) * 26;
+                const rr = (c, x, y, w, h, r) => {
+                    c.beginPath();
+                    c.moveTo(x + r, y);
+                    c.arcTo(x + w, y, x + w, y + h, r);
+                    c.arcTo(x + w, y + h, x, y + h, r);
+                    c.arcTo(x, y + h, x, y, r);
+                    c.arcTo(x, y, x + w, y, r);
+                    c.closePath();
                 };
 
-                if (d.refDebtCode) drawRow('Từ số công nợ:', [d.refDebtCode], '#6b21a8');
-                if (d.category) drawRow('Hạng mục:', [d.category]);
-                if (!sd && d.subjectName) drawRow('Đối tượng:', [d.subjectName], '#3730a3');
-                if (sd) {
-                    drawRow('Mã hàng:', [sd.itemCode || '---'], '#3730a3');
-                    drawRow('Hàng hóa:', [sd.itemName || 'Hàng hóa'], '#0f172a');
-                    drawRow('Số lượng:', [sd.qtyText || '0'], '#047857');
-                    drawRow('Số lô:', [sd.batchCode || '---'], '#6b21a8');
-                }
-                if (periodLines.length) drawRow('Thời gian:', periodLines, '#0369a1');
-                drawRow('Nội dung:', descLines);
+                const fontFam = 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+                const accentHex = isExpense ? '#be123c' : (isAdvance ? '#4338ca' : '#047857');
+                const dashHex = isExpense ? '#fb7185' : (isAdvance ? '#818cf8' : '#34d399');
+                const pillBg = isExpense ? '#ffe4e6' : (isAdvance ? '#e0e7ff' : '#d1fae5');
 
-                if (!d.hideAmount) {
-                    const amtLabel = d.amountLabel || (isExpense ? 'Số tiền chi:' : (isAdvance ? 'Số tiền tạm ứng:' : 'Số tiền thu:'));
-                    drawRow(amtLabel, [money(d.paidNow || 0)], isExpense ? '#be123c' : (isAdvance ? '#4338ca' : '#047857'));
-                }
-                if (noteLines.length) drawRow('Ghi chú:', noteLines, '#92400e');
+                const wrapV = (txt, maxW, font) => wrapLines(txt, maxW, font);
+                const descLines = wrapV(d.description || '-', innerW - 28, `700 13.5px ${fontFam}`);
+                const periodLines = d.periodText ? wrapV(d.periodText, innerW - 28, `700 13.5px ${fontFam}`) : [];
+                const noteLines = d.note ? wrapV(d.note, innerW - 28, `600 12.5px ${fontFam}`) : [];
+                const itemLines = sd ? wrapV(sd.itemName || 'Hàng hóa', innerW * 0.68 - 24, `700 13.5px ${fontFam}`) : [];
 
-                ctx.strokeStyle = '#cbd5e1';
-                ctx.beginPath();
-                ctx.moveTo(48, y - 6);
-                ctx.lineTo(W - 48, y - 6);
+                const sdTopH = 54;
+                const sdBotH = Math.max(56, 28 + itemLines.length * 18 + 10);
+                const sdBoxH = sd ? (sdTopH + sdBotH + 10) : 0;
+                const periodBoxH = periodLines.length ? (30 + periodLines.length * 19 + 14) : 0;
+                const descBoxH = 28 + descLines.length * 19 + 14;
+                const noteBoxH = noteLines.length ? (28 + noteLines.length * 18 + 14) : 0;
+                const amtBoxH = !d.hideAmount ? 54 : 0;
+                const topMetaCount = (d.refDebtCode ? 1 : 0) + (d.category ? 1 : 0) + (!sd && d.subjectName ? 1 : 0);
+
+                // Tính chính xác chiều cao khớp nội dung
+                let totalH = outerPad * 2 + 26;
+                totalH += 18; // Brand name
+                if (brand.address) totalH += 17;
+                if (brand.phone) totalH += 18;
+                totalH += 28; // Title
+                totalH += 34; // Pill badge
+                totalH += 18; // Divider
+                totalH += topMetaCount * 24 + (topMetaCount ? 8 : 0);
+                totalH += sdBoxH;
+                totalH += periodBoxH + (periodBoxH ? 10 : 0);
+                totalH += descBoxH + 10;
+                if (amtBoxH) totalH += amtBoxH + 10;
+                if (noteBoxH) totalH += noteBoxH + 10;
+                totalH += 18; // Footer divider
+                totalH += 46; // 2 footer lines
+                totalH += 18; // Bottom padding
+
+                canvas.width = VW * scale;
+                canvas.height = totalH * scale;
+                ctx.scale(scale, scale);
+
+                // Nền trắng
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, VW, totalH);
+
+                // Viền ngoài bo tròn nét đứt mảnh giống hệt web
+                rr(ctx, cardX, cardY, cardW, totalH - outerPad * 2, 18);
+                ctx.fillStyle = '#ffffff';
+                ctx.fill();
+                ctx.strokeStyle = dashHex;
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([5, 4]);
                 ctx.stroke();
-                y += 28;
+                ctx.setLineDash([]);
 
+                let y = cardY + 26;
+
+                // Header căn giữa giống hệt web
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#064e3b';
+                ctx.font = `800 16px ${fontFam}`;
+                ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), VW / 2, y);
+                y += 17;
+
+                if (brand.address) {
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `500 11.5px ${fontFam}`;
+                    ctx.fillText(brand.address, VW / 2, y);
+                    y += 17;
+                }
+                if (brand.phone) {
+                    ctx.fillStyle = '#334155';
+                    ctx.font = `700 11.5px ${fontFam}`;
+                    ctx.fillText(`Hotline: ${brand.phone}`, VW / 2, y);
+                    y += 22;
+                } else {
+                    y += 6;
+                }
+
+                // Tiêu đề chính
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `800 17.5px ${fontFam}`;
+                ctx.fillText((d.title || 'PHIẾU').toUpperCase(), VW / 2, y);
+                y += 14;
+
+                // Pill badge số biên lai
+                const pillTxt = `Số biên lai: ${d.receiptNo || '-'}`;
+                ctx.font = `700 12.5px ${fontFam}`;
+                const pillW = Math.min(innerW, ctx.measureText(pillTxt).width + 32);
+                const pillH = 26;
+                rr(ctx, (VW - pillW) / 2, y, pillW, pillH, 13);
+                ctx.fillStyle = pillBg;
+                ctx.fill();
+                ctx.fillStyle = accentHex;
+                ctx.fillText(pillTxt, VW / 2, y + 17.5);
+                y += pillH + 16;
+
+                // Đường kẻ nét đứt mảnh
+                ctx.beginPath();
+                ctx.setLineDash([3, 3]);
+                ctx.moveTo(innerX, y);
+                ctx.lineTo(innerX + innerW, y);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                y += 18;
+
+                // Các dòng 2 cột trên (Từ số công nợ / Hạng mục / Đối tượng)
+                const drawKvLine = (label, val, valColor = '#0f172a') => {
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `500 13px ${fontFam}`;
+                    ctx.fillText(label, innerX, y);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = valColor;
+                    ctx.font = `700 13px ${fontFam}`;
+                    ctx.fillText(String(val || '-'), innerX + innerW, y);
+                    ctx.textAlign = 'left';
+                    y += 24;
+                };
+                if (d.refDebtCode) drawKvLine('Từ số công nợ:', d.refDebtCode, '#6b21a8');
+                if (d.category) drawKvLine('Hạng mục:', d.category, '#0f172a');
+                if (!sd && d.subjectName) drawKvLine('Đối tượng:', d.subjectName, '#3730a3');
+                if (topMetaCount) y += 4;
+
+                // Lưới 2x2 MÃ HÀNG | SỐ LÔ / HÀNG HÓA | SỐ LƯỢNG giống hệt 138.jpg
+                if (sd) {
+                    const boxH = sdTopH + sdBotH;
+                    rr(ctx, innerX, y, innerW, boxH, 12);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    // Kẻ ngang giữa 2 hàng
+                    ctx.beginPath();
+                    ctx.moveTo(innerX, y + sdTopH);
+                    ctx.lineTo(innerX + innerW, y + sdTopH);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.stroke();
+
+                    // Kẻ dọc hàng trên (50/50)
+                    ctx.beginPath();
+                    ctx.moveTo(innerX + innerW * 0.5, y);
+                    ctx.lineTo(innerX + innerW * 0.5, y + sdTopH);
+                    ctx.stroke();
+
+                    // Kẻ dọc hàng dưới (68/32)
+                    ctx.beginPath();
+                    ctx.moveTo(innerX + innerW * 0.68, y + sdTopH);
+                    ctx.lineTo(innerX + innerW * 0.68, y + boxH);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'left';
+                    // Mã hàng
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `700 10.5px ${fontFam}`;
+                    ctx.fillText('MÃ HÀNG', innerX + 12, y + 20);
+                    ctx.fillStyle = '#3730a3';
+                    ctx.font = `700 13.5px ${fontFam}`;
+                    ctx.fillText(sd.itemCode || '---', innerX + 12, y + 40);
+
+                    // Số lô
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `700 10.5px ${fontFam}`;
+                    ctx.fillText('SỐ LÔ', innerX + innerW * 0.5 + 12, y + 20);
+                    ctx.fillStyle = '#6b21a8';
+                    ctx.font = `700 13.5px ${fontFam}`;
+                    ctx.fillText(sd.batchCode || '---', innerX + innerW * 0.5 + 12, y + 40);
+
+                    // Hàng hóa
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `700 10.5px ${fontFam}`;
+                    ctx.fillText('HÀNG HÓA', innerX + 12, y + sdTopH + 20);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = `700 13.5px ${fontFam}`;
+                    itemLines.forEach((ln, li) => {
+                        ctx.fillText(ln, innerX + 12, y + sdTopH + 40 + li * 18);
+                    });
+
+                    // Số lượng
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `700 10.5px ${fontFam}`;
+                    ctx.fillText('SỐ LƯỢNG', innerX + innerW - 12, y + sdTopH + 20);
+                    ctx.fillStyle = '#047857';
+                    ctx.font = `800 15px ${fontFam}`;
+                    ctx.fillText(String(sd.qtyText || '0'), innerX + innerW - 12, y + sdTopH + 41);
+                    ctx.textAlign = 'left';
+
+                    y += boxH + 10;
+                }
+
+                // Hộp xanh nhạt THỜI GIAN ÁP DỤNG
+                if (periodLines.length) {
+                    const h = 30 + periodLines.length * 19;
+                    rr(ctx, innerX, y, innerW, h, 12);
+                    ctx.fillStyle = '#f0f9ff';
+                    ctx.fill();
+                    ctx.strokeStyle = '#bae6fd';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#0369a1';
+                    ctx.font = `800 11px ${fontFam}`;
+                    ctx.fillText('THỜI GIAN ÁP DỤNG:', innerX + 14, y + 20);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = `700 13.5px ${fontFam}`;
+                    periodLines.forEach((ln, li) => {
+                        ctx.fillText(ln, innerX + 14, y + 40 + li * 19);
+                    });
+                    y += h + 10;
+                }
+
+                // Hộp trắng bo tròn NỘI DUNG
+                {
+                    const h = 28 + descLines.length * 19;
+                    rr(ctx, innerX, y, innerW, h, 12);
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fill();
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = `800 11px ${fontFam}`;
+                    ctx.fillText('NỘI DUNG:', innerX + 14, y + 20);
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = `700 13.5px ${fontFam}`;
+                    descLines.forEach((ln, li) => {
+                        ctx.fillText(ln, innerX + 14, y + 40 + li * 19);
+                    });
+                    y += h + 10;
+                }
+
+                // Hộp SỐ TIỀN (nếu có)
+                if (!d.hideAmount) {
+                    const h = 50;
+                    rr(ctx, innerX, y, innerW, h, 12);
+                    ctx.fillStyle = isExpense ? '#fff1f2' : (isAdvance ? '#eef2ff' : '#ecfdf5');
+                    ctx.fill();
+                    ctx.strokeStyle = isExpense ? '#fecdd3' : (isAdvance ? '#c7d2fe' : '#a7f3d0');
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    const amtLabel = d.amountLabel || (isExpense ? 'SỐ TIỀN CHI:' : (isAdvance ? 'SỐ TIỀN TẠM ỨNG:' : 'SỐ TIỀN THU:'));
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#0f172a';
+                    ctx.font = `800 12.5px ${fontFam}`;
+                    ctx.fillText(amtLabel.toUpperCase(), innerX + 14, y + 30);
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = accentHex;
+                    ctx.font = `800 18px ${fontFam}`;
+                    ctx.fillText(money(d.paidNow || 0), innerX + innerW - 14, y + 31);
+                    ctx.textAlign = 'left';
+                    y += h + 10;
+                }
+
+                // Hộp GHI CHÚ (nếu có)
+                if (noteLines.length) {
+                    const h = 28 + noteLines.length * 18;
+                    rr(ctx, innerX, y, innerW, h, 12);
+                    ctx.fillStyle = '#fffbeb';
+                    ctx.fill();
+                    ctx.strokeStyle = '#fde68a';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#92400e';
+                    ctx.font = `800 11px ${fontFam}`;
+                    ctx.fillText('GHI CHÚ:', innerX + 14, y + 19);
+                    ctx.fillStyle = '#78350f';
+                    ctx.font = `600 12.5px ${fontFam}`;
+                    noteLines.forEach((ln, li) => {
+                        ctx.fillText(ln, innerX + 14, y + 38 + li * 18);
+                    });
+                    y += h + 10;
+                }
+
+                // Đường kẻ nét đứt trước footer
+                ctx.beginPath();
+                ctx.setLineDash([3, 3]);
+                ctx.moveTo(innerX, y + 4);
+                ctx.lineTo(innerX + innerW, y + 4);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.setLineDash([]);
+                y += 22;
+
+                // 2 dòng footer giống hệt 138.jpg
+                ctx.textAlign = 'left';
+                const creatorLbl = 'Người lập: ';
                 ctx.fillStyle = '#64748b';
-                ctx.font = '15px sans-serif';
-                ctx.fillText(`Người lập: ${d.staffName || 'Nhân sự'}   •   Lập lúc: ${d.createdAtText || new Date().toLocaleString('vi-VN')}`, 52, y);
+                ctx.font = `500 11.5px ${fontFam}`;
+                ctx.fillText(creatorLbl, innerX, y);
+                const cw = ctx.measureText(creatorLbl).width;
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `700 11.5px ${fontFam}`;
+                ctx.fillText(d.staffName || 'Nhân sự', innerX + cw, y);
+                y += 18;
+
+                const timeLbl = 'Thời gian lập phiếu: ';
+                ctx.fillStyle = '#64748b';
+                ctx.font = `500 11.5px ${fontFam}`;
+                ctx.fillText(timeLbl, innerX, y);
+                const tw = ctx.measureText(timeLbl).width;
+                ctx.fillStyle = '#0f172a';
+                ctx.font = `700 11.5px ${fontFam}`;
+                ctx.fillText(d.createdAtText || new Date().toLocaleString('vi-VN'), innerX + tw, y);
 
                 const safeNo = String(d.receiptNo || 'phieu').replace(/[^a-zA-Z0-9_-]/g, '_');
                 const link = document.createElement('a');
                 link.download = `${safeNo}.png`;
                 link.href = canvas.toDataURL('image/png');
                 link.click();
-                toast('📸 Đã tải ảnh phiếu về máy!');
+                toast('📸 Đã tải ảnh phiếu giống hệt trên web về máy!');
                 return;
             }
 
