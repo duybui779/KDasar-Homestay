@@ -541,7 +541,7 @@
                     </div>
                     <div id="manualDocAmtWrap">
                         <label id="manualDocAmtLbl" class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số tiền (VNĐ) *</label>
-                        <input id="manualDocAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="0" class="w-full border rounded-xl p-2 font-extrabold text-indigo-800 bg-white">
+                        <input id="manualDocAmt" type="text" inputmode="numeric" data-vnd="1" oninput="updateManualDocKycVisibility()" placeholder="0" class="w-full border rounded-xl p-2 font-extrabold text-indigo-800 bg-white">
                     </div>
                     <div id="manualDocPayMethodWrap">
                         <label id="manualDocPayMethodLbl" class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Quỹ / Thanh toán (TM)</label>
@@ -561,6 +561,18 @@
                         <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Ghi chú / Lãi suất / Kỳ hạn</label>
                         <input id="manualDocNote" type="text" placeholder="Tùy chọn..." class="w-full border rounded-xl p-2 bg-white">
                     </div>
+                </div>
+                <div id="manualDocKycWrap" class="hidden p-2.5 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10.5px] font-extrabold text-rose-900 uppercase"><i class="fa-solid fa-shield-halved mr-1"></i>Bắt buộc: Số Phiếu Yêu Cầu (KYC) đã duyệt 2 Giám đốc *</span>
+                    </div>
+                    <p class="text-[10px] text-rose-800 font-semibold">Phiếu chi <b>trên 200.000đ</b> phải có đơn đề xuất/yêu cầu (<b>KYC/</b>) đã đủ chữ ký 2 Giám đốc phê duyệt. Hệ thống sẽ tra cứu xác minh trước khi cho phép tạo phiếu chi.</p>
+                    <div class="flex gap-1.5">
+                        <input id="manualDocKycCode" list="manualDocKycDatalist" type="text" oninput="this.value=this.value.toUpperCase();resetManualDocKycStatus();" placeholder="VD: KYC/00001" class="flex-1 border border-rose-300 rounded-xl px-2.5 py-1.5 font-mono font-extrabold bg-white text-slate-900 uppercase">
+                        <datalist id="manualDocKycDatalist"></datalist>
+                        <button type="button" onclick="checkManualDocKycStatus()" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-[11px] whitespace-nowrap"><i class="fa-solid fa-magnifying-glass mr-1"></i>Tra cứu</button>
+                    </div>
+                    <div id="manualDocKycStatus" class="hidden p-2 rounded-xl text-[10.5px] font-bold border"></div>
                 </div>
                 <div id="manualDocApprovalNotice" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
                     🔒 Chứng từ tạo thủ công phải được <b>2 Giám đốc phê duyệt</b> mới chính thức phát hành mã số &amp; ghi nhận vào sổ quỹ / kho hàng.
@@ -1312,6 +1324,75 @@
                         <div id="staffWelfareReceiptBody" class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1 bg-slate-100"></div>
                     </div>
                 </div>
+
+    <!-- ================= MODAL DANH MỤC KHO (ĐỒNG BỘ HỆ THỐNG & KẾ TOÁN) ================= -->
+    <div id="warehouseCatalogModal" class="hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-5xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col border border-teal-200">
+            <div class="px-4 py-3 bg-teal-800 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase tracking-wide"><i class="fa-solid fa-clipboard-list mr-1.5 text-amber-300"></i>Danh Mục Kho</h3>
+                    <p class="text-[10px] text-teal-100 mt-0.5">Đồng bộ Mã hàng – Tên SP – Loại chi phí kế toán – Nhà cung cấp cho toàn hệ thống</p>
+                </div>
+                <button type="button" onclick="closeWarehouseCatalogModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="px-3 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                <input id="wcSearchInp" type="text" oninput="renderWarehouseCatalogTable()" placeholder="Tìm theo mã hàng, tên sản phẩm, NCC, mã chi phí..." class="flex-1 min-w-[180px] border border-slate-300 rounded-xl px-3 py-1.5 text-xs font-semibold bg-white">
+                <button type="button" onclick="openWarehouseCatalogFormModal('')" class="px-3.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-xs shadow-xs whitespace-nowrap"><i class="fa-solid fa-plus mr-1"></i>Thêm danh mục</button>
+            </div>
+            <div class="p-3 overflow-y-auto flex-1 bg-slate-50/60 text-xs">
+                <div id="wcTableWrap" class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs"></div>
+                <p id="wcSummaryTxt" class="text-[10.5px] font-bold text-slate-500 mt-2 px-1"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL THÊM / SỬA DANH MỤC KHO ================= -->
+    <div id="warehouseCatalogFormModal" class="hidden fixed inset-0 z-[116] bg-black/80 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-lg max-h-[90vh] overflow-hidden shadow-2xl flex flex-col border-2 border-teal-300">
+            <div class="px-4 py-3 bg-teal-900 text-white flex items-center justify-between shrink-0">
+                <h3 id="wcFormTitle" class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-plus-circle mr-1.5 text-amber-300"></i>Thêm Danh Mục Kho</h3>
+                <button type="button" onclick="closeWarehouseCatalogFormModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-2.5 text-xs">
+                <input type="hidden" id="wcEditId" value="">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Mã Hàng *</label>
+                        <input id="wcItemCode" type="text" oninput="this.value=this.value.toUpperCase()" placeholder="VD: HH0001" class="w-full border border-teal-300 rounded-xl px-2.5 py-2 font-mono font-extrabold bg-teal-50/40 uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Loại chi phí / Mã KT</label>
+                        <select id="wcAcctCode" class="w-full border border-indigo-300 rounded-xl px-2.5 py-2 font-bold bg-indigo-50/30 text-slate-900"></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Tên Sản Phẩm *</label>
+                    <input id="wcItemName" type="text" placeholder="VD: Nước suối Aquafina 500ml..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-semibold bg-white">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nhà Cung Cấp (Tùy chọn)</label>
+                        <input id="wcSupplier" type="text" placeholder="Tên nhà cung cấp..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-semibold bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Số Điện Thoại (Tùy chọn)</label>
+                        <input id="wcSupplierPhone" type="tel" placeholder="VD: 0901234567" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-semibold bg-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Địa Chỉ NCC (Tùy chọn)</label>
+                    <input id="wcSupplierAddr" type="text" placeholder="Địa chỉ nhà cung cấp..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-semibold bg-white">
+                </div>
+                <p class="text-[10.5px] text-teal-900 bg-teal-50 border border-teal-200 rounded-xl p-2 font-semibold">
+                    ℹ️ <b>Mã Hàng</b> và <b>Tên Sản Phẩm</b> là bắt buộc. Các thông tin NCC, SĐT, Địa chỉ có thể bỏ trống. Khi nhập kho bắt buộc phải khớp với dữ liệu trong Danh Mục Kho này.
+                </p>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                <button type="button" onclick="closeWarehouseCatalogFormModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2 rounded-xl text-xs">Hủy</button>
+                <button type="button" onclick="saveWarehouseCatalogItem()" class="flex-1 bg-teal-700 hover:bg-teal-800 text-white font-extrabold py-2 rounded-xl text-xs shadow-sm"><i class="fa-solid fa-floppy-disk mr-1"></i>Lưu Danh Mục</button>
+            </div>
+        </div>
+    </div>
 
     <!-- ================= MODAL BẢNG KÊ THU & CHI CHI TIẾT (GỌN 1 HÀNG) ================= -->
     <div id="cashLedgerModal" class="hidden fixed inset-0 z-[108] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print">
@@ -2617,6 +2698,20 @@
             <!-- ================= TAB 4: KHO F&B, BẢNG KÊ MUA HÀNG, NXT & TÀI SẢN ================= -->
             <section id="tab-inv" class="tab-content hidden space-y-3">
 
+                <!-- Danh Mục Kho (Master Data đồng bộ toàn hệ thống & kế toán) -->
+                <div class="bg-white rounded-2xl border-2 border-teal-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openWarehouseCatalogModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-teal-50/50 hover:bg-teal-50 transition">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-clipboard-list"></i></span>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm text-teal-950 uppercase truncate">Danh Mục Kho</h4>
+                                <p class="text-[10px] text-teal-800 truncate">Mã hàng • Tên SP • Loại chi phí kế toán • NCC • SĐT • Địa chỉ (Đồng bộ toàn hệ thống)</p>
+                            </div>
+                        </div>
+                        <span class="text-[10.5px] font-extrabold text-white bg-teal-700 px-2.5 py-1 rounded-xl shrink-0"><span id="wcCountBadge">0</span> mã &raquo;</span>
+                    </button>
+                </div>
+
                 <!-- Mục 1: Nhập Kho & Tồn Kho Hiện Tại -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="p-3.5 flex items-center justify-between gap-2 bg-indigo-50/40 border-b border-slate-100">
@@ -3218,7 +3313,7 @@
                 <i class="fa-solid fa-chart-pie text-base mb-0.5"></i><span>Tài chính</span>
             </button>
             <button type="button" onclick="showTab('inv')" class="bnav flex flex-col items-center text-slate-400 font-semibold" data-t="inv">
-                <i class="fa-solid fa-boxes-stacked text-base mb-0.5"></i><span>Kho NXT</span>
+                <i class="fa-solid fa-boxes-stacked text-base mb-0.5"></i><span>Kho</span>
             </button>
             <button type="button" onclick="showTab('inbox')" class="bnav flex flex-col items-center text-slate-400 font-semibold relative" data-t="inbox">
                 <i class="fa-solid fa-envelope-open-text text-base mb-0.5"></i><span>Hộp thư</span>
@@ -3826,6 +3921,9 @@
             onSnapshot(pubCol('fnb_items'), snap => {
                 fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
+                if (typeof updateWarehouseCatalogBadge === 'function') updateWarehouseCatalogBadge();
+                const wcM = document.getElementById('warehouseCatalogModal');
+                if (wcM && !wcM.classList.contains('hidden') && typeof renderWarehouseCatalogTable === 'function') renderWarehouseCatalogTable();
             }, err => console.warn('Snapshot fnb_items:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_purchases'), snap => {
@@ -6414,9 +6512,16 @@
             const [y, m] = ymStr.split('-').map(Number);
             const { start: monthStart, end: monthEnd } = getMonthDateRange(y, m);
 
+            const _bkSortRank = (b) => b.status === 'checked_out' ? 2 : (b.status === 'checked_in' ? 1 : 0);
             const allMonthOrders = bookingsList
                 .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.checkIn <= monthEnd && b.checkOut > monthStart)
-                .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+                .sort((a, b) => {
+                    const ra = _bkSortRank(a);
+                    const rb = _bkSortRank(b);
+                    if (ra !== rb) return ra - rb;
+                    if (ra === 2) return (b.checkOut || '').localeCompare(a.checkOut || '') || (b.checkIn || '').localeCompare(a.checkIn || '');
+                    return (a.checkIn || '').localeCompare(b.checkIn || '');
+                });
 
             const cntStay = allMonthOrders.filter(b => b.status === 'checked_in').length;
             const cntOut = allMonthOrders.filter(b => b.status === 'checked_out').length;
@@ -6570,10 +6675,16 @@
                 return;
             }
 
+            const _depSortRank = (b) => b.status === 'checked_out' ? 2 : (b.status === 'checked_in' ? 1 : 0);
             const list = bookingsList
                 .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out' && b.checkIn <= toDate && (fromDate === toDate ? b.checkOut >= fromDate : b.checkOut > fromDate))
                 .filter(b => parseVndNumber(b.dep || 0) > 0)
-                .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+                .sort((a, b) => {
+                    const ra = _depSortRank(a);
+                    const rb = _depSortRank(b);
+                    if (ra !== rb) return ra - rb;
+                    return (a.checkIn || '').localeCompare(b.checkIn || '');
+                });
 
             const totalDep = list.reduce((s, b) => s + parseVndNumber(b.dep || 0), 0);
 
@@ -9528,6 +9639,10 @@
             const cat = document.getElementById('expCat').value;
             const amt = parseVndNumber(document.getElementById('expAmt').value || 0);
             if (amt <= 0) { toast('⚠️ Nhập số tiền chi hợp lệ!'); return; }
+            if (amt > 200000) {
+                toast('⛔ Phiếu chi trên 200.000đ bắt buộc qua quy trình Đề xuất (KYC) duyệt 2 Giám đốc và lập tại Tạo Chứng Từ (KPC) kèm số phiếu KYC!');
+                return;
+            }
             openYesNoConfirm('Xác nhận ghi khoản chi', `Bạn đã xác nhận ghi CHI "${cat}" số tiền ${money(amt)} vào Bảng kê?`, async () => {
                 await addDirectExpense();
             });
@@ -11263,10 +11378,18 @@
         }
 
         function confirmSubmitStockInModal() {
+            const selectedId = document.getElementById('stockInExistingSelect')?.value || '';
+            const rawCode = (document.getElementById('newFnbItemCode')?.value || '').trim().toUpperCase();
             const name = document.getElementById('newFnbName').value.trim();
             const qty = Number(document.getElementById('newFnbQty').value || 0);
             if (!name || qty <= 0) { toast('⚠️ Nhập tên hàng hóa và số lượng > 0!'); return; }
-            openYesNoConfirm('Xác nhận nhập kho', `Bạn đã xác nhận nhập kho +${qty} "${name}" và cập nhật lên Bảng NXT & Bán hàng?`, async () => {
+            const matched = (selectedId ? fnbList.find(f => f.id === selectedId) : null)
+                || fnbList.find(f => (rawCode && String(f.itemCode || '').toUpperCase() === rawCode) || String(f.name || '').trim().toLowerCase() === name.toLowerCase());
+            if (!matched) {
+                toast('⛔ Mặt hàng chưa có trong Danh Mục Kho! Vui lòng vào Kho → Danh Mục Kho → Thêm danh mục trước khi nhập kho.');
+                return;
+            }
+            openYesNoConfirm('Xác nhận nhập kho', `Bạn đã xác nhận nhập kho +${qty} "${matched.name}" (Mã: ${matched.itemCode || '---'}) và cập nhật lên Kho & Kế toán?`, async () => {
                 await addFnbItem();
             });
         }
@@ -11291,7 +11414,12 @@
             const existing = (selectedId ? fnbList.find(f => f.id === selectedId) : null)
                 || fnbList.find(f => (f.itemCode && f.itemCode === (document.getElementById('newFnbItemCode')?.value.trim().toUpperCase())) || String(f.name || '').trim().toLowerCase() === name.toLowerCase());
 
-            let itemCode = (document.getElementById('newFnbItemCode')?.value.trim().toUpperCase()) || (existing?.itemCode) || generateItemCode(name);
+            if (!existing) {
+                toast('⛔ Mặt hàng chưa có trong Danh Mục Kho! Vui lòng thêm vào Danh Mục Kho trước khi nhập.');
+                return;
+            }
+
+            let itemCode = (existing.itemCode) || (document.getElementById('newFnbItemCode')?.value.trim().toUpperCase()) || generateItemCode(name);
             const batchCode = buildBatchCode(itemCode, buyDate);
             const docCode = await allocateNextDocCode('KPN/');
             const user = getCurrentStaffProfile();
@@ -11314,9 +11442,10 @@
                     purchaseDate: buyDate, qtyBought: qty, unitCost, totalCost, exp,
                     by: user ? user.name : 'Hệ thống', createdAtText: nowText, createdAtMs: Date.now()
                 });
-                await recordFnbMovement(existing.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, batchCode });
+                const syncAcctCode = existing.acctCode || '';
+                await recordFnbMovement(existing.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, batchCode, ...(syncAcctCode ? { acctCode: syncAcctCode } : {}) });
                 if (totalCost > 0) {
-                    await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: +${qty} ${unit} ${name} (Lô ${batchCode})`, totalCost, 'fnb', existing.id, buyDate);
+                    await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: +${qty} ${unit} ${name} (Lô ${batchCode})`, totalCost, 'fnb', existing.id, buyDate, syncAcctCode ? { acctCode: syncAcctCode } : {});
                 }
             } else {
                 const fnbRef = await addDoc(pubCol('fnb_items'), { itemCode, name, unit, price, unitCost, qty, exp });
@@ -11507,10 +11636,35 @@
                 </div>`;
             }).join('') : '';
 
-            const chats = operationsList.filter(o => o.kind === 'chat');
-            document.getElementById('chatBox').innerHTML = chats.length
-                ? chats.map(c => `<div class="p-2 bg-white rounded-lg border"><b class="text-indigo-700">${c.by} (${c.time}):</b> ${c.msg}</div>`).join('')
-                : `<p class="text-slate-400 italic text-center py-6">Chưa có tin nhắn nội bộ.</p>`;
+            const chats = operationsList
+                .filter(o => o.kind === 'chat')
+                .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
+            const chatBoxEl = document.getElementById('chatBox');
+            if (chatBoxEl) {
+                const myEmail = String(user?.email || '').trim().toLowerCase();
+                const myName = String(user?.name || '').trim();
+                chatBoxEl.innerHTML = chats.length
+                    ? `<div class="space-y-2">${chats.map(c => {
+                        const isMe = (c.senderEmail && myEmail && String(c.senderEmail).trim().toLowerCase() === myEmail)
+                            || (!c.senderEmail && myName && String(c.by || '').trim() === myName);
+                        if (isMe) {
+                            return `<div class="flex justify-end">
+                                <div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-br-sm bg-sky-600 text-white shadow-xs text-right">
+                                    <div class="text-[9.5px] font-bold text-sky-100 mb-0.5">${escHtml(c.by || 'Tôi')} • ${escHtml(c.time || '')}</div>
+                                    <p class="text-[11.5px] font-semibold leading-snug whitespace-pre-wrap break-words text-left">${escHtml(c.msg || '')}</p>
+                                </div>
+                            </div>`;
+                        }
+                        return `<div class="flex justify-start">
+                            <div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 shadow-2xs">
+                                <div class="text-[9.5px] font-extrabold text-indigo-700 mb-0.5">${escHtml(c.by || 'NV')} • <span class="text-slate-400 font-semibold">${escHtml(c.time || '')}</span></div>
+                                <p class="text-[11.5px] font-semibold leading-snug whitespace-pre-wrap break-words">${escHtml(c.msg || '')}</p>
+                            </div>
+                        </div>`;
+                    }).join('')}</div>`
+                    : `<p class="text-slate-400 italic text-center py-6">Chưa có tin nhắn nội bộ.</p>`;
+                chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+            }
 
             const advs = operationsList.filter(o => o.kind === 'advance');
             const advContainerEl = document.getElementById('advContainer');
@@ -18032,6 +18186,10 @@ ${detailText}`,
             if (document.getElementById('manualDocPartner')) document.getElementById('manualDocPartner').value = '';
             if (document.getElementById('manualDocLoanPrincipal')) document.getElementById('manualDocLoanPrincipal').value = '';
             if (document.getElementById('manualDocLoanInterest')) document.getElementById('manualDocLoanInterest').value = '';
+            if (document.getElementById('manualDocKycCode')) document.getElementById('manualDocKycCode').value = '';
+            resetManualDocKycStatus();
+            populateManualDocKycDatalist();
+            updateManualDocKycVisibility();
 
             // Always show standard category selector!
             document.getElementById('manualDocCatWrap').classList.remove('hidden');
@@ -18152,8 +18310,8 @@ ${detailText}`,
                 if (isKpx) {
                     if (!item) { toast('⛔ Phiếu Xuất Kho bắt buộc chọn mặt hàng có sẵn trong kho!'); return; }
                     if (qty > Number(item.qty || 0)) { toast(`⛔ Số lượng xuất (${qty}) vượt tồn kho hiện tại (${Number(item.qty || 0)} ${item.unit || ''})!`); return; }
-                } else if (!item && !manualName) {
-                    toast('⚠️ Chọn mặt hàng kho hoặc nhập tên mặt hàng mới!');
+                } else if (!item) {
+                    toast('⛔ Phiếu Nhập Kho (KPN) bắt buộc chọn mặt hàng đã đăng ký trong Danh Mục Kho!');
                     return;
                 }
                 const itemName = item?.name || manualName;
@@ -18175,6 +18333,33 @@ ${detailText}`,
                 const amt = isLoanRepay ? (loanP + loanI) : parseVndNumber(document.getElementById('manualDocAmt').value);
                 if (!desc) { toast('⚠️ Nhập nội dung / diễn giải!'); return; }
                 if (!Number.isFinite(amt) || amt <= 0) { toast('⚠️ Nhập số tiền hợp lệ lớn hơn 0!'); return; }
+                if (type === 'KPC' && amt > 200000) {
+                    updateManualDocKycVisibility();
+                    const kycCodeRaw = (document.getElementById('manualDocKycCode')?.value || '').trim();
+                    if (!kycCodeRaw) {
+                        toast('⛔ Phiếu chi trên 200.000đ bắt buộc nhập số Phiếu Yêu Cầu (KYC) đã được 2 Giám đốc duyệt!');
+                        document.getElementById('manualDocKycCode')?.focus();
+                        return;
+                    }
+                    const verify = findApprovedProposalForExpense(kycCodeRaw);
+                    checkManualDocKycStatus();
+                    if (verify.state !== 'APPROVED') {
+                        toast(`⛔ ${verify.message}`);
+                        document.getElementById('manualDocKycCode')?.focus();
+                        return;
+                    }
+                    const approvedEst = Number(verify.item.estAmt || 0);
+                    if (approvedEst > 0 && amt > approvedEst) {
+                        toast(`⛔ Số tiền chi (${money(amt)}) vượt mức đã duyệt trên ${verify.item.docCode} (${money(approvedEst)})!`);
+                        document.getElementById('manualDocAmt')?.focus();
+                        return;
+                    }
+                    payload.refKycCode = verify.item.docCode || kycCodeRaw;
+                    payload.refKycId = verify.item.id || '';
+                    payload.refKycTitle = verify.item.title || '';
+                    payload.refKycEstAmt = approvedEst;
+                    payload.refKycApprovedBy = verify.item.approvedByName || '';
+                }
                 payload.cat = cat;
                 payload.desc = desc;
                 payload.amt = amt;
@@ -18182,7 +18367,8 @@ ${detailText}`,
                     payload.loanPrincipalAmt = loanP;
                     payload.loanInterestAmt = loanI;
                 }
-                payload.text = `[CHỜ DUYỆT ${type}${acctCode ? ' • ' + acctCode : ''}] ${desc} (${money(amt)})`;
+                const kycTag = payload.refKycCode ? ` • KYC: ${payload.refKycCode}` : '';
+                payload.text = `[CHỜ DUYỆT ${type}${acctCode ? ' • ' + acctCode : ''}${kycTag}] ${desc} (${money(amt)})`;
             }
 
             // KPT (Phiếu Thu) & KPN (Phiếu Nhập Kho): Nếu Giám đốc nhập thì cập nhật hệ thống luôn & chỉ gửi thông báo qua Hộp thư.
@@ -19806,7 +19992,269 @@ ${detailText}`,
             `;
         }
 
+        // ================= KIỂM SOÁT PHIẾU CHI > 200.000Đ PHẢI CÓ KYC ĐÃ DUYỆT 2 GĐ =================
+        function normalizeKycCode(raw) {
+            const s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+            if (!s) return '';
+            if (/^\d+$/.test(s)) return `KYC/${s.padStart(5, '0')}`;
+            if (s.startsWith('KYC') && !s.startsWith('KYC/')) {
+                const digits = s.slice(3).replace(/^[-_]/, '');
+                return `KYC/${digits}`;
+            }
+            return s;
+        }
+
+        function findApprovedProposalForExpense(rawCode) {
+            const norm = normalizeKycCode(rawCode);
+            if (!norm) return { state: 'EMPTY', message: 'Vui lòng nhập số Phiếu Yêu Cầu (VD: KYC/00001).' };
+            const proposals = (operationsList || []).filter(o => o.kind === 'approval' && o.isProposalReq);
+            const found = proposals.find(p => normalizeKycCode(p.docCode) === norm || String(p.id || '').toUpperCase() === norm);
+            if (!found) return { state: 'NOT_FOUND', message: `Không tìm thấy Phiếu Yêu Cầu "${norm}" trong hệ thống.` };
+            if (found.status === 'rejected' || found.rejected) {
+                return { state: 'REJECTED', item: found, message: `Phiếu Yêu Cầu ${found.docCode || norm} đã bị từ chối — không được phép lập phiếu chi.` };
+            }
+            const reqCnt = Math.max(2, Number(found.requiredApprovals || 2));
+            const signedCnt = Array.isArray(found.approvedByList) ? found.approvedByList.length : 0;
+            const isFullyApproved = found.status === 'approved' && (found.done === true || signedCnt >= reqCnt) && signedCnt >= (requiresMultiExecApproval() ? 2 : 1);
+            if (!isFullyApproved) {
+                return { state: 'PENDING', item: found, message: `Phiếu Yêu Cầu ${found.docCode || norm} chưa đủ duyệt 2 Giám đốc (${signedCnt}/${reqCnt} chữ ký).` };
+            }
+            return { state: 'APPROVED', item: found, message: `Hợp lệ: ${found.docCode} đã được duyệt bởi ${found.approvedByName || 'Ban Giám đốc'}.` };
+        }
+
+        function populateManualDocKycDatalist() {
+            const dl = document.getElementById('manualDocKycDatalist');
+            if (!dl) return;
+            const approved = (operationsList || []).filter(o => {
+                if (o.kind !== 'approval' || !o.isProposalReq || o.status !== 'approved') return false;
+                const signedCnt = Array.isArray(o.approvedByList) ? o.approvedByList.length : 0;
+                return signedCnt >= (requiresMultiExecApproval() ? 2 : 1);
+            }).sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+            dl.innerHTML = approved.map(p => `<option value="${escHtml(p.docCode || p.id)}">${escHtml(p.title || '')}${Number(p.estAmt || 0) > 0 ? ` — ${money(p.estAmt)}` : ''}</option>`).join('');
+        }
+
+        function resetManualDocKycStatus() {
+            const box = document.getElementById('manualDocKycStatus');
+            if (box) { box.classList.add('hidden'); box.innerHTML = ''; }
+        }
+
+        function getManualDocCurrentAmt() {
+            const purpose = document.getElementById('manualDocPurpose')?.value || '';
+            if (purpose === 'loan_repay') {
+                const p = parseVndNumber(document.getElementById('manualDocLoanPrincipal')?.value || 0);
+                const i = parseVndNumber(document.getElementById('manualDocLoanInterest')?.value || 0);
+                return p + i;
+            }
+            return parseVndNumber(document.getElementById('manualDocAmt')?.value || 0);
+        }
+
+        function updateManualDocKycVisibility() {
+            const wrap = document.getElementById('manualDocKycWrap');
+            if (!wrap) return;
+            const type = document.getElementById('manualDocType')?.value || '';
+            const amt = getManualDocCurrentAmt();
+            const needKyc = (type === 'KPC' && amt > 200000);
+            wrap.classList.toggle('hidden', !needKyc);
+            if (needKyc) populateManualDocKycDatalist();
+        }
+
+        function checkManualDocKycStatus() {
+            const box = document.getElementById('manualDocKycStatus');
+            const inp = document.getElementById('manualDocKycCode');
+            if (!box || !inp) return null;
+            const res = findApprovedProposalForExpense(inp.value);
+            box.classList.remove('hidden');
+            if (res.state === 'APPROVED') {
+                const it = res.item;
+                box.className = 'p-2 rounded-xl text-[10.5px] font-bold border bg-emerald-50 border-emerald-300 text-emerald-900';
+                box.innerHTML = `✅ <b>ĐÃ DUYỆT:</b> ${escHtml(it.docCode)} — ${escHtml(it.title || '')}${Number(it.estAmt || 0) > 0 ? `<br>💰 Hạn mức duyệt: <b>${money(it.estAmt)}</b>` : ''}<br>✍️ Người duyệt: <b>${escHtml(it.approvedByName || '2 Giám đốc')}</b>${it.approvedAtText ? ` (${escHtml(it.approvedAtText)})` : ''}`;
+            } else if (res.state === 'PENDING') {
+                box.className = 'p-2 rounded-xl text-[10.5px] font-bold border bg-amber-50 border-amber-300 text-amber-900';
+                box.innerHTML = `⏳ ${escHtml(res.message)}`;
+            } else {
+                box.className = 'p-2 rounded-xl text-[10.5px] font-bold border bg-rose-100 border-rose-400 text-rose-900';
+                box.innerHTML = `⛔ ${escHtml(res.message)}`;
+            }
+            return res;
+        }
+
+        // ================= DANH MỤC KHO (ĐỒNG BỘ HỆ THỐNG & KẾ TOÁN) =================
+        function populateWarehouseAcctCodeSelect(selectedCode = '') {
+            const sel = document.getElementById('wcAcctCode');
+            if (!sel) return;
+            const cats = (typeof STANDARD_FIN_CATEGORIES !== 'undefined' && Array.isArray(STANDARD_FIN_CATEGORIES))
+                ? STANDARD_FIN_CATEGORIES.filter(c => ['HH', 'VT', 'CP', 'CC', 'TS'].some(p => c.code.startsWith(p)))
+                : [];
+            sel.innerHTML = `<option value="">-- Chọn mã chi phí / kế toán (tùy chọn) --</option>` +
+                cats.map(c => `<option value="${escHtml(c.code)}">${escHtml(c.code)} — ${escHtml(c.detail)}</option>`).join('');
+            if (selectedCode) sel.value = selectedCode;
+        }
+
+        function updateWarehouseCatalogBadge() {
+            const el = document.getElementById('wcCountBadge');
+            if (el) el.innerText = String((fnbList || []).length);
+        }
+
+        function openWarehouseCatalogModal() {
+            const modal = document.getElementById('warehouseCatalogModal');
+            if (!modal) return;
+            updateWarehouseCatalogBadge();
+            renderWarehouseCatalogTable();
+            modal.classList.remove('hidden');
+        }
+
+        function closeWarehouseCatalogModal() {
+            document.getElementById('warehouseCatalogModal')?.classList.add('hidden');
+        }
+
+        function openWarehouseCatalogFormModal(itemId = '') {
+            const modal = document.getElementById('warehouseCatalogFormModal');
+            if (!modal) return;
+            const item = itemId ? (fnbList || []).find(f => f.id === itemId) : null;
+            document.getElementById('wcEditId').value = item ? item.id : '';
+            document.getElementById('wcFormTitle').innerHTML = item
+                ? `<i class="fa-solid fa-pen-to-square mr-1.5 text-amber-300"></i>Sửa Danh Mục Kho (${escHtml(item.itemCode || '')})`
+                : `<i class="fa-solid fa-plus-circle mr-1.5 text-amber-300"></i>Thêm Danh Mục Kho`;
+            document.getElementById('wcItemCode').value = item ? (item.itemCode || '') : '';
+            document.getElementById('wcItemName').value = item ? (item.name || '') : '';
+            document.getElementById('wcSupplier').value = item ? (item.supplier || '') : '';
+            document.getElementById('wcSupplierPhone').value = item ? (item.supplierPhone || '') : '';
+            document.getElementById('wcSupplierAddr').value = item ? (item.supplierAddr || '') : '';
+            populateWarehouseAcctCodeSelect(item ? (item.acctCode || '') : '');
+            modal.classList.remove('hidden');
+        }
+
+        function closeWarehouseCatalogFormModal() {
+            document.getElementById('warehouseCatalogFormModal')?.classList.add('hidden');
+        }
+
+        async function saveWarehouseCatalogItem() {
+            if (!db) { toast('⚠️ Chưa kết nối Firebase!'); return; }
+            const editId = (document.getElementById('wcEditId')?.value || '').trim();
+            const itemCode = (document.getElementById('wcItemCode')?.value || '').trim().toUpperCase();
+            const name = (document.getElementById('wcItemName')?.value || '').trim();
+            const acctCode = (document.getElementById('wcAcctCode')?.value || '').trim().toUpperCase();
+            const supplier = (document.getElementById('wcSupplier')?.value || '').trim();
+            const supplierPhone = (document.getElementById('wcSupplierPhone')?.value || '').trim();
+            const supplierAddr = (document.getElementById('wcSupplierAddr')?.value || '').trim();
+
+            if (!itemCode) { toast('⚠️ Mã Hàng là bắt buộc!'); document.getElementById('wcItemCode')?.focus(); return; }
+            if (!name) { toast('⚠️ Tên Sản Phẩm là bắt buộc!'); document.getElementById('wcItemName')?.focus(); return; }
+
+            const dup = (fnbList || []).find(f => f.id !== editId && String(f.itemCode || '').trim().toUpperCase() === itemCode);
+            if (dup) { toast(`⛔ Mã hàng "${itemCode}" đã tồn tại (${dup.name})!`); return; }
+
+            const payload = { itemCode, name, acctCode, supplier, supplierPhone, supplierAddr };
+            try {
+                if (editId) {
+                    await updateDoc(pubDoc('fnb_items', editId), payload);
+                    toast(`✅ Đã cập nhật danh mục ${itemCode} — ${name}!`);
+                } else {
+                    await addDoc(pubCol('fnb_items'), {
+                        ...payload,
+                        unit: 'Cái',
+                        qty: 0,
+                        price: 0,
+                        unitCost: 0,
+                        exp: ''
+                    });
+                    toast(`✅ Đã thêm danh mục ${itemCode} — ${name}!`);
+                }
+                closeWarehouseCatalogFormModal();
+                renderWarehouseCatalogTable();
+                if (typeof populateStockInSelect === 'function') populateStockInSelect();
+            } catch (err) {
+                console.error(err);
+                toast('❌ Lỗi lưu danh mục kho: ' + (err.message || err.code || 'không rõ'));
+            }
+        }
+
+        async function deleteWarehouseCatalogItem(itemId) {
+            const item = (fnbList || []).find(f => f.id === itemId);
+            if (!item || !db) return;
+            if (Number(item.qty || 0) > 0) {
+                toast(`⛔ Không thể xóa "${item.name}" khi đang còn tồn kho (${Number(item.qty || 0)})!`);
+                return;
+            }
+            if (!confirm(`Xóa mã hàng "${item.itemCode || ''} — ${item.name}" khỏi Danh Mục Kho?`)) return;
+            try {
+                await deleteDoc(pubDoc('fnb_items', itemId));
+                toast('🗑️ Đã xóa khỏi Danh Mục Kho.');
+                renderWarehouseCatalogTable();
+            } catch (err) {
+                console.error(err);
+                toast('❌ Lỗi xóa danh mục: ' + (err.message || err.code || 'không rõ'));
+            }
+        }
+
+        function renderWarehouseCatalogTable() {
+            const wrap = document.getElementById('wcTableWrap');
+            const sumEl = document.getElementById('wcSummaryTxt');
+            if (!wrap) return;
+            const q = (document.getElementById('wcSearchInp')?.value || '').trim().toLowerCase();
+            const catMap = {};
+            (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : []).forEach(c => { catMap[c.code] = c.detail; });
+
+            const rows = (fnbList || [])
+                .filter(f => {
+                    if (!q) return true;
+                    const hay = `${f.itemCode || ''} ${f.name || ''} ${f.supplier || ''} ${f.supplierPhone || ''} ${f.supplierAddr || ''} ${f.acctCode || ''} ${catMap[f.acctCode] || ''}`.toLowerCase();
+                    return hay.includes(q);
+                })
+                .sort((a, b) => String(a.itemCode || '').localeCompare(String(b.itemCode || '')));
+
+            if (!rows.length) {
+                wrap.innerHTML = `<div class="p-6 text-center text-slate-400 font-bold">Chưa có mặt hàng nào khớp tìm kiếm. Bấm <b>"+ Thêm danh mục"</b> để đăng ký mới.</div>`;
+            } else {
+                wrap.innerHTML = `<table class="w-full text-[11px] border-collapse">
+                    <thead>
+                        <tr class="bg-teal-50 text-teal-950 border-b border-teal-200">
+                            <th class="px-2.5 py-2 text-left font-extrabold whitespace-nowrap">Mã Hàng</th>
+                            <th class="px-2.5 py-2 text-left font-extrabold min-w-[160px]">Tên Sản Phẩm</th>
+                            <th class="px-2.5 py-2 text-left font-extrabold whitespace-nowrap">Loại CP / Mã KT</th>
+                            <th class="px-2.5 py-2 text-left font-extrabold min-w-[120px]">Nhà Cung Cấp</th>
+                            <th class="px-2.5 py-2 text-left font-extrabold whitespace-nowrap">SĐT</th>
+                            <th class="px-2.5 py-2 text-left font-extrabold min-w-[140px]">Địa Chỉ</th>
+                            <th class="px-2.5 py-2 text-right font-extrabold whitespace-nowrap">Tồn</th>
+                            <th class="px-2.5 py-2 text-center font-extrabold whitespace-nowrap">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        ${rows.map(f => `
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-2.5 py-2 font-mono font-extrabold text-teal-800 whitespace-nowrap">${escHtml(f.itemCode || '---')}</td>
+                                <td class="px-2.5 py-2 font-bold text-slate-900">${escHtml(f.name || '')}</td>
+                                <td class="px-2.5 py-2 whitespace-nowrap">${f.acctCode ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 font-mono font-extrabold text-[10px] text-indigo-800" title="${escHtml(catMap[f.acctCode] || '')}">${escHtml(f.acctCode)}</span>` : '<span class="text-slate-300">—</span>'}</td>
+                                <td class="px-2.5 py-2 text-slate-700">${escHtml(f.supplier || '—')}</td>
+                                <td class="px-2.5 py-2 font-mono text-slate-700 whitespace-nowrap">${escHtml(f.supplierPhone || '—')}</td>
+                                <td class="px-2.5 py-2 text-slate-600">${escHtml(f.supplierAddr || '—')}</td>
+                                <td class="px-2.5 py-2 text-right font-mono font-extrabold ${Number(f.qty || 0) > 0 ? 'text-emerald-700' : 'text-slate-400'}">${Number(f.qty || 0)}</td>
+                                <td class="px-2.5 py-2 text-center whitespace-nowrap">
+                                    <button type="button" onclick="openWarehouseCatalogFormModal('${escHtml(f.id)}')" class="px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[10px] mr-1">Sửa</button>
+                                    <button type="button" onclick="deleteWarehouseCatalogItem('${escHtml(f.id)}')" class="px-2 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[10px]">Xóa</button>
+                                </td>
+                            </tr>`).join('')}
+                    </tbody>
+                </table>`;
+            }
+            if (sumEl) sumEl.innerText = `Hiển thị ${rows.length}/${(fnbList || []).length} mã hàng trong Danh Mục Kho.`;
+            updateWarehouseCatalogBadge();
+        }
+
         Object.assign(window, {
+            openWarehouseCatalogModal,
+            closeWarehouseCatalogModal,
+            openWarehouseCatalogFormModal,
+            closeWarehouseCatalogFormModal,
+            saveWarehouseCatalogItem,
+            deleteWarehouseCatalogItem,
+            renderWarehouseCatalogTable,
+            updateWarehouseCatalogBadge,
+            findApprovedProposalForExpense,
+            populateManualDocKycDatalist,
+            resetManualDocKycStatus,
+            updateManualDocKycVisibility,
+            checkManualDocKycStatus,
             openCashLedgerModal,
             closeCashLedgerModal,
             setFinReportViewMode,
