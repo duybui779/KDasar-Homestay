@@ -557,9 +557,16 @@
                             </div>
 
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                <div class="col-span-2">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Chọn Phòng / Thuê Nguyên Căn</label>
-                                    <select id="bookRoomId" onchange="updateBookingPreview()" class="w-full border rounded-xl p-2 font-bold bg-indigo-50 text-indigo-950 outline-none"></select>
+                                <div class="col-span-2 space-y-1.5">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Chọn Phòng / Thuê Nguyên Căn</label>
+                                        <button type="button" id="btnAddExtraRoom" onclick="toggleExtraRoomsPicker()" class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-lg transition">+ Thêm phòng</button>
+                                    </div>
+                                    <select id="bookRoomId" onchange="onPrimaryRoomChanged()" class="w-full border rounded-xl p-2 font-bold bg-indigo-50 text-indigo-950 outline-none"></select>
+                                    <div id="extraRoomsPickerBox" class="hidden p-2 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-1.5">
+                                        <p class="text-[10px] font-extrabold text-indigo-900">Chọn thêm phòng trống cùng lịch (hệ thống tự cộng tiền):</p>
+                                        <div id="extraRoomsCheckList" class="grid grid-cols-2 gap-1.5"></div>
+                                    </div>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày (Check-in)</label>
@@ -6512,6 +6519,68 @@
             }
         }
 
+        let _selectedExtraRoomIds = new Set();
+
+        function getSelectedExtraRoomIds() {
+            const primary = document.getElementById('bookRoomId')?.value || '';
+            if (primary === 'FULL') return [];
+            return Array.from(_selectedExtraRoomIds).filter(id => id && id !== primary);
+        }
+
+        function onPrimaryRoomChanged() {
+            const primary = document.getElementById('bookRoomId')?.value || '';
+            if (primary === 'FULL') {
+                _selectedExtraRoomIds.clear();
+                document.getElementById('extraRoomsPickerBox')?.classList.add('hidden');
+            } else {
+                _selectedExtraRoomIds.delete(primary);
+            }
+            renderExtraRoomsCheckList();
+            updateBookingPreview();
+        }
+
+        function toggleExtraRoomsPicker() {
+            const primary = document.getElementById('bookRoomId')?.value || '';
+            if (primary === 'FULL') {
+                toast('ℹ️ Đang chọn Thuê Nguyên Căn nên không cần chọn thêm phòng lẻ.');
+                return;
+            }
+            const box = document.getElementById('extraRoomsPickerBox');
+            if (!box) return;
+            const willShow = box.classList.contains('hidden');
+            box.classList.toggle('hidden', !willShow);
+            if (willShow) renderExtraRoomsCheckList();
+        }
+
+        function toggleExtraRoomChoice(roomId, checked) {
+            if (checked) _selectedExtraRoomIds.add(roomId);
+            else _selectedExtraRoomIds.delete(roomId);
+            updateBookingPreview();
+        }
+
+        function renderExtraRoomsCheckList() {
+            const listEl = document.getElementById('extraRoomsCheckList');
+            if (!listEl) return;
+            const primary = document.getElementById('bookRoomId')?.value || '';
+            const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
+            const co = document.getElementById('bookCheckOut')?.value || addDaysISO(ci, 1);
+            const others = (configState.rooms || []).filter(r => r.id !== primary);
+            if (!others.length) {
+                listEl.innerHTML = `<p class="text-[10px] text-slate-400 col-span-2 italic">Không có phòng khác.</p>`;
+                return;
+            }
+            listEl.innerHTML = others.map(r => {
+                const isFree = (typeof isRoomFreeBetween === 'function') ? isRoomFreeBetween(r.id, ci, co, []) : true;
+                const checked = _selectedExtraRoomIds.has(r.id) && isFree;
+                if (!isFree) _selectedExtraRoomIds.delete(r.id);
+                return `<label class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10.5px] font-bold ${isFree ? (checked ? 'bg-indigo-100 border-indigo-400 text-indigo-950' : 'bg-white border-slate-200 text-slate-800 cursor-pointer') : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'}">
+                    <input type="checkbox" ${checked ? 'checked' : ''} ${!isFree ? 'disabled' : ''} onchange="toggleExtraRoomChoice('${r.id}', this.checked)" class="accent-indigo-600">
+                    <span class="truncate">${escHtml(getRoomDisplayName(r.id, false))} (${money(r.price)})</span>
+                    ${!isFree ? '<span class="text-[9px] text-rose-500 ml-auto">Bận</span>' : ''}
+                </label>`;
+            }).join('');
+        }
+
         function updateBookingPreview(keepCustom) {
             const rid = document.getElementById('bookRoomId').value;
             const ci = document.getElementById('bookCheckIn').value;
@@ -6613,9 +6682,12 @@
             const otaTax = isOta ? parseVndNumber(document.getElementById('bookOtaTax')?.value || 0) : 0;
 
             stampPhoto(file, async (imgData) => {
-                const roomLabel = rid === 'FULL' ? configState.fullHomeName : getRoomDisplayName(rid, false);
+                const extraRoomIds = getSelectedExtraRoomIds();
+                const allRoomIds = [rid, ...extraRoomIds];
+                const roomLabel = rid === 'FULL' ? 'Nguyên căn' : allRoomIds.map(x => getRoomDisplayName(x, false)).join(', ');
                 const nightsCnt = calcNights(ci, co);
-                const estRoomCost = nightsCnt * effectiveUnitPrice;
+                const extraUnitSum = extraRoomIds.reduce((s, id) => s + getDefaultRoomUnitPrice(id, false), 0);
+                const estRoomCost = nightsCnt * (effectiveUnitPrice + extraUnitSum);
                 const otaNetRoom = isOta ? Math.max(0, estRoomCost - otaDiscount - otaCommission - otaTax) : estRoomCost;
                 const estRemain = isOta ? 0 : Math.max(0, estRoomCost - disc - dep);
                 const hasDeposit = (dep > 0 && !isOta);
@@ -6653,6 +6725,36 @@
                             extraInfo: `Lịch: ${fmtShortVN(ci)} ➔ ${fmtShortVN(co)} (${nightsCnt} đêm)`,
                             bkId: docRef.id
                         });
+                    }
+                    // Nếu khách đặt thêm phòng cùng đoàn -> tự tạo các booking còn lại gắn chung groupBookingId
+                    if (extraRoomIds.length > 0) {
+                        const groupNoteTag = `[Đặt cùng đoàn: ${roomLabel}]`;
+                        const mergedPrimaryNote = note ? `${note} | ${groupNoteTag}` : groupNoteTag;
+                        await updateDoc(pubDoc('bookings', docRef.id), { groupBookingId: docRef.id, note: mergedPrimaryNote });
+                        for (const xRid of extraRoomIds) {
+                            const xDefPrice = getDefaultRoomUnitPrice(xRid, false);
+                            await addDoc(pubCol('bookings'), {
+                                roomId: xRid,
+                                isFullHome: false,
+                                groupBookingId: docRef.id,
+                                checkIn: ci,
+                                checkOut: co,
+                                guest: finalGuest, year, phone,
+                                source: src, dep: 0, disc: 0,
+                                isOta, otaCode, otaDiscount: 0, otaCommission: 0, otaTax: 0,
+                                customPrice: xDefPrice,
+                                defaultPrice: xDefPrice,
+                                status: initStatus,
+                                note: mergedPrimaryNote,
+                                img: imgData,
+                                orders: [],
+                                depositReceiptCode: kblCode || '',
+                                createdByName,
+                                createdByEmail,
+                                createdAtText,
+                                createdAt: new Date().toISOString()
+                            });
+                        }
                     }
                     if (hasDeposit) {
                         const kptCode = await recordLedgerEntry(
@@ -6700,6 +6802,8 @@
                     document.getElementById('bookVoucher').value = '';
                     document.getElementById('bookNote').value = '';
                     document.getElementById('lblCccd').innerText = 'CCCD/Cọc';
+                    _selectedExtraRoomIds.clear();
+                    document.getElementById('extraRoomsPickerBox')?.classList.add('hidden');
 
                     calViewYear = Number(ci.slice(0, 4));
                     calViewMonth = Number(ci.slice(5, 7));
@@ -7784,35 +7888,47 @@
             const ord = bk.orders[oIdx];
             const st = fnbList.find(x => x.id === ord.fnbId);
             const batchDate = st?.exp ? fmtVNDate(st.exp) : 'Hàng tự do';
+            const maxRetQty = Math.max(1, Number(ord.qty || 1));
 
             openActionModal(
                 '↩ Xác nhận Trả Hàng Về Kho (Lưu vết)',
-                `Trả lại 1 ${ord.name} về Kho Tổng. Bắt buộc kiểm tra HSD trên chai/ly phải khớp lô gốc (${batchDate}).`,
-                `<input id="retReasonInp" type="text" value="Khách trả lại không sử dụng" placeholder="Lý do trả (VD: Khách trả lại không sử dụng)..." class="w-full border rounded-xl p-2.5 bg-slate-50 font-semibold">
-                 <label class="flex items-center gap-2 text-[11px] font-bold text-rose-700 bg-rose-50 p-2 rounded-xl border border-rose-200 cursor-pointer">
-                    <input id="retBatchChk" type="checkbox" checked class="accent-rose-600">
-                    <span>Xác nhận nguyên tem &amp; đúng HSD lô gốc (${batchDate})</span>
-                 </label>`,
+                `Trả lại ${ord.name} về Kho Tổng (đang ghi ${maxRetQty} ${st?.unit || 'món'}). Kiểm tra HSD lô gốc (${batchDate}).`,
+                `<div class="space-y-2">
+                    <div>
+                        <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-0.5">Số lượng trả về kho (Tối đa: ${maxRetQty}):</label>
+                        <input id="retQtyInp" type="number" min="1" max="${maxRetQty}" step="1" value="1" class="w-full border-2 border-indigo-300 rounded-xl p-2 bg-white font-extrabold text-indigo-950 text-center">
+                    </div>
+                    <input id="retReasonInp" type="text" value="Khách trả lại không sử dụng" placeholder="Lý do trả (VD: Khách trả lại không sử dụng)..." class="w-full border rounded-xl p-2.5 bg-slate-50 font-semibold">
+                    <label class="flex items-center gap-2 text-[11px] font-bold text-rose-700 bg-rose-50 p-2 rounded-xl border border-rose-200 cursor-pointer">
+                        <input id="retBatchChk" type="checkbox" checked class="accent-rose-600">
+                        <span>Xác nhận nguyên tem &amp; đúng HSD lô gốc (${batchDate})</span>
+                    </label>
+                 </div>`,
                 async () => {
+                    const retQty = Math.floor(Number(document.getElementById('retQtyInp')?.value || 1));
                     const reason = document.getElementById('retReasonInp').value.trim();
                     const okBatch = document.getElementById('retBatchChk').checked;
+                    if (!Number.isFinite(retQty) || retQty < 1 || retQty > maxRetQty) {
+                        toast(`⚠️ Số lượng trả phải từ 1 đến ${maxRetQty}!`);
+                        return false;
+                    }
                     if (!reason) { toast('⚠️ Bắt buộc nhập lý do trả kho!'); return false; }
                     if (!okBatch) { toast('⛔ Không nhận trả hàng lệch HSD lô gốc!'); return false; }
 
                     const user = getCurrentStaffProfile();
-                    const roomTag = bk.isFullHome ? configState.fullHomeName : bk.roomId;
+                    const roomTag = bk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(bk.roomId, false);
                     const retReason = reason === 'Khách trả lại không sử dụng' ? reason : `Khách trả lại không sử dụng (${reason})`;
                     let retDocCode = await allocateNextDocCode('KPN/');
                     if (st) {
-                        await updateDoc(pubDoc('fnb_items', st.id), { qty: Number(st.qty) + 1 });
-                        retDocCode = await recordFnbMovement(st.id, 'IN', 1, `${retReason} — ${roomTag}`, TODAY_STR, {
+                        await updateDoc(pubDoc('fnb_items', st.id), { qty: Number(st.qty) + retQty });
+                        retDocCode = await recordFnbMovement(st.id, 'IN', retQty, `${retReason} — ${roomTag}`, TODAY_STR, {
                             docCode: retDocCode,
                             itemCode: st.itemCode || '',
                             staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự'
                         });
                     }
                     const orders = [...(bk.orders || [])];
-                    orders[oIdx].qty -= 1;
+                    orders[oIdx].qty = Number(orders[oIdx].qty || 0) - retQty;
                     if (orders[oIdx].qty <= 0) orders.splice(oIdx, 1);
                     await updateDoc(pubDoc('bookings', bk.id), { orders });
 
@@ -7826,7 +7942,7 @@
                         itemCode: st?.itemCode || '',
                         item: ord.name,
                         unit: st?.unit || 'Cái',
-                        qty: 1,
+                        qty: retQty,
                         staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
                         staffEmail: user?.email || '',
                         time: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
@@ -17727,6 +17843,10 @@ ${detailText}`,
             readMoneyVND,
             saveKblReceiptRecord,
             updatePrepaidQrPreview,
+            onPrimaryRoomChanged,
+            toggleExtraRoomsPicker,
+            toggleExtraRoomChoice,
+            renderExtraRoomsCheckList,
             buildUnifiedDocHeaderHtml,
             openPartnerListModal,
             closePartnerListModal,
