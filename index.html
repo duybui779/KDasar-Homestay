@@ -124,37 +124,90 @@
     <div id="docPrintSheet" class="hidden print:block p-4 bg-white text-slate-900"></div>
 
 
-    <!-- MODAL DANH SÁCH KHÁCH HÀNG -->
-    <div id="customerListModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+    <!-- MODAL DANH SÁCH ĐỐI TÁC (KHÁCH HÀNG & NHÀ CUNG CẤP) -->
+    <div id="partnerListModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-sky-400 overflow-hidden my-auto">
-            <div class="p-3.5 sm:p-4 bg-sky-800 text-white flex items-center justify-between shrink-0">
+            <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
                 <div>
-                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-address-book mr-1.5 text-amber-300"></i>Danh Sách Khách Hàng</h3>
-                    <p id="custListSub" class="text-[10px] text-sky-100 mt-0.5">Nguồn từ toàn bộ lịch đặt phòng (bao gồm cả khách hủy &amp; trả cọc)</p>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-handshake mr-1.5 text-amber-300"></i>Danh Sách Đối Tác</h3>
+                    <p id="partnerListSub" class="text-[10px] text-slate-300 mt-0.5">Khách hàng (từ đặt phòng) &amp; Nhà cung cấp (từ phiếu chi / mua hàng)</p>
                 </div>
-                <button type="button" onclick="closeCustomerListModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                <button type="button" onclick="closePartnerListModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
             </div>
-            <div class="p-3 bg-slate-50 border-b border-slate-200 shrink-0 text-xs">
+            <div class="p-2.5 bg-slate-50 border-b border-slate-200 shrink-0 space-y-2 text-xs">
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button type="button" id="partnerTab_customers" onclick="switchPartnerListTab('customers')" class="py-2 rounded-xl font-extrabold text-xs bg-sky-700 text-white shadow-xs transition">
+                        <i class="fa-solid fa-address-book mr-1"></i>Khách Hàng
+                    </button>
+                    <button type="button" id="partnerTab_suppliers" onclick="switchPartnerListTab('suppliers')" class="py-2 rounded-xl font-extrabold text-xs bg-white text-slate-700 border border-slate-300 transition">
+                        <i class="fa-solid fa-truck-field mr-1"></i>Nhà Cung Cấp
+                    </button>
+                </div>
                 <input id="custSearchInp" type="text" oninput="renderCustomerListBody()" placeholder="🔍 Tìm tên khách, SĐT, năm sinh..." class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
+                <input id="suppSearchInp" type="text" oninput="renderSupplierListBody()" placeholder="🔍 Tìm tên đơn vị, SĐT, địa chỉ..." class="hidden w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
             </div>
             <div id="customerListBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
+            <div id="supplierListBody" class="hidden p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
         </div>
     </div>
 
-    <!-- MODAL DANH SÁCH NHÀ CUNG CẤP -->
-    <div id="supplierListModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
-        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-amber-400 overflow-hidden my-auto">
-            <div class="p-3.5 sm:p-4 bg-amber-700 text-white flex items-center justify-between shrink-0">
+    <!-- MODAL QUY ĐỊNH GIÁ PHÒNG (TÊN & GIÁ ĐÊM + PHỤ THU CI/CO + LỄ - TẾT) -->
+    <div id="roomPricePolicyHubModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-indigo-900 text-white flex items-center justify-between shrink-0">
                 <div>
-                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-truck-field mr-1.5 text-amber-200"></i>Danh Sách Nhà Cung Cấp</h3>
-                    <p id="suppListSub" class="text-[10px] text-amber-100 mt-0.5">Thu thập từ phiếu chi &amp; phiếu mua hàng • Nhấp vào từng đơn vị để xem phiếu chi</p>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-tags mr-1.5 text-amber-300"></i>Quy Định Giá Phòng</h3>
+                    <p class="text-[10px] text-indigo-200 mt-0.5">Setup tên &amp; bảng giá đêm • Phụ thu CI/CO • Chính sách tăng/giảm giá Lễ - Tết (2 GĐ)</p>
                 </div>
-                <button type="button" onclick="closeSupplierListModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                <button type="button" onclick="closeRoomPricePolicyHubModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
             </div>
-            <div class="p-3 bg-slate-50 border-b border-slate-200 shrink-0 text-xs">
-                <input id="suppSearchInp" type="text" oninput="renderSupplierListBody()" placeholder="🔍 Tìm tên đơn vị, SĐT, địa chỉ..." class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
+            <div class="p-2.5 bg-slate-50 border-b border-slate-200 shrink-0 grid grid-cols-3 gap-1.5 text-[11px]">
+                <button type="button" id="rpTab_base" onclick="switchRoomPriceHubTab('base')" class="py-2 rounded-xl font-extrabold bg-indigo-700 text-white shadow-xs transition">🛏️ Tên &amp; Giá Đêm</button>
+                <button type="button" id="rpTab_surcharge" onclick="switchRoomPriceHubTab('surcharge')" class="py-2 rounded-xl font-extrabold bg-white text-slate-700 border border-slate-300 transition">⏰ Phụ Thu CI/CO</button>
+                <button type="button" id="rpTab_holiday" onclick="switchRoomPriceHubTab('holiday')" class="py-2 rounded-xl font-extrabold bg-white text-slate-700 border border-slate-300 transition">🎉 Lễ - Tết (±%)</button>
             </div>
-            <div id="supplierListBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
+            <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 bg-white text-xs space-y-3">
+                <div id="rpPane_base" class="space-y-2.5">
+                    <div id="roomPriceSetupContainer" class="space-y-2"></div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="addNewRoomRow()" class="bg-slate-100 text-slate-800 border border-slate-300 py-2.5 rounded-xl font-extrabold">+ Thêm phòng mới</button>
+                        <button type="button" onclick="saveRoomSetup()" class="bg-indigo-600 text-white py-2.5 rounded-xl font-extrabold shadow-sm">✓ Lưu Tên &amp; Giá Phòng</button>
+                    </div>
+                </div>
+                <div id="rpPane_surcharge" class="hidden space-y-3">
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-2">
+                        <h4 class="font-extrabold text-sky-950 text-xs uppercase">Quy Định Phụ Thu Check-in / Check-out</h4>
+                        <p class="text-[11px] text-sky-800 leading-relaxed">Cài đặt giờ chuẩn nhận/trả phòng và mức % phụ thu nhận sớm, trả trễ. Mọi thay đổi đều bắt buộc <b>2 Giám đốc phê duyệt</b> và ban hành Quyết định KQĐ/.</p>
+                        <button type="button" onclick="openCheckinPolicyModal()" class="w-full bg-sky-700 hover:bg-sky-800 text-white py-2.5 rounded-xl font-extrabold shadow-xs">
+                            ⏰ Mở Bảng Cài Đặt Phụ Thu CI / CO
+                        </button>
+                    </div>
+                </div>
+                <div id="rpPane_holiday" class="hidden space-y-3">
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 space-y-2">
+                        <h4 class="font-extrabold text-rose-950 text-xs uppercase">Chính Sách Tăng &amp; Giảm Giá Lễ - Tết</h4>
+                        <p class="text-[11px] text-rose-900 leading-relaxed">Ban hành chính sách tăng hoặc giảm giá phòng theo % trong khung giờ - ngày cụ thể. Bắt buộc <b>2 Giám đốc phê duyệt</b>, tự động ban hành Quyết định <b>KQĐ/</b> và áp dụng đồng bộ cả nội bộ lẫn website đặt phòng.</p>
+                        <button type="button" onclick="openHolidayPolicyModal()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-2.5 rounded-xl font-extrabold shadow-xs">
+                            🎉 Mở Popup Chính Sách Tăng &amp; Giảm Giá Lễ - Tết
+                        </button>
+                    </div>
+                    <div id="rpHolidaySummaryList" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CHÍNH SÁCH TĂNG & GIẢM GIÁ LỄ - TẾT (DUYỆT 2 GIÁM ĐỐC + BAN HÀNH KQĐ) -->
+    <div id="holidayPolicyModal" class="fixed inset-0 bg-slate-950/85 z-[116] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-rose-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-rose-800 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-calendar-star mr-1.5 text-amber-300"></i>Chính Sách Tăng &amp; Giảm Giá Lễ - Tết</h3>
+                    <p class="text-[10px] text-rose-100 mt-0.5">Áp dụng toàn hệ thống &amp; website ngoài • Duyệt 2 Giám đốc • Ban hành Quyết định KQĐ/</p>
+                </div>
+                <button type="button" onclick="closeHolidayPolicyModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div id="holidayPolicyModalBody" class="p-3.5 sm:p-4 overflow-y-auto flex-1 bg-white text-xs space-y-3"></div>
         </div>
     </div>
 
@@ -2600,31 +2653,17 @@
                     </button>
                 </div>
 
-                <!-- Danh Sách Khách Hàng -->
+                <!-- Danh Sách Đối Tác (Gom chung Khách Hàng & Nhà Cung Cấp) -->
                 <div class="bg-white rounded-2xl border-2 border-sky-300 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openCustomerListModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-sky-50/40 hover:bg-sky-50 transition">
+                    <button type="button" onclick="openPartnerListModal('customers')" class="w-full p-3.5 flex items-center justify-between text-left bg-sky-50/40 hover:bg-sky-50 transition">
                         <div class="flex items-center space-x-2.5">
-                            <span class="w-7 h-7 rounded-xl bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-address-book"></i></span>
+                            <span class="w-7 h-7 rounded-xl bg-sky-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-handshake"></i></span>
                             <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-sky-950 uppercase">Danh Sách Khách Hàng</h4>
-                                <p class="text-[10px] text-sky-800">Tổng hợp từ đặt phòng (gồm cả khách hủy &amp; trả cọc)</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-sky-950 uppercase">Danh Sách Đối Tác</h4>
+                                <p class="text-[10px] text-sky-800">Khách hàng (từ đặt phòng, gồm hủy &amp; trả cọc) • Nhà cung cấp (phiếu chi &amp; mua hàng)</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-sky-700 text-xs shrink-0"></i>
-                    </button>
-                </div>
-
-                <!-- Danh Sách Nhà Cung Cấp -->
-                <div class="bg-white rounded-2xl border-2 border-amber-300 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openSupplierListModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-amber-50/40 hover:bg-amber-50 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-7 h-7 rounded-xl bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-truck-field"></i></span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-amber-950 uppercase">Danh Sách Nhà Cung Cấp</h4>
-                                <p class="text-[10px] text-amber-800">Thu thập từ phiếu chi &amp; mua hàng • Nhấp để xem phiếu chi</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-amber-700 text-xs shrink-0"></i>
                     </button>
                 </div>
 
@@ -2721,38 +2760,17 @@
                         </div>
                     </div>
 
-                    <!-- Mục 8: Setup Tên Phòng & Bảng Giá Đêm -->
-                    <div class="bg-white rounded-2xl border border-indigo-200 shadow-xs overflow-hidden">
-                        <button type="button" onclick="toggleAccordion('acc-fin-roomsetup')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 transition">
+                    <!-- Quy Định Giá Phòng (Gom Setup Tên/Giá + Phụ Thu CI/CO + Chính Sách Lễ - Tết) -->
+                    <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
+                        <button type="button" onclick="openRoomPricePolicyHubModal('base')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 hover:bg-indigo-50 transition">
                             <div class="flex items-center space-x-2.5">
-                                <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">8</span>
+                                <span class="w-7 h-7 rounded-xl bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-tags"></i></span>
                                 <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Setup Tên Phòng &amp; Bảng Giá Đêm</h4>
-                                    <p class="text-[10px] text-indigo-700">Đổi ký hiệu, tên phòng, giá từng phòng &amp; gói nguyên căn</p>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Quy Định Giá Phòng</h4>
+                                    <p class="text-[10px] text-indigo-800">Setup tên &amp; bảng giá đêm • Phụ thu CI/CO • Tăng/giảm giá Lễ - Tết (Duyệt 2 GĐ)</p>
                                 </div>
                             </div>
-                            <i id="icon-acc-fin-roomsetup" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200"></i>
-                        </button>
-                        <div id="acc-fin-roomsetup" class="hidden px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
-                            <div id="roomPriceSetupContainer" class="space-y-2"></div>
-                            <div class="grid grid-cols-2 gap-2 pt-1">
-                                <button type="button" onclick="addNewRoomRow()" class="bg-slate-100 text-slate-800 border border-slate-300 py-2.5 rounded-xl font-extrabold">+ Thêm phòng mới</button>
-                                <button type="button" onclick="saveRoomSetup()" class="bg-indigo-600 text-white py-2.5 rounded-xl font-extrabold shadow-sm">✓ Lưu Tên &amp; Giá Phòng</button>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Mục 9: Quy định phụ thu Check-in / Check-out -->
-                    <div class="bg-white rounded-2xl border border-sky-300 shadow-xs overflow-hidden">
-                        <button type="button" onclick="openCheckinPolicyModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-sky-50/50 hover:bg-sky-50 transition">
-                            <div class="flex items-center space-x-2.5">
-                                <span class="w-6 h-6 rounded-lg bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">9</span>
-                                <div>
-                                    <h4 class="font-extrabold text-xs sm:text-sm text-sky-950 uppercase">Quy Định Phụ Thu Check-in / Check-out</h4>
-                                    <p class="text-[10px] text-sky-800">Cài đặt giờ chuẩn &amp; % phụ thu nhận sớm / trả trễ (Duyệt 2 GĐ • Doanh thu phòng)</p>
-                                </div>
-                            </div>
-                            <span class="text-xs font-extrabold text-sky-700 shrink-0">Mở ›</span>
+                            <i class="fa-solid fa-chevron-right text-indigo-700 text-xs shrink-0"></i>
                         </button>
                     </div>
 
@@ -4219,7 +4237,9 @@
             const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
 
             grid.innerHTML = configState.webRooms.map((rm, idx) => {
-                const displayTotal = Number(rm.price || 0) * priceMultiplier;
+                const hpInfo = calcHolidayAdjustedUnitPrice(Number(rm.price || 0), null, null);
+                const displayTotal = hpInfo.unitPrice * priceMultiplier;
+                const origTotal = Number(rm.price || 0) * priceMultiplier;
                 const optVal = `${rm.name}|${rm.price}|${rm.id}`;
                 const roomImgSrc = readyToRenderImages ? rm.image : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
                 return `<article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm card-hover flex flex-col justify-between">
@@ -4252,8 +4272,8 @@
                     </div>
                     <div class="px-5 pb-5 sm:px-6 sm:pb-6 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                         <div>
-                            <span class="text-[11px] font-bold text-slate-400 uppercase block">${priceMultiplier === 1 ? 'Giá niêm yết / đêm' : `Tổng gói ${priceMultiplier} đêm`}</span>
-                            <span class="text-xl sm:text-2xl font-extrabold text-pine-900">${money(displayTotal)}</span>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase block">${priceMultiplier === 1 ? 'Giá niêm yết / đêm' : `Tổng gói ${priceMultiplier} đêm`}${hpInfo.isAdjusted ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${hpInfo.deltaPct > 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${hpInfo.label}</span>` : ''}</span>
+                            <span class="text-xl sm:text-2xl font-extrabold text-pine-900">${money(displayTotal)}</span>${hpInfo.isAdjusted ? ` <span class="text-xs text-slate-400 line-through font-semibold ml-1">${money(origTotal)}</span>` : ''}
                         </div>
                         <button type="button" onclick="openGuestBookingModal('${optVal}')" class="bg-pine-900 hover:bg-pine-800 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-md transition shrink-0">
                             Đặt phòng này
@@ -4396,9 +4416,10 @@
         function updateHeroEstimate(changedWhich) {
             const { ci, co } = enforceGuestDatePair('heroCheckIn', 'heroCheckOut', changedWhich);
             const val = document.getElementById('heroRoomSelect').value || '';
-            const price = Number(val.split('|')[1] || 400000);
+            const basePrice = Number(val.split('|')[1] || 400000);
+            const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
             const nights = calcNights(ci, co);
-            document.getElementById('heroEstimateText').innerText = `Tạm tính: ${nights} đêm • ${money(nights * price)}`;
+            document.getElementById('heroEstimateText').innerText = `Tạm tính: ${nights} đêm • ${money(nights * hpInfo.unitPrice)}${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
         }
         function applyHeroToModal() {
             openGuestBookingModal(
@@ -4426,19 +4447,21 @@
         function updateGuestModalCalc(changedWhich) {
             const { ci, co } = enforceGuestDatePair('mdlCheckIn', 'mdlCheckOut', changedWhich);
             const val = document.getElementById('mdlRoom').value || '';
-            const price = Number(val.split('|')[1] || 400000);
+            const basePrice = Number(val.split('|')[1] || 400000);
+            const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
             const nights = calcNights(ci, co);
-            document.getElementById('mdlNightsLabel').innerText = `${nights} đêm × ${money(price)}/đêm`;
-            document.getElementById('mdlTotalPrice').innerText = money(nights * price);
+            document.getElementById('mdlNightsLabel').innerText = `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+            document.getElementById('mdlTotalPrice').innerText = money(nights * hpInfo.unitPrice);
         }
 
         function updateContactPriceCalc(changedWhich) {
             const { ci, co } = enforceGuestDatePair('cntCheckIn', 'cntCheckOut', changedWhich);
             const val = document.getElementById('cntRoom').value || '';
-            const price = Number(val.split('|')[1] || 400000);
+            const basePrice = Number(val.split('|')[1] || 400000);
+            const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
             const nights = calcNights(ci, co);
-            document.getElementById('cntCalcDetail').innerText = `${nights} đêm × ${money(price)}/đêm`;
-            document.getElementById('cntCalcTotal').innerText = money(nights * price);
+            document.getElementById('cntCalcDetail').innerText = `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+            document.getElementById('cntCalcTotal').innerText = money(nights * hpInfo.unitPrice);
         }
 
         async function sendBookingEmailViaWeb3Forms(payload) {
@@ -4818,11 +4841,65 @@
             const rm = configState.rooms.find(r => r.id === roomId);
             return rm ? Number(rm.price) : 400000;
         }
+        function parseLocalDateTimeMs(dtStr) {
+            if (!dtStr) return NaN;
+            const d = new Date(dtStr);
+            return Number.isFinite(d.getTime()) ? d.getTime() : NaN;
+        }
+        function fmtDateTimeVN(dtStr) {
+            if (!dtStr) return '-';
+            const d = new Date(dtStr);
+            if (!Number.isFinite(d.getTime())) return String(dtStr);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mo = String(d.getMonth() + 1).padStart(2, '0');
+            return `${hh}:${mm} ${dd}/${mo}/${d.getFullYear()}`;
+        }
+        function getApprovedHolidayPolicies() {
+            const arr = Array.isArray(configState?.holidayPolicies) ? configState.holidayPolicies : [];
+            return arr.filter(p => p && p.status !== 'inactive' && Number(p.percent) > 0 && Number.isFinite(parseLocalDateTimeMs(p.startAt)) && Number.isFinite(parseLocalDateTimeMs(p.endAt)))
+                .sort((a, b) => Number(b.approvedAtMs || b.createdAtMs || 0) - Number(a.approvedAtMs || a.createdAtMs || 0));
+        }
+        function getActiveHolidayPolicyForWindow(startIsoDate, endIsoDate) {
+            const list = getApprovedHolidayPolicies();
+            if (!list.length) return null;
+            let winStartMs, winEndMs;
+            if (startIsoDate) {
+                winStartMs = new Date(`${startIsoDate}T14:00:00`).getTime();
+                winEndMs = endIsoDate ? new Date(`${endIsoDate}T12:00:00`).getTime() : winStartMs + 86400000;
+                if (!Number.isFinite(winEndMs) || winEndMs <= winStartMs) winEndMs = winStartMs + 86400000;
+            } else {
+                winStartMs = Date.now();
+                winEndMs = winStartMs;
+            }
+            for (const p of list) {
+                const pStart = parseLocalDateTimeMs(p.startAt);
+                const pEnd = parseLocalDateTimeMs(p.endAt);
+                if (startIsoDate) {
+                    if (winStartMs < pEnd && winEndMs > pStart) return p;
+                } else {
+                    if (winStartMs >= pStart && winStartMs <= pEnd) return p;
+                }
+            }
+            return null;
+        }
+        function calcHolidayAdjustedUnitPrice(basePrice, startIsoDate, endIsoDate) {
+            const base = Math.max(0, Number(basePrice || 0));
+            const pol = getActiveHolidayPolicyForWindow(startIsoDate, endIsoDate);
+            if (!pol) return { unitPrice: base, basePrice: base, policy: null, deltaPct: 0, isAdjusted: false, label: '' };
+            const pct = Math.max(0, Number(pol.percent || 0));
+            const isInc = pol.direction !== 'decrease';
+            const adjusted = isInc ? Math.round(base * (1 + pct / 100)) : Math.max(0, Math.round(base * (1 - pct / 100)));
+            const label = `${isInc ? '+' : '-'}${pct}% Lễ - Tết`;
+            return { unitPrice: adjusted, basePrice: base, policy: pol, deltaPct: isInc ? pct : -pct, isAdjusted: true, label };
+        }
         function getBookingUnitPrice(bk) {
             if (bk && bk.customPrice !== undefined && bk.customPrice !== null && bk.customPrice !== '' && Number(bk.customPrice) >= 0) {
                 return parseVndNumber(bk.customPrice);
             }
-            return getDefaultRoomUnitPrice(bk?.roomId, bk?.isFullHome);
+            const base = getDefaultRoomUnitPrice(bk?.roomId, bk?.isFullHome);
+            return calcHolidayAdjustedUnitPrice(base, bk?.checkIn, bk?.checkOut).unitPrice;
         }
         const DEFAULT_CHECKIN_POLICY = {
             standardCheckIn: '14:00',
@@ -9779,6 +9856,15 @@
                     if (typeof renderCheckinPolicyModalBody === 'function') renderCheckinPolicyModalBody();
                 }
 
+                if (item.welfareType === 'holiday_price_policy') {
+                    issuedDocNo = await allocateNextDocCode('KQĐ/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    await finalizeHolidayPolicyDecision(item, issuedDocNo, existingApprovers, bothDirNames, nowText);
+                    toast(`✅ Đã duyệt 2/2 Giám đốc, áp dụng chính sách giá Lễ - Tết & ban hành ${issuedDocNo}!`);
+                    if (typeof renderHolidayPolicyModalBody === 'function') renderHolidayPolicyModalBody();
+                    if (typeof renderRoomPriceHolidaySummary === 'function') renderRoomPriceHolidaySummary();
+                }
+
                 if (item.welfareType === 'bank_change_decision') {
                     issuedDocNo = await allocateNextDocCode('KQĐ/');
                     const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
@@ -13200,6 +13286,28 @@
         function openHrDecisionDocument(opId) {
             const d = (operationsList || []).find(x => x.id === opId);
             if (!d) return;
+            if (d.decisionType === 'holiday_price_policy') {
+                const p = d.policy || {};
+                const isInc = p.direction !== 'decrease';
+                const pct = Number(p.percent || 0);
+                const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ') : (d.approvedByName || '');
+                const desc = `Mức điều chỉnh: ${isInc ? 'TĂNG GIÁ' : 'GIẢM GIÁ'} ${isInc ? '+' : '-'}${pct}% giá phòng • Thời gian áp dụng: Từ ${fmtDateTimeVN(p.startAt)} đến ${fmtDateTimeVN(p.endAt)} • Nội dung: ${p.content || d.reason || '-'}`;
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: `QUYẾT ĐỊNH ${isInc ? 'TĂNG' : 'GIẢM'} GIÁ PHÒNG LỄ - TẾT`,
+                    receiptNo: d.docCode || 'KQĐ/',
+                    category: 'Chính sách giá Lễ - Tết',
+                    subjectName: "Toàn hệ thống K'Dasar & Website",
+                    periodText: `${fmtDateTimeVN(p.startAt)} → ${fmtDateTimeVN(p.endAt)}`,
+                    description: desc,
+                    paidNow: 0,
+                    hideAmount: true,
+                    note: `Người đề xuất: ${d.requestedByName || d.by || ''} (${d.requestedAtText || ''}) • Duyệt: ${aps}`,
+                    staffName: d.approvedByName || 'Ban Giám đốc',
+                    createdAtText: d.createdAtText || ''
+                });
+                return;
+            }
             if (d.decisionType === 'checkin_policy') {
                 const np = d.newPolicy || {};
                 const aps = Array.isArray(d.approvedByList) ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ') : (d.approvedByName || '');
@@ -15472,19 +15580,28 @@ ${detailText}`,
             (operationsList || []).filter(o => o.kind === 'hr_decision').forEach(o => {
                 const isBank = o.decisionType === 'bank_change';
                 const isBonus = o.decisionType === 'bonus';
+                const isHoliday = o.decisionType === 'holiday_price_policy';
+                const isCiPol = o.decisionType === 'checkin_policy';
                 const dateISO = o.effectiveDate || (o.createdAtMs ? new Date(Number(o.createdAtMs)).toISOString().slice(0, 10) : '');
                 const nb = o.newBank || {};
+                const hp = o.policy || {};
+                const hpInc = hp.direction !== 'decrease';
                 docs.push({
                     tabKey: 'KQĐ',
-                    typeLabel: isBank ? 'QĐ Đổi Ngân Hàng' : (isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương'),
+                    typeLabel: isHoliday ? 'QĐ Giá Lễ - Tết' : (isCiPol ? 'QĐ Phụ Thu CI/CO' : (isBank ? 'QĐ Đổi Ngân Hàng' : (isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương'))),
                     code: o.docCode || `KQĐ/#${String(o.id || '').slice(-5).toUpperCase()}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || o.createdAtText || '-',
-                    content: isBank
-                        ? `Đổi TK ngân hàng → ${nb.bankId || ''} ${nb.accountNo || ''} (${nb.accountName || ''}) • TK đổi: ${o.requestedByName || o.by || ''}`
-                        : `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`,
-                    amountText: isBank ? (nb.bankId || 'VietQR') : (isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0)),
-                    amountCls: isBank ? 'text-emerald-800' : (isBonus ? 'text-violet-700' : 'text-emerald-700'),
+                    content: isHoliday
+                        ? `${hpInc ? 'Tăng' : 'Giảm'} giá ${hpInc ? '+' : '-'}${hp.percent || 0}% từ ${fmtDateTimeVN(hp.startAt)} đến ${fmtDateTimeVN(hp.endAt)} • ${hp.content || o.reason || ''}`
+                        : (isBank
+                            ? `Đổi TK ngân hàng → ${nb.bankId || ''} ${nb.accountNo || ''} (${nb.accountName || ''}) • TK đổi: ${o.requestedByName || o.by || ''}`
+                            : (isCiPol ? `Cập nhật quy định phụ thu Check-in/Check-out • ${o.reason || ''}` : `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`)),
+                    shortContent: isHoliday
+                        ? `${hpInc ? 'Tăng' : 'Giảm'} giá ${hpInc ? '+' : '-'}${hp.percent || 0}% Lễ - Tết`
+                        : (isCiPol ? 'Phụ thu CI / CO' : (isBank ? 'Đổi ngân hàng' : `${isBonus ? 'Thưởng' : 'Tăng lương'} ${o.targetStaffName || ''}`.trim())),
+                    amountText: isHoliday ? `${hpInc ? '+' : '-'}${hp.percent || 0}%` : (isCiPol ? 'Áp dụng' : (isBank ? (nb.bankId || 'VietQR') : (isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0)))),
+                    amountCls: isHoliday ? (hpInc ? 'text-rose-700' : 'text-emerald-700') : (isBank ? 'text-emerald-800' : (isBonus ? 'text-violet-700' : 'text-emerald-700')),
                     statusText: o.approvedByName ? `Duyệt: ${o.approvedByName}` : '',
                     sortMs: Number(o.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
                     rawId: o.id
@@ -16020,16 +16137,35 @@ ${detailText}`,
             return Array.from(map.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
         }
 
-        function openCustomerListModal() {
-            const inp = document.getElementById('custSearchInp');
-            if (inp) inp.value = '';
-            renderCustomerListBody();
-            document.getElementById('customerListModal')?.classList.remove('hidden');
+        function openPartnerListModal(tab = 'customers') {
+            document.getElementById('partnerListModal')?.classList.remove('hidden');
+            switchPartnerListTab(tab);
         }
 
-        function closeCustomerListModal() {
-            document.getElementById('customerListModal')?.classList.add('hidden');
+        function closePartnerListModal() {
+            document.getElementById('partnerListModal')?.classList.add('hidden');
         }
+
+        function switchPartnerListTab(tab) {
+            const isCust = tab !== 'suppliers';
+            const btnC = document.getElementById('partnerTab_customers');
+            const btnS = document.getElementById('partnerTab_suppliers');
+            if (btnC) btnC.className = isCust
+                ? 'py-2 rounded-xl font-extrabold text-xs bg-sky-700 text-white shadow-xs transition'
+                : 'py-2 rounded-xl font-extrabold text-xs bg-white text-slate-700 border border-slate-300 transition';
+            if (btnS) btnS.className = !isCust
+                ? 'py-2 rounded-xl font-extrabold text-xs bg-amber-700 text-white shadow-xs transition'
+                : 'py-2 rounded-xl font-extrabold text-xs bg-white text-slate-700 border border-slate-300 transition';
+            document.getElementById('custSearchInp')?.classList.toggle('hidden', !isCust);
+            document.getElementById('suppSearchInp')?.classList.toggle('hidden', isCust);
+            document.getElementById('customerListBody')?.classList.toggle('hidden', !isCust);
+            document.getElementById('supplierListBody')?.classList.toggle('hidden', isCust);
+            if (isCust) renderCustomerListBody();
+            else renderSupplierListBody();
+        }
+
+        function openCustomerListModal() { openPartnerListModal('customers'); }
+        function closeCustomerListModal() { closePartnerListModal(); }
 
         function renderCustomerListBody() {
             const body = document.getElementById('customerListBody');
@@ -16124,15 +16260,240 @@ ${detailText}`,
             }).sort((a, b) => (b.totalAmt || 0) - (a.totalAmt || 0));
         }
 
-        function openSupplierListModal() {
-            const inp = document.getElementById('suppSearchInp');
-            if (inp) inp.value = '';
-            renderSupplierListBody();
-            document.getElementById('supplierListModal')?.classList.remove('hidden');
+        function openSupplierListModal() { openPartnerListModal('suppliers'); }
+        function closeSupplierListModal() { closePartnerListModal(); }
+
+        // ================= QUY ĐỊNH GIÁ PHÒNG & CHÍNH SÁCH TĂNG/GIẢM GIÁ LỄ - TẾT =================
+        function openRoomPricePolicyHubModal(tab = 'base') {
+            if (typeof renderFinTab === 'function') renderFinTab();
+            document.getElementById('roomPricePolicyHubModal')?.classList.remove('hidden');
+            switchRoomPriceHubTab(tab);
         }
 
-        function closeSupplierListModal() {
-            document.getElementById('supplierListModal')?.classList.add('hidden');
+        function closeRoomPricePolicyHubModal() {
+            document.getElementById('roomPricePolicyHubModal')?.classList.add('hidden');
+        }
+
+        function switchRoomPriceHubTab(tab) {
+            const tabs = ['base', 'surcharge', 'holiday'];
+            tabs.forEach(t => {
+                const active = t === tab;
+                const btn = document.getElementById('rpTab_' + t);
+                const pane = document.getElementById('rpPane_' + t);
+                if (btn) btn.className = active
+                    ? 'py-2 rounded-xl font-extrabold bg-indigo-700 text-white shadow-xs transition'
+                    : 'py-2 rounded-xl font-extrabold bg-white text-slate-700 border border-slate-300 transition';
+                if (pane) pane.classList.toggle('hidden', !active);
+            });
+            if (tab === 'holiday') renderRoomPriceHolidaySummary();
+        }
+
+        function renderRoomPriceHolidaySummary() {
+            const box = document.getElementById('rpHolidaySummaryList');
+            if (!box) return;
+            const list = getApprovedHolidayPolicies();
+            if (!list.length) {
+                box.innerHTML = `<div class="p-4 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">Chưa có chính sách giá Lễ - Tết nào được ban hành.</div>`;
+                return;
+            }
+            box.innerHTML = list.map(p => {
+                const isInc = p.direction !== 'decrease';
+                return `<div class="border border-slate-200 rounded-2xl p-3 bg-slate-50/70 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isInc ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${isInc ? 'TĂNG' : 'GIẢM'} ${isInc ? '+' : '-'}${p.percent}%</span>
+                            <span class="font-mono font-bold text-[10px] text-indigo-800">${escHtml(p.docCode || 'KQĐ/')}</span>
+                        </div>
+                        <p class="font-bold text-slate-800 text-[11px] mt-1 truncate">${escHtml(p.content || '-')}</p>
+                        <p class="text-[10px] text-slate-500 mt-0.5">${fmtDateTimeVN(p.startAt)} → ${fmtDateTimeVN(p.endAt)}</p>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function openHolidayPolicyModal() {
+            renderHolidayPolicyModalBody();
+            document.getElementById('holidayPolicyModal')?.classList.remove('hidden');
+        }
+
+        function closeHolidayPolicyModal() {
+            document.getElementById('holidayPolicyModal')?.classList.add('hidden');
+        }
+
+        function renderHolidayPolicyModalBody() {
+            const box = document.getElementById('holidayPolicyModalBody');
+            if (!box) return;
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const defStart = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}T00:00`;
+            const endD = new Date(now.getTime() + 3 * 86400000);
+            const defEnd = `${endD.getFullYear()}-${pad(endD.getMonth()+1)}-${pad(endD.getDate())}T23:59`;
+
+            const pendingReqs = (operationsList || []).filter(o => o.kind === 'approval' && o.welfareType === 'holiday_price_policy' && !o.done && o.status !== 'rejected');
+            const activeList = getApprovedHolidayPolicies();
+
+            const pendingHtml = pendingReqs.length ? `
+                <div class="space-y-2">
+                    <h4 class="font-extrabold text-[11px] uppercase text-amber-800">⏳ Đang chờ 2 Giám đốc duyệt (${pendingReqs.length})</h4>
+                    ${pendingReqs.map(r => {
+                        const p = r.policy || {};
+                        const isInc = p.direction !== 'decrease';
+                        const apCount = Array.isArray(r.approvedByList) ? r.approvedByList.length : 0;
+                        return `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-extrabold text-amber-950">${isInc ? 'Tăng' : 'Giảm'} ${isInc ? '+' : '-'}${p.percent || 0}% giá phòng</span>
+                                <span class="text-[10px] font-bold bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full">Duyệt: ${apCount}/2 GĐ</span>
+                            </div>
+                            <p class="text-[11px] text-amber-900">${escHtml(p.content || r.text || '-')}</p>
+                            <p class="text-[10px] text-amber-800">⏰ ${fmtDateTimeVN(p.startAt)} → ${fmtDateTimeVN(p.endAt)} • Đề xuất: ${escHtml(r.requestedByName || r.by || '')}</p>
+                        </div>`;
+                    }).join('')}
+                </div>` : '';
+
+            const activeHtml = activeList.length ? `
+                <div class="space-y-2">
+                    <h4 class="font-extrabold text-[11px] uppercase text-emerald-800">✅ Quyết định giá Lễ - Tết đã ban hành (${activeList.length})</h4>
+                    ${activeList.map(p => {
+                        const isInc = p.direction !== 'decrease';
+                        const matchOp = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'holiday_price_policy' && o.docCode === p.docCode);
+                        return `<div ${matchOp ? `onclick="openHrDecisionDocument('${matchOp.id}')"` : ''} class="bg-slate-50 border border-slate-200 ${matchOp ? 'hover:bg-indigo-50/70 cursor-pointer' : ''} rounded-2xl p-3 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${isInc ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${isInc ? 'TĂNG' : 'GIẢM'} ${isInc ? '+' : '-'}${p.percent}%</span>
+                                    <span class="font-mono font-bold text-[11px] text-indigo-800">${escHtml(p.docCode || 'KQĐ/')}</span>
+                                </div>
+                                <span class="text-[10px] text-slate-500 font-semibold">${matchOp ? 'Xem QĐ ›' : ''}</span>
+                            </div>
+                            <p class="text-[11px] font-bold text-slate-800">${escHtml(p.content || '-')}</p>
+                            <p class="text-[10px] text-slate-600">⏰ ${fmtDateTimeVN(p.startAt)} → ${fmtDateTimeVN(p.endAt)} • Duyệt: ${escHtml(p.approvedByName || '2 Giám đốc')}</p>
+                        </div>`;
+                    }).join('')}
+                </div>` : `<div class="p-4 text-center text-slate-400 italic border border-dashed border-slate-200 rounded-xl">Chưa có quyết định giá Lễ - Tết nào được duyệt.</div>`;
+
+            box.innerHTML = `
+                <div class="bg-rose-50/60 border border-rose-200 rounded-2xl p-3.5 space-y-2.5">
+                    <h4 class="font-extrabold text-xs uppercase text-rose-950">Ban Hành Chính Sách Mới (Trình 2 Giám Đốc Duyệt)</h4>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Loại điều chỉnh *</label>
+                            <select id="hpDirection" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-bold text-xs">
+                                <option value="increase">📈 Tăng giá phòng (+%)</option>
+                                <option value="decrease">📉 Giảm giá phòng (-%)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Tỷ lệ % *</label>
+                            <input id="hpPercent" type="number" min="1" max="500" step="1" value="20" placeholder="VD: 20" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-extrabold text-xs text-center">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Từ giờ &amp; ngày *</label>
+                            <input id="hpStartAt" type="datetime-local" value="${defStart}" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-semibold text-xs">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Đến giờ &amp; ngày *</label>
+                            <input id="hpEndAt" type="datetime-local" value="${defEnd}" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-semibold text-xs">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Nội dung / Lý do áp dụng *</label>
+                        <textarea id="hpContent" rows="3" placeholder="VD: Tăng 20% giá phòng dịp Tết Nguyên Đán 2027, áp dụng toàn bộ phòng và gói nguyên căn..." class="w-full border border-slate-300 rounded-xl p-2 bg-white font-semibold text-xs"></textarea>
+                    </div>
+                    <button type="button" onclick="submitHolidayPolicyChange()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">
+                        📝 Trình Duyệt Chính Sách Giá Lễ - Tết (2 Giám đốc)
+                    </button>
+                </div>
+                ${pendingHtml}
+                ${activeHtml}
+            `;
+        }
+
+        async function submitHolidayPolicyChange() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user) && !isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền trình duyệt chính sách giá Lễ - Tết!');
+                return;
+            }
+            const direction = document.getElementById('hpDirection')?.value === 'decrease' ? 'decrease' : 'increase';
+            const percent = Math.max(0, Number(document.getElementById('hpPercent')?.value || 0));
+            const startAt = document.getElementById('hpStartAt')?.value || '';
+            const endAt = document.getElementById('hpEndAt')?.value || '';
+            const content = (document.getElementById('hpContent')?.value || '').trim();
+
+            if (percent <= 0 || percent > 500) { toast('⚠️ Nhập tỷ lệ % hợp lệ (1 - 500%)!'); return; }
+            const sMs = parseLocalDateTimeMs(startAt);
+            const eMs = parseLocalDateTimeMs(endAt);
+            if (!Number.isFinite(sMs) || !Number.isFinite(eMs) || eMs <= sMs) {
+                toast('⚠️ Thời gian kết thúc phải sau thời gian bắt đầu!');
+                return;
+            }
+            if (!content) { toast('⚠️ Vui lòng nhập nội dung / lý do tăng hoặc giảm giá!'); return; }
+
+            const policy = { direction, percent, startAt, endAt, startMs: sMs, endMs: eMs, content };
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            const actorName = user ? user.name : 'Giám đốc';
+            const isInc = direction === 'increase';
+
+            await addDoc(pubCol('operations'), {
+                kind: 'approval',
+                isWelfareReq: true,
+                welfareType: 'holiday_price_policy',
+                text: `Đề nghị ${isInc ? 'TĂNG' : 'GIẢM'} giá phòng ${isInc ? '+' : '-'}${percent}% (${fmtDateTimeVN(startAt)} → ${fmtDateTimeVN(endAt)}) • ${content}`,
+                policy,
+                welfareReason: content,
+                reason: content,
+                by: actorName,
+                requestedByName: actorName,
+                requestedByEmail: user?.email || '',
+                requestedAtText: nowText,
+                approvedByList: [],
+                done: false,
+                status: 'pending',
+                createdAtMs: Date.now(),
+                createdAtText: nowText
+            });
+            toast('✅ Đã gửi chính sách giá Lễ - Tết vào Hộp thư chờ 2 Giám đốc duyệt!');
+            renderHolidayPolicyModalBody();
+        }
+
+        async function finalizeHolidayPolicyDecision(item, docCode, approvers, approverNames, nowText) {
+            const p = item.policy || {};
+            const nowMs = Date.now();
+            if (!Array.isArray(configState.holidayPolicies)) configState.holidayPolicies = [];
+            configState.holidayPolicies.push({
+                ...p,
+                docCode,
+                status: 'active',
+                approvedByName: approverNames,
+                approvedByList: approvers,
+                approvedAtText: nowText,
+                approvedAtMs: nowMs
+            });
+            await saveConfigToCloud();
+
+            await addDoc(pubCol('operations'), {
+                kind: 'hr_decision',
+                docCode,
+                decisionType: 'holiday_price_policy',
+                targetStaffId: 'ALL',
+                targetStaffName: 'Toàn hệ thống & Website',
+                effectiveDate: String(p.startAt || TODAY_STR).slice(0, 10),
+                policy: p,
+                reason: p.content || item.reason || '',
+                by: item.requestedByName || item.by || '',
+                requestedByName: item.requestedByName || item.by || '',
+                requestedByEmail: item.requestedByEmail || '',
+                requestedAtText: item.requestedAtText || nowText,
+                approvedByList: approvers,
+                approvedByName: approverNames,
+                createdAtMs: nowMs,
+                createdAtText: nowText
+            });
+
+            if (typeof renderPublicRoomsGrid === 'function') renderPublicRoomsGrid();
+            if (typeof updateHeroEstimate === 'function') updateHeroEstimate();
+            if (typeof updateContactPriceCalc === 'function') updateContactPriceCalc();
         }
 
         function renderSupplierListBody() {
@@ -16209,6 +16570,17 @@ ${detailText}`,
 
         Object.assign(window, {
             hideToast,
+            openPartnerListModal,
+            closePartnerListModal,
+            switchPartnerListTab,
+            openRoomPricePolicyHubModal,
+            closeRoomPricePolicyHubModal,
+            switchRoomPriceHubTab,
+            renderRoomPriceHolidaySummary,
+            openHolidayPolicyModal,
+            closeHolidayPolicyModal,
+            renderHolidayPolicyModalBody,
+            submitHolidayPolicyChange,
             openCustomerListModal,
             closeCustomerListModal,
             renderCustomerListBody,
