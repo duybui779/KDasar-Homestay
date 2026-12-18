@@ -10477,8 +10477,8 @@
                             toast('⛔ Mặt hàng xuất kho không còn tồn tại trong kho!');
                             return;
                         }
-                        if (Number(item.qty || 0) > Number(fnbItem.stock || 0)) {
-                            toast(`⛔ Tồn kho hiện tại (${Number(fnbItem.stock || 0)}) không đủ để xuất ${item.qty}!`);
+                        if (Number(item.qty || 0) > Number(fnbItem.qty || 0)) {
+                            toast(`⛔ Tồn kho hiện tại (${Number(fnbItem.qty || 0)}) không đủ để xuất ${item.qty}!`);
                             return;
                         }
                     }
@@ -10496,8 +10496,8 @@
                         approvedByList: existingApprovers
                     });
                     if (fnbItem && db) {
-                        const nextStock = mvType === 'IN' ? Number(fnbItem.stock || 0) + Number(item.qty || 0) : Math.max(0, Number(fnbItem.stock || 0) - Number(item.qty || 0));
-                        await updateDoc(pubDoc('fnb_items', fnbItem.id), { stock: nextStock });
+                        const nextStock = mvType === 'IN' ? Number(fnbItem.qty || 0) + Number(item.qty || 0) : Math.max(0, Number(fnbItem.qty || 0) - Number(item.qty || 0));
+                        await updateDoc(pubDoc('fnb_items', fnbItem.id), { qty: nextStock });
                     }
                     if (item.docType === 'KPN' && item.accountCode === 'PP01' && Number(item.amt || 0) > 0 && db) {
                         const debtCode = await allocateNextDocCode('KCN/');
@@ -11032,7 +11032,7 @@
             const sel = document.getElementById('stockInExistingSelect');
             if (!sel) return;
             sel.innerHTML = `<option value="">➕ Tạo mặt hàng &amp; mã hàng mới</option>` +
-                fnbList.map(f => `<option value="${f.id}">📦 [${f.itemCode || '---'}] ${f.name} (Tồn: ${f.qty} ${f.unit || ''} • Bán: ${money(f.price)})</option>`).join('');
+                fnbList.map(f => `<option value="${escHtml(f.id)}">📦 [${escHtml(f.itemCode || '---')}] ${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')} • Bán: ${money(f.price)})</option>`).join('');
             if (selectedId) sel.value = selectedId;
         }
 
@@ -12304,9 +12304,9 @@
             box.innerHTML = configState.rooms.map((rm, rIdx) => {
                 const cur = (rm.parStock || []).map((p, pIdx) => {
                     const it = fnbList.find(f => f.id === p.fnbId);
-                    return it ? `<div class="flex justify-between items-center bg-white px-2.5 py-1 rounded-lg border"><span>📦 <b>${it.name}</b>: cố định <b>${p.qty}</b></span><button type="button" onclick="removeParStockItem(${rIdx},${pIdx})" class="text-[10px] text-rose-600 font-bold underline">Gỡ</button></div>` : '';
+                    return it ? `<div class="flex justify-between items-center bg-white px-2.5 py-1 rounded-lg border"><span>📦 <b>${escHtml(it.name)}</b>: cố định <b>${Number(p.qty || 0)}</b></span><button type="button" onclick="removeParStockItem(${rIdx},${pIdx})" class="text-[10px] text-rose-600 font-bold underline">Gỡ</button></div>` : '';
                 }).join('');
-                const opts = fnbList.map(f => `<option value="${f.id}">${f.name} (Kho: ${f.qty})</option>`).join('');
+                const opts = fnbList.map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Kho: ${Number(f.qty || 0)})</option>`).join('');
                 return `<div class="p-2.5 rounded-xl border bg-slate-50 space-y-1.5">
                     <p class="font-extrabold text-xs">${rm.id} - ${rm.name}</p>
                     <div class="space-y-1">${cur}</div>
@@ -12435,10 +12435,18 @@
         }
 
         async function addAdvance() {
-            const t = document.getElementById('advText').value.trim();
-            const m = parseVndNumber(document.getElementById('advAmt').value || 0);
-            const from = document.getElementById('advFrom').value || TODAY_STR;
-            const to = document.getElementById('advTo').value || from;
+            const advTextEl = document.getElementById('advText');
+            const advAmtEl = document.getElementById('advAmt');
+            const advFromEl = document.getElementById('advFrom');
+            const advToEl = document.getElementById('advTo');
+            if (!advTextEl || !advAmtEl || !advFromEl || !advToEl) {
+                toast('⚠️ Vui lòng tạo phiếu tạm ứng qua mục Nhân sự & Lương (Tạo phiếu).');
+                return;
+            }
+            const t = advTextEl.value.trim();
+            const m = parseVndNumber(advAmtEl.value || 0);
+            const from = advFromEl.value || TODAY_STR;
+            const to = advToEl.value || from;
             const user = getCurrentStaffProfile();
             if (!t || m <= 0) { toast('⚠️ Nhập nội dung và số tiền tạm ứng hợp lệ!'); return; }
             const staffName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
@@ -12459,8 +12467,8 @@
             }, async () => {
                 const docCode = await allocateNextDocCode('PTU/');
                 await addDoc(pubCol('operations'), { kind: 'advance', docCode, by: user ? user.name : 'NV', createdByName: user ? user.name : 'NV', createdAt: new Date().toISOString(), createdAtText: new Date().toLocaleString('vi-VN', { hour12: false }), createdAtMs: Date.now(), text: t, amt: m, from, to, settled: false });
-                document.getElementById('advText').value = '';
-                document.getElementById('advAmt').value = '';
+                if (advTextEl) advTextEl.value = '';
+                if (advAmtEl) advAmtEl.value = '';
                 toast('✅ Đã xác nhận & lưu phiếu tạm ứng!');
             });
         }
@@ -17353,7 +17361,7 @@ ${detailText}`,
                 const isBonus = o.decisionType === 'bonus';
                 const isHoliday = o.decisionType === 'holiday_price_policy';
                 const isCiPol = o.decisionType === 'checkin_policy';
-                const dateISO = o.effectiveDate || (o.createdAtMs ? new Date(Number(o.createdAtMs)).toISOString().slice(0, 10) : '');
+                const dateISO = o.effectiveDate || (o.createdAtMs ? (() => { const dt = new Date(Number(o.createdAtMs)); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`; })() : '');
                 const nb = o.newBank || {};
                 const hp = o.policy || {};
                 const hpInc = hp.direction !== 'decrease';
@@ -17925,13 +17933,13 @@ ${detailText}`,
             if (isFnb) {
                 const sel = document.getElementById('manualDocFnbId');
                 if (isKpx) {
-                    const inStock = (fnbList || []).filter(f => Number(f.stock || 0) > 0);
+                    const inStock = (fnbList || []).filter(f => Number(f.qty || 0) > 0);
                     sel.innerHTML = inStock.length
-                        ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.stock || 0)} ${escHtml(f.unit || '')})</option>`).join('')
+                        ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('')
                         : `<option value="">-- Kho hiện không còn mặt hàng tồn &gt; 0 --</option>`;
                 } else {
                     sel.innerHTML = `<option value="">-- Nhập tên hàng mới bên dưới --</option>` +
-                        (fnbList || []).map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.stock || 0)} ${escHtml(f.unit || '')})</option>`).join('');
+                        (fnbList || []).map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('');
                 }
             }
 
@@ -18017,7 +18025,7 @@ ${detailText}`,
                 const item = fnbId ? (fnbList || []).find(f => f.id === fnbId) : null;
                 if (isKpx) {
                     if (!item) { toast('⛔ Phiếu Xuất Kho bắt buộc chọn mặt hàng có sẵn trong kho!'); return; }
-                    if (qty > Number(item.stock || 0)) { toast(`⛔ Số lượng xuất (${qty}) vượt tồn kho hiện tại (${Number(item.stock || 0)} ${item.unit || ''})!`); return; }
+                    if (qty > Number(item.qty || 0)) { toast(`⛔ Số lượng xuất (${qty}) vượt tồn kho hiện tại (${Number(item.qty || 0)} ${item.unit || ''})!`); return; }
                 } else if (!item && !manualName) {
                     toast('⚠️ Chọn mặt hàng kho hoặc nhập tên mặt hàng mới!');
                     return;
@@ -18071,7 +18079,7 @@ ${detailText}`,
                         approvedByName: actorLabel
                     });
                     if (fnbItem && db) {
-                        await updateDoc(pubDoc('fnb_items', fnbItem.id), { stock: Number(fnbItem.stock || 0) + Number(payload.qty || 0) });
+                        await updateDoc(pubDoc('fnb_items', fnbItem.id), { qty: Number(fnbItem.qty || 0) + Number(payload.qty || 0) });
                     }
                     if (accountCode === 'PP01' && Number(payload.amt || 0) > 0 && db) {
                         const debtCode = await allocateNextDocCode('KCN/');
