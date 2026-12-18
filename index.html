@@ -1307,6 +1307,81 @@
                     </div>
                 </div>
 
+    <!-- ================= MODAL KẾ HOẠCH LÀM VIỆC (TUẦN) ================= -->
+    <div id="workPlanModal" class="hidden fixed inset-0 z-[109] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-6xl max-h-[92vh] overflow-hidden shadow-2xl flex flex-col border border-indigo-200">
+            <div class="px-4 py-3 bg-indigo-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-extrabold text-sm sm:text-base uppercase tracking-wide"><i class="fa-solid fa-calendar-week mr-1.5 text-amber-300"></i>Kế Hoạch Làm Việc (1 Tuần)</h3>
+                        <span id="workPlanRoleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-amber-200">Chỉ xem</span>
+                    </div>
+                    <p id="workPlanWeekSubtitle" class="text-[10.5px] text-indigo-200 mt-0.5">Thứ 2 – Chủ nhật</p>
+                </div>
+                <button type="button" onclick="closeWorkPlanModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+
+            <div class="p-3 sm:p-4 overflow-y-auto space-y-3 flex-1 bg-slate-50 text-xs">
+                <!-- Thanh điều hướng tuần & lọc nhân viên -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <button type="button" onclick="shiftWorkPlanWeek(-1)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[11px]"><i class="fa-solid fa-chevron-left mr-1"></i>Tuần trước</button>
+                        <button type="button" onclick="resetWorkPlanToThisWeek()" class="px-2.5 py-1.5 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-extrabold text-[11px]">Tuần này</button>
+                        <button type="button" onclick="shiftWorkPlanWeek(1)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-[11px]">Tuần sau<i class="fa-solid fa-chevron-right ml-1"></i></button>
+                        <input id="workPlanJumpDate" type="date" onchange="onWorkPlanJumpDateChange(this.value)" class="border border-slate-300 rounded-xl px-2 py-1 text-[11px] font-bold bg-white">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10.5px] font-bold text-slate-500 whitespace-nowrap">Lọc NV:</span>
+                        <select id="workPlanStaffFilter" onchange="renderWorkPlanBoard()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-white min-w-[150px]">
+                            <option value="ALL">Tất cả nhân viên</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Form phân công (CHỈ HIỆN VỚI GIÁM ĐỐC) -->
+                <div id="workPlanDirectorFormWrap" class="hidden bg-white rounded-2xl border-2 border-indigo-200 p-3 space-y-2.5 shadow-xs">
+                    <div class="flex items-center justify-between">
+                        <p id="workPlanFormTitle" class="font-extrabold text-[11.5px] uppercase text-indigo-950"><i class="fa-solid fa-plus-circle mr-1 text-indigo-600"></i>Thêm lịch phân công cho nhân viên</p>
+                        <button type="button" id="workPlanCancelEditBtn" onclick="resetWorkPlanForm()" class="hidden text-[10.5px] font-bold text-rose-600 hover:underline">Hủy sửa</button>
+                    </div>
+                    <input type="hidden" id="workPlanEditId" value="">
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Ngày làm việc</label>
+                            <input id="workPlanDateInp" type="date" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 font-bold bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Buổi</label>
+                            <select id="workPlanShiftInp" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 font-bold bg-white">
+                                <option value="SANG">🌅 Sáng</option>
+                                <option value="CHIEU">☀️ Chiều</option>
+                                <option value="TOI">🌙 Tối</option>
+                                <option value="CA_NGAY">📅 Cả ngày</option>
+                            </select>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-[10px] font-extrabold text-slate-600 uppercase mb-1">Nhân viên thực hiện</label>
+                            <select id="workPlanStaffInp" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 font-bold bg-white"></select>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input id="workPlanContentInp" type="text" placeholder="Ghi rõ nội dung công việc trong buổi (VD: Dọn phòng 101-102, đón khách check-in 14h, kiểm kho nước...)" class="flex-1 border border-slate-300 rounded-xl px-3 py-2 font-semibold bg-white">
+                        <button type="button" id="workPlanSaveBtn" onclick="saveWorkPlanItem()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs whitespace-nowrap shadow-xs"><i class="fa-solid fa-floppy-disk mr-1"></i>Lưu vào lịch</button>
+                    </div>
+                </div>
+
+                <!-- Ghi chú chỉ xem cho nhân viên -->
+                <div id="workPlanStaffNotice" class="hidden px-3 py-2 rounded-xl bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-600">
+                    <i class="fa-solid fa-eye mr-1 text-indigo-600"></i>Bạn đang ở chế độ <b>chỉ xem</b> kế hoạch làm việc do Giám đốc phân công. Nếu cần đổi ca hoặc thắc mắc công việc, vui lòng liên hệ trực tiếp Giám đốc.
+                </div>
+
+                <!-- Bảng kế hoạch 1 tuần (T2 -> CN) -->
+                <div id="workPlanBoardWrap" class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs"></div>
+                <p id="workPlanSummaryTxt" class="text-[10.5px] font-bold text-slate-500 px-1"></p>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= MODAL ĐĂNG NHẬP NỘI BỘ ================= -->
     <div id="firebaseLoginModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-xs z-[110] hidden flex items-center justify-center p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 my-auto border border-pine-800/20">
@@ -2803,6 +2878,20 @@
                     </button>
                 </div>
 
+                <!-- Kế Hoạch Làm Việc Tuần (Giám đốc lên lịch, Nhân viên chỉ xem) -->
+                <div id="workPlanHubCard" class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openWorkPlanModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 hover:bg-indigo-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-calendar-week"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Kế Hoạch Làm Việc</h4>
+                                <p class="text-[10px] text-indigo-800">Lịch phân công theo tuần (T2–CN) • Giám đốc lên lịch ngày &amp; buổi, nhân viên chỉ xem</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-indigo-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
                 <!-- Danh Sách Đối Tác (Gom chung Khách Hàng & Nhà Cung Cấp) -->
                 <div class="bg-white rounded-2xl border-2 border-sky-300 shadow-xs overflow-hidden">
                     <button type="button" onclick="openPartnerListModal('customers')" class="w-full p-3.5 flex items-center justify-between text-left bg-sky-50/40 hover:bg-sky-50 transition">
@@ -3751,6 +3840,10 @@
             onSnapshot(pubCol('operations'), snap => {
                 operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
+                const wpModal = document.getElementById('workPlanModal');
+                if (wpModal && !wpModal.classList.contains('hidden') && typeof renderWorkPlanBoard === 'function') {
+                    renderWorkPlanBoard();
+                }
             }, err => console.warn('Snapshot operations:', err.code || err.message));
 
             onSnapshot(pubCol('web_analytics'), snap => {
@@ -19158,7 +19251,321 @@ ${detailText}`,
             document.getElementById('supplierVouchersModal')?.classList.add('hidden');
         }
 
+        // ================= KẾ HOẠCH LÀM VIỆC TUẦN (GIÁM ĐỐC LÊN LỊCH / NHÂN VIÊN CHỈ XEM) =================
+        let _workPlanWeekStart = '';
+        const WORK_PLAN_SHIFTS = [
+            { key: 'SANG', label: 'Sáng', icon: '🌅', badge: 'bg-amber-50 text-amber-900 border-amber-200' },
+            { key: 'CHIEU', label: 'Chiều', icon: '☀️', badge: 'bg-sky-50 text-sky-900 border-sky-200' },
+            { key: 'TOI', label: 'Tối', icon: '🌙', badge: 'bg-indigo-50 text-indigo-900 border-indigo-200' },
+            { key: 'CA_NGAY', label: 'Cả ngày', icon: '📅', badge: 'bg-emerald-50 text-emerald-900 border-emerald-200' }
+        ];
+        const WORK_PLAN_DAY_NAMES = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
+
+        function getMondayOfDateISO(dateStr) {
+            const parts = String(dateStr || TODAY_STR).split('-').map(Number);
+            const dt = (parts.length === 3 && parts.every(Number.isFinite))
+                ? new Date(parts[0], parts[1] - 1, parts[2])
+                : new Date();
+            const day = dt.getDay(); // 0=CN, 1=T2...
+            const diff = day === 0 ? -6 : (1 - day);
+            dt.setDate(dt.getDate() + diff);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+
+        function getActiveWorkPlanStaffList() {
+            return (staffList || []).filter(s => s && s.status !== 'resigned' && s.status !== 'inactive' && !s.resigned);
+        }
+
+        function populateWorkPlanStaffSelects() {
+            const activeStaff = getActiveWorkPlanStaffList();
+            const filterSel = document.getElementById('workPlanStaffFilter');
+            if (filterSel) {
+                const prev = filterSel.value || 'ALL';
+                filterSel.innerHTML = `<option value="ALL">Tất cả nhân viên</option>` +
+                    activeStaff.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}${s.role ? ` (${escHtml(ROLE_LABELS[s.role] || s.role)})` : ''}</option>`).join('');
+                if ([...filterSel.options].some(o => o.value === prev)) filterSel.value = prev;
+            }
+            const formSel = document.getElementById('workPlanStaffInp');
+            if (formSel) {
+                const prevForm = formSel.value || '';
+                formSel.innerHTML = `<option value="ALL">👥 Tất cả nhân viên</option>` +
+                    activeStaff.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}${s.role ? ` (${escHtml(ROLE_LABELS[s.role] || s.role)})` : ''}</option>`).join('');
+                if (prevForm && [...formSel.options].some(o => o.value === prevForm)) formSel.value = prevForm;
+            }
+        }
+
+        function openWorkPlanModal() {
+            if (!_workPlanWeekStart) _workPlanWeekStart = getMondayOfDateISO(TODAY_STR);
+            const modal = document.getElementById('workPlanModal');
+            if (!modal) return;
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user);
+            const roleBadge = document.getElementById('workPlanRoleBadge');
+            const dirForm = document.getElementById('workPlanDirectorFormWrap');
+            const staffNotice = document.getElementById('workPlanStaffNotice');
+            if (roleBadge) {
+                roleBadge.innerText = isDir ? '👑 Giám đốc • Toàn quyền chỉnh sửa' : '👁️ Nhân viên • Chỉ xem';
+                roleBadge.className = isDir
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-300 text-indigo-950'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-white/15 text-indigo-100';
+            }
+            if (dirForm) dirForm.classList.toggle('hidden', !isDir);
+            if (staffNotice) staffNotice.classList.toggle('hidden', isDir);
+
+            populateWorkPlanStaffSelects();
+            resetWorkPlanForm();
+            modal.classList.remove('hidden');
+            renderWorkPlanBoard();
+        }
+
+        function closeWorkPlanModal() {
+            const modal = document.getElementById('workPlanModal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function shiftWorkPlanWeek(deltaWeeks) {
+            if (!_workPlanWeekStart) _workPlanWeekStart = getMondayOfDateISO(TODAY_STR);
+            _workPlanWeekStart = addDaysISO(_workPlanWeekStart, Number(deltaWeeks || 0) * 7);
+            renderWorkPlanBoard();
+        }
+
+        function resetWorkPlanToThisWeek() {
+            _workPlanWeekStart = getMondayOfDateISO(TODAY_STR);
+            renderWorkPlanBoard();
+        }
+
+        function onWorkPlanJumpDateChange(val) {
+            if (!val) return;
+            _workPlanWeekStart = getMondayOfDateISO(val);
+            renderWorkPlanBoard();
+        }
+
+        function resetWorkPlanForm() {
+            const editEl = document.getElementById('workPlanEditId');
+            const titleEl = document.getElementById('workPlanFormTitle');
+            const cancelBtn = document.getElementById('workPlanCancelEditBtn');
+            const saveBtn = document.getElementById('workPlanSaveBtn');
+            const dateEl = document.getElementById('workPlanDateInp');
+            const shiftEl = document.getElementById('workPlanShiftInp');
+            const staffEl = document.getElementById('workPlanStaffInp');
+            const contentEl = document.getElementById('workPlanContentInp');
+            if (editEl) editEl.value = '';
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-plus-circle mr-1 text-indigo-600"></i>Thêm lịch phân công cho nhân viên`;
+            if (cancelBtn) cancelBtn.classList.add('hidden');
+            if (saveBtn) saveBtn.innerHTML = `<i class="fa-solid fa-floppy-disk mr-1"></i>Lưu vào lịch`;
+            if (dateEl) {
+                const start = _workPlanWeekStart || getMondayOfDateISO(TODAY_STR);
+                const end = addDaysISO(start, 6);
+                dateEl.value = (TODAY_STR >= start && TODAY_STR <= end) ? TODAY_STR : start;
+            }
+            if (shiftEl) shiftEl.value = 'SANG';
+            if (staffEl) staffEl.value = 'ALL';
+            if (contentEl) contentEl.value = '';
+        }
+
+        function prefillWorkPlanCell(dateStr, shiftKey) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) return;
+            resetWorkPlanForm();
+            const dateEl = document.getElementById('workPlanDateInp');
+            const shiftEl = document.getElementById('workPlanShiftInp');
+            const contentEl = document.getElementById('workPlanContentInp');
+            if (dateEl && dateStr) dateEl.value = dateStr;
+            if (shiftEl && shiftKey) shiftEl.value = shiftKey;
+            if (contentEl) contentEl.focus();
+            document.getElementById('workPlanDirectorFormWrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function editWorkPlanItem(planId) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền sửa kế hoạch làm việc!'); return; }
+            const item = (operationsList || []).find(o => o.kind === 'work_plan' && o.id === planId);
+            if (!item) return;
+            populateWorkPlanStaffSelects();
+            const editEl = document.getElementById('workPlanEditId');
+            const titleEl = document.getElementById('workPlanFormTitle');
+            const cancelBtn = document.getElementById('workPlanCancelEditBtn');
+            const saveBtn = document.getElementById('workPlanSaveBtn');
+            const dateEl = document.getElementById('workPlanDateInp');
+            const shiftEl = document.getElementById('workPlanShiftInp');
+            const staffEl = document.getElementById('workPlanStaffInp');
+            const contentEl = document.getElementById('workPlanContentInp');
+            if (editEl) editEl.value = item.id;
+            if (dateEl) dateEl.value = item.date || TODAY_STR;
+            if (shiftEl) shiftEl.value = item.shift || 'SANG';
+            if (staffEl) staffEl.value = item.staffId || 'ALL';
+            if (contentEl) {
+                contentEl.value = item.content || '';
+                contentEl.focus();
+            }
+            if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square mr-1 text-amber-600"></i>Đang sửa lịch ngày ${escHtml(fmtVNDate(item.date || ''))}`;
+            if (cancelBtn) cancelBtn.classList.remove('hidden');
+            if (saveBtn) saveBtn.innerHTML = `<i class="fa-solid fa-check mr-1"></i>Cập nhật lịch`;
+            document.getElementById('workPlanDirectorFormWrap')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        async function saveWorkPlanItem() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền lập hoặc sửa kế hoạch làm việc!'); return; }
+            if (!db) { toast('⚠️ Chưa kết nối Firebase!'); return; }
+            const editId = (document.getElementById('workPlanEditId')?.value || '').trim();
+            const date = (document.getElementById('workPlanDateInp')?.value || '').trim();
+            const shift = (document.getElementById('workPlanShiftInp')?.value || 'SANG').trim();
+            const staffId = (document.getElementById('workPlanStaffInp')?.value || 'ALL').trim();
+            const content = (document.getElementById('workPlanContentInp')?.value || '').trim();
+            if (!date || !content) {
+                toast('⚠️ Vui lòng chọn ngày và nhập nội dung công việc!');
+                return;
+            }
+            const staffObj = staffId === 'ALL' ? null : (staffList || []).find(s => s.id === staffId);
+            const staffName = staffId === 'ALL' ? 'Tất cả nhân viên' : (staffObj?.name || 'Nhân viên');
+            const payload = {
+                kind: 'work_plan',
+                date,
+                shift,
+                staffId,
+                staffName,
+                content,
+                updatedBy: user?.name || 'Giám đốc',
+                updatedAtMs: Date.now()
+            };
+            try {
+                if (editId) {
+                    await updateDoc(pubDoc('operations', editId), payload);
+                    toast('✅ Đã cập nhật kế hoạch làm việc!');
+                } else {
+                    await addDoc(pubCol('operations'), {
+                        ...payload,
+                        createdBy: user?.name || 'Giám đốc',
+                        createdByEmail: user?.email || '',
+                        createdAtMs: Date.now()
+                    });
+                    toast('✅ Đã thêm vào kế hoạch tuần!');
+                }
+                _workPlanWeekStart = getMondayOfDateISO(date);
+                resetWorkPlanForm();
+                renderWorkPlanBoard();
+            } catch (err) {
+                console.error(err);
+                toast('❌ Lỗi lưu kế hoạch: ' + (err.message || err.code || 'không rõ'));
+            }
+        }
+
+        async function deleteWorkPlanItem(planId) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền xóa kế hoạch làm việc!'); return; }
+            if (!db || !planId) return;
+            if (!confirm('Xóa mục phân công này khỏi kế hoạch tuần?')) return;
+            try {
+                await deleteDoc(pubDoc('operations', planId));
+                toast('🗑️ Đã xóa khỏi kế hoạch làm việc.');
+                if ((document.getElementById('workPlanEditId')?.value || '') === planId) resetWorkPlanForm();
+                renderWorkPlanBoard();
+            } catch (err) {
+                console.error(err);
+                toast('❌ Lỗi xóa kế hoạch: ' + (err.message || err.code || 'không rõ'));
+            }
+        }
+
+        function renderWorkPlanBoard() {
+            const wrap = document.getElementById('workPlanBoardWrap');
+            const subEl = document.getElementById('workPlanWeekSubtitle');
+            const jumpEl = document.getElementById('workPlanJumpDate');
+            const sumEl = document.getElementById('workPlanSummaryTxt');
+            if (!wrap) return;
+
+            if (!_workPlanWeekStart) _workPlanWeekStart = getMondayOfDateISO(TODAY_STR);
+            const weekDates = [];
+            for (let i = 0; i < 7; i++) weekDates.push(addDaysISO(_workPlanWeekStart, i));
+            const weekStart = weekDates[0];
+            const weekEnd = weekDates[6];
+
+            if (subEl) subEl.innerText = `Tuần từ ${fmtVNDate(weekStart)} đến ${fmtVNDate(weekEnd)} (Thứ 2 – Chủ nhật)`;
+            if (jumpEl && jumpEl.value !== weekStart) jumpEl.value = weekStart;
+
+            const user = getCurrentStaffProfile();
+            const isDir = isDirectorOnly(user);
+            const staffFilter = document.getElementById('workPlanStaffFilter')?.value || 'ALL';
+
+            const plansInWeek = (operationsList || []).filter(o => {
+                if (o.kind !== 'work_plan') return false;
+                if (!o.date || o.date < weekStart || o.date > weekEnd) return false;
+                if (staffFilter !== 'ALL' && o.staffId !== staffFilter && o.staffId !== 'ALL') return false;
+                return true;
+            });
+
+            const headerCols = weekDates.map((d, idx) => {
+                const isToday = d === TODAY_STR;
+                return `<th class="px-2 py-2 border-b border-l border-slate-200 min-w-[140px] text-center align-top ${isToday ? 'bg-amber-100 text-amber-950' : 'bg-slate-100 text-slate-800'}">
+                    <div class="font-extrabold text-[11px] uppercase">${WORK_PLAN_DAY_NAMES[idx]}</div>
+                    <div class="font-mono text-[10.5px] font-bold ${isToday ? 'text-amber-800' : 'text-slate-500'}">${escHtml(fmtShortVN(d))}${isToday ? ' • Hôm nay' : ''}</div>
+                </th>`;
+            }).join('');
+
+            const bodyRows = WORK_PLAN_SHIFTS.map(sh => {
+                const cells = weekDates.map(d => {
+                    const isToday = d === TODAY_STR;
+                    const cellItems = plansInWeek
+                        .filter(p => p.date === d && (p.shift || 'SANG') === sh.key)
+                        .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
+
+                    const cards = cellItems.map(p => `
+                        <div class="p-1.5 rounded-xl border ${sh.badge} text-left space-y-1 shadow-2xs">
+                            <div class="flex items-start justify-between gap-1">
+                                <span class="font-extrabold text-[10px] leading-tight">${p.staffId === 'ALL' ? '👥 ' : '👤 '}${escHtml(p.staffName || 'Nhân viên')}</span>
+                                ${isDir ? `
+                                <span class="flex items-center gap-1 shrink-0">
+                                    <button type="button" onclick="editWorkPlanItem('${escHtml(p.id)}')" title="Sửa" class="text-[10px] text-indigo-700 hover:text-indigo-950 font-bold"><i class="fa-solid fa-pen"></i></button>
+                                    <button type="button" onclick="deleteWorkPlanItem('${escHtml(p.id)}')" title="Xóa" class="text-[10px] text-rose-600 hover:text-rose-800 font-bold"><i class="fa-solid fa-trash"></i></button>
+                                </span>` : ''}
+                            </div>
+                            <p class="text-[10.5px] font-semibold text-slate-800 leading-snug whitespace-pre-wrap break-words">${escHtml(p.content || '')}</p>
+                        </div>`).join('');
+
+                    const addBtn = isDir
+                        ? `<button type="button" onclick="prefillWorkPlanCell('${d}','${sh.key}')" class="w-full py-1 rounded-lg border border-dashed border-slate-300 text-[10px] font-bold text-slate-400 hover:text-indigo-700 hover:border-indigo-400 hover:bg-indigo-50/40 transition">+ Thêm</button>`
+                        : (!cards ? `<div class="text-center text-[10px] text-slate-300 py-2">—</div>` : '');
+
+                    return `<td class="p-1.5 border-b border-l border-slate-200 align-top ${isToday ? 'bg-amber-50/40' : 'bg-white'}">
+                        <div class="space-y-1.5">${cards}${addBtn}</div>
+                    </td>`;
+                }).join('');
+
+                return `<tr>
+                    <th class="px-2.5 py-2 border-b border-slate-200 bg-slate-50 text-left align-top sticky left-0 z-10 min-w-[82px] shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+                        <div class="font-extrabold text-[11px] text-slate-800 whitespace-nowrap">${sh.icon} ${escHtml(sh.label)}</div>
+                    </th>
+                    ${cells}
+                </tr>`;
+            }).join('');
+
+            wrap.innerHTML = `<table class="w-full border-collapse text-xs">
+                <thead>
+                    <tr>
+                        <th class="px-2.5 py-2 border-b border-slate-200 bg-slate-200 text-left font-extrabold text-[10.5px] uppercase text-slate-800 sticky left-0 z-20 min-w-[82px]">Buổi</th>
+                        ${headerCols}
+                    </tr>
+                </thead>
+                <tbody>${bodyRows}</tbody>
+            </table>`;
+
+            if (sumEl) {
+                sumEl.innerText = `Tổng cộng tuần ${fmtVNDate(weekStart)} – ${fmtVNDate(weekEnd)}: ${plansInWeek.length} lượt phân công${staffFilter !== 'ALL' ? ' (đang lọc theo nhân viên)' : ''}.`;
+            }
+        }
+
         Object.assign(window, {
+            openWorkPlanModal,
+            closeWorkPlanModal,
+            shiftWorkPlanWeek,
+            resetWorkPlanToThisWeek,
+            onWorkPlanJumpDateChange,
+            resetWorkPlanForm,
+            prefillWorkPlanCell,
+            editWorkPlanItem,
+            saveWorkPlanItem,
+            deleteWorkPlanItem,
+            renderWorkPlanBoard,
             hideToast,
             readMoneyVND,
             saveKblReceiptRecord,
