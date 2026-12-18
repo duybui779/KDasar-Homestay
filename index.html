@@ -3492,6 +3492,34 @@
             }
         }
 
+        // ================= DEBOUNCE RENDER CHỐNG ĐỨNG MÁY REALTIME =================
+        let _internalRenderTimer = null;
+        let _publicRenderTimer = null;
+        let _webCacheTimer = null;
+        function scheduleInternalRender(delay = 120) {
+            if (!isInternalSession) return;
+            clearTimeout(_internalRenderTimer);
+            _internalRenderTimer = setTimeout(() => {
+                _internalRenderTimer = null;
+                if (isInternalSession) renderInternalApp();
+            }, delay);
+        }
+        function schedulePublicRender(delay = 180) {
+            if (isInternalSession) return;
+            clearTimeout(_publicRenderTimer);
+            _publicRenderTimer = setTimeout(() => {
+                _publicRenderTimer = null;
+                if (!isInternalSession) renderPublicWebsite();
+            }, delay);
+        }
+        function scheduleSaveWebCache(delay = 600) {
+            clearTimeout(_webCacheTimer);
+            _webCacheTimer = setTimeout(() => {
+                _webCacheTimer = null;
+                saveWebCacheToLocal();
+            }, delay);
+        }
+
         // ================= LẮNG NGHE DỮ LIỆU FIRESTORE REALTIME =================
         function attachFirestoreListeners() {
             if (!db || listenersAttached) return;
@@ -3525,9 +3553,9 @@
                     migrateLegacyEmbeddedMediaIfNeeded(data);
                 }
                 rebuildEffectiveWebLists();
-                saveWebCacheToLocal();
-                renderPublicWebsite();
-                if (isInternalSession) renderInternalApp();
+                scheduleSaveWebCache();
+                schedulePublicRender();
+                scheduleInternalRender();
             }, err => {
                 cloudWebLoaded = true;
                 renderPublicWebsite();
@@ -3538,8 +3566,8 @@
                 cloudWebLoaded = true;
                 snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
                 rebuildEffectiveWebLists();
-                saveWebCacheToLocal();
-                renderPublicWebsite();
+                scheduleSaveWebCache();
+                schedulePublicRender();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_media:', err.code || err.message));
 
@@ -3547,8 +3575,8 @@
                 cloudWebLoaded = true;
                 webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
                 rebuildEffectiveWebLists();
-                saveWebCacheToLocal();
-                renderPublicWebsite();
+                scheduleSaveWebCache();
+                schedulePublicRender();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_rooms:', err.code || err.message));
 
@@ -3556,57 +3584,57 @@
                 cloudWebLoaded = true;
                 webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
                 rebuildEffectiveWebLists();
-                saveWebCacheToLocal();
-                renderPublicWebsite();
+                scheduleSaveWebCache();
+                schedulePublicRender();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_gallery:', err.code || err.message));
 
             onSnapshot(pubCol('bookings'), snap => {
                 bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot bookings:', err.code || err.message));
 
             onSnapshot(pubCol('ledger'), snap => {
                 ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot ledger:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_items'), snap => {
                 fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot fnb_items:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_purchases'), snap => {
                 fnbPurchasesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot fnb_purchases:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_movements'), snap => {
                 fnbMovementsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot fnb_movements:', err.code || err.message));
 
             onSnapshot(pubCol('fnb_logs'), snap => {
                 fnbLogsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot fnb_logs:', err.code || err.message));
 
             onSnapshot(pubCol('invoices'), snap => {
                 invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot invoices:', err.code || err.message));
 
             onSnapshot(pubCol('staff'), snap => {
                 staffList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) {
                     ensureLoggedStaffProfileExists();
-                    renderInternalApp();
+                    scheduleInternalRender();
                 }
             }, err => console.warn('Snapshot staff:', err.code || err.message));
 
             onSnapshot(pubCol('operations'), snap => {
                 operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                if (isInternalSession) renderInternalApp();
+                scheduleInternalRender();
             }, err => console.warn('Snapshot operations:', err.code || err.message));
 
             onSnapshot(pubCol('web_analytics'), snap => {
@@ -4707,7 +4735,11 @@
             });
             const btn = document.querySelector(`.bnav[data-t="${t}"]`);
             if (btn) { btn.classList.add('text-indigo-600', 'font-bold'); btn.classList.remove('text-slate-400'); }
-            if (t === 'inbox') markInternalChatsSeen();
+            if (t === 'calendar') { renderWebPendingRequests(); renderCalendarMatrix(); updateBookingPreview(); }
+            if (t === 'rooms') renderRoomsTab();
+            if (t === 'dash') renderDashTab();
+            if (t === 'inv') renderInvTab();
+            if (t === 'inbox') { renderWebPendingRequests(); markInternalChatsSeen(); }
             if (t === 'fin') renderFinTab();
             if (t === 'webcms') populateWebsiteCmsEditor();
             if (t === 'account') renderAccountTab();
@@ -12707,13 +12739,23 @@
 
             updateTopNotificationBar();
 
-            renderWebPendingRequests();
-            renderCalendarMatrix();
-            renderRoomsTab();
-            updateBookingPreview();
-            renderDashTab();
-            renderInvTab();
-            renderFinTab();
+            if (activeTab === 'calendar') {
+                renderWebPendingRequests();
+                renderCalendarMatrix();
+                updateBookingPreview();
+            } else if (activeTab === 'rooms') {
+                renderRoomsTab();
+            } else if (activeTab === 'dash') {
+                renderDashTab();
+            } else if (activeTab === 'inv') {
+                renderInvTab();
+            } else if (activeTab === 'fin') {
+                renderFinTab();
+            } else if (activeTab === 'inbox') {
+                renderWebPendingRequests();
+            } else if (activeTab === 'account') {
+                renderAccountTab();
+            }
             if (!document.getElementById('docArchiveModal')?.classList.contains('hidden')) renderDocArchiveList();
         }
 
@@ -15596,12 +15638,13 @@
                 btn.disabled = true;
                 btn.innerText = '⏳ Đang lưu lên hệ thống...';
             }
+            const cb = currentPaymentReceiptConfirmCb;
+            currentPaymentReceiptConfirmCb = null;
             try {
-                const cb = currentPaymentReceiptConfirmCb;
-                currentPaymentReceiptConfirmCb = null;
                 await cb();
                 closePaymentReceiptModal();
             } catch (err) {
+                currentPaymentReceiptConfirmCb = cb;
                 console.error('confirmAndSavePaymentReceipt error:', err);
                 toast('❌ Lỗi lưu hệ thống: ' + (err?.message || err?.code || 'không rõ'));
                 if (btn) {
