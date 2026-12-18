@@ -15469,6 +15469,11 @@
                 const timeRange = (data.checkIn && data.checkOut)
                     ? `${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)} ➔ ${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
                     : '-';
+                const roomCostInlineHtml = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
+                    ? `<div class="pl-3 space-y-0.5">
+                        ${data.roomBreakdown.map(rb => `<div class="flex justify-between text-[11px] text-slate-600"><span>- Phòng <b>${escHtml(rb.roomLabel)}</b> (${rb.nights || data.nights || 1} đêm):</span><span class="font-semibold">${money(rb.baseRoomCost !== undefined ? rb.baseRoomCost : (rb.roomCost || 0))}</span></div>`).join('')}
+                       </div>`
+                    : '';
                 const ordersInlineHtml = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
                     ? `<div class="pl-3 space-y-1">
                         ${data.roomBreakdown.map(rb => {
@@ -15503,7 +15508,7 @@
 
                     ${(data.isOta && data.hideOtaDeductions) ? `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
                         ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">${(data.fnbSum || 0) > 0 ? '+' + money(data.fnbSum) : '0đ'}</span></div>${ordersInlineHtml}` : ''}
@@ -15516,7 +15521,7 @@
                     </div>` : (data.isOta ? `
                     <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1 text-xs">
                         <span class="text-[10px] font-extrabold text-purple-900 uppercase block">🌐 Đối soát sàn OTA (${escHtml(data.source || 'OTA')}${data.otaCode ? ` • #${escHtml(data.otaCode)}` : ''})</span>
-                        <div class="flex justify-between"><span class="text-slate-600">Giá phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
                         ${(data.otaDiscount || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><span class="font-bold">-${money(data.otaDiscount)}</span></div>` : ''}
@@ -15537,7 +15542,7 @@
                         ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
                     </div>` : `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
                         ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
