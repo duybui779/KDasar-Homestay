@@ -4753,7 +4753,7 @@
             standardCheckOut: '12:00',
             early1From: '12:00', early1To: '14:00', early1Pct: 0,
             early2From: '09:00', early2To: '12:00', early2Pct: 20,
-            early3From: '06:00', early3To: '09:00', early3Pct: 50,
+            early3From: '05:00', early3To: '09:00', early3Pct: 50,
             late1From: '13:00', late1To: '15:00', late1Pct: 20,
             late2From: '15:00', late2To: '17:00', late2Pct: 50,
             late3From: '17:00', late3To: '23:59', late3Pct: 100
@@ -4785,9 +4785,10 @@
             if (!bk || todayISO !== bk.checkIn) return null;
             const m = hhmmToMinutes(nowHHMM);
             const unitPrice = getBookingUnitPrice(bk);
-            if (m >= hhmmToMinutes(pol.early3From) && m < hhmmToMinutes(pol.early3To)) {
+            const early3StartStr = (hhmmToMinutes(pol.early3From || '05:00') > hhmmToMinutes('05:00')) ? '05:00' : (pol.early3From || '05:00');
+            if (m >= hhmmToMinutes(early3StartStr) && m < hhmmToMinutes(pol.early3To)) {
                 const pct = Number(pol.early3Pct || 50);
-                return { tier: 'early3', pct, fee: Math.round(unitPrice * Math.max(0, pct) / 100), label: `Check-in sớm ${pol.early3From}–${pol.early3To}`, nowHHMM };
+                return { tier: 'early3', pct, fee: Math.round(unitPrice * Math.max(0, pct) / 100), label: `Check-in sớm ${early3StartStr}–${pol.early3To}`, nowHHMM };
             }
             if (m >= hhmmToMinutes(pol.early2From) && m < hhmmToMinutes(pol.early2To)) {
                 const pct = Number(pol.early2Pct || 20);
@@ -4976,9 +4977,9 @@
             const otaDiscount = parseVndNumber(bk.otaDiscount || 0);
             const otaCommission = parseVndNumber(bk.otaCommission || 0);
             const otaTax = parseVndNumber(bk.otaTax || 0);
-            const otaNetRoom = isOta ? Math.max(0, roomCost - otaDiscount - otaCommission - otaTax) : roomCost;
+            const otaNetRoom = isOta ? Math.max(0, baseRoomCost - otaDiscount - otaCommission - otaTax) : roomCost;
             const grandTotal = Math.max(0, roomCost + fnbSum - disc);
-            const remain = Math.max(0, grandTotal - dep - prepaid);
+            const remain = isOta ? Math.max(0, fnbSum + sur.roomSurchargeTotal - disc - dep - prepaid) : Math.max(0, grandTotal - dep - prepaid);
             return {
                 nights, unitPrice, defPrice, baseRoomCost, roomCost,
                 fnbSum, disc, dep, prepaid, grandTotal, remain,
@@ -6437,6 +6438,13 @@
                     ? parseVndNumber(rawCustomPrice)
                     : defaultUnitPrice);
             const otaCode = isOta ? (document.getElementById('bookOtaCode')?.value.trim().toUpperCase() || '') : '';
+            if (isOta && otaCode) {
+                const dupOta = (bookingsList || []).find(b => b.status !== 'cancelled' && String(b.otaCode || '').trim().toUpperCase() === otaCode);
+                if (dupOta) {
+                    toast(`⛔ Mã OTA "${otaCode}" đã đặt trên hệ thống rồi (${dupOta.guest || 'Khách'} • ${dupOta.isFullHome ? configState.fullHomeName : dupOta.roomId} • ${fmtVNDate(dupOta.checkIn)} → ${fmtVNDate(dupOta.checkOut)}). Không thể trùng lịch lần 2!`);
+                    return;
+                }
+            }
             const finalGuest = guest || (isOta ? `Khách ${src}${otaCode ? ' #' + otaCode : ''}` : '');
             const otaDiscount = isOta ? parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0) : 0;
             const otaCommission = isOta ? parseVndNumber(document.getElementById('bookOtaComm')?.value || 0) : 0;
@@ -6642,33 +6650,38 @@
                 actionHtml += `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-bold mb-2">⏳ Đã gửi lệnh Trả cọc (${pendingRefundReq.by}${pendingRefundReq.requestedAtText ? ` • ${pendingRefundReq.requestedAtText}` : ''}) — Đang chờ Giám đốc duyệt trong Hộp thư.</div>`;
             }
             if (bk.status !== 'checked_out' && bk.status !== 'cancelled') {
+                const _nowCi = new Date();
+                const _nowISO = _nowCi.getFullYear() + '-' + String(_nowCi.getMonth() + 1).padStart(2, '0') + '-' + String(_nowCi.getDate()).padStart(2, '0');
+                const _nowHHMM = String(_nowCi.getHours()).padStart(2, '0') + ':' + String(_nowCi.getMinutes()).padStart(2, '0');
+                const canShowCheckInBtn = bk.status === 'booked' && bk.checkIn && (_nowISO > bk.checkIn || (_nowISO === bk.checkIn && hhmmToMinutes(_nowHHMM) >= hhmmToMinutes('05:00')));
+
                 if (isBeforeCheckIn) {
-                    actionHtml += `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-bold">⏳ Chưa tới ngày nhận phòng (${fmtVNDate(bk.checkIn)}). Chỉ hiển thị nút xử lý trả cọc${isDir ? ' &amp; chuyển phòng' : ''}.</p>`;
-                    actionHtml += `<div class="grid ${isDir ? 'grid-cols-2' : 'grid-cols-1'} gap-2">`;
+                    actionHtml += `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-bold">⏳ Chưa tới giờ nhận phòng (mở từ 05:00 sáng ${fmtVNDate(bk.checkIn)}).</p>`;
                     if (isDir) {
+                        actionHtml += `<div class="grid grid-cols-2 gap-2">`;
                         actionHtml += `<button type="button" onclick="openTransferRoomModal('${bk.id}')" class="bg-purple-700 text-white py-2.5 rounded-xl font-extrabold">🔄 Chuyển phòng</button>`;
-                        actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="bg-rose-600 text-white py-2.5 rounded-xl font-extrabold">💸 Trả cọc</button>`;
-                    } else {
-                        actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="bg-amber-100 text-amber-900 border border-amber-300 py-2.5 rounded-xl font-bold text-[11px]">📨 Trình GĐ xử lý trả cọc</button>`;
+                        actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="bg-rose-600 text-white py-2.5 rounded-xl font-extrabold">💸 Trả cọc (2 GĐ)</button>`;
+                        actionHtml += `</div>`;
                     }
-                    actionHtml += `</div>`;
                 } else {
+                    if (bk.status === 'booked' && !canShowCheckInBtn) {
+                        actionHtml += `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-2.5 py-1.5 font-bold mb-1.5">🔒 Hiện tại là ${_nowHHMM}. Nút <b>Nhận phòng</b> chỉ hiển thị từ <b>05:00 sáng</b> ngày ${fmtVNDate(bk.checkIn)}.</p>`;
+                    }
                     actionHtml += `<div class="grid grid-cols-2 gap-2">`;
                     if (bk.status === 'booked') {
-                        actionHtml += `<button type="button" onclick="checkInFromCal('${bk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🔑 Nhận phòng</button>`;
+                        if (canShowCheckInBtn) {
+                            actionHtml += `<button type="button" onclick="checkInFromCal('${bk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🔑 Nhận phòng</button>`;
+                        }
                     } else {
                         actionHtml += `<button type="button" onclick="openRecordPrepaidModal('${bk.id}')" class="bg-sky-600 text-white py-2 rounded-xl font-extrabold">💵 Thu trước</button>`;
+                        actionHtml += `<button type="button" onclick="openCheckoutModal('${bk.id}')" class="bg-emerald-600 text-white py-2 rounded-xl font-extrabold">✅ Trả phòng</button>`;
                     }
-                    actionHtml += `<button type="button" onclick="openCheckoutModal('${bk.id}')" class="bg-emerald-600 text-white py-2 rounded-xl font-extrabold">✅ Trả phòng</button>`;
                     actionHtml += `<button type="button" onclick="openExtendStayModal('${bk.id}')" class="bg-amber-500 text-slate-950 py-2 rounded-xl font-extrabold">➕ Ở thêm ngày</button>`;
                     if (isDir) {
                         actionHtml += `<button type="button" onclick="openTransferRoomModal('${bk.id}')" class="bg-purple-700 text-white py-2 rounded-xl font-extrabold">🔄 Chuyển phòng</button>`;
-                    } else if (bk.status === 'booked') {
-                        actionHtml += `<button type="button" onclick="requestRefundFromStaff('${bk.id}')" class="bg-amber-100 text-amber-900 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">📨 Trình GĐ trả cọc</button>`;
                     }
-
                     if (isDir && bk.status === 'booked') {
-                        actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="col-span-2 bg-rose-600 text-white py-2 rounded-xl font-extrabold">💸 Hủy &amp; Trả cọc</button>`;
+                        actionHtml += `<button type="button" onclick="openRefundCancelDepositModal('${bk.id}')" class="col-span-2 bg-rose-600 text-white py-2 rounded-xl font-extrabold">💸 Hủy &amp; Trả cọc (2 GĐ)</button>`;
                     }
                     actionHtml += `</div>`;
                 }
@@ -6730,7 +6743,7 @@
                 return;
             }
 
-            const needConsensus = requiresMultiExecApproval();
+            const needConsensus = requiresMultiExecApproval() || countExecutives() >= 2;
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const depAmt = parseVndNumber(bk.dep || 0);
             const consensusBanner = needConsensus
@@ -6956,6 +6969,17 @@
             document.getElementById('bookingDetailModal').classList.add('hidden');
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
+            const nowObj = new Date();
+            const nowISO = nowObj.getFullYear() + '-' + String(nowObj.getMonth() + 1).padStart(2, '0') + '-' + String(nowObj.getDate()).padStart(2, '0');
+            const nowHHMM = String(nowObj.getHours()).padStart(2, '0') + ':' + String(nowObj.getMinutes()).padStart(2, '0');
+            if (bk.checkIn && nowISO < bk.checkIn) {
+                toast(`🔒 Chưa đến ngày nhận phòng (${fmtVNDate(bk.checkIn)}). Nhận phòng mở từ 05:00 sáng ngày nhận phòng!`);
+                return;
+            }
+            if (bk.checkIn && nowISO === bk.checkIn && hhmmToMinutes(nowHHMM) < hhmmToMinutes('05:00')) {
+                toast(`🔒 Hiện tại là ${nowHHMM}. Phòng sẽ mở cho nhận phòng từ 05:00 sáng ngày ${fmtVNDate(bk.checkIn)} (kèm phụ thu sớm theo quy định)!`);
+                return;
+            }
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const curPre = parseVndNumber(bk.prepaid || 0);
             const isOtaBk = !!(bk.isOta || isOtaSource(bk.source));
@@ -6991,6 +7015,15 @@
                     </div>
                  </div>` : ''}
                  ${earlyNoticeHtml}
+                 ${!bk.isFullHome ? `
+                 <div class="p-2.5 rounded-xl bg-purple-50/60 border border-purple-200 space-y-1">
+                    <label class="text-[10px] font-extrabold text-purple-900 uppercase block">🔄 Chuyển phòng khi nhận phòng (nếu cần):</label>
+                    <select id="checkInSwitchRoomSel" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-purple-950">
+                        <option value="">Giữ nguyên ${escHtml(roomLabel)}</option>
+                        ${(configState.rooms || []).filter(r => r.id !== bk.roomId && isRoomFreeBetween(r.id, bk.checkIn, bk.checkOut, [bk.id])).map(r => `<option value="${r.id}">Chuyển sang ${escHtml(r.id)} - ${escHtml(r.name)} (${money(r.price)}/đêm)</option>`).join('')}
+                    </select>
+                    <p class="text-[10px] text-purple-700">Nếu chọn phòng khác, hệ thống sẽ hỏi <b>xác nhận lại</b> trước khi chuyển để tránh bấm nhầm.</p>
+                 </div>` : ''}
                  <div>
                     <label class="text-[10px] font-bold text-sky-800 uppercase block mb-0.5">Thu trước khi nhận phòng (VNĐ — để 0 nếu chưa thu):</label>
                     <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="400.000" class="w-full border-2 border-sky-300 rounded-xl p-2.5 font-extrabold text-sky-900 bg-sky-50/30">
@@ -7023,6 +7056,18 @@
                         patch.guest = gName;
                         patch.year = gYear;
                         patch.phone = gPhone;
+                    }
+                    const switchRoomId = (!bk.isFullHome && document.getElementById('checkInSwitchRoomSel')) ? document.getElementById('checkInSwitchRoomSel').value : '';
+                    if (switchRoomId && switchRoomId !== bk.roomId) {
+                        const targetRm = (configState.rooms || []).find(r => r.id === switchRoomId);
+                        const targetLbl = targetRm ? `${targetRm.id} - ${targetRm.name}` : switchRoomId;
+                        const confirmed = window.confirm(`Xác nhận chuyển khách ${patch.guest || bk.guest || ''} từ ${roomLabel} sang ${targetLbl} và tiến hành NHẬN PHÒNG?`);
+                        if (!confirmed) {
+                            toast('Đã hủy thao tác chuyển phòng & nhận phòng.');
+                            return false;
+                        }
+                        patch.roomId = switchRoomId;
+                        patch.note = (patch.note || bk.note ? (patch.note || bk.note) + ' | ' : '') + `[Chuyển từ ${bk.roomId} → ${switchRoomId} khi nhận phòng]`;
                     }
                     const addAmt = parseVndNumber(document.getElementById('checkInPrepaidInp')?.value || 0);
                     const newPrepaid = curPre + addAmt;
@@ -7780,7 +7825,7 @@
             const isDebt = (payMode === 'debt');
             const isOtaReceivable = (payMode === 'ota_receivable');
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
-            const otaLocalExtra = isOta ? Math.max(0, fnbSum - disc - prepaid) : 0;
+            const otaLocalExtra = isOta ? Math.max(0, fnbSum + roomSurchargeTotal - disc - prepaid) : 0;
 
             const cleanOrders = (bk.orders || []).map(o => ({
                 fnbId: o.fnbId ?? '',
