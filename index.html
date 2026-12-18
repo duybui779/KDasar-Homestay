@@ -6856,6 +6856,16 @@
             });
         }
 
+        function getGroupBookings(bk) {
+            if (!bk) return [];
+            const gid = bk.groupBookingId;
+            if (!gid) return [bk];
+            const list = bookingsList.filter(b => b.groupBookingId === gid && b.status !== 'cancelled');
+            if (!list.length) return [bk];
+            return list.sort((a, b) => String(a.roomId || '').localeCompare(String(b.roomId || ''), undefined, { numeric: true }));
+        }
+        window.getGroupBookings = getGroupBookings;
+
         function openBookingDetail(bkId) {
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
@@ -6875,7 +6885,21 @@
                     </div>`).join('')
                 : '';
 
+            const _detGroupBks = getGroupBookings(bk);
+            const _detGroupHtml = _detGroupBks.length > 1 ? `
+                <div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-[11px] space-y-1">
+                    <div class="font-extrabold text-indigo-900">👥 Đặt cùng đoàn (${_detGroupBks.length} phòng):</div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${_detGroupBks.map(gb => {
+                            const gLbl = gb.isFullHome ? 'Nguyên căn' : getRoomDisplayName(gb.roomId, false);
+                            const gSt = gb.status === 'checked_out' ? 'Đã trả' : (gb.status === 'checked_in' ? 'Đang ở' : 'Đã đặt');
+                            const gCls = gb.id === bk.id ? 'bg-indigo-600 text-white border-indigo-600' : (gb.status === 'checked_in' ? 'bg-emerald-50 text-emerald-800 border-emerald-300' : 'bg-white text-slate-700 border-slate-300');
+                            return `<button type="button" onclick="openBookingDetail('${gb.id}')" class="px-2 py-0.5 rounded-lg border font-bold text-[10px] ${gCls}">${escHtml(gLbl)} (${gSt})</button>`;
+                        }).join('')}
+                    </div>
+                </div>` : '';
             document.getElementById('bookingDetailBody').innerHTML = `
+                ${_detGroupHtml}
                 <p>Phòng: <b class="text-rose-700">${roomLabel}</b> • Nguồn: <b>${bk.source}</b>${bk.otaCode ? ` • Mã OTA: <b class="text-purple-700">${bk.otaCode}</b>` : ''}</p>
                 <p>Khách (Che họ đệm): <b>${mask(bk.guest)} ${bk.year ? `(${bk.year})` : ''}</b></p>
                 <p>Từ: <b>${activePol.standardCheckIn} ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>${activePol.standardCheckOut} ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
@@ -7319,7 +7343,12 @@
                 toast(`🔒 Hiện tại là ${nowHHMM}. Phòng sẽ mở cho nhận phòng từ 05:00 sáng ngày ${fmtVNDate(bk.checkIn)} (kèm phụ thu sớm theo quy định)!`);
                 return;
             }
-            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const groupBookedBks = getGroupBookings(bk).filter(b => b.status === 'booked');
+            const isGroupCheckIn = groupBookedBks.length > 1;
+            const targetGroupBks = isGroupCheckIn ? groupBookedBks : [bk];
+            const roomLabel = isGroupCheckIn
+                ? targetGroupBks.map(b => b.isFullHome ? 'Nguyên căn' : getRoomDisplayName(b.roomId, false)).join(', ')
+                : (bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false));
             const curPre = parseVndNumber(bk.prepaid || 0);
             const isOtaBk = !!(bk.isOta || isOtaSource(bk.source));
             const needsGuestInfo = isOtaBk || !bk.phone || String(bk.guest || '').startsWith('Khách ');
@@ -7332,10 +7361,49 @@
                     <p>Khung: <b>${escHtml(rtEarly.label)}</b> • Phụ thu: <b>${rtEarly.pct}%</b> (${money(rtEarly.fee)})</p>
                     <p class="text-[10px] text-sky-800 font-semibold">${rtEarly.fee > 0 ? 'Vui lòng thông báo khách mức phụ thu này (tính vào Doanh thu phòng) trước khi bấm xác nhận.' : 'Mức phụ thu 0đ theo quy định hiện hành.'}</p>
                 </div>` : '';
+            window._activeCheckInGroupBks = targetGroupBks;
+            window.recalcGroupCheckInAmt = function() {
+                const list = window._activeCheckInGroupBks || [];
+                const checkedIds = Array.from(document.querySelectorAll('.ci-group-room-chk:checked')).map(el => el.value);
+                const sel = list.length > 1 ? list.filter(b => checkedIds.includes(b.id)) : list;
+                let baseSum = 0, earlySum = 0, depSum = 0, preSum = 0;
+                sel.forEach(b => {
+                    const cb = calcBookingBilling(b);
+                    const e = detectRealtimeEarlyCheckIn(b);
+                    baseSum += Number(cb.baseRoomCost || 0);
+                    earlySum += Number(e ? e.fee : (cb.earlyCheckInFee || 0));
+                    depSum += Number(cb.dep || 0);
+                    preSum += Number(cb.prepaid || 0);
+                });
+                const rem = Math.max(0, baseSum + earlySum - depSum - preSum);
+                const inp = document.getElementById('checkInPrepaidInp');
+                if (inp && !isOtaBk) inp.value = formatVndDots(rem);
+                const roomCostEl = document.getElementById('ciGrpRoomCostTxt');
+                if (roomCostEl) roomCostEl.innerText = money(baseSum + earlySum);
+                const depEl = document.getElementById('ciGrpDepTxt');
+                if (depEl) depEl.innerText = '-' + money(depSum);
+                const preEl = document.getElementById('ciGrpPreTxt');
+                if (preEl) preEl.innerText = '-' + money(preSum);
+            };
+            const groupCheckInHtml = isGroupCheckIn ? `
+                <div class="p-2.5 rounded-xl bg-indigo-50 border-2 border-indigo-300 space-y-1.5">
+                    <span class="text-[10px] font-extrabold text-indigo-900 uppercase block">👥 Đoàn đặt ${targetGroupBks.length} phòng — Nhận song song:</span>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        ${targetGroupBks.map(gb => {
+                            const gLbl = gb.isFullHome ? 'Nguyên căn' : getRoomDisplayName(gb.roomId, false);
+                            const gBill = calcBookingBilling(gb);
+                            return `<label class="flex items-center gap-1.5 p-2 rounded-lg bg-white border border-indigo-200 text-[11px] font-bold text-indigo-950 cursor-pointer">
+                                <input type="checkbox" class="ci-group-room-chk w-4 h-4 accent-indigo-600" value="${gb.id}" checked onchange="recalcGroupCheckInAmt()">
+                                <span>Phòng ${escHtml(gLbl)} <span class="block text-[9.5px] font-semibold text-slate-500">${money(gBill.baseRoomCost)}</span></span>
+                            </label>`;
+                        }).join('')}
+                    </div>
+                    <p class="text-[10px] text-indigo-800">Mặc định chọn tất cả phòng để tránh sót lịch. Bỏ tích nếu chỉ nhận trước 1 phòng.</p>
+                </div>` : '';
             openActionModal(
-                '🔑 Xác Nhận Nhận Phòng',
+                isGroupCheckIn ? `🔑 Nhận Phòng Cùng Đoàn (${targetGroupBks.length} phòng)` : '🔑 Xác Nhận Nhận Phòng',
                 `${roomLabel} (${bk.source || 'Trực tiếp'}${bk.otaCode ? ' #' + bk.otaCode : ''}). ${needsGuestInfo ? 'Nhập đầy đủ thông tin khách khi nhận phòng để đồng bộ hệ thống:' : `Khách ${mask(bk.guest)} nhận phòng:`}`,
-                `${needsGuestInfo ? `
+                `${groupCheckInHtml}${needsGuestInfo ? `
                  <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2">
                     <span class="text-[10px] font-extrabold text-indigo-900 uppercase block">👤 Thông tin khách nhận phòng (${bk.source || 'OTA'})</span>
                     <div>
@@ -7354,7 +7422,7 @@
                     </div>
                  </div>` : ''}
                  ${earlyNoticeHtml}
-                 ${!bk.isFullHome ? `
+                 ${(!bk.isFullHome && !isGroupCheckIn) ? `
                  <div class="p-2.5 rounded-xl bg-purple-50/60 border border-purple-200 space-y-1">
                     <label class="text-[10px] font-extrabold text-purple-900 uppercase block">🔄 Chuyển phòng khi nhận phòng (nếu cần):</label>
                     <select id="checkInSwitchRoomSel" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-purple-950">
@@ -7364,16 +7432,25 @@
                     <p class="text-[10px] text-purple-700">Nếu chọn phòng khác, hệ thống sẽ hỏi <b>xác nhận lại</b> trước khi chuyển để tránh bấm nhầm.</p>
                  </div>` : ''}
                  ${(() => {
-                    const _ciBill = calcBookingBilling(bk);
-                    const _ciRemain = isOtaBk ? 0 : Math.max(0, Number(_ciBill.remain || 0));
+                    let _ciBase = 0, _ciEarly = 0, _ciDep = 0, _ciPre = 0, _ciNights = 1;
+                    targetGroupBks.forEach(gb => {
+                        const _cb = calcBookingBilling(gb);
+                        const _e = detectRealtimeEarlyCheckIn(gb);
+                        _ciBase += Number(_cb.baseRoomCost || 0);
+                        _ciEarly += Number(_e ? _e.fee : (_cb.earlyCheckInFee || 0));
+                        _ciDep += Number(_cb.dep || 0);
+                        _ciPre += Number(_cb.prepaid || 0);
+                        _ciNights = _cb.nights || _ciNights;
+                    });
+                    const _ciRemain = isOtaBk ? 0 : Math.max(0, _ciBase + _ciEarly - _ciDep - _ciPre);
                     if (isOtaBk) {
-                        return `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-bold">🌐 Đơn OTA (${escHtml(bk.source || 'OTA')}): Nhận phòng trực tiếp, không xuất biên lai / phiếu thu. Hệ thống sẽ lưu thời gian &amp; tài khoản bấm nhận phòng để đối soát.</div>
+                        return `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-bold">🌐 Đơn OTA (${escHtml(bk.source || 'OTA')}): Nhận phòng trực tiếp${isGroupCheckIn ? ` (${targetGroupBks.length} phòng cùng lúc)` : ''}, không xuất biên lai / phiếu thu. Hệ thống sẽ lưu thời gian &amp; tài khoản bấm nhận phòng để đối soát.</div>
                                 <input id="checkInPrepaidInp" type="hidden" value="0">`;
                     }
                     return `<div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5">
-                        <div class="flex justify-between text-[11px]"><span class="text-slate-600">Tiền phòng (${_ciBill.nights} đêm):</span><b>${money(_ciBill.baseRoomCost + (_ciBill.earlyCheckInFee || 0))}</b></div>
-                        ${(_ciBill.dep || 0) > 0 ? `<div class="flex justify-between text-[11px] text-emerald-700"><span>Đã cọc trước:</span><b>-${money(_ciBill.dep)}</b></div>` : ''}
-                        ${curPre > 0 ? `<div class="flex justify-between text-[11px] text-sky-700"><span>Đã thu trước:</span><b>-${money(curPre)}</b></div>` : ''}
+                        <div class="flex justify-between text-[11px]"><span class="text-slate-600">Tiền phòng (${isGroupCheckIn ? `${targetGroupBks.length} phòng • ` : ''}${_ciNights} đêm):</span><b id="ciGrpRoomCostTxt">${money(_ciBase + _ciEarly)}</b></div>
+                        ${_ciDep > 0 ? `<div class="flex justify-between text-[11px] text-emerald-700"><span>Đã cọc trước:</span><b id="ciGrpDepTxt">-${money(_ciDep)}</b></div>` : ''}
+                        ${_ciPre > 0 ? `<div class="flex justify-between text-[11px] text-sky-700"><span>Đã thu trước:</span><b id="ciGrpPreTxt">-${money(_ciPre)}</b></div>` : ''}
                         <label class="text-[10px] font-extrabold text-sky-900 uppercase block pt-1 border-t border-sky-200">Số tiền còn lại thu khi nhận phòng (VNĐ):</label>
                         <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(_ciRemain)}" class="w-full border-2 border-sky-400 rounded-xl p-2.5 font-extrabold text-sky-950 bg-white">
                     </div>`;
@@ -7419,21 +7496,64 @@
                         patch.roomId = switchRoomId;
                         patch.note = (patch.note || bk.note ? (patch.note || bk.note) + ' | ' : '') + `[Chuyển từ ${bk.roomId} → ${switchRoomId} khi nhận phòng]`;
                     }
+                    const selectedCiIds = isGroupCheckIn
+                        ? Array.from(document.querySelectorAll('.ci-group-room-chk:checked')).map(el => el.value)
+                        : [bk.id];
+                    const selectedCiBks = isGroupCheckIn ? targetGroupBks.filter(b => selectedCiIds.includes(b.id)) : [bk];
+                    if (!selectedCiBks.length) {
+                        toast('⚠️ Vui lòng tích chọn ít nhất 1 phòng để nhận!');
+                        return false;
+                    }
+                    const selectedRoomLabels = selectedCiBks.map(b => (b.id === bk.id && patch.roomId) ? getRoomDisplayName(patch.roomId, false) : (b.isFullHome ? 'Nguyên căn' : getRoomDisplayName(b.roomId, false))).join(', ');
                     // Đơn OTA: không xuất biên lai hay phiếu thu — chỉ lưu nhận phòng kèm thời gian & tài khoản thao tác
                     if (isOtaBk) {
-                        await updateDoc(pubDoc('bookings', bk.id), patch);
-                        Object.assign(bk, patch);
+                        for (const gb of selectedCiBks) {
+                            const gPatch = { ...patch };
+                            if (gb.id !== bk.id) {
+                                delete gPatch.roomId;
+                                delete gPatch.note;
+                                const gEarly = detectRealtimeEarlyCheckIn(gb);
+                                if (gEarly) {
+                                    gPatch.earlyCheckInTier = gEarly.tier;
+                                    gPatch.earlyCheckInPct = gEarly.pct;
+                                    gPatch.earlyCheckInLabel = gEarly.label;
+                                }
+                            }
+                            await updateDoc(pubDoc('bookings', gb.id), gPatch);
+                            Object.assign(gb, gPatch);
+                        }
                         renderCalendarMatrix();
                         renderRoomsTab();
-                        toast(`✅ Đã nhận phòng OTA (${bk.source || 'OTA'}) • Lúc: ${ciNowText} • TK: ${ciUserName}`);
+                        toast(`✅ Đã nhận ${selectedCiBks.length > 1 ? selectedCiBks.length + ' phòng (' + selectedRoomLabels + ')' : 'phòng'} OTA (${bk.source || 'OTA'}) • Lúc: ${ciNowText} • TK: ${ciUserName}`);
                         return;
                     }
                     const addAmt = parseVndNumber(document.getElementById('checkInPrepaidInp')?.value || 0);
-                    const newPrepaid = curPre + addAmt;
-                    if (addAmt > 0) patch.prepaid = newPrepaid;
+                    const primaryCiBk = selectedCiBks[0];
+                    const primaryCurPre = parseVndNumber(primaryCiBk.prepaid || 0);
+                    const newPrepaidPrimary = primaryCurPre + addAmt;
+                    let totBase = 0, totRoom = 0, totEarly = 0, totFnb = 0, totDisc = 0, totDep = 0, totOldPre = 0, totNights = 1;
+                    selectedCiBks.forEach(gb => {
+                        const gTemp = gb.id === bk.id ? { ...gb, ...patch } : { ...gb, status: 'checked_in' };
+                        const gEarly = detectRealtimeEarlyCheckIn(gb);
+                        if (gEarly) {
+                            gTemp.earlyCheckInTier = gEarly.tier;
+                            gTemp.earlyCheckInPct = gEarly.pct;
+                            gTemp.earlyCheckInLabel = gEarly.label;
+                        }
+                        const gBill = calcBookingBilling(gTemp);
+                        totBase += Number(gBill.baseRoomCost || 0);
+                        totRoom += Number(gBill.roomCost || 0);
+                        totEarly += Number(gBill.earlyCheckInFee || 0);
+                        totFnb += Number(gBill.fnbSum || 0);
+                        totDisc += Number(gBill.disc || 0);
+                        totDep += Number(gBill.dep || 0);
+                        totOldPre += Number(gBill.prepaid || 0);
+                        totNights = gBill.nights || totNights;
+                    });
+                    const totNewPre = totOldPre + addAmt;
+                    const totRemain = Math.max(0, totRoom + totFnb - totDisc - totDep - totNewPre);
                     const tempBk = { ...bk, ...patch };
-                    const activeRoomLabel = tempBk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(tempBk.roomId, false);
-                    const billing = calcBookingBilling(tempBk);
+                    const activeRoomLabel = selectedRoomLabels;
                     const staffUser = getCurrentStaffProfile();
                     const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
                     const previewKblNo = getNextDocCode('KBL/', operationsList);
@@ -7441,7 +7561,7 @@
 
                     openPaymentReceiptModal({
                         voucherMode: shouldEmitKpt ? 'deposit' : 'booking',
-                        title: isOtaBk ? `BIÊN LAI NHẬN PHÒNG (${tempBk.source || 'OTA'})` : (shouldEmitKpt ? 'BIÊN LAI THU TIỀN NHẬN PHÒNG' : 'BIÊN LAI NHẬN PHÒNG'),
+                        title: shouldEmitKpt ? (selectedCiBks.length > 1 ? `BIÊN LAI THU TIỀN NHẬN ${selectedCiBks.length} PHÒNG` : 'BIÊN LAI THU TIỀN NHẬN PHÒNG') : 'BIÊN LAI NHẬN PHÒNG',
                         receiptNo: previewKblNo,
                         qrLabel: shouldEmitKpt ? `Thu tien phong ${previewKblNo}` : undefined,
                         hideOtaDeductions: isOtaBk,
@@ -7452,25 +7572,43 @@
                         source: tempBk.source || 'Trực tiếp',
                         checkIn: tempBk.checkIn,
                         checkOut: tempBk.checkOut,
-                        nights: billing.nights,
-                        baseRoomCost: billing.baseRoomCost,
-                        roomCost: billing.roomCost,
-                        earlyCheckInPct: billing.earlyCheckInPct,
-                        earlyCheckInFee: billing.earlyCheckInFee,
-                        earlyCheckInLabel: billing.earlyCheckInLabel,
-                        fnbSum: billing.fnbSum,
-                        disc: billing.disc,
-                        dep: billing.dep,
-                        prepaid: newPrepaid,
+                        nights: totNights,
+                        baseRoomCost: totBase,
+                        roomCost: totRoom,
+                        earlyCheckInPct: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.pct : 0) : 0,
+                        earlyCheckInFee: totEarly,
+                        earlyCheckInLabel: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.label : '') : 'Phụ thu check-in sớm (gộp đoàn)',
+                        fnbSum: totFnb,
+                        disc: totDisc,
+                        dep: totDep,
+                        prepaid: totNewPre,
                         paidNow: shouldEmitKpt ? addAmt : 0,
-                        remain: isOtaBk ? 0 : billing.remain,
+                        remain: totRemain,
                         note: tempBk.note || '',
                         staffName,
                         createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
                     }, async () => {
                         const realKblCode = await allocateNextDocCode('KBL/');
-                        await updateDoc(pubDoc('bookings', bk.id), patch);
-                        Object.assign(bk, patch);
+                        for (const gb of selectedCiBks) {
+                            const gPatch = { ...patch };
+                            if (gb.id !== bk.id) {
+                                delete gPatch.roomId;
+                                delete gPatch.note;
+                                const gEarly = detectRealtimeEarlyCheckIn(gb);
+                                if (gEarly) {
+                                    gPatch.earlyCheckInTier = gEarly.tier;
+                                    gPatch.earlyCheckInPct = gEarly.pct;
+                                    gPatch.earlyCheckInLabel = gEarly.label;
+                                }
+                            }
+                            if (shouldEmitKpt && gb.id === primaryCiBk.id) {
+                                gPatch.prepaid = newPrepaidPrimary;
+                            } else {
+                                delete gPatch.prepaid;
+                            }
+                            await updateDoc(pubDoc('bookings', gb.id), gPatch);
+                            Object.assign(gb, gPatch);
+                        }
                         let kptCode = '';
                         if (shouldEmitKpt) {
                             kptCode = await recordLedgerEntry(
@@ -7479,15 +7617,15 @@
                                 `Thu tiền nhận phòng ${activeRoomLabel} - ${mask(tempBk.guest)} • Biên lai: ${realKblCode}`,
                                 addAmt,
                                 'booking',
-                                bk.id,
+                                primaryCiBk.id,
                                 TODAY_STR,
                                 { refReceiptCode: realKblCode }
                             );
                         }
                         await saveKblReceiptRecord({
                             receiptCode: realKblCode,
-                            receiptType: isOtaBk ? 'checkin_ota' : 'checkin',
-                            bkId: bk.id,
+                            receiptType: 'checkin',
+                            bkId: primaryCiBk.id,
                             guestName: tempBk.guest || '',
                             phone: tempBk.phone || '',
                             roomLabel: activeRoomLabel,
@@ -7495,14 +7633,14 @@
                             amt: shouldEmitKpt ? addAmt : 0,
                             qrContent: shouldEmitKpt ? `Thu tien phong ${realKblCode}` : '',
                             linkedKptCode: kptCode,
-                            hideOtaDeductions: isOtaBk,
+                            hideOtaDeductions: false,
                             staffName
                         });
                         renderCalendarMatrix();
                         renderRoomsTab();
                         toast(shouldEmitKpt
-                            ? `✅ Đã nhận phòng, lập Biên lai ${realKblCode} & Phiếu thu ${kptCode} (${money(addAmt)})!`
-                            : `✅ Đã nhận phòng & lập Biên lai ${realKblCode} (Không xuất phiếu thu OTA)!`);
+                            ? `✅ Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}), lập Biên lai ${realKblCode} & Phiếu thu ${kptCode} (${money(addAmt)})!`
+                            : `✅ Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}) & lập Biên lai ${realKblCode}!`);
                     });
                 }
             );
@@ -8099,20 +8237,63 @@
                 toast(`⏳ Chưa tới ngày nhận phòng (${fmtVNDate(bk.checkIn)}), không thể trả phòng!`);
                 return;
             }
-            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
-            const { nights, unitPrice, defPrice, roomCost, fnbSum, disc, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom } = calcBookingBilling(bk);
-            const otaLocalExtra = isOta ? Math.max(0, fnbSum - disc - prepaid) : remain;
-            const isAdjusted = unitPrice !== defPrice;
+            const groupCheckedInBks = getGroupBookings(bk).filter(b => b.status === 'checked_in');
+            const coBks = groupCheckedInBks.length > 1 ? groupCheckedInBks : [bk];
+            const isGroupCo = coBks.length > 1;
+            const roomLabel = isGroupCo
+                ? coBks.map(b => b.isFullHome ? 'Nguyên căn' : getRoomDisplayName(b.roomId, false)).join(', ')
+                : (bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false));
 
-            const fnbItemsHtml = (bk.orders && bk.orders.length)
-                ? bk.orders.map(o => `
-                    <div class="flex justify-between items-center py-1 border-b border-dashed border-slate-200 last:border-b-0">
-                        <span>• ${o.name} <b class="text-slate-500">x${o.qty}</b> (${money(o.price)})</span>
-                        <b class="text-indigo-700">${money(Number(o.price) * Number(o.qty))}</b>
-                    </div>`).join('')
-                : `<p class="text-slate-400 italic">Không có phát sinh mì ly, nước suối hay phụ thu.</p>`;
+            let nights = 1, unitPrice = 0, defPrice = 0, roomCost = 0, fnbSum = 0, disc = 0, dep = 0, prepaid = 0, grandTotal = 0, remain = 0;
+            let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaNetRoom = 0, roomSurchargeTotal = 0;
+            const perRoomBills = coBks.map(gb => {
+                const b = calcBookingBilling(gb);
+                const rLbl = gb.isFullHome ? 'Nguyên căn' : getRoomDisplayName(gb.roomId, false);
+                nights = b.nights;
+                unitPrice = b.unitPrice;
+                defPrice = b.defPrice;
+                roomCost += Number(b.roomCost || 0);
+                fnbSum += Number(b.fnbSum || 0);
+                disc += Number(b.disc || 0);
+                dep += Number(b.dep || 0);
+                prepaid += Number(b.prepaid || 0);
+                grandTotal += Number(b.grandTotal || 0);
+                remain += Number(b.remain || 0);
+                roomSurchargeTotal += Number(b.roomSurchargeTotal || 0);
+                if (b.isOta) isOta = true;
+                otaDiscount += Number(b.otaDiscount || 0);
+                otaCommission += Number(b.otaCommission || 0);
+                otaTax += Number(b.otaTax || 0);
+                otaNetRoom += Number(b.otaNetRoom || 0);
+                return { bk: gb, roomLabel: rLbl, bill: b };
+            });
+            remain = Math.max(0, roomCost + fnbSum - disc - dep - prepaid);
+            const otaLocalExtra = isOta ? Math.max(0, fnbSum + roomSurchargeTotal - disc - prepaid) : remain;
+            const isAdjusted = !isGroupCo && unitPrice !== defPrice;
 
-            document.getElementById('coModalSub').innerText = `${roomLabel} • Khách: ${bk.guest || ''}`;
+            const fnbItemsHtml = isGroupCo
+                ? perRoomBills.map(rb => {
+                    const rOrders = rb.bk.orders || [];
+                    const rFnb = Number(rb.bill.fnbSum || 0);
+                    return `<div class="py-1.5 border-b border-dashed border-amber-200 last:border-b-0 space-y-0.5">
+                        <div class="flex justify-between font-extrabold text-amber-950">
+                            <span>🏠 Phòng ${escHtml(rb.roomLabel)}</span>
+                            <span>${rFnb > 0 ? '+' + money(rFnb) : '0đ'}</span>
+                        </div>
+                        ${rOrders.length ? rOrders.map(o => `<div class="pl-3 flex justify-between items-center text-[10.5px]"><span>- ${escHtml(o.name)} <b class="text-slate-500">x${o.qty}</b> (${money(o.price)})</span><b class="text-indigo-700">${money(Number(o.price) * Number(o.qty))}</b></div>`).join('') : `<p class="pl-3 text-[10.5px] text-slate-400 italic">Không sử dụng dịch vụ / F&amp;B</p>`}
+                        ${rb.bill.earlyCheckInFee > 0 ? `<div class="pl-3 flex justify-between text-[10.5px] text-sky-800"><span>- ${escHtml(rb.bill.earlyCheckInLabel)} (${rb.bill.earlyCheckInPct}%):</span><b>+${money(rb.bill.earlyCheckInFee)}</b></div>` : ''}
+                        ${rb.bill.lateCheckOutFee > 0 ? `<div class="pl-3 flex justify-between text-[10.5px] text-sky-800"><span>- ${escHtml(rb.bill.lateCheckOutLabel)} (${rb.bill.lateCheckOutPct}%):</span><b>+${money(rb.bill.lateCheckOutFee)}</b></div>` : ''}
+                    </div>`;
+                }).join('')
+                : ((bk.orders && bk.orders.length)
+                    ? bk.orders.map(o => `
+                        <div class="flex justify-between items-center py-1 border-b border-dashed border-slate-200 last:border-b-0">
+                            <span>• ${o.name} <b class="text-slate-500">x${o.qty}</b> (${money(o.price)})</span>
+                            <b class="text-indigo-700">${money(Number(o.price) * Number(o.qty))}</b>
+                        </div>`).join('')
+                    : `<p class="text-slate-400 italic">Không có phát sinh mì ly, nước suối hay phụ thu.</p>`);
+
+            document.getElementById('coModalSub').innerText = `${isGroupCo ? `Đoàn ${coBks.length} phòng (${roomLabel})` : roomLabel} • Khách: ${bk.guest || ''}`;
             document.getElementById('coModalBody').innerHTML = `
                 <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
                     <span class="text-[10px] font-extrabold text-slate-400 uppercase block">1. Thông tin khách hàng &amp; Lưu trú</span>
@@ -8132,16 +8313,21 @@
                 </div>
 
                 <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-1.5">
-                    <span class="text-[10px] font-extrabold text-slate-400 uppercase block">2. Tiền phòng (${nights} đêm)</span>
+                    <span class="text-[10px] font-extrabold text-slate-400 uppercase block">2. Tiền phòng (${isGroupCo ? `${coBks.length} phòng • ` : ''}${nights} đêm)</span>
+                    ${isGroupCo ? perRoomBills.map(rb => `
+                        <div class="flex justify-between items-center text-[11px] py-0.5">
+                            <span>• Phòng <b>${escHtml(rb.roomLabel)}</b> (${rb.bill.nights} đêm × ${money(rb.bill.unitPrice)}):</span>
+                            <b class="text-slate-800">${money(rb.bill.roomCost)}</b>
+                        </div>`).join('') : `
                     <div class="flex justify-between items-center">
                         <span>Đơn giá phòng/đêm:</span>
                         <div class="text-right">
                             <b class="text-indigo-800">${money(unitPrice)}/đêm</b>
                             ${isAdjusted ? `<span class="block text-[10px] text-amber-700 font-bold">👑 Đã điều chỉnh (Giá gốc: ${money(defPrice)})</span>` : ''}
                         </div>
-                    </div>
+                    </div>`}
                     <div class="flex justify-between items-center pt-1 border-t border-slate-100 font-bold">
-                        <span>Thành tiền phòng (${nights} đêm × ${money(unitPrice)}):</span>
+                        <span>${isGroupCo ? `Tổng tiền phòng (${coBks.length} phòng):` : `Thành tiền phòng (${nights} đêm × ${money(unitPrice)}):`}</span>
                         <b class="text-slate-900">${money(roomCost)}</b>
                     </div>
                 </div>
@@ -8217,25 +8403,81 @@
                 const collectorName = document.getElementById('coDebtCtrlInp')?.value.trim() || '';
                 await executeCheckoutTransaction(bk, payMode, collectorName, () => {
                     document.getElementById('checkoutDetailModal').classList.add('hidden');
-                });
+                }, coBks.map(b => b.id));
             };
 
             document.getElementById('checkoutDetailModal').classList.remove('hidden');
         }
 
-        async function executeCheckoutTransaction(bk, payMode, collectorName, onDone) {
-            const { nights, baseRoomCost, roomCost, fnbSum, disc, dep, prepaid, grandTotal: total, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel, roomSurchargeTotal } = calcBookingBilling(bk);
+        async function executeCheckoutTransaction(bk, payMode, collectorName, onDone, targetBkIds) {
+            const coBks = (Array.isArray(targetBkIds) && targetBkIds.length)
+                ? targetBkIds.map(id => bookingsList.find(x => x.id === id)).filter(Boolean)
+                : [bk];
+            const isGroupCo = coBks.length > 1;
+            let nights = 1, baseRoomCost = 0, roomCost = 0, fnbSum = 0, disc = 0, dep = 0, prepaid = 0, total = 0, remain = 0;
+            let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaNetRoom = 0;
+            let earlyCheckInPct = 0, earlyCheckInFee = 0, earlyCheckInLabel = '';
+            let lateCheckOutPct = 0, lateCheckOutFee = 0, lateCheckOutLabel = '', roomSurchargeTotal = 0;
+            const cleanOrders = [];
+            const roomBreakdown = [];
+            coBks.forEach(gb => {
+                const b = calcBookingBilling(gb);
+                const rLbl = gb.isFullHome ? 'Nguyên căn' : getRoomDisplayName(gb.roomId, false);
+                nights = b.nights;
+                baseRoomCost += Number(b.baseRoomCost || 0);
+                roomCost += Number(b.roomCost || 0);
+                fnbSum += Number(b.fnbSum || 0);
+                disc += Number(b.disc || 0);
+                dep += Number(b.dep || 0);
+                prepaid += Number(b.prepaid || 0);
+                total += Number(b.grandTotal || 0);
+                if (b.isOta) isOta = true;
+                otaDiscount += Number(b.otaDiscount || 0);
+                otaCommission += Number(b.otaCommission || 0);
+                otaTax += Number(b.otaTax || 0);
+                otaNetRoom += Number(b.otaNetRoom || 0);
+                earlyCheckInFee += Number(b.earlyCheckInFee || 0);
+                lateCheckOutFee += Number(b.lateCheckOutFee || 0);
+                roomSurchargeTotal += Number(b.roomSurchargeTotal || 0);
+                if (!isGroupCo) {
+                    earlyCheckInPct = b.earlyCheckInPct || 0;
+                    earlyCheckInLabel = b.earlyCheckInLabel || '';
+                    lateCheckOutPct = b.lateCheckOutPct || 0;
+                    lateCheckOutLabel = b.lateCheckOutLabel || '';
+                }
+                const gOrders = (gb.orders || []).map(o => ({
+                    fnbId: o.fnbId ?? '',
+                    name: isGroupCo ? `[${rLbl}] ${o.name ?? ''}` : (o.name ?? ''),
+                    rawName: o.name ?? '',
+                    roomLabel: rLbl,
+                    price: Number(o.price || 0),
+                    qty: Number(o.qty || 0)
+                }));
+                gOrders.forEach(go => cleanOrders.push({ fnbId: go.fnbId, name: go.name, price: go.price, qty: go.qty }));
+                roomBreakdown.push({
+                    roomLabel: rLbl,
+                    nights: b.nights,
+                    baseRoomCost: b.baseRoomCost,
+                    roomCost: b.roomCost,
+                    fnbSum: b.fnbSum,
+                    earlyCheckInFee: b.earlyCheckInFee,
+                    earlyCheckInLabel: b.earlyCheckInLabel,
+                    lateCheckOutFee: b.lateCheckOutFee,
+                    lateCheckOutLabel: b.lateCheckOutLabel,
+                    orders: gOrders
+                });
+            });
+            if (isGroupCo) {
+                earlyCheckInLabel = 'Phụ thu check-in sớm (gộp đoàn)';
+                lateCheckOutLabel = 'Phụ thu check-out trễ (gộp đoàn)';
+            }
+            remain = Math.max(0, roomCost + fnbSum - disc - dep - prepaid);
             const isDebt = (payMode === 'debt');
             const isOtaReceivable = (payMode === 'ota_receivable');
-            const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
+            const roomLabel = isGroupCo
+                ? coBks.map(b => b.isFullHome ? 'Nguyên căn' : getRoomDisplayName(b.roomId, false)).join(', ')
+                : (bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false));
             const otaLocalExtra = isOta ? Math.max(0, fnbSum + roomSurchargeTotal - disc - prepaid) : 0;
-
-            const cleanOrders = (bk.orders || []).map(o => ({
-                fnbId: o.fnbId ?? '',
-                name: o.name ?? '',
-                price: Number(o.price || 0),
-                qty: Number(o.qty || 0)
-            }));
 
             const coStaff = getCurrentStaffProfile();
             const coStaffName = coStaff ? `${ROLE_LABELS[coStaff.role] || ''} ${coStaff.name}`.trim() : 'Nhân sự';
@@ -8283,6 +8525,7 @@
                 paidNow: paidNowCo,
                 remain: isOtaReceivable ? 0 : remainCo,
                 orders: cleanOrders,
+                roomBreakdown: isGroupCo ? roomBreakdown : null,
                 note: bk.note || '',
                 staffName: coStaffName,
                 createdAtText: new Date().toLocaleString('vi-VN')
@@ -8430,15 +8673,18 @@
                     orders: cleanOrders,
                     note: bk.note ?? ''
                 });
-                await updateDoc(pubDoc('bookings', bk.id), {
-                    status: 'checked_out',
-                    lateCheckOutTier: calcBookingSurcharges(bk).lateCheckOutTier,
-                    lateCheckOutPct: lateCheckOutPct,
-                    lateCheckOutLabel: lateCheckOutLabel
-                });
-                bk.status = 'checked_out';
-                bk.lateCheckOutPct = lateCheckOutPct;
-                bk.lateCheckOutLabel = lateCheckOutLabel;
+                for (const gb of coBks) {
+                    const gSc = calcBookingSurcharges(gb);
+                    await updateDoc(pubDoc('bookings', gb.id), {
+                        status: 'checked_out',
+                        lateCheckOutTier: gSc.lateCheckOutTier,
+                        lateCheckOutPct: gSc.lateCheckOutPct,
+                        lateCheckOutLabel: gSc.lateCheckOutLabel
+                    });
+                    gb.status = 'checked_out';
+                    gb.lateCheckOutPct = gSc.lateCheckOutPct;
+                    gb.lateCheckOutLabel = gSc.lateCheckOutLabel;
+                }
                 renderCalendarMatrix();
                 renderRoomsTab();
                 if (typeof onDone === 'function') onDone();
@@ -15181,11 +15427,24 @@
                 const timeRange = (data.checkIn && data.checkOut)
                     ? `${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)} ➔ ${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
                     : '-';
-                const ordersInlineHtml = (Array.isArray(data.orders) && data.orders.length)
-                    ? `<div class="pl-3.5 space-y-0.5">
-                        ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-600"><span>- ${escHtml(o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                const ordersInlineHtml = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
+                    ? `<div class="pl-3 space-y-1">
+                        ${data.roomBreakdown.map(rb => {
+                            const rOrds = rb.orders || [];
+                            if (!rOrds.length) {
+                                return `<div class="text-[11px] text-slate-500"><span>- Phòng <b>${escHtml(rb.roomLabel)}</b>:</span> <i class="text-slate-400">Không sử dụng dịch vụ</i></div>`;
+                            }
+                            return `<div class="space-y-0.5">
+                                <div class="text-[11px] font-bold text-slate-700">- Phòng ${escHtml(rb.roomLabel)}:</div>
+                                ${rOrds.map(o => `<div class="pl-3 flex justify-between text-[10.5px] text-slate-600"><span>• ${escHtml(o.rawName || o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                            </div>`;
+                        }).join('')}
                        </div>`
-                    : '';
+                    : ((Array.isArray(data.orders) && data.orders.length)
+                        ? `<div class="pl-3.5 space-y-0.5">
+                            ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-600"><span>- ${escHtml(o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                           </div>`
+                        : '');
                 detailsHtml = `
                     <div class="space-y-1.5 text-xs">
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Khách hàng:</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.guestName || '-')}</span></div>
@@ -15205,7 +15464,7 @@
                         <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">+${money(data.fnbSum)}</span></div>${ordersInlineHtml}` : ''}
+                        ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">${(data.fnbSum || 0) > 0 ? '+' + money(data.fnbSum) : '0đ'}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thanh toán trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
                         <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
                             <span class="font-extrabold text-slate-900 uppercase text-[11px]">Số tiền phải thanh toán thêm:</span>
@@ -15239,7 +15498,7 @@
                         <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>${ordersInlineHtml}` : ''}
+                        ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.disc || 0) > 0 ? `<div class="flex justify-between"><span class="text-rose-600">Giảm Voucher:</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
                         ${(data.dep || 0) > 0 ? `<div class="flex justify-between"><span class="text-emerald-700">Tiền đặt cọc:</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thu trước:</span><span class="font-bold text-sky-700">${money(data.prepaid)}</span></div>` : ''}
