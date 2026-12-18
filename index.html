@@ -6007,18 +6007,7 @@
             const issuedText = d.issuedDate ? fmtVNDate(d.issuedDate) : fmtLedgerDateTime(d);
 
             document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-purple-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                <div class="flex items-center space-x-2 border-b pb-2">
-                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
-                    <div>
-                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
-                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
-                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
-                    </div>
-                </div>
-                <div class="text-center">
-                    <div class="font-extrabold text-sm uppercase text-purple-800">HÓA ĐƠN CÔNG NỢ CẦN THU</div>
-                    <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[11px]">Số phiếu công nợ: ${escHtml(debtNo)}</p>
-                </div>
+                ${buildUnifiedDocHeaderHtml(debtNo, fmtVNDate(d.date || TODAY_STR), d.createdAtText || fmtLedgerDateTime(d), 'HÓA ĐƠN CÔNG NỢ CẦN THU', 'text-purple-800')}
                 <div class="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200 space-y-1 text-[11px]">
                     <p><b>Khách hàng:</b> ${escHtml(d.guestName || d.guest || '-')}</p>
                     ${d.phone ? `<p><b>SĐT:</b> ${escHtml(d.phone)}</p>` : ''}
@@ -6094,15 +6083,7 @@
             const a = operationsList.find(o => o.id === advId);
             if (!a) return;
             document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-amber-600 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                <div class="flex items-center space-x-2 border-b pb-2">
-                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
-                    <div>
-                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
-                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
-                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
-                    </div>
-                </div>
-                <div class="text-center font-extrabold text-sm uppercase text-amber-800">PHIẾU TẠM ỨNG VẬN HÀNH</div>
+                ${buildUnifiedDocHeaderHtml(a.docCode || 'PTU/', fmtVNDate(a.from || TODAY_STR), fmtLedgerDateTime(a), 'PHIẾU TẠM ỨNG VẬN HÀNH', 'text-amber-800')}
                 <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200 space-y-1 text-[11px]">
                     <p><b>Người lập / Ứng tiền:</b> ${a.by || 'NV'}</p>
                     <p><b>Ngày giờ lập phiếu:</b> ${fmtLedgerDateTime(a)}</p>
@@ -8320,7 +8301,10 @@
                         <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
                     </div>
                 </div>
-                <div class="text-center font-extrabold text-xs">HÓA ĐƠN A5 CHỐNG XÓA (${title})</div>
+                <div class="text-center">
+                    <div class="font-extrabold text-xs">HÓA ĐƠN A5 CHỐNG XÓA (${title})</div>
+                    <div class="text-[9.5px] text-slate-500 font-semibold mt-0.5">Số: ${bk.id ? ('HD' + String(bk.id).slice(-5).toUpperCase()) : 'HDA5'} • Ngày xuất: ${fmtVNDate(TODAY_STR)} ${new Date().toLocaleTimeString('vi-VN', { hour12: false })}</div>
+                </div>
                 <p class="text-[11px]">Khách: <b>${mask(bk.guest)}</b> • Phòng: <b>${getRoomDisplayName(bk.roomId, bk.isFullHome)}</b></p>
                 <p class="text-[10px] text-slate-500">Từ ngày ${fmtVNDate(bk.checkIn)} đến ngày ${fmtVNDate(bk.checkOut)}</p>
                 <div class="border-t border-b py-1.5 space-y-0.5 text-[11px]">
@@ -8741,17 +8725,7 @@
             const linkedBk = tx.refId ? bookingsList.find(b => b.id === tx.refId) : null;
 
             const receiptHtml = `<div class="border-2 ${isIn ? 'border-emerald-700' : 'border-rose-700'} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                <div class="flex items-center space-x-2 border-b pb-2">
-                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
-                    <div>
-                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
-                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
-                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
-                    </div>
-                </div>
-                <div class="text-center font-extrabold text-sm uppercase ${isIn ? 'text-emerald-800' : 'text-rose-800'}">
-                    ${isIn ? 'PHIẾU THU' : 'PHIẾU CHI'}${tx.docCode ? ' (' + tx.docCode + ')' : ''}
-                </div>
+                ${buildUnifiedDocHeaderHtml(tx.docCode || (isIn ? 'KPT/' : 'KPC/'), fmtVNDate(tx.date || TODAY_STR), fmtLedgerDateTime(tx), isIn ? 'PHIẾU THU' : 'PHIẾU CHI', isIn ? 'text-emerald-800' : 'text-rose-800')}
                 <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1 text-[11px]">
                     <div class="flex justify-between gap-2"><span class="text-slate-500">Danh mục:</span><b class="text-slate-900">${tx.cat}</b></div>
                     <div class="flex justify-between gap-2"><span class="text-slate-500">Ngày chứng từ:</span><b class="text-slate-900">${fmtVNDate(tx.date)}</b></div>
@@ -9097,17 +9071,7 @@
             const itemCode = p.itemCode || fObj?.itemCode || '---';
             const batchCode = p.batchCode || (itemCode !== '---' ? buildBatchCode(itemCode, p.purchaseDate) : '---');
             document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-indigo-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                <div class="flex items-center space-x-2 border-b pb-2">
-                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
-                    <div>
-                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
-                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
-                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
-                    </div>
-                </div>
-                <div class="text-center font-extrabold text-sm uppercase text-indigo-800">
-                    PHIẾU NHẬP KHO ${p.docCode ? '(' + p.docCode + ')' : ''}
-                </div>
+                ${buildUnifiedDocHeaderHtml(p.docCode || 'KPN/', fmtVNDate(p.purchaseDate || TODAY_STR), p.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false }), 'PHIẾU NHẬP KHO', 'text-indigo-800')}
                 <div class="bg-amber-50/60 p-2.5 rounded-xl border border-amber-200 space-y-1 text-[11px]">
                     <p><b>Nhà cung cấp:</b> ${p.supplier || 'Chưa ghi nhận'}</p>
                     ${p.supplierPhone ? `<p><b>SĐT NCC:</b> ${p.supplierPhone}</p>` : ''}
@@ -9266,15 +9230,7 @@
             const titleCls = (isIn || isRet) ? 'text-emerald-800' : 'text-indigo-800';
 
             document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 ${borderCls} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                <div class="flex items-center space-x-2 border-b pb-2">
-                    <img src="${configState.brand.logo}" class="w-9 h-9 object-contain">
-                    <div>
-                        <p class="font-extrabold text-xs uppercase">${configState.brand.name}</p>
-                        <p class="text-[10px] text-slate-500">${configState.brand.address}</p>
-                        <p class="text-[10px] font-bold">Hotline: ${configState.brand.phone}</p>
-                    </div>
-                </div>
-                <div class="text-center font-extrabold text-sm uppercase ${titleCls}">${title}</div>
+                ${buildUnifiedDocHeaderHtml(lg.docCode || (isIn || isRet ? 'KPN/' : 'KPX/'), fmtVNDate(lg.date || TODAY_STR), lg.time || new Date().toLocaleString('vi-VN', { hour12: false }), (isIn || isRet) ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO', titleCls)}
                 <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1 text-[11px]">
                     <div class="flex justify-between gap-2"><span class="text-slate-500">Loại giao dịch:</span><b>${isIn ? '📥 Nhập kho' : (isRet ? '↩️ Nhập kho (Khách trả lại)' : '📤 Xuất kho bán khách')}</b></div>
                     <div class="flex justify-between gap-2"><span class="text-slate-500">Tài khoản thực hiện:</span><b>${lg.staff || 'Nhân sự'}${lg.staffEmail ? ' (' + lg.staffEmail + ')' : ''}</b></div>
@@ -14339,7 +14295,7 @@
         }
 
 
-        function saveWelfareReceiptImage(opId) {
+        async function saveWelfareReceiptImage(opId) {
             const w = operationsList.find(o => o.id === opId);
             if (!w) return;
             const st = staffList.find(s => s.id === w.targetStaffId) || {};
@@ -14415,19 +14371,49 @@
             ctx.strokeRect(20, 20, W - 40, H - 40);
             ctx.setLineDash([]);
 
-            // Header
-            ctx.textAlign = 'center';
+            // Header chuẩn: Logo + Brand trái | Số + Ngày giờ xuất nhỏ góc phải trên cùng
+            const _wfLogo = (configState?.brand?.logo || '');
+            const _wfIssuedDT = w.issuedAtText || w.requestedAtText || new Date().toLocaleString('vi-VN', { hour12: false });
+            const _wfIssuedDate = (String(_wfIssuedDT).match(/\d{2}\/\d{2}\/\d{4}/)?.[0]) || fmtVNDate(TODAY_STR);
+            if (_wfLogo) {
+                try {
+                    const im = new Image();
+                    if (!_wfLogo.startsWith('data:')) im.crossOrigin = 'anonymous';
+                    await new Promise(r => { im.onload = r; im.onerror = r; im.src = _wfLogo; });
+                    if (im.naturalWidth > 0) ctx.drawImage(im, 48, 38, 60, 60);
+                } catch (e) {}
+            } else {
+                ctx.fillStyle = '#064e3b';
+                ctx.fillRect(48, 38, 60, 60);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('KD', 78, 74);
+            }
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#064e3b';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText((configState?.brand?.name || "K'DASAR HOMESTAY").toUpperCase(), 122, 62);
             ctx.fillStyle = '#64748b';
-            ctx.font = 'bold 16px sans-serif';
-            ctx.fillText("K'DASAR HOMESTAY — BIÊN LAI ĐƠN TỪ NHÂN SỰ", W / 2, 66);
+            ctx.font = '14px sans-serif';
+            if (configState?.brand?.address) ctx.fillText(configState.brand.address, 122, 82);
+            if (configState?.brand?.phone) ctx.fillText(`Hotline: ${configState.brand.phone}`, 122, 99);
 
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 15px monospace';
+            ctx.fillText(`Số: ${w.issuedDocNo || docNoText}`, W - 48, 60);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '13px sans-serif';
+            ctx.fillText(_wfIssuedDT, W - 48, 82);
+
+            ctx.textAlign = 'center';
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 30px sans-serif';
-            ctx.fillText(titleMap[wType] || 'ĐƠN TỪ', W / 2, 110);
-
-            ctx.fillStyle = w.issuedDocNo ? '#047857' : '#b45309';
-            ctx.font = 'bold 20px monospace';
-            ctx.fillText(docNoText, W / 2, 146);
+            ctx.font = 'bold 28px sans-serif';
+            ctx.fillText(titleMap[wType] || 'ĐƠN TỪ', W / 2, 134);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '15px sans-serif';
+            ctx.fillText(`Ngày xuất: ${_wfIssuedDate}`, W / 2, 156);
 
             // Salutation box
             ctx.fillStyle = '#f8fafc';
@@ -14671,6 +14657,36 @@
         let currentPaymentReceiptData = null;
         let currentPaymentReceiptConfirmCb = null;
 
+        function buildUnifiedDocHeaderHtml(docNo, issuedDateText, issuedDateTimeText, titleText, titleColorCls = 'text-slate-900', extraBadgeHtml = '') {
+            const brand = configState?.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '', logo: '' };
+            const nowObj = new Date();
+            const safeDT = issuedDateTimeText || nowObj.toLocaleString('vi-VN', { hour12: false });
+            const safeD = issuedDateText || (String(safeDT).match(/\d{2}\/\d{2}\/\d{4}/)?.[0] || fmtVNDate(TODAY_STR));
+            const logoHtml = brand.logo
+                ? `<img src="${brand.logo}" class="w-10 h-10 object-contain rounded-lg border border-slate-200 bg-white shrink-0">`
+                : `<div class="w-10 h-10 rounded-lg bg-emerald-900 text-white font-black text-xs flex items-center justify-center shrink-0">KD</div>`;
+            return `
+                <div class="flex items-start justify-between gap-2 border-b border-dashed border-slate-300 pb-2.5">
+                    <div class="flex items-center gap-2 min-w-0">
+                        ${logoHtml}
+                        <div class="min-w-0 text-left">
+                            <p class="font-black text-xs text-emerald-900 uppercase leading-tight truncate">${escHtml(brand.name || "K'DASAR HOMESTAY")}</p>
+                            ${brand.address ? `<p class="text-[9.5px] text-slate-500 leading-tight truncate">${escHtml(brand.address)}</p>` : ''}
+                            ${brand.phone ? `<p class="text-[9.5px] text-slate-600 font-bold leading-tight">Hotline: ${escHtml(brand.phone)}</p>` : ''}
+                        </div>
+                    </div>
+                    <div class="text-right shrink-0 leading-tight">
+                        <p class="font-mono font-extrabold text-[10px] text-slate-800">Số: ${escHtml(docNo || '-')}</p>
+                        <p class="text-[9px] text-slate-500 mt-0.5">${escHtml(safeDT)}</p>
+                    </div>
+                </div>
+                <div class="text-center pt-1">
+                    <h4 class="font-extrabold text-sm uppercase ${titleColorCls} leading-tight">${escHtml(titleText || 'PHIẾU')}</h4>
+                    <p class="text-[10px] text-slate-500 font-semibold mt-0.5">Ngày xuất: ${escHtml(safeD)}</p>
+                    ${extraBadgeHtml ? `<div class="mt-1">${extraBadgeHtml}</div>` : ''}
+                </div>`;
+        }
+
         function openPaymentReceiptModal(data, onConfirmSave) {
             currentPaymentReceiptData = data || null;
             currentPaymentReceiptConfirmCb = (typeof onConfirmSave === 'function') ? onConfirmSave : null;
@@ -14846,13 +14862,14 @@
                 body.innerHTML = `
                     ${confirmNotice}
                     <div class="bg-white rounded-2xl border-2 border-dashed ${accentBorder} p-4 space-y-2.5 shadow-xs">
-                        <div class="text-center border-b border-dashed border-slate-300 pb-2.5">
-                            <p class="font-black text-sm text-emerald-900 uppercase">${escHtml(brand.name || "K'DASAR HOMESTAY")}</p>
-                            ${brand.address ? `<p class="text-[10px] text-slate-500">${escHtml(brand.address)}</p>` : ''}
-                            ${brand.phone ? `<p class="text-[10px] text-slate-500 font-semibold">Hotline: ${escHtml(brand.phone)}</p>` : ''}
-                            <h4 class="font-extrabold text-sm text-slate-900 uppercase mt-2">${escHtml(data.title || 'PHIẾU THU')}</h4>
-                            <p class="inline-block mt-1 px-2.5 py-0.5 rounded-full ${badgeStyle} font-mono font-extrabold text-[11px]">Số biên lai: ${escHtml(data.receiptNo || '-')}</p>${data.debtCode ? `<p class="inline-block mt-1 ml-1 px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[11px]">Phiếu công nợ: ${escHtml(data.debtCode)}</p>` : ''}
-                        </div>
+                        ${buildUnifiedDocHeaderHtml(
+                            data.receiptNo || '-',
+                            (String(data.createdAtText || '').match(/\d{2}\/\d{2}\/\d{4}/)?.[0]) || fmtVNDate(data.date || TODAY_STR),
+                            data.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false }),
+                            data.title || 'PHIẾU THU',
+                            isExpense ? 'text-rose-800' : (isAdvance ? 'text-indigo-800' : 'text-slate-900'),
+                            data.debtCode ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[10px]">Phiếu công nợ: ${escHtml(data.debtCode)}</span>` : ''
+                        )}
                         ${detailsHtml}
                         ${!isVoucher ? (() => {
                             const qrAmt = Number(data.paidNow || 0) > 0 ? Number(data.paidNow || 0) : Number(data.remain || 0);
@@ -14979,13 +14996,25 @@
                 const topMetaCount = (d.refDebtCode ? 1 : 0) + (d.category ? 1 : 0) + (!sd && d.subjectName ? 1 : 0);
 
                 // Tính chính xác chiều cao khớp nội dung
-                let totalH = outerPad * 2 + 26;
-                totalH += 18; // Brand name
-                if (brand.address) totalH += 17;
-                if (brand.phone) totalH += 18;
-                totalH += 28; // Title
-                totalH += 34; // Pill badge
-                totalH += 18; // Divider
+                const issuedDT = d.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false });
+                const issuedDateOnly = (String(issuedDT).match(/\d{2}\/\d{2}\/\d{4}/)?.[0]) || fmtVNDate(d.date || TODAY_STR);
+                const logoImg = await (async () => {
+                    const srcUrl = brand.logo || '';
+                    if (!srcUrl) return null;
+                    return new Promise(res => {
+                        const im = new Image();
+                        if (!srcUrl.startsWith('data:')) im.crossOrigin = 'anonymous';
+                        im.onload = () => res(im);
+                        im.onerror = () => res(null);
+                        im.src = srcUrl;
+                    });
+                })();
+
+                let totalH = outerPad * 2 + 20;
+                totalH += 56; // Logo + Brand (left) & Doc No + DateTime (right)
+                totalH += 16; // Divider
+                totalH += 24; // Centered Title
+                totalH += 22; // Date below title
                 totalH += topMetaCount * 24 + (topMetaCount ? 8 : 0);
                 totalH += sdBoxH;
                 totalH += periodBoxH + (periodBoxH ? 10 : 0);
@@ -15014,58 +15043,70 @@
                 ctx.stroke();
                 ctx.setLineDash([]);
 
-                let y = cardY + 26;
+                let y = cardY + 20;
 
-                // Header căn giữa giống hệt web
-                ctx.textAlign = 'center';
+                // Header chuẩn: Logo + Brand bên trái | Số phiếu + Ngày giờ xuất nhỏ góc phải trên cùng
+                if (logoImg) {
+                    ctx.save();
+                    rr(ctx, innerX, y, 44, 44, 9);
+                    ctx.clip();
+                    ctx.drawImage(logoImg, innerX, y, 44, 44);
+                    ctx.restore();
+                } else {
+                    rr(ctx, innerX, y, 44, 44, 9);
+                    ctx.fillStyle = '#064e3b';
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `800 12px ${fontFam}`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('KD', innerX + 22, y + 26);
+                }
+                ctx.textAlign = 'left';
                 ctx.fillStyle = '#064e3b';
-                ctx.font = `800 16px ${fontFam}`;
-                ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), VW / 2, y);
-                y += 17;
-
+                ctx.font = `800 13px ${fontFam}`;
+                ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), innerX + 52, y + 13);
                 if (brand.address) {
                     ctx.fillStyle = '#64748b';
-                    ctx.font = `500 11.5px ${fontFam}`;
-                    ctx.fillText(brand.address, VW / 2, y);
-                    y += 17;
+                    ctx.font = `500 10px ${fontFam}`;
+                    ctx.fillText(String(brand.address).slice(0, 42), innerX + 52, y + 27);
                 }
                 if (brand.phone) {
                     ctx.fillStyle = '#334155';
-                    ctx.font = `700 11.5px ${fontFam}`;
-                    ctx.fillText(`Hotline: ${brand.phone}`, VW / 2, y);
-                    y += 22;
-                } else {
-                    y += 6;
+                    ctx.font = `700 10px ${fontFam}`;
+                    ctx.fillText(`Hotline: ${brand.phone}`, innerX + 52, y + 40);
                 }
 
-                // Tiêu đề chính
-                ctx.fillStyle = '#0f172a';
-                ctx.font = `800 17.5px ${fontFam}`;
-                ctx.fillText((d.title || 'PHIẾU').toUpperCase(), VW / 2, y);
-                y += 14;
+                // Góc phải trên cùng: Số hóa đơn & thời gian/ngày xuất chữ nhỏ hơn
+                ctx.textAlign = 'right';
+                ctx.fillStyle = '#1e293b';
+                ctx.font = `700 10.5px ${fontFam}`;
+                ctx.fillText(`Số: ${d.receiptNo || '-'}`, innerX + innerW, y + 14);
+                ctx.fillStyle = '#64748b';
+                ctx.font = `500 9.5px ${fontFam}`;
+                ctx.fillText(issuedDT, innerX + innerW, y + 29);
 
-                // Pill badge số biên lai
-                const pillTxt = `Số biên lai: ${d.receiptNo || '-'}`;
-                ctx.font = `700 12.5px ${fontFam}`;
-                const pillW = Math.min(innerW, ctx.measureText(pillTxt).width + 32);
-                const pillH = 26;
-                rr(ctx, (VW - pillW) / 2, y, pillW, pillH, 13);
-                ctx.fillStyle = pillBg;
-                ctx.fill();
-                ctx.fillStyle = accentHex;
-                ctx.fillText(pillTxt, VW / 2, y + 17.5);
-                y += pillH + 16;
-
-                // Đường kẻ nét đứt mảnh
+                y += 54;
+                // Đường kẻ nét đứt mảnh dưới header
                 ctx.beginPath();
                 ctx.setLineDash([3, 3]);
                 ctx.moveTo(innerX, y);
                 ctx.lineTo(innerX + innerW, y);
-                ctx.strokeStyle = '#e2e8f0';
+                ctx.strokeStyle = '#cbd5e1';
                 ctx.lineWidth = 1;
                 ctx.stroke();
                 ctx.setLineDash([]);
-                y += 18;
+                y += 22;
+
+                // Tiêu đề chính căn giữa + Ngày xuất ngay bên dưới
+                ctx.textAlign = 'center';
+                ctx.fillStyle = isExpense ? '#9f1239' : (isAdvance ? '#3730a3' : '#0f172a');
+                ctx.font = `800 17px ${fontFam}`;
+                ctx.fillText((d.title || 'PHIẾU').toUpperCase(), VW / 2, y);
+                y += 17;
+                ctx.fillStyle = '#64748b';
+                ctx.font = `600 11px ${fontFam}`;
+                ctx.fillText(`Ngày xuất: ${issuedDateOnly}`, VW / 2, y);
+                y += 22;
 
                 // Các dòng 2 cột trên (Từ số công nợ / Hạng mục / Đối tượng)
                 const drawKvLine = (label, val, valColor = '#0f172a') => {
@@ -17297,6 +17338,7 @@ ${detailText}`,
 
         Object.assign(window, {
             hideToast,
+            buildUnifiedDocHeaderHtml,
             openPartnerListModal,
             closePartnerListModal,
             switchPartnerListTab,
