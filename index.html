@@ -875,7 +875,7 @@
 
                         <div class="p-3.5 sm:p-4 overflow-y-auto space-y-3 text-xs flex-1">
                             <div class="bg-indigo-50/70 p-2.5 rounded-xl border border-indigo-200 space-y-1">
-                                <label class="text-[10px] font-extrabold text-indigo-900 uppercase block">Chọn loại hàng hóa (Giữ mã hàng cố định) hoặc Tạo mới</label>
+                                <label class="text-[10px] font-extrabold text-indigo-900 uppercase block">Chọn mã hàng từ Danh Mục Kho có sẵn *</label>
                                 <select id="stockInExistingSelect" onchange="onSelectStockInItem()" class="w-full border border-indigo-300 rounded-xl p-2 font-bold bg-white text-indigo-950"></select>
                             </div>
 
@@ -940,6 +940,13 @@
                                         <b id="newFnbBatchPreview" class="text-xs font-mono text-indigo-900">HH0001261215</b>
                                     </div>
                                 </div>
+                            </div>
+
+                            <div class="bg-rose-50/70 p-2.5 rounded-xl border border-rose-200 space-y-1">
+                                <label class="text-[10px] font-extrabold text-rose-900 uppercase block"><i class="fa-solid fa-receipt mr-1"></i>Gán Số Phiếu Chi (KPC/) — Tùy chọn</label>
+                                <input id="newFnbRefKpcCode" list="stockInKpcDatalist" type="text" oninput="this.value=this.value.toUpperCase()" placeholder="VD: KPC/00012 (Nếu đã lập phiếu chi trước đó — tránh ghi trùng chi)" class="w-full border border-rose-300 rounded-xl p-2 bg-white font-mono font-extrabold text-rose-900 uppercase">
+                                <datalist id="stockInKpcDatalist"></datalist>
+                                <p class="text-[10px] text-rose-700 font-semibold">Nếu gắn số phiếu chi <b>KPC/</b>, hệ thống sẽ liên kết phiếu chi đó vào lô nhập kho và <b>không tự ghi thêm khoản chi trùng lặp</b>.</p>
                             </div>
                         </div>
 
@@ -11272,7 +11279,7 @@
         function populateStockInSelect(selectedId = '') {
             const sel = document.getElementById('stockInExistingSelect');
             if (!sel) return;
-            sel.innerHTML = `<option value="">➕ Tạo mặt hàng &amp; mã hàng mới</option>` +
+            sel.innerHTML = `<option value="">-- Bắt buộc chọn mã hàng từ Danh Mục Kho --</option>` +
                 fnbList.map(f => `<option value="${escHtml(f.id)}">📦 [${escHtml(f.itemCode || '---')}] ${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')} • Bán: ${money(f.price)})</option>`).join('');
             if (selectedId) sel.value = selectedId;
         }
@@ -11339,7 +11346,13 @@
             if (item) {
                 const fixedCode = item.itemCode || generateItemCode(item.name);
                 if (codeInp) { codeInp.value = fixedCode; codeInp.readOnly = true; }
-                if (nameInp) { nameInp.value = item.name; }
+                if (nameInp) { nameInp.value = item.name; nameInp.readOnly = true; }
+                const supInp = document.getElementById('newFnbSupplier');
+                const supPhoneInp = document.getElementById('newFnbSupplierPhone');
+                const supAddrInp = document.getElementById('newFnbSupplierAddr');
+                if (supInp && item.supplier) supInp.value = item.supplier;
+                if (supPhoneInp && item.supplierPhone) supPhoneInp.value = item.supplierPhone;
+                if (supAddrInp && item.supplierAddr) supAddrInp.value = item.supplierAddr;
                 if (unitInp) { unitInp.value = item.unit || 'Cái'; }
                 if (costInp) costInp.value = item.unitCost ? formatVndDots(item.unitCost) : '';
                 if (priceInp) priceInp.value = formatVndDots(item.price || 0);
@@ -11347,8 +11360,8 @@
                 if (totalInp) totalInp.value = '';
                 calcStockInAmounts('unit');
             } else {
-                if (codeInp) { codeInp.value = ''; codeInp.readOnly = false; delete codeInp.dataset.manual; }
-                if (nameInp) { nameInp.value = ''; }
+                if (codeInp) { codeInp.value = ''; codeInp.readOnly = true; delete codeInp.dataset.manual; }
+                if (nameInp) { nameInp.value = ''; nameInp.readOnly = true; }
                 if (unitInp) { unitInp.value = 'Ly'; }
                 if (costInp) costInp.value = '';
                 if (totalInp) totalInp.value = '';
@@ -11363,6 +11376,14 @@
             const previewEl = document.getElementById('newFnbDocCodePreview');
             if (previewEl) previewEl.innerText = getNextDocCode('KPN/', fnbPurchasesList);
             if (!document.getElementById('newFnbBuyDate').value) document.getElementById('newFnbBuyDate').value = TODAY_STR;
+            const kpcInp = document.getElementById('newFnbRefKpcCode');
+            if (kpcInp) kpcInp.value = '';
+            const kpcDl = document.getElementById('stockInKpcDatalist');
+            if (kpcDl) {
+                const kpcRows = (ledgerList || []).filter(l => l.type === 'OUT' && String(l.docCode || '').toUpperCase().startsWith('KPC/'))
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+                kpcDl.innerHTML = kpcRows.map(l => `<option value="${escHtml(l.docCode)}">${escHtml(l.desc || l.cat || '')} — ${money(l.amt)}</option>`).join('');
+            }
             onSelectStockInItem();
             document.getElementById('createStockInModal').classList.remove('hidden');
         }
@@ -11436,16 +11457,20 @@
                     price: price > 0 ? price : Number(existing.price || 15000),
                     exp
                 });
+                const refKpcCode = (document.getElementById('newFnbRefKpcCode')?.value || '').trim().toUpperCase();
                 await addDoc(pubCol('fnb_purchases'), {
                     docCode, fnbId: existing.id, itemCode, batchCode, itemName: name, unit,
                     supplier, supplierPhone, supplierAddr,
                     purchaseDate: buyDate, qtyBought: qty, unitCost, totalCost, exp,
+                    ...(refKpcCode ? { refKpcCode } : {}),
                     by: user ? user.name : 'Hệ thống', createdAtText: nowText, createdAtMs: Date.now()
                 });
                 const syncAcctCode = existing.acctCode || '';
-                await recordFnbMovement(existing.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, batchCode, ...(syncAcctCode ? { acctCode: syncAcctCode } : {}) });
-                if (totalCost > 0) {
+                await recordFnbMovement(existing.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})${refKpcCode ? ` • Gắn ${refKpcCode}` : ''}`, buyDate, { docCode, itemCode, batchCode, ...(syncAcctCode ? { acctCode: syncAcctCode } : {}), ...(refKpcCode ? { refKpcCode } : {}) });
+                if (totalCost > 0 && !refKpcCode) {
                     await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: +${qty} ${unit} ${name} (Lô ${batchCode})`, totalCost, 'fnb', existing.id, buyDate, syncAcctCode ? { acctCode: syncAcctCode } : {});
+                } else if (refKpcCode) {
+                    toast(`🔗 Đã gắn phiếu chi ${refKpcCode} vào phiếu nhập ${docCode} (không ghi trùng chi).`);
                 }
             } else {
                 const fnbRef = await addDoc(pubCol('fnb_items'), { itemCode, name, unit, price, unitCost, qty, exp });
@@ -18222,7 +18247,7 @@ ${detailText}`,
                         ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('')
                         : `<option value="">-- Kho hiện không còn mặt hàng tồn &gt; 0 --</option>`;
                 } else {
-                    sel.innerHTML = `<option value="">-- Nhập tên hàng mới bên dưới --</option>` +
+                    sel.innerHTML = `<option value="">-- Bắt buộc chọn mặt hàng từ Danh Mục Kho --</option>` +
                         (fnbList || []).map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('');
                 }
             }
@@ -19782,8 +19807,12 @@ ${detailText}`,
         function openCashLedgerModal() {
             const modal = document.getElementById('cashLedgerModal');
             if (!modal) return;
-            renderDashboard();
             modal.classList.remove('hidden');
+            try {
+                if (typeof renderDashTab === 'function') renderDashTab();
+            } catch (err) {
+                console.error('Lỗi renderDashTab:', err);
+            }
         }
 
         function closeCashLedgerModal() {
