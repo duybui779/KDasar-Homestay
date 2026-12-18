@@ -15065,10 +15065,9 @@
                 const timeRange = (data.checkIn && data.checkOut)
                     ? `${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)} ➔ ${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
                     : '-';
-                const ordersHtml = (Array.isArray(data.orders) && data.orders.length)
-                    ? `<div class="pt-1.5 border-t border-dashed border-slate-200 space-y-1">
-                        <p class="text-[10px] font-extrabold text-slate-500 uppercase">Chi tiết dịch vụ / F&amp;B:</p>
-                        ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-700"><span>${escHtml(o.name)} x${o.qty}</span><span class="font-bold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                const ordersInlineHtml = (Array.isArray(data.orders) && data.orders.length)
+                    ? `<div class="pl-3.5 space-y-0.5">
+                        ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-600"><span>- ${escHtml(o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
                        </div>`
                     : '';
                 detailsHtml = `
@@ -15087,10 +15086,10 @@
 
                     ${(data.isOta && data.hideOtaDeductions) ? `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        <div class="flex justify-between"><span class="text-slate-600">Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">+${money(data.fnbSum)}</span></div>` : ''}
+                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">+${money(data.fnbSum)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thanh toán trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
                         <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
                             <span class="font-extrabold text-slate-900 uppercase text-[11px]">Số tiền phải thanh toán thêm:</span>
@@ -15121,10 +15120,10 @@
                         ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
                     </div>` : `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        <div class="flex justify-between"><span class="text-slate-600">Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>` : ''}
+                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.disc || 0) > 0 ? `<div class="flex justify-between"><span class="text-rose-600">Giảm Voucher:</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
                         ${(data.dep || 0) > 0 ? `<div class="flex justify-between"><span class="text-emerald-700">Tiền đặt cọc:</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thu trước:</span><span class="font-bold text-sky-700">${money(data.prepaid)}</span></div>` : ''}
@@ -15135,7 +15134,6 @@
                         ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
                         ${(data.remain || 0) > 0 ? `<div class="flex justify-between items-center"><span class="font-bold text-rose-700 text-[11px]">Còn phải thanh toán:</span><span class="font-extrabold text-rose-700">${money(data.remain)}</span></div>` : ''}
                     </div>`) }
-                    ${ordersHtml}
                     ${noteHtml}
                 `;
             }
