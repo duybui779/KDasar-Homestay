@@ -100,7 +100,7 @@
             <p id="actModalDesc" class="text-[11px] text-slate-600 leading-relaxed"></p>
             <div id="actModalFields" class="space-y-2"></div>
             <div class="grid grid-cols-2 gap-2 pt-2 border-t">
-                <button type="button" onclick="closeActionModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold">Hủy</button>
+                <button type="button" id="actModalCancelBtn" onclick="closeActionModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-bold">Hủy</button>
                 <button type="button" id="actModalConfirmBtn" class="bg-pine-900 hover:bg-pine-800 text-white py-2.5 rounded-xl font-extrabold">Xác nhận</button>
             </div>
         </div>
@@ -4426,6 +4426,8 @@
                 if (btn) btn.style.display = perms[t] !== false ? 'flex' : 'none';
             });
 
+            if (typeof ensureBookRoomSelectOptions === 'function') ensureBookRoomSelectOptions();
+            if (typeof ensureBookSourceSelectOptions === 'function') ensureBookSourceSelectOptions();
             document.getElementById('bookCheckIn').value = TODAY_STR;
             document.getElementById('bookCheckOut').value = addDaysISO(TODAY_STR, 1);
             document.getElementById('expFrom').value = TODAY_STR;
@@ -4479,7 +4481,7 @@
             };
             document.getElementById('actionModal').classList.remove('hidden');
         }
-        function closeActionModal() { document.getElementById('actionModal').classList.add('hidden'); }
+        function closeActionModal() { document.getElementById('actionModal').classList.add('hidden'); const cb = document.getElementById('actModalCancelBtn'); if (cb) cb.innerText = 'Hủy'; }
         function openYesNoConfirm(title, desc, onYes) {
             document.getElementById('actModalTitle').innerText = title;
             document.getElementById('actModalDesc').innerText = desc;
@@ -5105,7 +5107,7 @@
             if (t === 'rooms') renderRoomsTab();
             if (t === 'dash') renderDashTab();
             if (t === 'inv') renderInvTab();
-            if (t === 'inbox') { renderWebPendingRequests(); markInternalChatsSeen(); }
+            if (t === 'inbox') { renderWebPendingRequests(); renderFinTab(); markInternalChatsSeen(); }
             if (t === 'fin') renderFinTab();
             if (t === 'webcms') populateWebsiteCmsEditor();
             if (t === 'account') renderAccountTab();
@@ -13811,6 +13813,7 @@
                 renderFinTab();
             } else if (activeTab === 'inbox') {
                 renderWebPendingRequests();
+                renderFinTab();
             } else if (activeTab === 'account') {
                 renderAccountTab();
             }
