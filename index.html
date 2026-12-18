@@ -124,6 +124,54 @@
     <div id="docPrintSheet" class="hidden print:block p-4 bg-white text-slate-900"></div>
 
 
+    <!-- MODAL DANH SÁCH KHÁCH HÀNG -->
+    <div id="customerListModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-sky-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-sky-800 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-address-book mr-1.5 text-amber-300"></i>Danh Sách Khách Hàng</h3>
+                    <p id="custListSub" class="text-[10px] text-sky-100 mt-0.5">Nguồn từ toàn bộ lịch đặt phòng (bao gồm cả khách hủy &amp; trả cọc)</p>
+                </div>
+                <button type="button" onclick="closeCustomerListModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3 bg-slate-50 border-b border-slate-200 shrink-0 text-xs">
+                <input id="custSearchInp" type="text" oninput="renderCustomerListBody()" placeholder="🔍 Tìm tên khách, SĐT, năm sinh..." class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
+            </div>
+            <div id="customerListBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
+        </div>
+    </div>
+
+    <!-- MODAL DANH SÁCH NHÀ CUNG CẤP -->
+    <div id="supplierListModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-amber-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-amber-700 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-truck-field mr-1.5 text-amber-200"></i>Danh Sách Nhà Cung Cấp</h3>
+                    <p id="suppListSub" class="text-[10px] text-amber-100 mt-0.5">Thu thập từ phiếu chi &amp; phiếu mua hàng • Nhấp vào từng đơn vị để xem phiếu chi</p>
+                </div>
+                <button type="button" onclick="closeSupplierListModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3 bg-slate-50 border-b border-slate-200 shrink-0 text-xs">
+                <input id="suppSearchInp" type="text" oninput="renderSupplierListBody()" placeholder="🔍 Tìm tên đơn vị, SĐT, địa chỉ..." class="w-full border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
+            </div>
+            <div id="supplierListBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
+        </div>
+    </div>
+
+    <!-- MODAL XEM LẠI PHIẾU CHI / MUA HÀNG THEO NHÀ CUNG CẤP -->
+    <div id="supplierVouchersModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border-2 border-slate-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div class="min-w-0">
+                    <h3 id="suppVouchTitle" class="font-extrabold text-sm uppercase tracking-wide truncate">Lịch Sử Phiếu Chi</h3>
+                    <p id="suppVouchSub" class="text-[10px] text-slate-300 mt-0.5 truncate">-</p>
+                </div>
+                <button type="button" onclick="closeSupplierVouchersModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="supplierVouchersBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
+        </div>
+    </div>
+
     <!-- MODAL BÁO CÁO NGÀY (DAILY REPORT - CHỤP ẢNH CAMERA THỰC TẾ + WATERMARK NGÀY GIỜ) -->
     <div id="dailyReportModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
@@ -2549,6 +2597,34 @@
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-emerald-700 text-xs"></i>
+                    </button>
+                </div>
+
+                <!-- Danh Sách Khách Hàng -->
+                <div class="bg-white rounded-2xl border-2 border-sky-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openCustomerListModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-sky-50/40 hover:bg-sky-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-sky-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-address-book"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-sky-950 uppercase">Danh Sách Khách Hàng</h4>
+                                <p class="text-[10px] text-sky-800">Tổng hợp từ đặt phòng (gồm cả khách hủy &amp; trả cọc)</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-sky-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
+                <!-- Danh Sách Nhà Cung Cấp -->
+                <div class="bg-white rounded-2xl border-2 border-amber-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openSupplierListModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-amber-50/40 hover:bg-amber-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-truck-field"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-amber-950 uppercase">Danh Sách Nhà Cung Cấp</h4>
+                                <p class="text-[10px] text-amber-800">Thu thập từ phiếu chi &amp; mua hàng • Nhấp để xem phiếu chi</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-amber-700 text-xs shrink-0"></i>
                     </button>
                 </div>
 
@@ -15907,8 +15983,240 @@ ${detailText}`,
             renderDocArchiveList();
         }
 
+
+        function buildCustomerRecords() {
+            const map = new Map();
+            const sorted = (bookingsList || []).slice().sort((a, b) => {
+                const ta = Number(a.checkedInAtMs || a.createdAtMs || 0) || (a.checkIn ? new Date(a.checkIn).getTime() : 0);
+                const tb = Number(b.checkedInAtMs || b.createdAtMs || 0) || (b.checkIn ? new Date(b.checkIn).getTime() : 0);
+                return tb - ta;
+            });
+            sorted.forEach(bk => {
+                const phone = String(bk.phone || '').trim();
+                const name = String(bk.guest || '').trim();
+                if (!phone && !name) return;
+                const key = phone ? phone.replace(/\s+/g, '') : `NAME:${name.toLowerCase()}`;
+                const tsMs = Number(bk.checkedInAtMs || bk.createdAtMs || 0) || (bk.checkIn ? new Date(bk.checkIn).getTime() : 0);
+                const tsText = bk.checkedInAtText || bk.createdAtText || (bk.checkIn ? fmtVNDate(bk.checkIn) : '-');
+                if (!map.has(key)) {
+                    map.set(key, {
+                        name: name || '-',
+                        year: String(bk.year || '').trim() || '-',
+                        phone: phone || '-',
+                        updatedAtText: tsText,
+                        updatedAtMs: tsMs,
+                        count: 1,
+                        hasCancelled: bk.status === 'cancelled'
+                    });
+                } else {
+                    const rec = map.get(key);
+                    rec.count += 1;
+                    if (bk.status === 'cancelled') rec.hasCancelled = true;
+                    if ((!rec.name || rec.name === '-') && name) rec.name = name;
+                    if ((!rec.year || rec.year === '-') && bk.year) rec.year = String(bk.year).trim();
+                    if ((!rec.phone || rec.phone === '-') && phone) rec.phone = phone;
+                }
+            });
+            return Array.from(map.values()).sort((a, b) => (b.updatedAtMs || 0) - (a.updatedAtMs || 0));
+        }
+
+        function openCustomerListModal() {
+            const inp = document.getElementById('custSearchInp');
+            if (inp) inp.value = '';
+            renderCustomerListBody();
+            document.getElementById('customerListModal')?.classList.remove('hidden');
+        }
+
+        function closeCustomerListModal() {
+            document.getElementById('customerListModal')?.classList.add('hidden');
+        }
+
+        function renderCustomerListBody() {
+            const body = document.getElementById('customerListBody');
+            const sub = document.getElementById('custListSub');
+            if (!body) return;
+            const q = String(document.getElementById('custSearchInp')?.value || '').trim().toLowerCase();
+            const all = buildCustomerRecords();
+            const list = q ? all.filter(c => `${c.name} ${c.year} ${c.phone} ${c.updatedAtText}`.toLowerCase().includes(q)) : all;
+            if (sub) sub.innerText = `Tổng ${all.length} khách hàng từ lịch đặt phòng (bao gồm cả khách hủy & trả cọc)`;
+            if (!list.length) {
+                body.innerHTML = `<div class="p-8 text-center text-slate-400 italic">Chưa có dữ liệu khách hàng phù hợp.</div>`;
+                return;
+            }
+            const rows = list.map(c => `
+                <tr class="border-b border-slate-100 hover:bg-sky-50/60 transition">
+                    <td class="py-2 px-2.5 whitespace-nowrap font-bold text-slate-900">${escHtml(c.name)}</td>
+                    <td class="py-2 px-2.5 whitespace-nowrap text-slate-700 font-semibold">${escHtml(c.year)}</td>
+                    <td class="py-2 px-2.5 whitespace-nowrap font-mono font-bold text-sky-800">${escHtml(c.phone)}</td>
+                    <td class="py-2 px-2.5 whitespace-nowrap text-slate-500 text-[11px]">${escHtml(c.updatedAtText)}</td>
+                </tr>`).join('');
+            body.innerHTML = `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Tên khách</th>
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Năm sinh</th>
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Số điện thoại</th>
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Thời gian cập nhật</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        let _supplierCacheList = [];
+
+        function buildSupplierRecords() {
+            const map = new Map();
+            const upsert = (nameRaw, phoneRaw, addrRaw, voucher) => {
+                const name = String(nameRaw || '').trim();
+                if (!name) return;
+                const key = name.toLowerCase();
+                if (!map.has(key)) {
+                    map.set(key, {
+                        name,
+                        phone: String(phoneRaw || '').trim() || '-',
+                        addr: String(addrRaw || '').trim() || '-',
+                        totalAmt: 0,
+                        vouchers: []
+                    });
+                }
+                const rec = map.get(key);
+                if ((!rec.phone || rec.phone === '-') && phoneRaw) rec.phone = String(phoneRaw).trim();
+                if ((!rec.addr || rec.addr === '-') && addrRaw) rec.addr = String(addrRaw).trim();
+                rec.totalAmt += Number(voucher.amt || 0);
+                rec.vouchers.push(voucher);
+            };
+
+            (fnbPurchasesList || []).forEach(p => {
+                const unitName = String(p.supplier || '').trim();
+                if (!unitName) return;
+                upsert(unitName, p.supplierPhone, p.supplierAddr, {
+                    source: 'purchase',
+                    id: p.id,
+                    docCode: p.docCode || 'KPN',
+                    date: p.purchaseDate || '',
+                    desc: `${p.itemName || 'Hàng hóa'} (SL: ${p.qtyBought || 0})`,
+                    amt: Number(p.totalCost || 0),
+                    sortMs: Number(p.createdAtMs || 0) || (p.purchaseDate ? new Date(p.purchaseDate).getTime() : 0)
+                });
+            });
+
+            (ledgerList || []).filter(l => l.type === 'OUT').forEach(l => {
+                const unitName = String(l.supplier || l.vendor || l.cat || '').trim();
+                if (!unitName) return;
+                upsert(unitName, l.supplierPhone || '', l.supplierAddr || '', {
+                    source: 'ledger',
+                    id: l.id,
+                    docCode: l.docCode || 'KPC',
+                    date: l.date || '',
+                    desc: String(l.desc || l.cat || '-'),
+                    amt: Number(l.amt || 0),
+                    sortMs: Number(l.createdAtMs || 0) || (l.date ? new Date(l.date).getTime() : 0)
+                });
+            });
+
+            return Array.from(map.values()).map(r => {
+                r.vouchers.sort((a, b) => (b.sortMs || 0) - (a.sortMs || 0));
+                return r;
+            }).sort((a, b) => (b.totalAmt || 0) - (a.totalAmt || 0));
+        }
+
+        function openSupplierListModal() {
+            const inp = document.getElementById('suppSearchInp');
+            if (inp) inp.value = '';
+            renderSupplierListBody();
+            document.getElementById('supplierListModal')?.classList.remove('hidden');
+        }
+
+        function closeSupplierListModal() {
+            document.getElementById('supplierListModal')?.classList.add('hidden');
+        }
+
+        function renderSupplierListBody() {
+            const body = document.getElementById('supplierListBody');
+            const sub = document.getElementById('suppListSub');
+            if (!body) return;
+            const q = String(document.getElementById('suppSearchInp')?.value || '').trim().toLowerCase();
+            const all = buildSupplierRecords();
+            _supplierCacheList = all;
+            const list = q ? all.filter(s => `${s.name} ${s.phone} ${s.addr}`.toLowerCase().includes(q)) : all;
+            if (sub) sub.innerText = `Tổng ${all.length} đơn vị từ phiếu chi & mua hàng • Nhấp vào từng dòng để xem phiếu chi`;
+            if (!list.length) {
+                body.innerHTML = `<div class="p-8 text-center text-slate-400 italic">Chưa có dữ liệu nhà cung cấp phù hợp.</div>`;
+                return;
+            }
+            const rows = list.map(s => {
+                const idx = all.indexOf(s);
+                return `
+                <tr onclick="openSupplierVouchersModal(${idx})" class="border-b border-slate-100 hover:bg-amber-50/70 cursor-pointer transition">
+                    <td class="py-2 px-2.5 whitespace-nowrap font-bold text-slate-900">${escHtml(s.name)} <span class="text-[10px] text-amber-700 font-semibold">(${s.vouchers.length})</span></td>
+                    <td class="py-2 px-2.5 whitespace-nowrap font-mono font-bold text-indigo-800">${escHtml(s.phone)}</td>
+                    <td class="py-2 px-2.5 whitespace-nowrap text-slate-600">${escHtml(s.addr)}</td>
+                </tr>`;
+            }).join('');
+            body.innerHTML = `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Đơn vị</th>
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Số điện thoại</th>
+                                <th class="py-2 px-2.5 font-extrabold whitespace-nowrap">Địa chỉ</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        function openSupplierVouchersModal(idx) {
+            const sup = _supplierCacheList[idx];
+            if (!sup) return;
+            document.getElementById('suppVouchTitle').innerText = `🏢 ${sup.name}`;
+            document.getElementById('suppVouchSub').innerText = `SĐT: ${sup.phone} • Đ/C: ${sup.addr} • Tổng: ${money(sup.totalAmt)}`;
+            const body = document.getElementById('supplierVouchersBody');
+            if (!body) return;
+            const rows = sup.vouchers.map(v => `
+                <tr ${v.source === 'ledger' ? `onclick="openArchiveDocument('KPC', '${v.id}')"` : ''} class="border-b border-slate-100 ${v.source === 'ledger' ? 'hover:bg-indigo-50/70 cursor-pointer' : ''}">
+                    <td class="py-2 px-2 whitespace-nowrap font-mono font-bold text-indigo-900 text-[11px]">${escHtml(v.docCode)}</td>
+                    <td class="py-2 px-2 whitespace-nowrap text-slate-600 text-[11px]">${escHtml(fmtVNDate(v.date) || '-')}</td>
+                    <td class="py-2 px-2 whitespace-nowrap text-slate-800 font-semibold text-[11px] max-w-[200px] truncate" title="${escHtml(v.desc)}">${escHtml(v.desc)}</td>
+                    <td class="py-2 px-2 whitespace-nowrap text-right font-extrabold text-rose-700 text-[11px]">${money(v.amt)}</td>
+                </tr>`).join('');
+            body.innerHTML = `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                                <th class="py-2 px-2 font-extrabold whitespace-nowrap">Mã phiếu</th>
+                                <th class="py-2 px-2 font-extrabold whitespace-nowrap">Ngày</th>
+                                <th class="py-2 px-2 font-extrabold whitespace-nowrap">Nội dung</th>
+                                <th class="py-2 px-2 font-extrabold text-right whitespace-nowrap">Số tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+            document.getElementById('supplierVouchersModal')?.classList.remove('hidden');
+        }
+
+        function closeSupplierVouchersModal() {
+            document.getElementById('supplierVouchersModal')?.classList.add('hidden');
+        }
+
         Object.assign(window, {
             hideToast,
+            openCustomerListModal,
+            closeCustomerListModal,
+            renderCustomerListBody,
+            openSupplierListModal,
+            closeSupplierListModal,
+            renderSupplierListBody,
+            openSupplierVouchersModal,
+            closeSupplierVouchersModal,
             openDailyReportModal,
             closeDailyReportModal,
             startDailyCameraStream,
