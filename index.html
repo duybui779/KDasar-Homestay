@@ -5192,9 +5192,9 @@
             </div>`;
         }
         function getRoomDisplayName(roomId, isFullHome) {
-            if (isFullHome || roomId === 'FULL') return configState.fullHomeName || 'Thuê Nguyên Căn';
-            const rm = configState.rooms.find(r => r.id === roomId);
-            return rm ? `${rm.id} (${rm.name})` : roomId;
+            if (isFullHome || roomId === 'FULL') return 'Nguyên căn';
+            const clean = String(roomId || '').replace(/^P\./i, '').trim();
+            return clean || String(roomId || '');
         }
 
         // ================= CẢNH BÁO ĐẶT PHÒNG MỚI THU GỌN (NHẤP VÀO MỚI MỞ CHI TIẾT) =================
@@ -7259,10 +7259,21 @@
                     </select>
                     <p class="text-[10px] text-purple-700">Nếu chọn phòng khác, hệ thống sẽ hỏi <b>xác nhận lại</b> trước khi chuyển để tránh bấm nhầm.</p>
                  </div>` : ''}
-                 <div>
-                    <label class="text-[10px] font-bold text-sky-800 uppercase block mb-0.5">Thu trước khi nhận phòng (VNĐ — để 0 nếu chưa thu):</label>
-                    <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="400.000" class="w-full border-2 border-sky-300 rounded-xl p-2.5 font-extrabold text-sky-900 bg-sky-50/30">
-                 </div>`,
+                 ${(() => {
+                    const _ciBill = calcBookingBilling(bk);
+                    const _ciRemain = isOtaBk ? 0 : Math.max(0, Number(_ciBill.remain || 0));
+                    if (isOtaBk) {
+                        return `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-bold">🌐 Đơn OTA (${escHtml(bk.source || 'OTA')}): Nhận phòng trực tiếp, không xuất biên lai / phiếu thu. Hệ thống sẽ lưu thời gian &amp; tài khoản bấm nhận phòng để đối soát.</div>
+                                <input id="checkInPrepaidInp" type="hidden" value="0">`;
+                    }
+                    return `<div class="p-2.5 rounded-xl bg-sky-50/70 border border-sky-200 space-y-1.5">
+                        <div class="flex justify-between text-[11px]"><span class="text-slate-600">Tiền phòng (${_ciBill.nights} đêm):</span><b>${money(_ciBill.baseRoomCost + (_ciBill.earlyCheckInFee || 0))}</b></div>
+                        ${(_ciBill.dep || 0) > 0 ? `<div class="flex justify-between text-[11px] text-emerald-700"><span>Đã cọc trước:</span><b>-${money(_ciBill.dep)}</b></div>` : ''}
+                        ${curPre > 0 ? `<div class="flex justify-between text-[11px] text-sky-700"><span>Đã thu trước:</span><b>-${money(curPre)}</b></div>` : ''}
+                        <label class="text-[10px] font-extrabold text-sky-900 uppercase block pt-1 border-t border-sky-200">Số tiền còn lại thu khi nhận phòng (VNĐ):</label>
+                        <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(_ciRemain)}" class="w-full border-2 border-sky-400 rounded-xl p-2.5 font-extrabold text-sky-950 bg-white">
+                    </div>`;
+                 })()}`,
                 async () => {
                     const ciUser = getCurrentStaffProfile();
                     const ciUserName = ciUser ? `${ROLE_LABELS[ciUser.role] || ''} ${ciUser.name}`.trim() : 'Nhân sự';
@@ -7304,50 +7315,91 @@
                         patch.roomId = switchRoomId;
                         patch.note = (patch.note || bk.note ? (patch.note || bk.note) + ' | ' : '') + `[Chuyển từ ${bk.roomId} → ${switchRoomId} khi nhận phòng]`;
                     }
-                    const addAmt = parseVndNumber(document.getElementById('checkInPrepaidInp')?.value || 0);
-                    const newPrepaid = curPre + addAmt;
-                    if (addAmt > 0) {
-                        patch.prepaid = newPrepaid;
-                        const previewReceiptNo = getNextDocCode('KPT/');
-                        const tempBk = { ...bk, ...patch };
-                        const billing = calcBookingBilling(tempBk);
-                        const staffUser = getCurrentStaffProfile();
-                        const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
-                        openPaymentReceiptModal({
-                            voucherMode: 'deposit',
-                            title: 'PHIẾU THU TIỀN CỌC / THU TRƯỚC',
-                            receiptNo: previewReceiptNo,
-                            guestName: tempBk.guest || '',
-                            phone: tempBk.phone || '',
-                            roomLabel,
-                            source: tempBk.source || 'Trực tiếp',
-                            checkIn: tempBk.checkIn,
-                            checkOut: tempBk.checkOut,
-                            nights: billing.nights,
-                            roomCost: billing.roomCost,
-                            fnbSum: billing.fnbSum,
-                            disc: billing.disc,
-                            dep: billing.dep,
-                            prepaid: newPrepaid,
-                            paidNow: addAmt,
-                            remain: billing.remain,
-                            note: tempBk.note || '',
-                            staffName,
-                            createdAtText: new Date().toLocaleString('vi-VN')
-                        }, async () => {
-                            await updateDoc(pubDoc('bookings', bk.id), patch);
-                            Object.assign(bk, patch);
-                            renderCalendarMatrix();
-                            renderRoomsTab();
-                            toast(`✅ Đã nhận phòng & ghi nhận thu trước ${money(addAmt)} (chưa tính doanh thu)!`);
-                        });
-                    } else {
+                    // Đơn OTA: không xuất biên lai hay phiếu thu — chỉ lưu nhận phòng kèm thời gian & tài khoản thao tác
+                    if (isOtaBk) {
                         await updateDoc(pubDoc('bookings', bk.id), patch);
                         Object.assign(bk, patch);
                         renderCalendarMatrix();
                         renderRoomsTab();
-                        toast('✅ Đã nhận phòng & đồng bộ thông tin khách!');
+                        toast(`✅ Đã nhận phòng OTA (${bk.source || 'OTA'}) • Lúc: ${ciNowText} • TK: ${ciUserName}`);
+                        return;
                     }
+                    const addAmt = parseVndNumber(document.getElementById('checkInPrepaidInp')?.value || 0);
+                    const newPrepaid = curPre + addAmt;
+                    if (addAmt > 0) patch.prepaid = newPrepaid;
+                    const tempBk = { ...bk, ...patch };
+                    const activeRoomLabel = tempBk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(tempBk.roomId, false);
+                    const billing = calcBookingBilling(tempBk);
+                    const staffUser = getCurrentStaffProfile();
+                    const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
+                    const previewKblNo = getNextDocCode('KBL/', operationsList);
+                    const shouldEmitKpt = (addAmt > 0);
+
+                    openPaymentReceiptModal({
+                        voucherMode: shouldEmitKpt ? 'deposit' : 'booking',
+                        title: isOtaBk ? `BIÊN LAI NHẬN PHÒNG (${tempBk.source || 'OTA'})` : (shouldEmitKpt ? 'BIÊN LAI THU TIỀN NHẬN PHÒNG' : 'BIÊN LAI NHẬN PHÒNG'),
+                        receiptNo: previewKblNo,
+                        qrLabel: shouldEmitKpt ? `Thu tien phong ${previewKblNo}` : undefined,
+                        hideOtaDeductions: isOtaBk,
+                        isOta: isOtaBk,
+                        guestName: tempBk.guest || '',
+                        phone: tempBk.phone || '',
+                        roomLabel: activeRoomLabel,
+                        source: tempBk.source || 'Trực tiếp',
+                        checkIn: tempBk.checkIn,
+                        checkOut: tempBk.checkOut,
+                        nights: billing.nights,
+                        baseRoomCost: billing.baseRoomCost,
+                        roomCost: billing.roomCost,
+                        earlyCheckInPct: billing.earlyCheckInPct,
+                        earlyCheckInFee: billing.earlyCheckInFee,
+                        earlyCheckInLabel: billing.earlyCheckInLabel,
+                        fnbSum: billing.fnbSum,
+                        disc: billing.disc,
+                        dep: billing.dep,
+                        prepaid: newPrepaid,
+                        paidNow: shouldEmitKpt ? addAmt : 0,
+                        remain: isOtaBk ? 0 : billing.remain,
+                        note: tempBk.note || '',
+                        staffName,
+                        createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
+                    }, async () => {
+                        const realKblCode = await allocateNextDocCode('KBL/');
+                        await updateDoc(pubDoc('bookings', bk.id), patch);
+                        Object.assign(bk, patch);
+                        let kptCode = '';
+                        if (shouldEmitKpt) {
+                            kptCode = await recordLedgerEntry(
+                                'IN',
+                                'Thu tiền phòng (Nhận phòng)',
+                                `Thu tiền nhận phòng ${activeRoomLabel} - ${mask(tempBk.guest)} • Biên lai: ${realKblCode}`,
+                                addAmt,
+                                'booking',
+                                bk.id,
+                                TODAY_STR,
+                                { refReceiptCode: realKblCode }
+                            );
+                        }
+                        await saveKblReceiptRecord({
+                            receiptCode: realKblCode,
+                            receiptType: isOtaBk ? 'checkin_ota' : 'checkin',
+                            bkId: bk.id,
+                            guestName: tempBk.guest || '',
+                            phone: tempBk.phone || '',
+                            roomLabel: activeRoomLabel,
+                            source: tempBk.source || 'Trực tiếp',
+                            amt: shouldEmitKpt ? addAmt : 0,
+                            qrContent: shouldEmitKpt ? `Thu tien phong ${realKblCode}` : '',
+                            linkedKptCode: kptCode,
+                            hideOtaDeductions: isOtaBk,
+                            staffName
+                        });
+                        renderCalendarMatrix();
+                        renderRoomsTab();
+                        toast(shouldEmitKpt
+                            ? `✅ Đã nhận phòng, lập Biên lai ${realKblCode} & Phiếu thu ${kptCode} (${money(addAmt)})!`
+                            : `✅ Đã nhận phòng & lập Biên lai ${realKblCode} (Không xuất phiếu thu OTA)!`);
+                    });
                 }
             );
         }
@@ -15627,21 +15679,47 @@
             ctx.strokeRect(20, 20, W - 40, estH - 40);
             ctx.setLineDash([]);
 
-            ctx.textAlign = 'center';
+            const _nvIssuedDT = d.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false });
+            const _nvIssuedDate = (String(_nvIssuedDT).match(/\d{2}\/\d{2}\/\d{4}/)?.[0]) || fmtVNDate(d.date || TODAY_STR);
+            if (brand.logo) {
+                const _nvLogo = await loadSafeCanvasImage(brand.logo, 1200);
+                if (_nvLogo) ctx.drawImage(_nvLogo, 44, 34, 58, 58);
+            } else {
+                ctx.fillStyle = '#064e3b';
+                ctx.fillRect(44, 34, 58, 58);
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 18px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('KD', 73, 69);
+            }
+            ctx.textAlign = 'left';
             ctx.fillStyle = '#065f46';
-            ctx.font = 'bold 22px sans-serif';
-            ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), W / 2, 64);
-
-            if (brand.address || brand.phone) {
-                ctx.fillStyle = '#64748b';
-                ctx.font = '15px sans-serif';
-                const contactLine = [brand.address, brand.phone ? `Hotline: ${brand.phone}` : ''].filter(Boolean).join(' • ');
-                ctx.fillText(contactLine, W / 2, 90);
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText((brand.name || "K'DASAR HOMESTAY").toUpperCase(), 116, 56);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '13px sans-serif';
+            if (brand.address) ctx.fillText(String(brand.address).slice(0, 48), 116, 74);
+            if (brand.phone) {
+                ctx.fillStyle = '#334155';
+                ctx.font = 'bold 13px sans-serif';
+                ctx.fillText(`Hotline: ${brand.phone}`, 116, 91);
             }
 
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1e293b';
+            ctx.font = 'bold 15px monospace';
+            ctx.fillText(`Số: ${d.receiptNo || '-'}`, W - 44, 54);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '13px sans-serif';
+            ctx.fillText(_nvIssuedDT, W - 44, 74);
+
+            ctx.textAlign = 'center';
             ctx.fillStyle = '#0f172a';
-            ctx.font = 'bold 28px sans-serif';
-            ctx.fillText(d.title || 'PHIẾU THU / BIÊN LAI', W / 2, 134);
+            ctx.font = 'bold 26px sans-serif';
+            ctx.fillText((d.title || 'BIÊN LAI THU TIỀN').toUpperCase(), W / 2, 130);
+            ctx.fillStyle = '#64748b';
+            ctx.font = '14px sans-serif';
+            ctx.fillText(`Ngày xuất: ${_nvIssuedDate}`, W / 2, 152);
 
             ctx.fillStyle = '#047857';
             ctx.font = 'bold 20px monospace';
