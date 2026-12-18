@@ -124,6 +124,69 @@
     <div id="docPrintSheet" class="hidden print:block p-4 bg-white text-slate-900"></div>
 
 
+    <!-- MODAL ĐỔI MẬT KHẨU TÀI KHOẢN -->
+    <div id="accountPasswordModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-slate-300 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center text-sm shrink-0">
+                        <i class="fa-solid fa-key"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-extrabold text-sm uppercase tracking-wide text-amber-300">Đổi Mật Khẩu Tài Khoản</h3>
+                        <p class="text-[10px] text-slate-300 mt-0.5">Cập nhật mật khẩu đăng nhập cá nhân</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAccountPasswordModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                        <span class="text-[9px] font-bold text-slate-500 uppercase block">Họ và Tên</span>
+                        <b id="accStaffName" class="text-xs font-extrabold text-slate-900 mt-0.5 block truncate">-</b>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                        <span class="text-[9px] font-bold text-indigo-700 uppercase block">Chức vụ</span>
+                        <b id="accStaffRole" class="text-xs font-extrabold text-indigo-950 mt-0.5 block truncate">-</b>
+                    </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                    <span class="text-[9px] font-bold text-slate-500 uppercase block">Email đăng nhập</span>
+                    <b id="accStaffEmail" class="text-[11px] font-mono font-bold text-slate-700 mt-0.5 block truncate">-</b>
+                </div>
+                <div class="space-y-2 pt-1 border-t border-slate-100">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-1">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
+                        <div class="relative">
+                            <input id="accNewPass" type="password" autocomplete="new-password" placeholder="Nhập mật khẩu mới..." class="w-full border border-slate-300 rounded-xl p-2.5 pr-10 bg-slate-50 font-semibold text-xs">
+                            <button type="button" onclick="toggleAccPassEye('accNewPass','accNewPassEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                                <i id="accNewPassEye" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-1">Xác nhận mật khẩu mới (lần 2) *</label>
+                        <div class="relative">
+                            <input id="accConfirmPass" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới để xác nhận..." class="w-full border border-slate-300 rounded-xl p-2.5 pr-10 bg-slate-50 font-semibold text-xs">
+                            <button type="button" onclick="toggleAccPassEye('accConfirmPass','accConfirmPassEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                                <i id="accConfirmPassEye" class="fa-solid fa-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
+                    Lưu ý: Nếu đăng nhập đã lâu, hệ thống có thể yêu cầu <b>đăng xuất rồi đăng nhập lại</b> trước khi đổi mật khẩu.
+                </div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                <button type="button" onclick="closeAccountPasswordModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Đóng</button>
+                <button type="button" onclick="changeFirebaseAccountPassword()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs uppercase shadow-sm">
+                    <i class="fa-solid fa-check-double mr-1"></i>Đổi Mật Khẩu
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL DANH MỤC TẠO CHỨNG TỪ -->
     <div id="docCreateHubModal" class="fixed inset-0 bg-slate-950/85 z-[113] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
@@ -2422,34 +2485,48 @@
                     </button>
                 </div>
 
+                <!-- Đổi Mật Khẩu Tài Khoản (Mọi nhân sự đều dùng được) -->
+                <div class="bg-white rounded-2xl border-2 border-slate-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openAccountPasswordModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-100 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-slate-800 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-key"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Đổi Mật Khẩu Tài Khoản</h4>
+                                <p class="text-[10px] text-slate-500">Xem họ tên, chức vụ &amp; tự đổi mật khẩu đăng nhập</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-slate-600 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
 
                     <!-- Quản lý Hóa đơn & Chứng từ Hệ thống -->
-                    <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-8 h-8 rounded-xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-folder-open"></i></span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Quản Lý Hóa Đơn &amp; Chứng Từ</h4>
-                                <p id="docArchiveEntrySub" class="text-[10px] text-slate-500">Phiếu Thu, Phiếu Chi, Công Nợ, Hóa Đơn, Tạm Ứng, Nhập/Xuất Kho &amp; Đơn Nhân Sự</p>
+                    <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
+                        <button type="button" onclick="openDocArchiveModal('all')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 hover:bg-indigo-50 transition">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-folder-open"></i></span>
+                                <div>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Quản Lý Hóa Đơn &amp; Chứng Từ</h4>
+                                    <p id="docArchiveEntrySub" class="text-[10px] text-slate-500">Phiếu Thu, Phiếu Chi, Công Nợ, Hóa Đơn, Tạm Ứng, Nhập/Xuất Kho &amp; Đơn Nhân Sự</p>
+                                </div>
                             </div>
-                        </div>
-                        <button type="button" onclick="openDocArchiveModal('all')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-list-check"></i><span>Mở Sổ Chứng Từ</span>
+                            <i class="fa-solid fa-chevron-right text-indigo-600 text-xs shrink-0"></i>
                         </button>
                     </div>
 
                     <!-- Cập nhật Ngân hàng chuyển khoản (2 Giám đốc duyệt + Mật khẩu) -->
-                    <div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-8 h-8 rounded-xl bg-emerald-700 text-white font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-building-columns"></i></span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Cập Nhật Ngân Hàng Chuyển Khoản</h4>
-                                <p id="bankConfigEntrySub" class="text-[10px] text-slate-500">Đổi STK nhận VietQR • Xác thực mật khẩu • Duyệt 2 Giám đốc &amp; lưu Quyết định KQĐ</p>
+                    <div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
+                        <button type="button" onclick="openBankConfigModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/40 hover:bg-emerald-50 transition">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-building-columns"></i></span>
+                                <div>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Cập Nhật Ngân Hàng Chuyển Khoản</h4>
+                                    <p id="bankConfigEntrySub" class="text-[10px] text-slate-500">Đổi STK nhận VietQR • Xác thực mật khẩu • Duyệt 2 Giám đốc &amp; lưu Quyết định KQĐ</p>
+                                </div>
                             </div>
-                        </div>
-                        <button type="button" onclick="openBankConfigModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
-                            <i class="fa-solid fa-shield-halved"></i><span>Đổi Ngân Hàng</span>
+                            <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
                         </button>
                     </div>
 
@@ -2710,75 +2787,9 @@
                 </button>
             </section>
 
-
-            <!-- ================= TAB: ĐỔI MẬT KHẨU TÀI KHOẢN (MỌI NHÂN SỰ ĐỀU DÙNG ĐƯỢC) ================= -->
-            <section id="tab-account" class="tab-content hidden space-y-3 text-xs">
-                <div class="bg-slate-900 text-white p-4 rounded-2xl flex items-center gap-3 shadow-sm">
-                    <span class="w-10 h-10 rounded-xl bg-amber-400/20 border border-amber-300/40 text-amber-300 flex items-center justify-center text-lg shrink-0">
-                        <i class="fa-solid fa-key"></i>
-                    </span>
-                    <div>
-                        <h3 class="font-extrabold text-sm uppercase tracking-wide text-amber-300">Đổi Mật Khẩu Tài Khoản</h3>
-                        <p class="text-[11px] text-slate-300 mt-0.5">Tự cập nhật mật khẩu đăng nhập cá nhân trên hệ thống nội bộ</p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
-                    <h4 class="font-extrabold text-slate-800 uppercase text-[11px] border-b border-slate-100 pb-2">
-                        <i class="fa-solid fa-id-badge text-indigo-600 mr-1.5"></i>Thông Tin Tài Khoản Đang Đăng Nhập
-                    </h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                            <span class="text-[10px] font-bold text-slate-500 uppercase block">Họ và Tên</span>
-                            <b id="accStaffName" class="text-sm font-extrabold text-slate-900 mt-0.5 block">-</b>
-                        </div>
-                        <div class="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200">
-                            <span class="text-[10px] font-bold text-indigo-700 uppercase block">Chức vụ</span>
-                            <b id="accStaffRole" class="text-sm font-extrabold text-indigo-950 mt-0.5 block">-</b>
-                        </div>
-                    </div>
-                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                        <span class="text-[10px] font-bold text-slate-500 uppercase block">Email đăng nhập</span>
-                        <b id="accStaffEmail" class="text-xs font-mono font-bold text-slate-700 mt-0.5 block">-</b>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs p-4 space-y-3">
-                    <h4 class="font-extrabold text-indigo-950 uppercase text-[11px] border-b border-slate-100 pb-2">
-                        <i class="fa-solid fa-shield-halved text-indigo-600 mr-1.5"></i>Thiết Lập Mật Khẩu Mới
-                    </h4>
-                    <div class="space-y-2.5">
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-1">Mật khẩu mới (tối thiểu 6 ký tự) *</label>
-                            <div class="relative">
-                                <input id="accNewPass" type="password" autocomplete="new-password" placeholder="Nhập mật khẩu mới..." class="w-full border border-slate-300 rounded-xl p-2.5 pr-10 bg-slate-50 font-semibold text-xs">
-                                <button type="button" onclick="toggleAccPassEye('accNewPass','accNewPassEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
-                                    <i id="accNewPassEye" class="fa-solid fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div>
-                            <label class="text-[10px] font-bold text-slate-600 uppercase block mb-1">Xác nhận mật khẩu mới (lần 2) *</label>
-                            <div class="relative">
-                                <input id="accConfirmPass" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới để xác nhận..." class="w-full border border-slate-300 rounded-xl p-2.5 pr-10 bg-slate-50 font-semibold text-xs">
-                                <button type="button" onclick="toggleAccPassEye('accConfirmPass','accConfirmPassEye')" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
-                                    <i id="accConfirmPassEye" class="fa-solid fa-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
-                        Lưu ý: Nếu bạn đăng nhập đã lâu, hệ thống có thể yêu cầu <b>đăng xuất rồi đăng nhập lại</b> trước khi đổi mật khẩu mới.
-                    </div>
-                    <button type="button" onclick="changeFirebaseAccountPassword()" class="w-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white py-3 rounded-xl font-extrabold text-xs uppercase shadow-md transition">
-                        <i class="fa-solid fa-check-double mr-1.5"></i>Xác Nhận Đổi Mật Khẩu
-                    </button>
-                </div>
-            </section>
-
         </main>
 
-        <!-- THANH ĐIỀU HƯỚNG DƯỚI ĐÁY (7 TABS NỘI BỘ) -->
+        <!-- THANH ĐIỀU HƯỚNG DƯỚI ĐÁY (6 TABS NỘI BỘ) -->
         <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around items-center py-2 z-20 shadow-lg text-[9px] sm:text-[10px] no-print">
             <button type="button" onclick="showTab('calendar')" class="bnav flex flex-col items-center text-indigo-600 font-bold" data-t="calendar">
                 <i class="fa-solid fa-calendar-days text-base mb-0.5"></i><span>Lịch phòng</span>
@@ -2798,9 +2809,6 @@
             </button>
             <button type="button" onclick="showTab('webcms')" class="bnav flex flex-col items-center text-slate-400 font-semibold" data-t="webcms">
                 <i class="fa-solid fa-globe text-base mb-0.5"></i><span>Sửa Web</span>
-            </button>
-            <button type="button" onclick="showTab('account')" class="bnav flex flex-col items-center text-slate-400 font-semibold" data-t="account">
-                <i class="fa-solid fa-key text-base mb-0.5"></i><span>Mật khẩu</span>
             </button>
         </nav>
     </div>
@@ -3742,6 +3750,15 @@
             }
         }
 
+        function openAccountPasswordModal() {
+            renderAccountTab();
+            document.getElementById('accountPasswordModal')?.classList.remove('hidden');
+        }
+
+        function closeAccountPasswordModal() {
+            document.getElementById('accountPasswordModal')?.classList.add('hidden');
+        }
+
         function renderAccountTab() {
             const user = getCurrentStaffProfile();
             const nameEl = document.getElementById('accStaffName');
@@ -3790,6 +3807,7 @@
                 await updatePassword(auth.currentUser, newPass);
                 if (newEl) newEl.value = '';
                 if (confirmEl) confirmEl.value = '';
+                closeAccountPasswordModal();
                 toast('✅ Đã đổi mật khẩu thành công!');
             } catch (err) {
                 toast('⚠️ Vui lòng đăng xuất và đăng nhập lại trước khi đổi mật khẩu (' + (err?.code || 'error') + ')');
@@ -15619,6 +15637,8 @@ ${detailText}`,
 
         Object.assign(window, {
             hideToast,
+            openAccountPasswordModal,
+            closeAccountPasswordModal,
             renderAccountTab,
             toggleAccPassEye,
             openDocCreateHubModal,
