@@ -124,6 +124,79 @@
     <div id="docPrintSheet" class="hidden print:block p-4 bg-white text-slate-900"></div>
 
 
+    <!-- MODAL BÁO CÁO NGÀY (DAILY REPORT - CHỤP ẢNH CAMERA THỰC TẾ + WATERMARK NGÀY GIỜ) -->
+    <div id="dailyReportModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-emerald-700 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl bg-white/15 text-white flex items-center justify-center text-sm shrink-0">
+                        <i class="fa-solid fa-clipboard-check"></i>
+                    </span>
+                    <div>
+                        <h3 class="font-extrabold text-sm uppercase tracking-wide">Báo Cáo Ngày (Daily Report)</h3>
+                        <p class="text-[10px] text-emerald-100 mt-0.5">Chỉ cho chụp ảnh trực tiếp từ camera • Tự đóng dấu ngày giờ</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeDailyReportModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3 text-xs">
+                <div class="space-y-1.5">
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase block">Nội dung báo cáo cuối ngày *</label>
+                    <textarea id="inpDaily" rows="5" placeholder="Nhập báo cáo ca cuối ngày (tình hình phòng, bàn giao ca, khóa cổng, kiểm tra điện nước & thiết bị...)" class="w-full border border-slate-300 rounded-xl p-2.5 bg-slate-50 font-semibold text-xs leading-relaxed"></textarea>
+                </div>
+
+                <!-- KHUNG CHỤP ẢNH THỰC TẾ (KHÔNG CHO UPLOAD TỪ MÁY) -->
+                <div class="p-3 rounded-2xl bg-slate-50 border border-emerald-200 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold text-emerald-900 uppercase"><i class="fa-solid fa-camera mr-1"></i>Hình ảnh thực tế (Bắt buộc qua Camera)</span>
+                        <span id="dailyPhotoStatus" class="text-[10px] font-bold text-slate-500">Chưa chụp</span>
+                    </div>
+
+                    <!-- Live camera stream -->
+                    <div id="dailyCamBox" class="hidden space-y-2">
+                        <div class="relative rounded-xl overflow-hidden bg-black border border-slate-300">
+                            <video id="dailyCamVideo" playsinline autoplay muted class="w-full max-h-64 object-cover"></video>
+                            <div class="absolute bottom-0 inset-x-0 bg-black/55 text-white px-2.5 py-1.5 text-[10px] font-bold pointer-events-none">
+                                <span class="text-amber-300">K' Dasar Homestay</span> • Tự động ghi giờ - ngày/tháng/năm khi bấm chụp
+                            </div>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="stopDailyCameraStream()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2 rounded-xl font-bold text-[11px]">Tắt camera</button>
+                            <button type="button" onclick="captureDailyCameraPhoto()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2 rounded-xl font-extrabold text-[11px] shadow-sm">
+                                <i class="fa-solid fa-circle-dot mr-1"></i>Chụp Ảnh Ngay
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Captured watermarked preview -->
+                    <div id="dailyPhotoPreviewBox" class="hidden space-y-2">
+                        <img id="dailyPhotoPreview" src="" class="w-full max-h-64 object-contain rounded-xl border border-emerald-300 bg-black">
+                        <div class="flex gap-2">
+                            <button type="button" onclick="clearDailyCapturedPhoto()" class="w-1/3 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 py-1.5 rounded-xl font-bold text-[11px]">Xóa ảnh</button>
+                            <button type="button" onclick="startDailyCameraStream()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-xl font-extrabold text-[11px]">
+                                <i class="fa-solid fa-rotate-right mr-1"></i>Chụp lại
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnOpenDailyCam" onclick="startDailyCameraStream()" class="w-full border-2 border-dashed border-emerald-400 bg-white hover:bg-emerald-50 text-emerald-800 py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-camera"></i><span>Mở Camera Chụp Ảnh Thực Tế</span>
+                    </button>
+                    <p class="text-[10px] text-slate-500">Không hỗ trợ chọn ảnh có sẵn từ thư viện/máy. Ảnh chụp sẽ tự đóng dấu <b>K' Dasar Homestay</b> và <b>Giờ - ngày/tháng/năm</b>.</p>
+                </div>
+
+                <button type="button" onclick="submitDaily()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold text-xs uppercase shadow-md">
+                    <i class="fa-solid fa-paper-plane mr-1.5"></i>Gửi Báo Cáo Ngày
+                </button>
+
+                <div class="pt-2 border-t border-slate-200 space-y-2">
+                    <h4 class="text-[10px] font-extrabold text-slate-600 uppercase"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Lịch sử Báo Cáo Ngày đã gửi</h4>
+                    <div id="dailyList" class="space-y-2 text-[11px]"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL ĐỔI MẬT KHẨU TÀI KHOẢN -->
     <div id="accountPasswordModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-slate-300 overflow-hidden my-auto">
@@ -2149,26 +2222,6 @@
 
 
 
-                <!-- Mục 3: Báo cáo Ngày (Daily Report) -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-dash-daily')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Báo cáo Ngày (Daily Report • 22:00)</h4>
-                                <p class="text-[10px] text-slate-500">Bàn giao ca, khóa cổng, kiểm tra thiết bị cuối ngày</p>
-                            </div>
-                        </div>
-                        <i id="icon-acc-dash-daily" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
-                    </button>
-                    <div id="acc-dash-daily" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2 text-xs">
-                        <div class="flex gap-1.5">
-                            <input id="inpDaily" type="text" placeholder="Nhập báo cáo ca cuối ngày..." class="flex-1 border rounded-xl px-3 py-2">
-                            <button type="button" onclick="submitDaily()" class="bg-emerald-600 text-white px-3.5 py-2 rounded-xl font-bold">Gửi</button>
-                        </div>
-                        <div id="dailyList" class="space-y-1.5 text-[11px]"></div>
-                    </div>
-                </div>
 
                 <!-- Hoa Hồng OTA & Sổ Khách Nợ (mở popup) -->
                 <div class="bg-white rounded-2xl border-2 border-purple-200 shadow-xs overflow-hidden">
@@ -2413,6 +2466,20 @@
                         <div id="pendingDeleteSection" class="space-y-2"></div>
                         <div id="approvalBox" class="space-y-2"></div>
                     </div>
+                </div>
+
+                <!-- BÁO CÁO NGÀY (DAILY REPORT - CHUYỂN TỪ TÀI CHÍNH, MỞ POPUP + CHỤP ẢNH THỰC TẾ) -->
+                <div class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openDailyReportModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/50 hover:bg-emerald-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-clipboard-check"></i></span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Báo Cáo Ngày (Daily Report • 22:00)</h4>
+                                <p class="text-[10px] text-emerald-800">Bàn giao ca, khóa cổng &amp; chụp ảnh thực tế kèm dấu thời gian</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
+                    </button>
                 </div>
 
                 <!-- PHÁT LỆNH GIAO VIỆC KHẨN CẤP (CHUYỂN SANG HỘP THƯ) -->
@@ -8243,10 +8310,7 @@
                 }).join('');
             }
 
-            const reports = operationsList.filter(o => o.kind === 'report');
-            document.getElementById('dailyList').innerHTML = reports.length
-                ? reports.map(r => `<div class="p-2 bg-slate-50 rounded-xl border flex justify-between"><span><b>${r.by}:</b> ${r.text}</span><span class="text-slate-400">${r.time}</span></div>`).join('')
-                : `<p class="text-slate-400 italic text-center py-2">Chưa có báo cáo ngày nào.</p>`;
+            renderDailyReportsList();
         }
 
         function renderExpenseCategoryOptions(selectedVal) {
@@ -8561,17 +8625,180 @@
             document.getElementById('bookedRoomsSummaryModal').classList.remove('hidden');
         }
 
+        let dailyCamStream = null;
+        let dailyCapturedPhotoData = '';
+        let dailyCapturedPhotoTime = '';
+
+        function formatDailyWatermarkTime(d) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} - ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+        }
+
+        function renderDailyReportsList() {
+            const dl = document.getElementById('dailyList');
+            if (!dl) return;
+            const reports = (operationsList || [])
+                .filter(o => o.kind === 'report')
+                .slice()
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+            dl.innerHTML = reports.length
+                ? reports.map(r => `
+                    <div class="p-2.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <b class="text-emerald-900">${escHtml(r.by || 'NHÂN SỰ')}</b>
+                            <span class="text-[10px] text-slate-500 font-semibold">${escHtml(r.photoTime || `${r.time || ''}${r.date ? ' • ' + fmtVNDate(r.date) : ''}`)}</span>
+                        </div>
+                        <p class="text-slate-800 whitespace-pre-wrap leading-relaxed">${escHtml(r.text || '')}</p>
+                        ${r.photo ? `<img src="${r.photo}" alt="Ảnh báo cáo ngày" class="w-full max-h-56 object-contain rounded-lg border border-slate-300 bg-black cursor-pointer" onclick="const w=window.open();if(w){w.document.write('<img src=\''+this.src+'\' style=\'max-width:100%;height:auto;display:block;margin:0 auto;background:#000\'>');}">` : ''}
+                    </div>`).join('')
+                : `<p class="text-slate-400 italic text-center py-3">Chưa có báo cáo ngày nào.</p>`;
+        }
+
+        function openDailyReportModal() {
+            renderDailyReportsList();
+            document.getElementById('dailyReportModal')?.classList.remove('hidden');
+        }
+
+        function closeDailyReportModal() {
+            stopDailyCameraStream();
+            document.getElementById('dailyReportModal')?.classList.add('hidden');
+        }
+
+        async function startDailyCameraStream() {
+            const camBox = document.getElementById('dailyCamBox');
+            const prevBox = document.getElementById('dailyPhotoPreviewBox');
+            const btnOpen = document.getElementById('btnOpenDailyCam');
+            const video = document.getElementById('dailyCamVideo');
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                toast('⛔ Trình duyệt hoặc thiết bị này không hỗ trợ mở camera trực tiếp (cần truy cập qua HTTPS).');
+                return;
+            }
+            stopDailyCameraStream();
+            try {
+                dailyCamStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: false
+                });
+                if (video) {
+                    video.srcObject = dailyCamStream;
+                    await video.play().catch(() => {});
+                }
+                camBox?.classList.remove('hidden');
+                prevBox?.classList.add('hidden');
+                btnOpen?.classList.add('hidden');
+            } catch (err) {
+                toast('⛔ Không thể mở camera (' + (err?.message || 'kiểm tra quyền Camera') + ').');
+            }
+        }
+
+        function stopDailyCameraStream() {
+            if (dailyCamStream) {
+                try { dailyCamStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+                dailyCamStream = null;
+            }
+            const video = document.getElementById('dailyCamVideo');
+            if (video) video.srcObject = null;
+            document.getElementById('dailyCamBox')?.classList.add('hidden');
+            if (!dailyCapturedPhotoData) {
+                document.getElementById('btnOpenDailyCam')?.classList.remove('hidden');
+            }
+        }
+
+        function captureDailyCameraPhoto() {
+            const video = document.getElementById('dailyCamVideo');
+            if (!video || !video.videoWidth || !video.videoHeight) {
+                toast('⚠️ Camera chưa sẵn sàng, thử lại sau 1 giây!');
+                return;
+            }
+            const now = new Date();
+            const tsText = formatDailyWatermarkTime(now);
+            const maxW = 960;
+            const scale = video.videoWidth > maxW ? (maxW / video.videoWidth) : 1;
+            const w = Math.round(video.videoWidth * scale);
+            const h = Math.round(video.videoHeight * scale);
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, w, h);
+
+            // Burn watermark: K' Dasar Homestay + HH:MM:SS - DD/MM/YYYY
+            const barH = Math.max(52, Math.round(h * 0.13));
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+            ctx.fillRect(0, h - barH, w, barH);
+            const padX = Math.max(12, Math.round(w * 0.025));
+            const font1 = Math.max(15, Math.round(barH * 0.34));
+            const font2 = Math.max(13, Math.round(barH * 0.28));
+            ctx.textBaseline = 'top';
+            ctx.font = `bold ${font1}px sans-serif`;
+            ctx.fillStyle = '#FCD34D';
+            ctx.fillText("K' Dasar Homestay", padX, h - barH + Math.round(barH * 0.14));
+            ctx.font = `600 ${font2}px sans-serif`;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillText(tsText, padX, h - barH + Math.round(barH * 0.54));
+
+            // Compress <= ~180KB for Firestore safety
+            let q = 0.78;
+            let dataUrl = canvas.toDataURL('image/jpeg', q);
+            while (dataUrl.length > 240000 && q > 0.35) {
+                q -= 0.1;
+                dataUrl = canvas.toDataURL('image/jpeg', q);
+            }
+
+            dailyCapturedPhotoData = dataUrl;
+            dailyCapturedPhotoTime = tsText;
+            const prev = document.getElementById('dailyPhotoPreview');
+            if (prev) prev.src = dataUrl;
+            document.getElementById('dailyPhotoPreviewBox')?.classList.remove('hidden');
+            document.getElementById('btnOpenDailyCam')?.classList.add('hidden');
+            const statusEl = document.getElementById('dailyPhotoStatus');
+            if (statusEl) {
+                statusEl.innerText = 'Đã chụp ✓ ' + tsText;
+                statusEl.className = 'text-[10px] font-extrabold text-emerald-700';
+            }
+            stopDailyCameraStream();
+        }
+
+        function clearDailyCapturedPhoto() {
+            dailyCapturedPhotoData = '';
+            dailyCapturedPhotoTime = '';
+            const prev = document.getElementById('dailyPhotoPreview');
+            if (prev) prev.src = '';
+            document.getElementById('dailyPhotoPreviewBox')?.classList.add('hidden');
+            document.getElementById('btnOpenDailyCam')?.classList.remove('hidden');
+            const statusEl = document.getElementById('dailyPhotoStatus');
+            if (statusEl) {
+                statusEl.innerText = 'Chưa chụp';
+                statusEl.className = 'text-[10px] font-bold text-slate-500';
+            }
+        }
+
         async function submitDaily() {
-            const v = document.getElementById('inpDaily').value.trim();
+            const inp = document.getElementById('inpDaily');
+            const v = (inp?.value || '').trim();
             const user = getCurrentStaffProfile();
-            if (!v) return;
+            if (!v) {
+                toast('⚠️ Vui lòng nhập nội dung báo cáo ngày!');
+                return;
+            }
+            if (!db) {
+                toast('⚠️ Chưa kết nối dữ liệu Cloud!');
+                return;
+            }
+            const now = new Date();
             await addDoc(pubCol('operations'), {
                 kind: 'report',
                 by: user ? user.name : 'NHÂN SỰ',
                 text: v,
-                time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+                photo: dailyCapturedPhotoData || '',
+                photoTime: dailyCapturedPhotoTime || '',
+                date: TODAY_STR,
+                time: now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+                createdAtMs: now.getTime()
             });
-            document.getElementById('inpDaily').value = '';
+            if (inp) inp.value = '';
+            clearDailyCapturedPhoto();
+            renderDailyReportsList();
             toast('✅ Đã nộp Báo cáo ngày!');
         }
 
@@ -15637,6 +15864,13 @@ ${detailText}`,
 
         Object.assign(window, {
             hideToast,
+            openDailyReportModal,
+            closeDailyReportModal,
+            startDailyCameraStream,
+            stopDailyCameraStream,
+            captureDailyCameraPhoto,
+            clearDailyCapturedPhoto,
+            renderDailyReportsList,
             openAccountPasswordModal,
             closeAccountPasswordModal,
             renderAccountTab,
