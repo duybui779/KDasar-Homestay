@@ -669,6 +669,29 @@
     </div>
 
     <!-- MODAL QUẢN LÝ HÓA ĐƠN & CHỨNG TỪ HỆ THỐNG -->
+
+    <!-- POPUP: TRA CỨU SĐT KHÁCH HÀNG HOẶC SỐ HÓA ĐƠN -->
+    <div id="lookupCustomerModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl border-2 border-slate-300 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+                <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-magnifying-glass mr-1.5 text-amber-300"></i>Tra Cứu SĐT / Số Hóa Đơn</h3>
+                <button type="button" onclick="closeLookupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 sm:p-4 space-y-3 overflow-y-auto flex-1 text-xs">
+                <div class="flex items-center gap-2">
+                    <input id="inpSearchPhone" type="text" oninput="searchCustomer()" placeholder="Nhập SĐT khách hoặc số hóa đơn (KHD, KBL, KPT...)..." class="flex-1 border-2 border-indigo-300 rounded-xl px-3 py-2.5 text-xs bg-white font-semibold focus:outline-none focus:border-indigo-600">
+                    <button type="button" onclick="searchCustomer()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2.5 rounded-xl font-extrabold text-xs shrink-0">Tìm</button>
+                </div>
+                <div id="searchPhoneBox" class="space-y-2 text-xs">
+                    <p class="text-slate-400 italic text-center py-6">Nhập số điện thoại khách hàng hoặc số hóa đơn để tra cứu ngay.</p>
+                </div>
+            </div>
+            <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
+                <button type="button" onclick="closeLookupModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-5 py-2 rounded-xl text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <div id="docArchiveModal" class="fixed inset-0 bg-slate-950/85 z-[112] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
             <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
@@ -681,10 +704,13 @@
             <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0 text-xs">
                 <div class="flex flex-wrap items-center gap-2">
                     <input id="docArchiveSearchInp" type="text" oninput="renderDocArchiveList()" placeholder="🔍 Tìm mã phiếu (KPT, KCN, KHD...), ngày, nội dung, khách..." class="flex-1 min-w-[200px] border border-slate-300 rounded-xl px-3 py-2 bg-white font-semibold text-xs">
+                    <select id="docArchiveTypeSel" onchange="setDocArchiveTab(this.value)" class="border border-indigo-300 rounded-xl px-2.5 py-2 bg-white font-extrabold text-xs text-indigo-950 max-w-[220px]">
+                        <option value="all">📋 Tất cả loại hóa đơn</option>
+                    </select>
                     <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
-                    <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; renderDocArchiveList();" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
+                    <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
                 </div>
-                <div id="docArchiveTabsBar" class="flex flex-wrap gap-1.5"></div>
+                <div id="docArchiveTabsBar" class="hidden"></div>
                 <div id="docArchiveAuditBar" class="hidden"></div>
             </div>
             <div id="docArchiveListBody" class="p-3 sm:p-4 overflow-y-auto flex-1 bg-white text-xs"></div>
@@ -697,7 +723,6 @@
                         <div class="p-3.5 sm:p-4 bg-indigo-800 text-white flex items-center justify-between shrink-0">
                             <div>
                                 <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-calendar-plus mr-1.5 text-amber-300"></i>Tạo Đặt Phòng Mới &amp; Nhận Cọc</h3>
-                                <p class="text-[10px] text-indigo-200 mt-0.5">Tiền cọc tự động hạch toán vào Bảng kê Thu &amp; Chi</p>
                             </div>
                             <button type="button" onclick="confirmCancelBookingModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
                         </div>
@@ -1434,7 +1459,7 @@
     </div>
 
     <!-- POPUP QUY ĐỊNH PHỤ THU CHECK-IN / CHECK-OUT (MỤC 9 - DUYỆT 2 GIÁM ĐỐC) -->
-    <div id="checkinPolicyModal" class="hidden fixed inset-0 z-[112] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
+    <div id="checkinPolicyModal" class="hidden fixed inset-0 z-[125] bg-black/75 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
         <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[92vh] overflow-hidden shadow-2xl border border-slate-200 flex flex-col">
             <div class="bg-gradient-to-r from-sky-900 to-slate-900 text-white p-3.5 sm:p-4 flex items-center justify-between shrink-0">
                 <div>
@@ -2442,7 +2467,6 @@
                             <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
                             <div>
                                 <h3 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Tạo Đặt Phòng Mới &amp; Nhận Cọc (Ghi Thu)</h3>
-                                <p class="text-[10px] text-indigo-700">Bấm để mở tab tạo đặt phòng hoặc chạm trực tiếp vào ô trên lịch</p>
                             </div>
                         </div>
                         <span class="text-[11px] font-extrabold text-white bg-emerald-600 px-3 py-1.5 rounded-xl shadow-xs shrink-0">+ Tạo đặt phòng</span>
@@ -2458,7 +2482,6 @@
                             <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
                             <div>
                                 <h3 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Bảng Lịch Phòng 1 Tháng (Gọn &amp; Xem Lại)</h3>
-                                <p class="text-[10px] text-slate-500">Chuyển tháng để xem lại • Chạm ô ngày xem phòng đặt / trống</p>
                             </div>
                         </div>
                         <i id="icon-acc-cal-matrix" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200 rotate-180"></i>
@@ -2517,29 +2540,15 @@
                     </div>
                 </div>
 
-                <!-- Mục 3: Tra cứu SĐT Khách & Hóa đơn cũ -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-cal-search')" class="w-full p-3.5 flex items-center justify-between text-left bg-white active:bg-slate-50 transition">
+                <!-- Mục 3: Tra cứu SĐT Khách / Số Hóa Đơn (Mở Popup) -->
+                <div class="bg-white rounded-2xl border-2 border-slate-200 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openLookupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-slate-50/70 hover:bg-slate-100 transition">
                         <div class="flex items-center space-x-2.5">
                             <span class="w-6 h-6 rounded-lg bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
-                            <div>
-                                <h3 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Tra cứu SĐT Khách &amp; Hóa đơn cũ</h3>
-                                <p class="text-[10px] text-slate-500">Ẩn họ đệm bảo mật thông tin khách hàng</p>
-                            </div>
+                            <h3 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Tra cứu SĐT Khách / Số Hóa Đơn</h3>
                         </div>
-                        <i id="icon-acc-cal-search" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
+                        <span class="text-[11px] font-extrabold text-white bg-slate-800 px-3 py-1.5 rounded-xl shadow-xs shrink-0"><i class="fa-solid fa-magnifying-glass mr-1"></i>Tra cứu</span>
                     </button>
-
-                    <div id="acc-cal-search" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2">
-                        <div class="flex justify-end">
-                            <label class="flex items-center space-x-1.5 text-[11px] text-indigo-700 font-bold cursor-pointer">
-                                <input id="chkShowOldInv" type="checkbox" onchange="searchCustomer()" class="rounded">
-                                <span>Xem lịch sử hóa đơn cũ</span>
-                            </label>
-                        </div>
-                        <input id="inpSearchPhone" oninput="searchCustomer()" type="tel" placeholder="Nhập SĐT khách để tra cứu..." class="w-full border rounded-xl px-3 py-2 text-xs bg-slate-50 outline-none">
-                        <div id="searchPhoneBox" class="text-xs"></div>
-                    </div>
                 </div>
             </section>
 
@@ -2669,20 +2678,6 @@
                         </div>
                         <div id="cashLedgerList" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
                     </div>
-                </div>
-
-                <!-- Mục 2: Nhập Khoản Chi Trực Tiếp -->
-                <div id="directExpenseCard" class="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openCreateExpenseModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/40 hover:bg-rose-50 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-rose-950 uppercase">Nhập Khoản Chi (Thuê nhà, Điện, Nước, Mua hàng...)</h4>
-                                <p class="text-[10px] text-rose-700">Bấm để mở tab nhập khoản chi &amp; tạo loại chi phí mới</p>
-                            </div>
-                        </div>
-                        <span class="text-[11px] font-extrabold text-white bg-rose-600 px-3 py-1.5 rounded-xl shadow-xs shrink-0">+ Nhập khoản chi</span>
-                    </button>
                 </div>
 
 
@@ -4351,7 +4346,7 @@
             }
         }
 
-        async function handleFirebaseSignOut() {
+        async function performFirebaseSignOutNow() {
             try {
                 if (auth) {
                     await signOut(auth);
@@ -4362,6 +4357,19 @@
             updatePublicAdminQuickTools();
             switchToPublicWebsite();
             toast('🔒 Đã đăng xuất khỏi Hệ thống Nội bộ!');
+        }
+        function handleFirebaseSignOut() {
+            if (typeof openYesNoConfirm === 'function') {
+                openYesNoConfirm('Xác nhận đăng xuất', 'Bạn có muốn thoát ra không?', () => {
+                    performFirebaseSignOutNow();
+                });
+                const yesBtn = document.getElementById('actModalConfirmBtn');
+                const noBtn = document.getElementById('actModalCancelBtn');
+                if (yesBtn) yesBtn.innerText = 'Đồng ý';
+                if (noBtn) noBtn.innerText = 'Không';
+            } else if (confirm('Bạn có muốn thoát ra không?')) {
+                performFirebaseSignOutNow();
+            }
         }
 
         function openInternalAppView() {
@@ -9414,23 +9422,71 @@
             document.getElementById('invoiceModal').classList.remove('hidden');
         }
 
-        function searchCustomer() {
-            const q = document.getElementById('inpSearchPhone').value.trim();
-            const showOld = document.getElementById('chkShowOldInv').checked;
-            const box = document.getElementById('searchPhoneBox');
-            if (!q) { box.innerHTML = ''; return; }
-            const list = invoicesList.filter(i => String(i.phone || '').includes(q));
-            if (!list.length) { box.innerHTML = '<p class="text-slate-400">Không tìm thấy SĐT này trong lịch sử hóa đơn.</p>'; return; }
-            let h = `<div class="p-2.5 bg-indigo-50 rounded-xl border border-indigo-200 text-indigo-950">
-                <p>Khách hàng bảo mật: <b>${mask(list[0].guest)}</b></p>`;
-            if (showOld) {
-                h += `<div class="mt-1.5 pt-1.5 border-t border-indigo-200 space-y-1">` +
-                    list.map(i => `<div class="flex justify-between items-center">
-                        <span>• HĐ ${i.invCode || i.id} (${fmtVNDate(i.date)}) - ${i.room}: <b>${money(i.total)}</b></span>
-                        <button type="button" onclick="openSavedInvoiceModal('${i.id}')" class="text-[10px] bg-indigo-600 text-white px-2 py-0.5 rounded font-bold">Xem HĐ</button>
-                    </div>`).join('') + `</div>`;
+        function openLookupModal() {
+            const modal = document.getElementById('lookupCustomerModal');
+            if (modal) modal.classList.remove('hidden');
+            const inp = document.getElementById('inpSearchPhone');
+            if (inp) {
+                setTimeout(() => inp.focus(), 60);
+                if (inp.value.trim()) searchCustomer();
             }
-            box.innerHTML = h + `</div>`;
+        }
+        function closeLookupModal() {
+            document.getElementById('lookupCustomerModal')?.classList.add('hidden');
+        }
+        function searchCustomer() {
+            const inp = document.getElementById('inpSearchPhone');
+            const box = document.getElementById('searchPhoneBox');
+            if (!inp || !box) return;
+            const rawQ = inp.value.trim();
+            const qLow = rawQ.toLowerCase();
+            const qDigits = rawQ.replace(/\D/g, '');
+            if (!rawQ) {
+                box.innerHTML = '<p class="text-slate-400 italic text-center py-6">Nhập số điện thoại khách hàng hoặc số hóa đơn để tra cứu ngay.</p>';
+                return;
+            }
+            const invMatches = (invoicesList || []).filter(i => {
+                const ph = String(i.phone || '');
+                const code = String(i.invCode || i.docCode || i.id || '').toLowerCase();
+                const guest = String(i.guest || '').toLowerCase();
+                return (qDigits && ph.replace(/\D/g, '').includes(qDigits)) || ph.toLowerCase().includes(qLow) || code.includes(qLow) || guest.includes(qLow);
+            });
+            const bkMatches = (bookingsList || []).filter(b => {
+                const ph = String(b.phone || '');
+                const code = String(b.voucherCode || b.bookingCode || b.id || '').toLowerCase();
+                const guest = String(b.guest || '').toLowerCase();
+                return (qDigits && ph.replace(/\D/g, '').includes(qDigits)) || ph.toLowerCase().includes(qLow) || code.includes(qLow) || guest.includes(qLow);
+            });
+            if (!invMatches.length && !bkMatches.length) {
+                box.innerHTML = `<p class="text-slate-500 text-center py-6">Không tìm thấy hóa đơn hoặc đặt phòng khớp với <b>"${escapeHtml(rawQ)}"</b>.</p>`;
+                return;
+            }
+            let h = '';
+            if (invMatches.length) {
+                h += `<div class="p-3 bg-indigo-50 rounded-2xl border border-indigo-200 space-y-2">
+                    <p class="text-[10px] font-extrabold text-indigo-800 uppercase">🧾 Hóa đơn tìm thấy (${invMatches.length})</p>
+                    <div class="space-y-1.5">` + invMatches.map(i => `
+                        <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-indigo-100">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-indigo-950 truncate">${escapeHtml(i.invCode || i.docCode || i.id)} • ${escapeHtml(mask(i.guest || ''))}</p>
+                                <p class="text-[10px] text-slate-500">${fmtVNDate(i.date)} • ${escapeHtml(i.room || '')} • <b class="text-emerald-700">${money(i.total || 0)}</b></p>
+                            </div>
+                            <button type="button" onclick="openSavedInvoiceModal('${i.id}')" class="text-[10px] bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1.5 rounded-lg font-extrabold shrink-0">Xem HĐ</button>
+                        </div>`).join('') + `</div></div>`;
+            }
+            if (bkMatches.length) {
+                h += `<div class="p-3 bg-emerald-50 rounded-2xl border border-emerald-200 space-y-2">
+                    <p class="text-[10px] font-extrabold text-emerald-800 uppercase">📅 Đơn đặt phòng khớp (${bkMatches.length})</p>
+                    <div class="space-y-1.5">` + bkMatches.map(b => `
+                        <div class="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-emerald-100">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-slate-900 truncate">${escapeHtml(mask(b.guest || ''))} • ${escapeHtml(b.isFullHome ? (configState.fullHomeName || 'Nguyên căn') : (b.roomId || ''))}</p>
+                                <p class="text-[10px] text-slate-500">${fmtVNDate(b.checkIn)} → ${fmtVNDate(b.checkOut)} • Cọc: <b>${money(b.deposit || 0)}</b></p>
+                            </div>
+                            <button type="button" onclick="closeLookupModal(); openBookingDetail('${b.id}')" class="text-[10px] bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1.5 rounded-lg font-extrabold shrink-0">Xem đơn</button>
+                        </div>`).join('') + `</div></div>`;
+            }
+            box.innerHTML = h;
         }
 
         // ================= BÁO CÁO TÀI CHÍNH & BẢNG KÊ THU CHI LŨY KẾ =================
@@ -12929,10 +12985,13 @@
         }
 
         async function addAdvance() {
-            const t = document.getElementById('advText').value.trim();
-            const m = parseVndNumber(document.getElementById('advAmt').value || 0);
-            const from = document.getElementById('advFrom').value || TODAY_STR;
-            const to = document.getElementById('advTo').value || from;
+            const tEl = document.getElementById('advText');
+            const mEl = document.getElementById('advAmt');
+            if (!tEl || !mEl) { toast('ℹ️ Mục Tạm ứng vận hành cũ đã được ẩn khỏi Quản trị.'); return; }
+            const t = tEl.value.trim();
+            const m = parseVndNumber(mEl.value || 0);
+            const from = document.getElementById('advFrom')?.value || TODAY_STR;
+            const to = document.getElementById('advTo')?.value || from;
             const user = getCurrentStaffProfile();
             if (!t || m <= 0) { toast('⚠️ Nhập nội dung và số tiền tạm ứng hợp lệ!'); return; }
             const staffName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
@@ -12953,8 +13012,8 @@
             }, async () => {
                 const docCode = await allocateNextDocCode('PTU/');
                 await addDoc(pubCol('operations'), { kind: 'advance', docCode, by: user ? user.name : 'NV', createdByName: user ? user.name : 'NV', createdAt: new Date().toISOString(), createdAtText: new Date().toLocaleString('vi-VN', { hour12: false }), createdAtMs: Date.now(), text: t, amt: m, from, to, settled: false });
-                document.getElementById('advText').value = '';
-                document.getElementById('advAmt').value = '';
+                if (tEl) tEl.value = '';
+                if (mEl) mEl.value = '';
                 toast('✅ Đã xác nhận & lưu phiếu tạm ứng!');
             });
         }
@@ -17979,11 +18038,14 @@ ${detailText}`,
                 { key: 'KYC', label: '📝 Yêu Cầu - Đề Xuất' }
             ];
 
-            tabsBar.innerHTML = tabDefs.map(t => {
-                const cnt = t.key === 'all' ? allDocs.length : allDocs.filter(d => d.tabKey === t.key).length;
-                const active = currentDocArchiveTab === t.key;
-                return `<button type="button" onclick="setDocArchiveTab('${t.key}')" class="px-2.5 py-1.5 rounded-full text-[10px] font-extrabold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">${t.label} (${cnt})</button>`;
-            }).join('');
+            const typeSel = document.getElementById('docArchiveTypeSel');
+            if (typeSel) {
+                typeSel.innerHTML = tabDefs.map(t => {
+                    const cnt = t.key === 'all' ? allDocs.length : allDocs.filter(d => d.tabKey === t.key).length;
+                    return `<option value="${t.key}" ${currentDocArchiveTab === t.key ? 'selected' : ''}>${t.label} (${cnt})</option>`;
+                }).join('');
+                typeSel.value = currentDocArchiveTab || 'all';
+            }
 
             const q = String(document.getElementById('docArchiveSearchInp')?.value || '').trim().toLowerCase();
             const mFilter = String(document.getElementById('docArchiveMonthInp')?.value || '').trim();
@@ -19880,6 +19942,8 @@ ${detailText}`,
             openCurrentInvoiceAttachment,
             closeInvoiceModal,
             setFnbLogFilter,
+            openLookupModal,
+            closeLookupModal,
             openResetDataModal,
             closeResetDataModal,
             executeResetOperationalData,
