@@ -214,16 +214,53 @@
                     <button type="button" id="finCatTabBtn_guide" onclick="switchFinCatTab('guide')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-700 border border-slate-300">📘 Hướng Dẫn Sử Dụng (15 mục)</button>
                 </div>
                 <div id="finCatFilterBar" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
-                    <input id="finCatSearchInp" type="text" oninput="renderFinCategoryContent()" placeholder="🔍 Tìm theo mã (VD: DT02, CP20), tên hoặc ví dụ..." class="sm:col-span-7 border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-white font-semibold focus:outline-none focus:border-emerald-500">
-                    <select id="finCatGroupSel" onchange="renderFinCategoryContent()" class="sm:col-span-5 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-white font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+                    <input id="finCatSearchInp" type="text" oninput="renderFinCategoryContent()" placeholder="🔍 Tìm theo mã (VD: DT02, CP20), tên hoặc ví dụ..." class="sm:col-span-6 border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-white font-semibold focus:outline-none focus:border-emerald-500">
+                    <select id="finCatGroupSel" onchange="renderFinCategoryContent()" class="sm:col-span-4 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-white font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
                         <option value="">Tất cả phân loại chung (118)</option>
                     </select>
+                    <button type="button" onclick="openAddFinCatModal()" class="sm:col-span-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-3 py-1.5 text-xs font-extrabold whitespace-nowrap shadow-xs">+ Thêm phân loại</button>
                 </div>
             </div>
             <div id="finCategoryBody" class="p-3 sm:p-4 overflow-y-auto flex-1 text-xs bg-white"></div>
             <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
                 <span id="finCatCountTxt" class="text-[11px] font-bold text-slate-600">Hiển thị 118 / 118 mã chuẩn</span>
                 <button type="button" onclick="closeFinCategoryModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Modal Thêm Phân Loại Tài Chính Kế Toán Mới -->
+    <div id="addFinCatModal" class="fixed inset-0 bg-slate-950/85 z-[126] hidden flex items-center justify-center p-3 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-emerald-300 my-auto">
+            <div class="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-plus-circle mr-1.5 text-amber-300"></i>Thêm Phân Loại Kế Toán Mới</h3>
+                    <p class="text-[10px] text-emerald-100">Giữ nguyên 118 mã chuẩn • Mã mới tự đồng bộ vào phiếu thu/chi &amp; báo cáo</p>
+                </div>
+                <button type="button" onclick="closeAddFinCatModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div>
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Phân loại chung *</label>
+                    <select id="newFinCatGroupSel" onchange="suggestNextFinCatCode()" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-bold text-slate-900"></select>
+                </div>
+                <div>
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Mã danh mục (tự gợi ý mã tiếp theo) *</label>
+                    <input id="newFinCatCodeInp" type="text" placeholder="VD: CP47" oninput="this.value=this.value.toUpperCase().replace(/[^A-Z0-9]/g,'')" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-mono font-extrabold text-emerald-900 uppercase">
+                </div>
+                <div>
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Phân loại chi tiết (Tên mục) *</label>
+                    <input id="newFinCatDetailInp" type="text" placeholder="VD: Chi phí bảo trì năng lượng mặt trời" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-semibold">
+                </div>
+                <div>
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase block mb-1">Nội dung quản lý / Ví dụ (không bắt buộc)</label>
+                    <textarea id="newFinCatNoteInp" rows="2" placeholder="VD: Gồm thay inverter, vệ sinh tấm pin, vật tư kèm theo..." class="w-full border border-slate-300 rounded-xl p-2 bg-white"></textarea>
+                </div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2">
+                <button type="button" onclick="closeAddFinCatModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Hủy</button>
+                <button type="button" onclick="saveNewFinCategory()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">+ Lưu Phân Loại Mới</button>
             </div>
         </div>
     </div>
@@ -1001,6 +1038,59 @@
                         </div>
                         <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
                             <button type="button" onclick="closePurchaseLedgerPopupModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-5 py-2 rounded-xl text-xs">Đóng</button>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- POPUP: DỌN SẠCH DỮ LIỆU VẬN HÀNH (GIỮ NGUYÊN TÀI KHOẢN & CẤU HÌNH PHÒNG/WEB) -->
+                <div id="resetDataModal" class="fixed inset-0 bg-slate-950/85 z-[125] hidden flex items-center justify-center p-3 overflow-y-auto no-print">
+                    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border-2 border-rose-300 overflow-hidden my-auto">
+                        <div class="p-4 bg-rose-700 text-white flex items-center justify-between">
+                            <div>
+                                <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-triangle-exclamation mr-1.5 text-amber-300"></i>Dọn Sạch Dữ Liệu Vận Hành</h3>
+                                <p class="text-[10px] text-rose-100 mt-0.5">Giữ nguyên 100% tài khoản đăng nhập (staff), cấu hình phòng &amp; giao diện website</p>
+                            </div>
+                            <button type="button" onclick="closeResetDataModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                        </div>
+                        <div class="p-4 space-y-3 text-xs">
+                            <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-[11px] font-semibold">
+                                ✅ <b>Không bao giờ bị xóa:</b> Tài khoản đăng nhập (<b>duybui779@gmail.com</b> — Giám đốc Điều hành, <b>thanhngo7277@gmail.com</b> — Giám đốc Kinh doanh và các nhân sự khác), danh sách phòng, ảnh/cấu hình website.
+                            </div>
+                            <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                                <p class="text-[10px] font-extrabold text-slate-600 uppercase">Chọn mục dữ liệu cần xóa sạch:</p>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input id="rstChkBookings" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600">
+                                    <span><b>Dữ liệu đặt phòng</b> <span class="text-slate-500">(bookings — lịch sử đặt, check-in, check-out)</span></span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input id="rstChkRevenue" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600">
+                                    <span><b>Doanh thu, thu chi &amp; biên lai</b> <span class="text-slate-500">(ledger, invoices — KPT, KPC, KBL)</span></span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input id="rstChkOps" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600">
+                                    <span><b>Công nợ, hoa hồng OTA, tạm ứng &amp; phiếu duyệt thử</b> <span class="text-slate-500">(operations)</span></span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer">
+                                    <input id="rstChkCounters" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600">
+                                    <span><b>Đặt lại số phiếu về 00001</b> <span class="text-slate-500">(KBL, KPT, KPC, KCN, KPN, KPX...)</span></span>
+                                </label>
+                                <label class="flex items-start gap-2 cursor-pointer pt-1 border-t border-slate-200">
+                                    <input id="rstChkFnb" type="checkbox" class="mt-0.5 w-4 h-4 accent-rose-600">
+                                    <span><b>Dữ liệu kho F&amp;B thử nghiệm</b> <span class="text-slate-500">(tùy chọn — fnb_items, fnb_purchases, fnb_movements, fnb_logs)</span></span>
+                                </label>
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-extrabold text-rose-800 uppercase block">Gõ chính xác chữ <span class="bg-rose-100 px-1.5 py-0.5 rounded font-mono">XOA</span> để xác nhận:</label>
+                                <input id="rstConfirmInput" type="text" placeholder="Nhập XOA..." class="w-full border-2 border-rose-300 rounded-xl p-2.5 font-extrabold text-rose-900 uppercase focus:outline-none focus:border-rose-600">
+                            </div>
+                            <p id="rstStatusTxt" class="text-[11px] font-bold text-slate-600 min-h-[16px]"></p>
+                        </div>
+                        <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2">
+                            <button type="button" onclick="closeResetDataModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Hủy</button>
+                            <button type="button" id="rstExecBtn" onclick="executeResetOperationalData()" class="flex-1 bg-rose-700 hover:bg-rose-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">
+                                🗑️ XÓA DỮ LIỆU ĐÃ CHỌN
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -3069,6 +3159,20 @@
                     </div>
                 </div>
 
+                <!-- Công cụ Dọn Sạch Dữ Liệu Vận Hành (Chỉ Giám đốc • Giữ nguyên Tài khoản đăng nhập) -->
+                <div id="resetDataHubCard" class="bg-white rounded-2xl border-2 border-rose-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openResetDataModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/60 hover:bg-rose-50 transition">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-rose-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-broom"></i></span>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm text-rose-950 uppercase">Dọn Sạch Dữ Liệu Thử Nghiệm (Go-Live)</h4>
+                                <p class="text-[10px] text-rose-800 truncate">Chỉ Giám đốc • Xóa phòng đặt, doanh thu, công nợ — giữ nguyên 100% tài khoản đăng nhập</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-rose-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
             </section>
 
             <!-- ================= TAB 6: SỬA GIAO DIỆN WEBSITE KHÁCH (TÁCH ĐỘC LẬP TỪNG ẢNH <= 200KB) ================= -->
@@ -3217,6 +3321,7 @@
             addDoc,
             updateDoc,
             deleteDoc,
+            getDocs,
             onSnapshot,
             collection,
             runTransaction
@@ -3489,6 +3594,7 @@
         let fnbPurchasesList = [];
         let fnbMovementsList = [];
         let fnbLogsList = [];
+        let customFinCategoriesList = [];
         let invoicesList = [];
         let staffList = [];
         let operationsList = [];
@@ -3803,6 +3909,13 @@
                 scheduleInternalRender();
             }, err => console.warn('Snapshot fnb_logs:', err.code || err.message));
 
+            onSnapshot(pubCol('custom_fin_categories'), snap => {
+                customFinCategoriesList = snap.docs.map(d => ({ id: d.id, ...d.data(), isCustom: true }));
+                const modalOpen = !document.getElementById('finCategoryModal')?.classList.contains('hidden');
+                if (modalOpen && typeof renderFinCategoryContent === 'function') renderFinCategoryContent();
+                scheduleInternalRender();
+            }, err => console.warn('Snapshot custom_fin_categories:', err.code || err.message));
+
             onSnapshot(pubCol('invoices'), snap => {
                 invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
@@ -3987,8 +4100,21 @@
         }
 
         const DEFAULT_DIRECTOR_EMAILS = ['duybui779@gmail.com', 'thanhngo7277@gmail.com'];
+        const DEFAULT_DIRECTOR_TITLES = {
+            'duybui779@gmail.com': 'Giám đốc Điều hành',
+            'thanhngo7277@gmail.com': 'Giám đốc Kinh doanh'
+        };
         function isDefaultDirectorEmail(email) {
             return DEFAULT_DIRECTOR_EMAILS.includes(String(email || '').trim().toLowerCase());
+        }
+        function getDefaultDirectorTitle(email) {
+            return DEFAULT_DIRECTOR_TITLES[String(email || '').trim().toLowerCase()] || '';
+        }
+        function getStaffRoleLabel(u) {
+            if (!u) return '';
+            const customTitle = (u.role === 'director' ? (u.directorTitle || getDefaultDirectorTitle(u.email)) : '');
+            if (customTitle) return `👑 ${customTitle}`;
+            return ROLE_LABELS[u.role] || u.role || '';
         }
 
         async function ensureLoggedStaffProfileExists() {
@@ -4005,6 +4131,7 @@
                     await setDoc(pubDoc('staff', firebaseUser.uid), {
                         staffCode: 'NV-' + new Date().getFullYear() + '-' + String(staffList.length + 1).padStart(2, '0'),
                         role: makeDirector ? 'director' : 'reception',
+                        ...(getDefaultDirectorTitle(emailLow) ? { directorTitle: getDefaultDirectorTitle(emailLow) } : {}),
                         name: displayName,
                         email: emailLow,
                         join: TODAY_STR,
@@ -4018,10 +4145,11 @@
                 } catch (e) {
                     console.warn('Không thể tự tạo hồ sơ nhân sự:', e.message);
                 }
-            } else if (isDefaultDir && (existing.role !== 'director' || existing.perms?.staffView !== true || existing.perms?.webAnalytics !== true || existing.perms?.fin !== true)) {
+            } else if (isDefaultDir && (existing.role !== 'director' || existing.directorTitle !== getDefaultDirectorTitle(emailLow) || existing.perms?.staffView !== true || existing.perms?.webAnalytics !== true || existing.perms?.fin !== true)) {
                 try {
                     await updateDoc(pubDoc('staff', existing.id), {
                         role: 'director',
+                        directorTitle: getDefaultDirectorTitle(emailLow),
                         perms: { ...(existing.perms || {}), ...fullDirPerms }
                     });
                 } catch (e) {
@@ -4038,7 +4166,7 @@
             const found = staffList.find(s => String(s.email || '').trim().toLowerCase() === emailLow);
             if (found) {
                 if (isDefaultDir) {
-                    return { ...found, role: 'director', perms: { ...(found.perms || {}), ...fullDirPerms } };
+                    return { ...found, role: 'director', directorTitle: getDefaultDirectorTitle(emailLow) || found.directorTitle || '', perms: { ...(found.perms || {}), ...fullDirPerms } };
                 }
                 return found;
             }
@@ -4046,6 +4174,7 @@
                 id: firebaseUser.uid,
                 staffCode: 'ADMIN',
                 role: isDefaultDir ? 'director' : 'reception',
+                ...(getDefaultDirectorTitle(emailLow) ? { directorTitle: getDefaultDirectorTitle(emailLow) } : {}),
                 name: firebaseUser.email || 'Quản trị viên',
                 email: firebaseUser.email || '',
                 join: TODAY_STR,
@@ -9975,16 +10104,16 @@
         }
         function getInvAcctCodeLabel(code) {
             if (!code) return 'Chưa phân bổ';
-            const found = (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : []).find(c => c.code === code);
+            const found = (typeof getAllFinCategories === 'function' ? getAllFinCategories() : (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : [])).find(c => c.code === code);
             return found ? `${found.code} — ${found.detail}` : code;
         }
         function getInvAcctCodeShort(code) {
             if (!code) return 'Chưa gán';
-            const found = (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : []).find(c => c.code === code);
+            const found = (typeof getAllFinCategories === 'function' ? getAllFinCategories() : (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : [])).find(c => c.code === code);
             return found ? found.detail : code;
         }
         function buildInventoryAcctCodeOptions(selectedCode = '') {
-            const cats = (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : []).filter(c => /^(HH|VT|CC|TS)/.test(c.code));
+            const cats = (typeof getAllFinCategories === 'function' ? getAllFinCategories() : (typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? STANDARD_FIN_CATEGORIES : [])).filter(c => /^(HH|VT|CC|TS)/.test(c.code));
             const groups = [
                 { prefix: 'HH', title: 'Hàng hóa mua để bán (HH)' },
                 { prefix: 'VT', title: 'Vật tư vận hành tồn kho (VT)' },
@@ -10039,6 +10168,66 @@
             const btnLbl = document.getElementById('lblStockInProofBtn');
             if (btnLbl) btnLbl.innerText = 'Chọn / Chụp ảnh';
         }
+
+        function openResetDataModal() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc (Điều hành / Kinh doanh) mới có quyền dọn dữ liệu!');
+                return;
+            }
+            const inp = document.getElementById('rstConfirmInput');
+            if (inp) inp.value = '';
+            const st = document.getElementById('rstStatusTxt');
+            if (st) st.innerText = '';
+            document.getElementById('resetDataModal')?.classList.remove('hidden');
+        }
+        function closeResetDataModal() {
+            document.getElementById('resetDataModal')?.classList.add('hidden');
+        }
+        async function executeResetOperationalData() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Không có quyền thực hiện!'); return; }
+            if (!db) { toast('⛔ Chưa kết nối Firebase!'); return; }
+            const confirmTxt = (document.getElementById('rstConfirmInput')?.value || '').trim().toUpperCase();
+            if (confirmTxt !== 'XOA') {
+                toast('⚠️ Vui lòng gõ đúng chữ XOA để xác nhận!');
+                return;
+            }
+            const targets = [];
+            if (document.getElementById('rstChkBookings')?.checked) targets.push('bookings');
+            if (document.getElementById('rstChkRevenue')?.checked) targets.push('ledger', 'invoices');
+            if (document.getElementById('rstChkOps')?.checked) targets.push('operations');
+            if (document.getElementById('rstChkCounters')?.checked) targets.push('counters');
+            if (document.getElementById('rstChkFnb')?.checked) targets.push('fnb_items', 'fnb_purchases', 'fnb_movements', 'fnb_logs');
+            if (!targets.length) {
+                toast('⚠️ Chưa chọn mục dữ liệu nào cần xóa!');
+                return;
+            }
+            const btn = document.getElementById('rstExecBtn');
+            const st = document.getElementById('rstStatusTxt');
+            if (btn) btn.disabled = true;
+            let totalDeleted = 0;
+            try {
+                for (const colName of targets) {
+                    if (st) st.innerText = `⏳ Đang xóa ${colName}...`;
+                    const snap = await getDocs(pubCol(colName));
+                    const dels = snap.docs.map(d => deleteDoc(d.ref));
+                    await Promise.all(dels);
+                    totalDeleted += snap.size;
+                }
+                if (st) st.innerText = `✅ Hoàn tất! Đã xóa ${totalDeleted} bản ghi. Đang giữ nguyên tài khoản đăng nhập & cấu hình.`;
+                toast(`✅ Đã xóa sạch ${totalDeleted} bản ghi! Chỉ giữ lại tài khoản & cấu hình.`);
+                const inp = document.getElementById('rstConfirmInput');
+                if (inp) inp.value = '';
+            } catch (e) {
+                console.error('Reset error:', e);
+                if (st) st.innerText = `⛔ Lỗi khi xóa: ${e.message || e}`;
+                toast('⛔ Có lỗi khi xóa dữ liệu, xem chi tiết trong popup!');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
         function openPurchaseLedgerPopupModal() {
             renderPurchaseLedgerTable();
             document.getElementById('purchaseLedgerPopupModal')?.classList.remove('hidden');
@@ -11745,7 +11934,7 @@
                             <span class="text-[9px] text-slate-500 block">${s.email}</span>
                             ${isResigned ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-rose-100 text-rose-700 px-1.5 py-0.2 rounded-full">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : (isPendingApproval ? `<span class="inline-block mt-0.5 text-[9px] font-extrabold bg-amber-100 text-amber-800 px-1.5 py-0.2 rounded-full">⏳ Chờ Giám đốc duyệt</span>` : '')}
                         </td>
-                        <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${ROLE_LABELS[s.role] || s.role}</span></td>
+                        <td class="p-2"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-900 px-2 py-0.5 rounded-full">${getStaffRoleLabel(s)}</span></td>
                         <td class="p-2 text-center font-bold">${fmtVNDate(s.join)}</td>
                         <td class="p-2 text-center font-extrabold text-indigo-700">${tenureDays} ngày</td>
                         <td class="p-2 text-right font-bold">${money(s.base)}<span class="block text-[9px] text-slate-500">Chuẩn: ${s.workMode === 'full_month' ? `Trọn tháng (${stdDays}d)` : '26 ngày'}</span>${allow > 0 ? `<span class="block text-[9px] text-emerald-700">+ Phụ cấp ${money(allow)}</span>` : ''}</td>
@@ -11789,7 +11978,7 @@
                         <div>
                             <p class="font-extrabold text-indigo-700">
                                 <button type="button" onclick="openStaffDetailModal('${s.id}')" class="hover:underline text-left cursor-pointer ${isResigned ? 'line-through text-slate-600' : ''}">${s.name}</button>
-                                <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full ml-1">${ROLE_LABELS[s.role] || s.role}</span>
+                                <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full ml-1">${getStaffRoleLabel(s)}</span>
                                 ${isResigned ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full ml-1 font-extrabold">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : (isPendingApproval ? `<span class="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full ml-1 font-extrabold">⏳ Chờ Giám đốc duyệt</span>` : '')}
                             </p>
                             <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
@@ -12333,7 +12522,7 @@
                     : (isPendingApproval ? 'p-3.5 sm:p-4 bg-amber-600 text-white flex items-center justify-between shrink-0' : 'p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0');
             }
             document.getElementById('staffDetailTitle').innerHTML = `<i class="fa-solid fa-id-card mr-1.5 text-amber-300"></i>Hồ Sơ: ${s.name}`;
-            document.getElementById('staffDetailSub').innerText = `${ROLE_LABELS[s.role] || s.role} • ${isResigned ? '🚪 Đã thôi việc' : (isPendingApproval ? '⏳ Chờ Giám đốc duyệt' : '🟢 Đang làm việc')}`;
+            document.getElementById('staffDetailSub').innerText = `${getStaffRoleLabel(s)} • ${isResigned ? '🚪 Đã thôi việc' : (isPendingApproval ? '⏳ Chờ Giám đốc duyệt' : '🟢 Đang làm việc')}`;
 
             const tabNavHtml = canManage ? `
                 <div class="grid grid-cols-3 gap-1.5 bg-slate-200/70 p-1 rounded-2xl">
@@ -12348,7 +12537,7 @@
                 bodyHtml = `
                     <div class="bg-white p-3.5 rounded-2xl border ${isResigned ? 'border-rose-300' : (isPendingApproval ? 'border-amber-300' : 'border-indigo-200')} space-y-1.5">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-100">
-                            <p class="font-extrabold text-indigo-950 text-sm">${s.name} <span class="text-[10px] bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">${ROLE_LABELS[s.role] || s.role}</span></p>
+                            <p class="font-extrabold text-indigo-950 text-sm">${s.name} <span class="text-[10px] bg-indigo-50 text-indigo-800 px-2 py-0.5 rounded-full border border-indigo-200">${getStaffRoleLabel(s)}</span></p>
                             <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${isResigned ? 'bg-rose-100 text-rose-700' : (isPendingApproval ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800')}">${isResigned ? '🚪 Đã thôi việc' : (isPendingApproval ? '⏳ Chờ Giám đốc duyệt' : '🟢 Đang làm việc')}</span>
                         </div>
                         ${isResigned ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-bold">🚪 Ngày thôi việc: ${s.resignDate ? fmtVNDate(s.resignDate) : '-'} • Lý do: ${s.resignReason || 'Thôi việc'}${s.resignedBy ? ` (Xác nhận: ${s.resignedBy})` : ''}</div>` : ''}
@@ -13350,14 +13539,14 @@
             document.getElementById('topBrandName').innerText = configState.brand.name;
             document.getElementById('hdrLogo').src = configState.brand.logo;
             if (user) {
-                document.getElementById('badgeRole').innerText = `${ROLE_LABELS[user.role] || ''} • ${user.name}`;
+                document.getElementById('badgeRole').innerText = `${getStaffRoleLabel(user)} • ${user.name}`;
                 const loginName = user.name || (user.email ? user.email.split('@')[0] : 'Tài khoản');
                 const hdrUserEl = document.getElementById('hdrLoginUsername');
                 const hdrMenuNameEl = document.getElementById('hdrMenuFullName');
                 const hdrMenuSubEl = document.getElementById('hdrMenuRoleEmail');
                 if (hdrUserEl) hdrUserEl.innerText = loginName;
                 if (hdrMenuNameEl) hdrMenuNameEl.innerText = user.name || loginName;
-                if (hdrMenuSubEl) hdrMenuSubEl.innerText = `${ROLE_LABELS[user.role] || user.role || ''}${user.email ? ' • ' + user.email : ''}`;
+                if (hdrMenuSubEl) hdrMenuSubEl.innerText = `${getStaffRoleLabel(user)}${user.email ? ' • ' + user.email : ''}`;
             }
 
             document.getElementById('cfgName').value = configState.brand.name;
@@ -18075,8 +18264,9 @@ ${detailText}`,
         function filterStandardCatsForPurpose(type, purposeKey) {
             const pList = MANUAL_DOC_PURPOSES[type] || [];
             const p = pList.find(x => x.key === purposeKey) || pList[0];
-            if (!p) return STANDARD_FIN_CATEGORIES || [];
-            return (STANDARD_FIN_CATEGORIES || []).filter(c => {
+            const _allCats = typeof getAllFinCategories === 'function' ? getAllFinCategories() : (STANDARD_FIN_CATEGORIES || []);
+            if (!p) return _allCats;
+            return _allCats.filter(c => {
                 if (Array.isArray(p.codes) && p.codes.includes(c.code)) return true;
                 if (Array.isArray(p.prefixes) && p.prefixes.some(pf => c.code.startsWith(pf))) return true;
                 return false;
@@ -18112,7 +18302,7 @@ ${detailText}`,
             const type = document.getElementById('manualDocType')?.value || 'KPC';
             const purpose = document.getElementById('manualDocPurpose')?.value || '';
             const code = document.getElementById('manualDocCatCodeSel')?.value || '';
-            const catObj = (STANDARD_FIN_CATEGORIES || []).find(c => c.code === code);
+            const catObj = (typeof getAllFinCategories === 'function' ? getAllFinCategories() : (STANDARD_FIN_CATEGORIES || [])).find(c => c.code === code);
             const hiddenCat = document.getElementById('manualDocCat');
             if (hiddenCat && catObj) hiddenCat.value = `${catObj.detail} (${catObj.code})`;
 
@@ -18230,13 +18420,13 @@ ${detailText}`,
             if (isFnb) {
                 const sel = document.getElementById('manualDocFnbId');
                 if (isKpx) {
-                    const inStock = (fnbList || []).filter(f => Number(f.stock || 0) > 0);
+                    const inStock = (fnbList || []).filter(f => Number(f.qty ?? f.stock ?? 0) > 0);
                     sel.innerHTML = inStock.length
-                        ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.stock || 0)} ${escHtml(f.unit || '')})</option>`).join('')
+                        ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.qty ?? f.stock ?? 0)} ${escHtml(f.unit || '')}${f.acctCode ? ' • ' + f.acctCode : ''})</option>`).join('')
                         : `<option value="">-- Kho hiện không còn mặt hàng tồn &gt; 0 --</option>`;
                 } else {
                     sel.innerHTML = `<option value="">-- Nhập tên hàng mới bên dưới --</option>` +
-                        (fnbList || []).map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.stock || 0)} ${escHtml(f.unit || '')})</option>`).join('');
+                        (fnbList || []).map(f => `<option value="${f.id}">${escHtml(f.name)} (Tồn: ${Number(f.qty ?? f.stock ?? 0)} ${escHtml(f.unit || '')}${f.acctCode ? ' • ' + f.acctCode : ''})</option>`).join('');
                 }
             }
 
@@ -18322,7 +18512,7 @@ ${detailText}`,
                 const item = fnbId ? (fnbList || []).find(f => f.id === fnbId) : null;
                 if (isKpx) {
                     if (!item) { toast('⛔ Phiếu Xuất Kho bắt buộc chọn mặt hàng có sẵn trong kho!'); return; }
-                    if (qty > Number(item.stock || 0)) { toast(`⛔ Số lượng xuất (${qty}) vượt tồn kho hiện tại (${Number(item.stock || 0)} ${item.unit || ''})!`); return; }
+                    if (qty > Number(item.qty ?? item.stock ?? 0)) { toast(`⛔ Số lượng xuất (${qty}) vượt tồn kho hiện tại (${Number(item.qty ?? item.stock ?? 0)} ${item.unit || ''})!`); return; }
                 } else if (!item && !manualName) {
                     toast('⚠️ Chọn mặt hàng kho hoặc nhập tên mặt hàng mới!');
                     return;
@@ -18790,7 +18980,7 @@ ${detailText}`,
             if (!body) return;
             const selectedYm = document.getElementById('finReportMonthInp')?.value || CURRENT_YM;
             const catMetaMap = {};
-            (STANDARD_FIN_CATEGORIES || []).forEach(c => { catMetaMap[c.code] = c; });
+            (typeof getAllFinCategories === 'function' ? getAllFinCategories() : (STANDARD_FIN_CATEGORIES || [])).forEach(c => { catMetaMap[c.code] = c; });
 
             const bucket = {};
             const cashFlowByAccount = {};
@@ -18974,22 +19164,115 @@ ${detailText}`,
         window.setFinReportFilter = setFinReportFilter;
         window.renderFinReportContent = renderFinReportContent;
 
-        function openFinCategoryModal(tab = 'list') {
-            _finCatActiveTab = tab || 'list';
+        function getAllFinCategories() {
+            const base = Array.isArray(STANDARD_FIN_CATEGORIES) ? STANDARD_FIN_CATEGORIES : [];
+            const seen = new Set(base.map(c => c.code));
+            const extra = (Array.isArray(customFinCategoriesList) ? customFinCategoriesList : [])
+                .filter(c => c && c.code && !seen.has(c.code));
+            return [...base, ...extra];
+        }
+        function refreshFinCatGroupSelect() {
+            const allCats = getAllFinCategories();
             const grpSel = document.getElementById('finCatGroupSel');
-            if (grpSel && grpSel.options.length <= 1) {
+            if (grpSel) {
+                const prev = grpSel.value || '';
                 const groups = [];
                 const counts = {};
-                STANDARD_FIN_CATEGORIES.forEach(c => {
-                    if (!counts[c.group]) {
-                        counts[c.group] = 0;
-                        groups.push(c.group);
-                    }
+                allCats.forEach(c => {
+                    if (!counts[c.group]) { counts[c.group] = 0; groups.push(c.group); }
                     counts[c.group]++;
                 });
-                grpSel.innerHTML = `<option value="">Tất cả phân loại chung (${STANDARD_FIN_CATEGORIES.length})</option>` +
+                grpSel.innerHTML = `<option value="">Tất cả phân loại chung (${allCats.length})</option>` +
                     groups.map(g => `<option value="${escHtml(g)}">${escHtml(g)} (${counts[g]})</option>`).join('');
+                if (prev && counts[prev]) grpSel.value = prev;
             }
+            const tabBtn = document.getElementById('finCatTabBtn_list');
+            if (tabBtn) tabBtn.innerText = `📋 Bảng Danh Mục (${allCats.length} mã)`;
+        }
+        function getGroupPrefixForCat(groupName) {
+            const found = (STANDARD_FIN_CATEGORIES || []).find(c => c.group === groupName);
+            const m = String(found?.code || '').match(/^[A-Z]+/);
+            return m ? m[0] : 'CP';
+        }
+        function suggestNextFinCatCode() {
+            const groupName = document.getElementById('newFinCatGroupSel')?.value || '';
+            const prefix = getGroupPrefixForCat(groupName);
+            let maxNum = 0;
+            getAllFinCategories().forEach(c => {
+                const m = String(c.code || '').match(new RegExp('^' + prefix + '(\d+)$'));
+                if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+            });
+            const inp = document.getElementById('newFinCatCodeInp');
+            if (inp) inp.value = prefix + String(maxNum + 1).padStart(2, '0');
+        }
+        function openAddFinCatModal() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc / Phó Giám đốc mới được thêm phân loại kế toán mới!');
+                return;
+            }
+            const groups = [];
+            (STANDARD_FIN_CATEGORIES || []).forEach(c => {
+                if (!groups.includes(c.group)) groups.push(c.group);
+            });
+            const grpSel = document.getElementById('newFinCatGroupSel');
+            if (grpSel) {
+                const currentFilterGrp = document.getElementById('finCatGroupSel')?.value || '';
+                grpSel.innerHTML = groups.map(g => `<option value="${escHtml(g)}">${escHtml(g)}</option>`).join('');
+                grpSel.value = (currentFilterGrp && groups.includes(currentFilterGrp)) ? currentFilterGrp : (groups.find(g => g.toLowerCase().includes('chi phí')) || groups[0] || '');
+            }
+            const dInp = document.getElementById('newFinCatDetailInp');
+            const nInp = document.getElementById('newFinCatNoteInp');
+            if (dInp) dInp.value = '';
+            if (nInp) nInp.value = '';
+            suggestNextFinCatCode();
+            document.getElementById('addFinCatModal')?.classList.remove('hidden');
+        }
+        function closeAddFinCatModal() {
+            document.getElementById('addFinCatModal')?.classList.add('hidden');
+        }
+        async function saveNewFinCategory() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user)) { toast('⛔ Không có quyền thực hiện!'); return; }
+            if (!db) { toast('⛔ Chưa kết nối Firebase!'); return; }
+            const group = (document.getElementById('newFinCatGroupSel')?.value || '').trim();
+            const code = (document.getElementById('newFinCatCodeInp')?.value || '').trim().toUpperCase();
+            const detail = (document.getElementById('newFinCatDetailInp')?.value || '').trim();
+            const note = (document.getElementById('newFinCatNoteInp')?.value || '').trim();
+            if (!group || !code || !detail) {
+                toast('⚠️ Vui lòng nhập đầy đủ Phân loại chung, Mã danh mục và Tên mục chi tiết!');
+                return;
+            }
+            if (getAllFinCategories().some(c => String(c.code || '').toUpperCase() === code)) {
+                toast(`⛔ Mã "${code}" đã tồn tại! Vui lòng chọn mã khác.`);
+                return;
+            }
+            try {
+                const now = new Date();
+                await addDoc(pubCol('custom_fin_categories'), {
+                    code,
+                    group,
+                    detail,
+                    note: note || 'Phân loại mở rộng do Giám đốc bổ sung',
+                    isCustom: true,
+                    createdBy: user ? `${getStaffRoleLabel(user)} ${user.name}`.trim() : 'Giám đốc',
+                    createdByEmail: user?.email || '',
+                    createdAtText: now.toLocaleString('vi-VN', { hour12: false }),
+                    createdAtMs: now.getTime()
+                });
+                closeAddFinCatModal();
+                refreshFinCatGroupSelect();
+                renderFinCategoryContent();
+                toast(`✅ Đã thêm mã mới ${code} — ${detail} vào Danh mục tài chính kế toán!`);
+            } catch (e) {
+                console.error('saveNewFinCategory:', e);
+                toast(`⛔ Lỗi khi lưu: ${e.message || e}`);
+            }
+        }
+
+        function openFinCategoryModal(tab = 'list') {
+            _finCatActiveTab = tab || 'list';
+            refreshFinCatGroupSelect();
             document.getElementById('finCategoryModal')?.classList.remove('hidden');
             switchFinCatTab(_finCatActiveTab);
         }
@@ -19052,7 +19335,8 @@ ${detailText}`,
 
             const q = (document.getElementById('finCatSearchInp')?.value || '').trim().toLowerCase();
             const grp = document.getElementById('finCatGroupSel')?.value || '';
-            const rows = STANDARD_FIN_CATEGORIES.filter(c => {
+            const allCats = getAllFinCategories();
+            const rows = allCats.filter(c => {
                 if (grp && c.group !== grp) return false;
                 if (!q) return true;
                 return c.code.toLowerCase().includes(q) || c.group.toLowerCase().includes(q) || c.detail.toLowerCase().includes(q) || c.note.toLowerCase().includes(q);
@@ -19089,7 +19373,7 @@ ${detailText}`,
                             ${rows.map(c => `
                                 <tr class="hover:bg-emerald-50/40">
                                     <td class="p-2.5 whitespace-nowrap align-top">
-                                        <span class="inline-block px-2 py-0.5 rounded-lg border font-mono font-extrabold text-[11px] ${badgeColor(c.code)}">${escHtml(c.code)}</span>
+                                        <span class="inline-block px-2 py-0.5 rounded-lg border font-mono font-extrabold text-[11px] ${badgeColor(c.code)}">${escHtml(c.code)}</span>${c.isCustom ? '<span class="block text-[9px] font-bold text-emerald-700 mt-0.5">Mở rộng</span>' : ''}
                                     </td>
                                     <td class="p-2.5 font-semibold text-slate-700 align-top">${escHtml(c.group)}</td>
                                     <td class="p-2.5 font-extrabold text-slate-900 align-top">${escHtml(c.detail)}</td>
@@ -19099,7 +19383,8 @@ ${detailText}`,
                     </table>
                 </div>` : `<div class="p-8 text-center text-slate-400 font-bold">Không tìm thấy mã danh mục phù hợp với "${escHtml(q)}".</div>`;
 
-            if (countEl) countEl.innerText = `Hiển thị ${rows.length} / ${STANDARD_FIN_CATEGORIES.length} mã chuẩn`;
+            const customCnt = Math.max(0, allCats.length - STANDARD_FIN_CATEGORIES.length);
+            if (countEl) countEl.innerText = `Hiển thị ${rows.length} / ${allCats.length} mã (${STANDARD_FIN_CATEGORIES.length} chuẩn${customCnt > 0 ? ' + ' + customCnt + ' mở rộng' : ''})`;
         }
         window.STANDARD_FIN_CATEGORIES = STANDARD_FIN_CATEGORIES;
         window.STANDARD_FIN_GUIDES = STANDARD_FIN_GUIDES;
@@ -19107,6 +19392,11 @@ ${detailText}`,
         window.closeFinCategoryModal = closeFinCategoryModal;
         window.switchFinCatTab = switchFinCatTab;
         window.renderFinCategoryContent = renderFinCategoryContent;
+        window.getAllFinCategories = getAllFinCategories;
+        window.openAddFinCatModal = openAddFinCatModal;
+        window.closeAddFinCatModal = closeAddFinCatModal;
+        window.suggestNextFinCatCode = suggestNextFinCatCode;
+        window.saveNewFinCategory = saveNewFinCategory;
 
         function openRoomPricePolicyHubModal(tab = 'menu') {
             if (typeof renderFinTab === 'function') renderFinTab();
@@ -19590,6 +19880,9 @@ ${detailText}`,
             openCurrentInvoiceAttachment,
             closeInvoiceModal,
             setFnbLogFilter,
+            openResetDataModal,
+            closeResetDataModal,
+            executeResetOperationalData,
             closeCreateStockInModal,
             onSelectStockInItem,
             confirmCancelStockInModal,
