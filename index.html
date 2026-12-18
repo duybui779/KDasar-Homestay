@@ -172,6 +172,172 @@
     </div>
 
     <!-- Modal Báo Cáo Tài Chính Theo Danh Mục Kế Toán -->
+    <!-- Modal AI Kiểm Toán Độc Lập (Read-Only Forensic Engine + Teachable Rules) -->
+    <div id="aiAuditModal" class="fixed inset-0 bg-slate-950/90 z-[122] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-5xl rounded-3xl overflow-hidden shadow-2xl border-2 border-slate-800 my-auto max-h-[92vh] flex flex-col">
+            <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved text-amber-400"></i>
+                        <span>AI Kiểm Toán Độc Lập • Chống Thất Thoát</span>
+                    </h3>
+                    <p class="text-[10.5px] text-slate-300">Chỉ đọc dữ liệu gốc • Tự dạy ngưỡng, quy tắc riêng &amp; ghi nhớ ngoại lệ đã giải trình</p>
+                </div>
+                <button type="button" onclick="closeAiAuditModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <!-- Tabs -->
+            <div class="px-3 sm:px-4 pt-2.5 bg-slate-100 border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap shrink-0">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" id="aiAudTab_SCAN" onclick="switchAiAuditTab('SCAN')" class="px-3 py-1.5 rounded-t-xl text-[11px] font-extrabold bg-white text-slate-900 border border-b-0 border-slate-200">🔍 Báo cáo quét</button>
+                    <button type="button" id="aiAudTab_TRAIN" onclick="switchAiAuditTab('TRAIN')" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-slate-200/80 text-slate-600 hover:text-slate-900 border border-b-0 border-transparent">🧠 Dạy AI <span id="aiAudTrainBadge" class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-400/90 text-slate-950 text-[9px] font-black">0</span></button>
+                </div>
+                <button type="button" onclick="runAiAuditScan()" class="mb-1.5 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-[10.5px]">🔄 Quét lại</button>
+            </div>
+
+            <!-- Panel: SCAN -->
+            <div id="aiAuditScanControls" class="px-3 sm:px-4 py-2.5 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="aiAudSev_ALL" onclick="setAiAuditSeverityFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-900 text-white">Tất cả</button>
+                        <button type="button" id="aiAudSev_CRIT" onclick="setAiAuditSeverityFilter('CRIT')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-rose-700 border border-rose-200">🔴 Nghiêm trọng</button>
+                        <button type="button" id="aiAudSev_WARN" onclick="setAiAuditSeverityFilter('WARN')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-amber-800 border border-amber-200">🟡 Cảnh báo</button>
+                        <button type="button" id="aiAudSev_INFO" onclick="setAiAuditSeverityFilter('INFO')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white text-sky-800 border border-sky-200">🔵 Lưu ý</button>
+                    </div>
+                    <select id="aiAuditCatSel" onchange="renderAiAuditContent()" class="border border-slate-300 rounded-lg px-2 py-1 text-[10.5px] font-bold bg-white text-slate-800">
+                        <option value="ALL">Tất cả nhóm kiểm toán</option>
+                        <option value="DOC">Hồ sơ &amp; Chứng từ</option>
+                        <option value="REV">Doanh thu &amp; Đặt phòng</option>
+                        <option value="EXP">Chi phí &amp; Công nợ</option>
+                        <option value="INV">Tồn kho &amp; Nhập/Xuất</option>
+                    </select>
+                </div>
+                <div id="aiAuditSummaryBar" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+            </div>
+            <div id="aiAuditBody" class="p-3 sm:p-4 overflow-y-auto flex-1 text-xs bg-white space-y-2.5"></div>
+
+            <!-- Panel: TRAIN -->
+            <div id="aiAuditTrainPanel" class="hidden p-3 sm:p-4 overflow-y-auto flex-1 text-xs bg-slate-50/70 space-y-4">
+                <div id="aiAudTrainRoleHint" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-900">
+                    👁️ Bạn đang xem ở chế độ chỉ đọc. Chỉ tài khoản <b>Giám đốc</b> mới có quyền chỉnh ngưỡng, thêm/xóa quy tắc hoặc khôi phục ngoại lệ.
+                </div>
+
+                <!-- A. Ngưỡng kiểm tra -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3 shadow-xs">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div>
+                            <h4 class="font-extrabold text-xs sm:text-sm text-slate-900">1. Ngưỡng kiểm tra của homestay</h4>
+                            <p class="text-[10.5px] text-slate-500">Điều chỉnh mức độ khắt khe khi AI tự động rà soát dữ liệu.</p>
+                        </div>
+                        <button type="button" id="aiAudSaveSettingsBtn" onclick="saveAiAuditSettings()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-[11px]">💾 Lưu ngưỡng</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        <label class="block space-y-1">
+                            <span class="text-[10.5px] font-bold text-slate-700">Khoản chi lớn tối thiểu (đ)</span>
+                            <input type="number" id="aiSetHighOutAmt" min="0" step="50000" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="text-[10.5px] font-bold text-slate-700">Độ dài diễn giải tối thiểu (ký tự)</span>
+                            <input type="number" id="aiSetMinDescLen" min="1" max="100" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="text-[10.5px] font-bold text-slate-700">Số ngày công nợ quá hạn</span>
+                            <input type="number" id="aiSetDebtDays" min="1" max="365" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="text-[10.5px] font-bold text-slate-700">Số giờ treo phiếu chờ duyệt</span>
+                            <input type="number" id="aiSetPendingHours" min="1" max="720" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="text-[10.5px] font-bold text-slate-700">Sai số hóa đơn cho phép (đ)</span>
+                            <input type="number" id="aiSetInvTol" min="0" step="500" class="w-full border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                        </label>
+                        <label class="flex items-center gap-2 pt-4 cursor-pointer select-none">
+                            <input type="checkbox" id="aiSetProofStrict" class="w-4 h-4 rounded accent-amber-500">
+                            <span class="text-[10.5px] font-bold text-slate-800">Siết ảnh KPN/ lên mức Cảnh báo</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- B. Quy tắc riêng IF -> Cảnh báo -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-3 shadow-xs">
+                    <div>
+                        <h4 class="font-extrabold text-xs sm:text-sm text-slate-900">2. Dạy quy tắc riêng (IF → Cảnh báo)</h4>
+                        <p class="text-[10.5px] text-slate-500">Ví dụ: Nếu phiếu chi ≥ 500.000đ chứa từ khóa "điện, nước" thì bắt buộc có mã chứng từ KPC/.</p>
+                    </div>
+                    <div id="aiAudAddRuleBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                            <input type="text" id="aiRuleName" placeholder="Tên quy tắc (vd: Chi điện nước phải có phiếu)" class="sm:col-span-2 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <select id="aiRuleSev" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                                <option value="WARN">🟡 Mức: Cảnh báo</option>
+                                <option value="CRIT">🔴 Mức: Nghiêm trọng</option>
+                                <option value="INFO">🔵 Mức: Lưu ý</option>
+                            </select>
+                            <select id="aiRuleScope" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                                <option value="LEDGER_OUT">Phạm vi: Phiếu CHI sổ quỹ</option>
+                                <option value="LEDGER_IN">Phạm vi: Phiếu THU sổ quỹ</option>
+                                <option value="LEDGER_ALL">Phạm vi: Mọi giao dịch sổ quỹ</option>
+                                <option value="PURCHASE">Phạm vi: Phiếu nhập kho KPN/</option>
+                                <option value="INVENTORY">Phạm vi: Danh mục kho F&amp;B</option>
+                            </select>
+                            <input type="text" id="aiRuleKeywords" placeholder="Từ khóa (cách nhau dấu phẩy, vd: điện, nước)" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <input type="number" id="aiRuleMinAmt" min="0" step="10000" placeholder="Số tiền tối thiểu (đ, bỏ trống = mọi mức)" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                            <select id="aiRuleCheck" class="sm:col-span-2 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs font-bold bg-white">
+                                <option value="MUST_DOC_CODE">Kiểm tra: Bắt buộc có số chứng từ</option>
+                                <option value="MUST_ACCT_CODE">Kiểm tra: Bắt buộc gán mã kế toán</option>
+                                <option value="MUST_PROOF_IMG">Kiểm tra: Bắt buộc có ảnh chứng từ (KPN/)</option>
+                                <option value="MUST_LONG_DESC">Kiểm tra: Diễn giải phải rõ ràng (≥ ngưỡng ký tự)</option>
+                                <option value="ALWAYS_FLAG">Kiểm tra: Gắn cờ theo dõi ngay khi khớp điều kiện</option>
+                            </select>
+                            <button type="button" onclick="addAiAuditRule()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs">➕ Thêm quy tắc</button>
+                        </div>
+                    </div>
+                    <div id="aiAuditRulesList" class="space-y-2"></div>
+                </div>
+
+                <!-- C. Ngoại lệ đã giải trình -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-3.5 space-y-2.5 shadow-xs">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div>
+                            <h4 class="font-extrabold text-xs sm:text-sm text-slate-900">3. Ngoại lệ đã giải trình (AI đã học bỏ qua)</h4>
+                            <p class="text-[10.5px] text-slate-500">Các cảnh báo bạn bấm <b>✓ Hợp lệ / Bỏ qua</b> sẽ nằm ở đây kèm lý do &amp; người xác nhận.</p>
+                        </div>
+                        <span id="aiAudExcCount" class="px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-[10px] font-extrabold text-slate-700">0 ngoại lệ</span>
+                    </div>
+                    <div id="aiAuditExceptionsList" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0 flex-wrap">
+                <span id="aiAuditFootTxt" class="text-[10.5px] font-bold text-slate-500">Chưa quét dữ liệu</span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyAiAuditReport()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs">📋 Copy báo cáo</button>
+                    <button type="button" onclick="closeAiAuditModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal nhỏ giải trình / bỏ qua cảnh báo AI -->
+    <div id="aiAuditIgnoreModal" class="fixed inset-0 bg-slate-950/80 z-[128] hidden flex items-center justify-center p-3 no-print">
+        <div class="bg-white w-full max-w-md rounded-2xl overflow-hidden shadow-2xl border border-slate-300">
+            <div class="bg-slate-900 text-white px-4 py-2.5 flex items-center justify-between">
+                <h4 class="font-extrabold text-xs sm:text-sm">✓ Xác nhận ngoại lệ hợp lệ</h4>
+                <button type="button" onclick="closeAiAuditIgnoreModal()" class="w-7 h-7 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-xs">✕</button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div id="aiAudIgnPreview" class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-bold text-slate-800"></div>
+                <label class="block space-y-1">
+                    <span class="text-[10.5px] font-bold text-slate-700">Lý do giải trình (để AI ghi nhớ &amp; lưu vết kiểm toán)</span>
+                    <textarea id="aiAudIgnReason" rows="2" placeholder="Ví dụ: Mua lẻ ngoài chợ không có hóa đơn, đã xác nhận với quản lý..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-medium bg-white"></textarea>
+                </label>
+                <div class="flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeAiAuditIgnoreModal()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Hủy</button>
+                    <button type="button" onclick="confirmAiAuditIgnore()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs">✓ Lưu &amp; Bỏ qua</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="finReportModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white w-full max-w-4xl rounded-3xl overflow-hidden shadow-2xl border border-indigo-200 my-auto max-h-[92vh] flex flex-col">
             <div class="bg-indigo-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
@@ -2738,6 +2904,20 @@
                 </div>
 
                 <!-- Báo Cáo Tài Chính Theo Danh Mục Kế Toán (Ẩn mục = 0) -->
+                <!-- AI Kiểm Toán Độc Lập (Phát hiện thiếu hồ sơ, lệch thu chi, lệch tồn kho & dấu hiệu thất thoát) -->
+                <div id="aiAuditHubCard" class="bg-white rounded-2xl border-2 border-slate-800 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openAiAuditModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-slate-900 hover:bg-slate-800 text-white transition">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-shield-halved"></i></span>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm uppercase text-amber-300">AI Kiểm Toán Độc Lập</h4>
+                                <p id="aiAuditCardSub" class="text-[10px] text-slate-300 truncate">Chạm để quét hồ sơ chứng từ, đối soát thu/chi, tồn kho &amp; dấu hiệu thất thoát</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-[10px] shrink-0">Quét ngay</span>
+                    </button>
+                </div>
+
                 <div id="finReportHubCard" class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
                     <button type="button" onclick="openFinReportModal('MONTH')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/60 hover:bg-indigo-50 transition">
                         <div class="flex items-center space-x-2.5">
@@ -3953,6 +4133,38 @@
                 if (modalOpen && typeof renderFinCategoryContent === 'function') renderFinCategoryContent();
                 scheduleInternalRender();
             }, err => console.warn('Snapshot custom_fin_categories:', err.code || err.message));
+
+            onSnapshot(pubDoc('audit_settings', 'config'), snap => {
+                if (snap.exists() && typeof applyAiAuditSettingsData === 'function') {
+                    applyAiAuditSettingsData(snap.data() || {});
+                }
+            }, err => console.warn('Snapshot audit_settings:', err.code || err.message));
+
+            onSnapshot(pubCol('audit_rules'), snap => {
+                if (typeof _aiAuditRules !== 'undefined') {
+                    _aiAuditRules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    _aiAuditRules.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                    if (typeof updateAiAuditTrainBadge === 'function') updateAiAuditTrainBadge();
+                    const modalOpen = !document.getElementById('aiAuditModal')?.classList.contains('hidden');
+                    if (modalOpen) {
+                        if (typeof renderAiAuditTrainPanel === 'function') renderAiAuditTrainPanel();
+                        if (typeof runAiAuditScan === 'function') runAiAuditScan();
+                    }
+                }
+            }, err => console.warn('Snapshot audit_rules:', err.code || err.message));
+
+            onSnapshot(pubCol('audit_exceptions'), snap => {
+                if (typeof _aiAuditExceptions !== 'undefined') {
+                    _aiAuditExceptions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    _aiAuditExceptions.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+                    if (typeof updateAiAuditTrainBadge === 'function') updateAiAuditTrainBadge();
+                    const modalOpen = !document.getElementById('aiAuditModal')?.classList.contains('hidden');
+                    if (modalOpen) {
+                        if (typeof renderAiAuditTrainPanel === 'function') renderAiAuditTrainPanel();
+                        if (typeof runAiAuditScan === 'function') runAiAuditScan();
+                    }
+                }
+            }, err => console.warn('Snapshot audit_exceptions:', err.code || err.message));
 
             onSnapshot(pubCol('invoices'), snap => {
                 invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -19172,6 +19384,793 @@ ${detailText}`,
 
         // ================= BÁO CÁO TÀI CHÍNH (CHUẨN DÒNG, TỰ ẨN MỤC = 0) =================
         let _finReportFilter = 'MONTH';
+
+
+        // ================= AI KIỂM TOÁN ĐỘC LẬP (READ-ONLY FORENSIC ENGINE + TEACHABLE RULES) =================
+        let _aiAuditFindings = [];
+        let _aiAuditIgnoredCount = 0;
+        let _aiAuditScore = 100;
+        let _aiAuditSevFilter = 'ALL';
+        let _aiAuditActiveTab = 'SCAN';
+        let _aiAuditLastTime = '';
+        let _aiAuditSettings = {
+            highOutMinAmt: 500000,
+            minDescLen: 6,
+            debtOverdueDays: 7,
+            pendingApprovalHours: 48,
+            invShortTolerance: 1000,
+            proofStrict: false
+        };
+        let _aiAuditRules = [];
+        let _aiAuditExceptions = [];
+        let _aiAuditPendingIgnore = null;
+
+        function getAiAuditDefaultSettings() {
+            return {
+                highOutMinAmt: 500000,
+                minDescLen: 6,
+                debtOverdueDays: 7,
+                pendingApprovalHours: 48,
+                invShortTolerance: 1000,
+                proofStrict: false
+            };
+        }
+
+        function applyAiAuditSettingsData(data = {}) {
+            const d = getAiAuditDefaultSettings();
+            _aiAuditSettings = {
+                highOutMinAmt: Number.isFinite(Number(data.highOutMinAmt)) ? Math.max(0, Number(data.highOutMinAmt)) : d.highOutMinAmt,
+                minDescLen: Number.isFinite(Number(data.minDescLen)) ? Math.max(1, Number(data.minDescLen)) : d.minDescLen,
+                debtOverdueDays: Number.isFinite(Number(data.debtOverdueDays)) ? Math.max(1, Number(data.debtOverdueDays)) : d.debtOverdueDays,
+                pendingApprovalHours: Number.isFinite(Number(data.pendingApprovalHours)) ? Math.max(1, Number(data.pendingApprovalHours)) : d.pendingApprovalHours,
+                invShortTolerance: Number.isFinite(Number(data.invShortTolerance)) ? Math.max(0, Number(data.invShortTolerance)) : d.invShortTolerance,
+                proofStrict: Boolean(data.proofStrict)
+            };
+            const modalOpen = !document.getElementById('aiAuditModal')?.classList.contains('hidden');
+            if (modalOpen) {
+                populateAiAuditSettingsInputs();
+                runAiAuditScan();
+            }
+        }
+
+        function updateAiAuditTrainBadge() {
+            const badge = document.getElementById('aiAudTrainBadge');
+            if (!badge) return;
+            const total = _aiAuditRules.filter(r => r.enabled !== false).length + _aiAuditExceptions.length;
+            badge.innerText = String(total);
+        }
+
+        function canEditAiAudit() {
+            const user = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
+            return isDirectorOnly(user);
+        }
+
+        function switchAiAuditTab(tab = 'SCAN') {
+            _aiAuditActiveTab = tab === 'TRAIN' ? 'TRAIN' : 'SCAN';
+            const scanBtn = document.getElementById('aiAudTab_SCAN');
+            const trainBtn = document.getElementById('aiAudTab_TRAIN');
+            const scanCtrl = document.getElementById('aiAuditScanControls');
+            const scanBody = document.getElementById('aiAuditBody');
+            const trainPanel = document.getElementById('aiAuditTrainPanel');
+            if (scanBtn && trainBtn) {
+                if (_aiAuditActiveTab === 'SCAN') {
+                    scanBtn.className = 'px-3 py-1.5 rounded-t-xl text-[11px] font-extrabold bg-white text-slate-900 border border-b-0 border-slate-200';
+                    trainBtn.className = 'px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-slate-200/80 text-slate-600 hover:text-slate-900 border border-b-0 border-transparent';
+                } else {
+                    trainBtn.className = 'px-3 py-1.5 rounded-t-xl text-[11px] font-extrabold bg-white text-slate-900 border border-b-0 border-slate-200';
+                    scanBtn.className = 'px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-slate-200/80 text-slate-600 hover:text-slate-900 border border-b-0 border-transparent';
+                }
+            }
+            if (_aiAuditActiveTab === 'SCAN') {
+                scanCtrl?.classList.remove('hidden');
+                scanBody?.classList.remove('hidden');
+                trainPanel?.classList.add('hidden');
+            } else {
+                scanCtrl?.classList.add('hidden');
+                scanBody?.classList.add('hidden');
+                trainPanel?.classList.remove('hidden');
+                renderAiAuditTrainPanel();
+            }
+        }
+
+        function populateAiAuditSettingsInputs() {
+            const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+            setVal('aiSetHighOutAmt', _aiAuditSettings.highOutMinAmt);
+            setVal('aiSetMinDescLen', _aiAuditSettings.minDescLen);
+            setVal('aiSetDebtDays', _aiAuditSettings.debtOverdueDays);
+            setVal('aiSetPendingHours', _aiAuditSettings.pendingApprovalHours);
+            setVal('aiSetInvTol', _aiAuditSettings.invShortTolerance);
+            const strict = document.getElementById('aiSetProofStrict');
+            if (strict) strict.checked = Boolean(_aiAuditSettings.proofStrict);
+        }
+
+        async function saveAiAuditSettings() {
+            if (!canEditAiAudit()) { toast('⛔ Chỉ Giám đốc mới được chỉnh ngưỡng kiểm toán!'); return; }
+            const payload = {
+                highOutMinAmt: Math.max(0, Number(document.getElementById('aiSetHighOutAmt')?.value || 0)),
+                minDescLen: Math.max(1, Number(document.getElementById('aiSetMinDescLen')?.value || 6)),
+                debtOverdueDays: Math.max(1, Number(document.getElementById('aiSetDebtDays')?.value || 7)),
+                pendingApprovalHours: Math.max(1, Number(document.getElementById('aiSetPendingHours')?.value || 48)),
+                invShortTolerance: Math.max(0, Number(document.getElementById('aiSetInvTol')?.value || 1000)),
+                proofStrict: Boolean(document.getElementById('aiSetProofStrict')?.checked),
+                updatedAtMs: Date.now()
+            };
+            try {
+                const user = getCurrentStaffProfile();
+                payload.updatedBy = user?.name || user?.email || 'Giám đốc';
+                await setDoc(pubDoc('audit_settings', 'config'), payload, { merge: true });
+                _aiAuditSettings = { ..._aiAuditSettings, ...payload };
+                toast('✅ Đã lưu ngưỡng kiểm toán mới cho AI!');
+                runAiAuditScan();
+            } catch (err) {
+                console.error('saveAiAuditSettings:', err);
+                toast('⚠️ Không lưu được ngưỡng kiểm toán: ' + (err.message || err.code || 'lỗi'));
+            }
+        }
+
+        async function addAiAuditRule() {
+            if (!canEditAiAudit()) { toast('⛔ Chỉ Giám đốc mới được dạy thêm quy tắc!'); return; }
+            const name = String(document.getElementById('aiRuleName')?.value || '').trim();
+            if (!name) { toast('⚠️ Nhập tên quy tắc trước nhé!'); return; }
+            const sev = document.getElementById('aiRuleSev')?.value || 'WARN';
+            const scope = document.getElementById('aiRuleScope')?.value || 'LEDGER_OUT';
+            const keywordsRaw = String(document.getElementById('aiRuleKeywords')?.value || '').trim();
+            const minAmtRaw = document.getElementById('aiRuleMinAmt')?.value;
+            const minAmt = minAmtRaw !== '' && minAmtRaw !== undefined ? Math.max(0, Number(minAmtRaw)) : 0;
+            const checkType = document.getElementById('aiRuleCheck')?.value || 'MUST_DOC_CODE';
+            const user = getCurrentStaffProfile();
+            try {
+                await addDoc(pubCol('audit_rules'), {
+                    name,
+                    sev,
+                    scope,
+                    keywords: keywordsRaw,
+                    minAmt,
+                    checkType,
+                    enabled: true,
+                    createdBy: user?.name || user?.email || 'Giám đốc',
+                    createdAtMs: Date.now()
+                });
+                const nEl = document.getElementById('aiRuleName'); if (nEl) nEl.value = '';
+                const kEl = document.getElementById('aiRuleKeywords'); if (kEl) kEl.value = '';
+                const mEl = document.getElementById('aiRuleMinAmt'); if (mEl) mEl.value = '';
+                toast('🧠 Đã dạy AI quy tắc kiểm toán mới!');
+            } catch (err) {
+                console.error('addAiAuditRule:', err);
+                toast('⚠️ Không lưu được quy tắc: ' + (err.message || err.code || 'lỗi'));
+            }
+        }
+
+        async function toggleAiAuditRule(id, nextEnabled) {
+            if (!canEditAiAudit()) { toast('⛔ Chỉ Giám đốc mới được bật/tắt quy tắc!'); return; }
+            try {
+                await setDoc(pubDoc('audit_rules', id), { enabled: Boolean(nextEnabled) }, { merge: true });
+                toast(nextEnabled ? '✅ Đã bật quy tắc!' : '⏸ Đã tạm tắt quy tắc!');
+            } catch (err) {
+                console.error('toggleAiAuditRule:', err);
+                toast('⚠️ Không cập nhật được quy tắc!');
+            }
+        }
+
+        async function deleteAiAuditRule(id) {
+            if (!canEditAiAudit()) { toast('⛔ Chỉ Giám đốc mới được xóa quy tắc!'); return; }
+            try {
+                await deleteDoc(pubDoc('audit_rules', id));
+                toast('🗑️ Đã xóa quy tắc kiểm toán.');
+            } catch (err) {
+                console.error('deleteAiAuditRule:', err);
+                toast('⚠️ Không xóa được quy tắc!');
+            }
+        }
+
+        function openAiAuditIgnoreModal(idx) {
+            if (!canEditAiAudit()) { toast('⛔ Chỉ Giám đốc mới được xác nhận bỏ qua cảnh báo!'); return; }
+            const f = _aiAuditFindings[idx];
+            if (!f) return;
+            _aiAuditPendingIgnore = f;
+            const prev = document.getElementById('aiAudIgnPreview');
+            if (prev) prev.innerText = f.title + (f.evidence ? ` — ${f.evidence}` : '');
+            const reason = document.getElementById('aiAudIgnReason');
+            if (reason) reason.value = '';
+            document.getElementById('aiAuditIgnoreModal')?.classList.remove('hidden');
+        }
+
+        function closeAiAuditIgnoreModal() {
+            _aiAuditPendingIgnore = null;
+            document.getElementById('aiAuditIgnoreModal')?.classList.add('hidden');
+        }
+
+        async function confirmAiAuditIgnore() {
+            if (!canEditAiAudit() || !_aiAuditPendingIgnore) return;
+            const f = _aiAuditPendingIgnore;
+            const reason = String(document.getElementById('aiAudIgnReason')?.value || '').trim() || 'Đã kiểm tra & xác nhận hợp lệ';
+            const user = getCurrentStaffProfile();
+            try {
+                await addDoc(pubCol('audit_exceptions'), {
+                    fp: f.fp,
+                    cat: f.cat,
+                    sev: f.sev,
+                    title: f.title,
+                    evidence: f.evidence || '',
+                    reason,
+                    approvedBy: user?.name || user?.email || 'Giám đốc',
+                    createdAtMs: Date.now()
+                });
+                closeAiAuditIgnoreModal();
+                toast('✓ AI đã ghi nhớ ngoại lệ hợp lệ này!');
+            } catch (err) {
+                console.error('confirmAiAuditIgnore:', err);
+                toast('⚠️ Không lưu được ngoại lệ: ' + (err.message || err.code || 'lỗi'));
+            }
+        }
+
+        async function removeAiAuditException(id) {
+            if (!canEditAiAudit()) { toast('⛔ Chỉ Giám đốc mới được khôi phục ngoại lệ!'); return; }
+            try {
+                await deleteDoc(pubDoc('audit_exceptions', id));
+                toast('↩️ Đã khôi phục cảnh báo để AI kiểm tra lại.');
+            } catch (err) {
+                console.error('removeAiAuditException:', err);
+                toast('⚠️ Không khôi phục được ngoại lệ!');
+            }
+        }
+
+        function renderAiAuditTrainPanel() {
+            populateAiAuditSettingsInputs();
+            const isDir = canEditAiAudit();
+            document.getElementById('aiAudTrainRoleHint')?.classList.toggle('hidden', isDir);
+            const saveBtn = document.getElementById('aiAudSaveSettingsBtn');
+            if (saveBtn) saveBtn.classList.toggle('hidden', !isDir);
+            document.getElementById('aiAudAddRuleBox')?.classList.toggle('hidden', !isDir);
+            ['aiSetHighOutAmt', 'aiSetMinDescLen', 'aiSetDebtDays', 'aiSetPendingHours', 'aiSetInvTol', 'aiSetProofStrict'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = !isDir;
+            });
+
+            const scopeLabels = {
+                LEDGER_OUT: 'Phiếu CHI sổ quỹ',
+                LEDGER_IN: 'Phiếu THU sổ quỹ',
+                LEDGER_ALL: 'Mọi giao dịch sổ quỹ',
+                PURCHASE: 'Phiếu nhập kho KPN/',
+                INVENTORY: 'Danh mục kho F&B'
+            };
+            const checkLabels = {
+                MUST_DOC_CODE: 'Bắt buộc có số chứng từ',
+                MUST_ACCT_CODE: 'Bắt buộc gán mã kế toán',
+                MUST_PROOF_IMG: 'Bắt buộc ảnh chứng từ',
+                MUST_LONG_DESC: 'Diễn giải phải rõ ràng',
+                ALWAYS_FLAG: 'Gắn cờ theo dõi ngay'
+            };
+
+            const rulesEl = document.getElementById('aiAuditRulesList');
+            if (rulesEl) {
+                if (!_aiAuditRules.length) {
+                    rulesEl.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-[11px] text-slate-500 font-bold">Chưa có quy tắc riêng nào. Bạn có thể thêm ở khung phía trên để dạy AI.</div>`;
+                } else {
+                    rulesEl.innerHTML = _aiAuditRules.map(r => {
+                        const isOn = r.enabled !== false;
+                        const sevTxt = r.sev === 'CRIT' ? '🔴 Nghiêm trọng' : (r.sev === 'INFO' ? '🔵 Lưu ý' : '🟡 Cảnh báo');
+                        const conds = [scopeLabels[r.scope] || r.scope];
+                        if (r.minAmt > 0) conds.push(`≥ ${money(r.minAmt)}`);
+                        if (r.keywords) conds.push(`từ khóa: "${r.keywords}"`);
+                        return `<div class="p-2.5 rounded-xl border ${isOn ? 'bg-indigo-50/40 border-indigo-200' : 'bg-slate-100 border-slate-200 opacity-65'} flex items-start justify-between gap-2">
+                            <div class="space-y-0.5 min-w-0">
+                                <p class="font-extrabold text-xs text-slate-900">${escapeHtml(r.name)} <span class="ml-1 text-[9.5px] font-bold text-slate-600">${sevTxt}</span></p>
+                                <p class="text-[10.5px] text-slate-700">${escapeHtml(conds.join(' • '))} → <b>${escapeHtml(checkLabels[r.checkType] || r.checkType)}</b></p>
+                            </div>
+                            ${isDir ? `<div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="toggleAiAuditRule('${r.id}', ${!isOn})" class="px-2 py-1 rounded-lg text-[10px] font-extrabold ${isOn ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}">${isOn ? 'Tắt' : 'Bật'}</button>
+                                <button type="button" onclick="deleteAiAuditRule('${r.id}')" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-rose-100 text-rose-800">Xóa</button>
+                            </div>` : ''}
+                        </div>`;
+                    }).join('');
+                }
+            }
+
+            const excCnt = document.getElementById('aiAudExcCount');
+            if (excCnt) excCnt.innerText = `${_aiAuditExceptions.length} ngoại lệ`;
+            const excEl = document.getElementById('aiAuditExceptionsList');
+            if (excEl) {
+                if (!_aiAuditExceptions.length) {
+                    excEl.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-[11px] text-slate-500 font-bold">Chưa có cảnh báo nào được đánh dấu bỏ qua.</div>`;
+                } else {
+                    excEl.innerHTML = _aiAuditExceptions.map(ex => {
+                        const dt = ex.createdAtMs ? new Date(ex.createdAtMs).toLocaleString('vi-VN', { hour12: false }) : '';
+                        return `<div class="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 flex items-start justify-between gap-2">
+                            <div class="space-y-0.5 min-w-0">
+                                <p class="font-extrabold text-[11.5px] text-slate-900">${escapeHtml(ex.title || '')}</p>
+                                <p class="text-[10.5px] text-emerald-900"><b>Lý do:</b> ${escapeHtml(ex.reason || '')}</p>
+                                <p class="text-[9.5px] text-slate-500 font-bold">${escapeHtml(ex.approvedBy || 'Giám đốc')} • ${escapeHtml(dt)}</p>
+                            </div>
+                            ${isDir ? `<button type="button" onclick="removeAiAuditException('${ex.id}')" class="px-2 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-extrabold text-[10px] shrink-0">↩️ Khôi phục</button>` : ''}
+                        </div>`;
+                    }).join('');
+                }
+            }
+            updateAiAuditTrainBadge();
+        }
+
+        function openAiAuditModal() {
+            document.getElementById('aiAuditModal')?.classList.remove('hidden');
+            switchAiAuditTab('SCAN');
+            runAiAuditScan();
+        }
+        function closeAiAuditModal() {
+            document.getElementById('aiAuditModal')?.classList.add('hidden');
+        }
+        function setAiAuditSeverityFilter(sev) {
+            _aiAuditSevFilter = sev || 'ALL';
+            ['ALL', 'CRIT', 'WARN', 'INFO'].forEach(k => {
+                const btn = document.getElementById('aiAudSev_' + k);
+                if (!btn) return;
+                if (k === _aiAuditSevFilter) {
+                    const cls = k === 'CRIT' ? 'bg-rose-700 text-white' : (k === 'WARN' ? 'bg-amber-600 text-white' : (k === 'INFO' ? 'bg-sky-700 text-white' : 'bg-slate-900 text-white'));
+                    btn.className = `px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${cls}`;
+                } else {
+                    const cls = k === 'CRIT' ? 'bg-white text-rose-700 border border-rose-200' : (k === 'WARN' ? 'bg-white text-amber-800 border border-amber-200' : (k === 'INFO' ? 'bg-white text-sky-800 border border-sky-200' : 'bg-white text-slate-700 border border-slate-200'));
+                    btn.className = `px-2.5 py-1 rounded-lg text-[10px] font-bold ${cls}`;
+                }
+            });
+            renderAiAuditContent();
+        }
+
+        function computeAiAuditFindings() {
+            const rawFindings = [];
+            const ignoredSet = new Set(_aiAuditExceptions.map(e => String(e.fp || '')).filter(Boolean));
+            const cfg = _aiAuditSettings || getAiAuditDefaultSettings();
+            const add = (fp, sev, cat, title, detail, evidence = '', actionHint = '', isCustomRule = false) => {
+                rawFindings.push({ fp, sev, cat, title, detail, evidence, actionHint, isCustomRule });
+            };
+
+            const bks = Array.isArray(bookingsList) ? bookingsList : [];
+            const led = Array.isArray(ledgerList) ? ledgerList : [];
+            const invs = Array.isArray(invoicesList) ? invoicesList : [];
+            const ops = Array.isArray(operationsList) ? operationsList : [];
+            const fnb = Array.isArray(fnbList) ? fnbList : [];
+            const buys = Array.isArray(fnbPurchasesList) ? fnbPurchasesList : [];
+            const mvs = Array.isArray(fnbMovementsList) ? fnbMovementsList : [];
+            const logs = Array.isArray(fnbLogsList) ? fnbLogsList : [];
+
+            const nowMs = Date.now();
+
+            // -------- 1. HỒ SƠ & CHỨNG TỪ (DOC) --------
+            bks.filter(b => b.status === 'checked_out').forEach(b => {
+                const hasInv = invs.some(i =>
+                    (i.bookingId && i.bookingId === b.id) ||
+                    (Array.isArray(i.bookingIds) && i.bookingIds.includes(b.id)) ||
+                    (b.groupBookingId && i.groupBookingId === b.groupBookingId)
+                );
+                if (!hasInv) {
+                    add(`DOC|bk_no_inv|${b.id}`, 'CRIT', 'DOC', 'Đơn đã trả phòng nhưng thiếu hóa đơn (KHD/)',
+                        `Đơn phòng ${b.isFullHome ? (configState.fullHomeName || 'Nguyên căn') : (b.roomId || '---')} của khách "${b.guest || '---'}" (${fmtVNDate(b.checkIn)} → ${fmtVNDate(b.checkOut)}) đã hoàn tất nhưng không tìm thấy hóa đơn lưu trữ.`,
+                        `Khách: ${b.guest || '---'} • Check-out: ${fmtVNDate(b.checkOut)}`,
+                        'Kiểm tra lại lịch sử trả phòng & bổ sung/lập lại hóa đơn đối soát.');
+                }
+            });
+
+            const ledNoDoc = led.filter(l => !String(l.docCode || '').trim());
+            if (ledNoDoc.length) {
+                add(`DOC|led_no_doc|${ledNoDoc.length}`, 'WARN', 'DOC', `${ledNoDoc.length} giao dịch Thu/Chi thiếu số chứng từ`,
+                    `Phát hiện ${ledNoDoc.length} dòng trong sổ quỹ không có mã phiếu (KPT/ hoặc KPC/).`,
+                    ledNoDoc.slice(0, 3).map(x => `${fmtVNDate(x.date)}: ${x.desc || ''} (${money(x.amt || 0)})`).join(' | '),
+                    'Đối soát lại các khoản ghi nhận tay và bổ sung mã chứng từ chuẩn.');
+            }
+            const ledNoAcct = led.filter(l => !String(l.acctCode || '').trim());
+            if (ledNoAcct.length) {
+                add(`DOC|led_no_acct|${ledNoAcct.length}`, 'INFO', 'DOC', `${ledNoAcct.length} giao dịch chưa gán mã kế toán`,
+                    'Các khoản này có thể làm lệch số liệu trên Báo Cáo Tài Chính theo mã danh mục.',
+                    ledNoAcct.slice(0, 3).map(x => `${x.docCode || '---'}: ${money(x.amt || 0)} (${x.cat || ''})`).join(' | '),
+                    'Mở phiếu kiểm tra và gán đúng mã trong hệ thống 118 mã chuẩn.');
+            }
+
+            led.filter(l => l.type === 'OUT' && Number(l.amt || 0) >= cfg.highOutMinAmt && String(l.desc || '').trim().length < cfg.minDescLen).forEach(l => {
+                add(`DOC|short_out|${l.id || l.docCode || ''}`, 'WARN', 'DOC', 'Khoản chi giá trị lớn thiếu diễn giải rõ ràng',
+                    `Phiếu chi ${l.docCode || '---'} số tiền ${money(l.amt)} ngày ${fmtVNDate(l.date)} có nội dung quá ngắn ("${l.desc || ''}", dưới ${cfg.minDescLen} ký tự).`,
+                    `Số phiếu: ${l.docCode || '---'} • Người lập: ${l.by || '---'}`,
+                    'Bổ sung diễn giải chi tiết & chứng từ hóa đơn gốc.');
+            });
+
+            const buysNoImg = buys.filter(p => !p.proofImg && Number(p.totalCost || 0) > 0);
+            if (buysNoImg.length) {
+                add(`DOC|buys_no_img|${buysNoImg.length}`, cfg.proofStrict ? 'WARN' : 'INFO', 'DOC', `${buysNoImg.length} phiếu nhập kho chưa đính kèm ảnh chứng từ`,
+                    cfg.proofStrict ? 'Bạn đã bật chế độ siết ảnh KPN/ — cần bổ sung ảnh hóa đơn để đảm bảo kiểm toán.' : 'Ảnh chứng từ không bắt buộc nhưng nên lưu trữ để kiểm toán khi có tranh chấp giá hoặc giao thiếu.',
+                    buysNoImg.slice(0, 4).map(p => `${p.docCode || 'KPN'}: ${p.itemName} (${money(p.totalCost || 0)})`).join(' | '),
+                    'Bổ sung ảnh hóa đơn mua hàng khi cần đối chiếu chặt chẽ.');
+            }
+
+            const allDocCodes = [
+                ...led.map(x => x.docCode),
+                ...invs.map(x => x.invCode || x.docCode),
+                ...buys.map(x => x.docCode),
+                ...ops.map(x => x.docCode),
+                ...mvs.map(x => x.docCode),
+                ...logs.map(x => x.docCode)
+            ].filter(Boolean).map(c => String(c).trim().toUpperCase());
+
+            ['KBL/', 'KPT/', 'KPC/', 'KCN/', 'KPN/', 'KPX/', 'KHD/'].forEach(prefix => {
+                const nums = Array.from(new Set(
+                    allDocCodes
+                        .filter(c => c.startsWith(prefix))
+                        .map(c => parseInt(c.slice(prefix.length), 10))
+                        .filter(n => Number.isFinite(n) && n > 0)
+                )).sort((a, b) => a - b);
+                if (nums.length < 2) return;
+                const missing = [];
+                for (let n = nums[0]; n <= nums[nums.length - 1]; n++) {
+                    if (!nums.includes(n)) missing.push(prefix + String(n).padStart(5, '0'));
+                }
+                if (missing.length) {
+                    add(`DOC|gap|${prefix}|${missing.length}`, 'WARN', 'DOC', `Dãy số ${prefix} bị nhảy / thiếu ${missing.length} số phiếu`,
+                        `Phát hiện số phiếu bị gián đoạn giữa ${prefix}${String(nums[0]).padStart(5, '0')} và ${prefix}${String(nums[nums.length - 1]).padStart(5, '0')}.`,
+                        `Số thiếu: ${missing.slice(0, 6).join(', ')}${missing.length > 6 ? '...' : ''}`,
+                        'Kiểm tra xem có phiếu bị hủy, xóa hoặc lỗi đồng bộ mạng không.');
+                }
+            });
+
+            // -------- 2. DOANH THU & ĐẶT PHÒNG (REV) --------
+            bks.filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && Number(b.deposit || 0) > 0 && !isOtaSource(b.source)).forEach(b => {
+                const depVal = Number(b.deposit || 0);
+                const foundIn = led.some(l =>
+                    l.type === 'IN' && (
+                        (l.refId && l.refId === b.id) ||
+                        (l.bookingId && l.bookingId === b.id) ||
+                        (Number(l.amt || 0) === depVal && String(l.desc || '').toLowerCase().includes(String(b.guest || '').trim().toLowerCase()))
+                    )
+                );
+                if (!foundIn) {
+                    add(`REV|dep_no_in|${b.id}`, 'CRIT', 'REV', 'Đơn có ghi tiền cọc nhưng chưa thấy phiếu THU trong sổ quỹ',
+                        `Đơn phòng ${b.roomId || 'Nguyên căn'} của "${b.guest || '---'}" ghi nhận cọc ${money(depVal)}, nhưng AI không tìm thấy bút toán Thu tương ứng.`,
+                        `Cọc ghi nhận: ${money(depVal)} • Check-in: ${fmtVNDate(b.checkIn)}`,
+                        'Đối chiếu sao kê ngân hàng / quỹ tiền mặt ngay — có dấu hiệu thu ngoài sổ hoặc sót phiếu KPT/.');
+                }
+            });
+
+            bks.filter(b => b.status === 'checked_in' && b.checkOut && b.checkOut < TODAY_STR).forEach(b => {
+                add(`REV|overdue_ci|${b.id}`, 'WARN', 'REV', 'Phòng quá hạn trả nhưng chưa chốt sổ Check-out',
+                    `Đơn phòng ${b.isFullHome ? 'Nguyên căn' : (b.roomId || '---')} của "${b.guest || '---'}" có ngày trả ${fmtVNDate(b.checkOut)} nhưng vẫn ở trạng thái Đang ở.`,
+                    `Quá hạn từ ${fmtVNDate(b.checkOut)}`,
+                    'Xác nhận khách đã trả phòng chưa hay gia hạn đêm để tránh thất thoát tiền phòng.');
+            });
+
+            const dupMap = {};
+            led.forEach(l => {
+                const key = `${l.type}|${l.date}|${Number(l.amt || 0)}|${String(l.desc || '').trim().toLowerCase()}`;
+                if (!dupMap[key]) dupMap[key] = [];
+                dupMap[key].push(l);
+            });
+            Object.entries(dupMap).forEach(([key, arr]) => {
+                if (arr.length > 1) {
+                    const ex = arr[0];
+                    add(`REV|dup|${key}`, 'WARN', 'REV', `Nghi vấn ghi trùng ${arr.length} lần cùng 1 giao dịch`,
+                        `Phát hiện ${arr.length} bút toán giống hệt nhau (${ex.type === 'IN' ? 'THU' : 'CHI'} ${money(ex.amt)} ngày ${fmtVNDate(ex.date)}).`,
+                        `Mã phiếu: ${arr.map(x => x.docCode || '---').join(', ')} • ${ex.desc || ''}`,
+                        'Kiểm tra xem là 2 giao dịch thật hay bị bấm lưu 2 lần.');
+                }
+            });
+
+            invs.forEach(inv => {
+                const total = Number(inv.total || 0);
+                if (total <= 0) return;
+                const refBkId = inv.bookingId || (Array.isArray(inv.bookingIds) ? inv.bookingIds[0] : '');
+                if (!refBkId) return;
+                const relatedIn = led.filter(l => l.type === 'IN' && (l.refId === refBkId || l.bookingId === refBkId || (inv.invCode && String(l.desc || '').includes(inv.invCode))))
+                    .reduce((s, l) => s + Number(l.amt || 0), 0);
+                const relatedDebt = ops.filter(o => o.kind === 'debt' && !o.paid && (o.bookingId === refBkId || (inv.invCode && String(o.note || '').includes(inv.invCode))))
+                    .reduce((s, o) => s + Number(o.amt || 0), 0);
+                if (relatedIn + relatedDebt + cfg.invShortTolerance < total) {
+                    add(`REV|inv_short|${inv.id || inv.invCode || ''}`, 'CRIT', 'REV', `Hóa đơn ${inv.invCode || inv.id} thu thiếu so với sổ quỹ`,
+                        `Tổng hóa đơn ${money(total)} nhưng tổng Thu (${money(relatedIn)}) + Công nợ treo (${money(relatedDebt)}) = ${money(relatedIn + relatedDebt)} (hụt ${money(total - relatedIn - relatedDebt)}).`,
+                        `Khách: ${inv.guest || '---'} • Phòng: ${inv.room || '---'} • Ngày: ${fmtVNDate(inv.date)}`,
+                        'Đối chiếu lại biên lai KBL/, sao kê chuyển khoản và sổ công nợ KCN/.');
+                }
+            });
+
+            // -------- 3. CHI PHÍ & CÔNG NỢ (EXP) --------
+            buys.filter(p => Number(p.totalCost || 0) > 0).forEach(p => {
+                const cost = Number(p.totalCost || 0);
+                const hasLed = led.some(l =>
+                    l.type === 'OUT' && (
+                        (p.docCode && String(l.desc || '').includes(p.docCode)) ||
+                        (l.refId === p.fnbId && Number(l.amt || 0) === cost && l.date === p.purchaseDate)
+                    )
+                );
+                const hasDebt = ops.some(o => o.kind === 'debt' && o.debtType === 'supplier' && p.docCode && String(o.note || o.guest || '').includes(p.docCode));
+                if (!hasLed && !hasDebt) {
+                    add(`EXP|buy_no_pay|${p.id || p.docCode || ''}`, 'CRIT', 'EXP', `Nhập kho ${p.docCode || 'KPN'} có tiền nhưng chưa thấy chi hoặc ghi nợ NCC`,
+                        `Lô "${p.itemName}" trị giá ${money(cost)} ngày ${fmtVNDate(p.purchaseDate)} không có phiếu chi (KPC/) hay công nợ phải trả (PP01).`,
+                        `Mã phiếu: ${p.docCode || '---'} • SL: ${p.qtyBought} • Tiền: ${money(cost)}`,
+                        'Kiểm tra xem khoản mua hàng này đã thanh toán chưa để tránh lệch quỹ tiền.');
+                }
+            });
+
+            ops.filter(o => o.kind === 'debt' && !o.paid).forEach(o => {
+                const dMs = o.createdAtMs || (o.issuedDate ? Date.parse(o.issuedDate) : 0);
+                const ageDays = dMs ? Math.floor((nowMs - dMs) / 86400000) : 0;
+                if (ageDays >= cfg.debtOverdueDays) {
+                    add(`EXP|debt_overdue|${o.id || o.docCode || ''}`, 'WARN', 'EXP', `Công nợ treo quá hạn (${ageDays} ngày)`,
+                        `${o.debtType === 'supplier' ? 'Phải trả NCC' : 'Phải thu khách/OTA'}: "${o.guest || o.source || '---'}" số tiền ${money(o.amt || 0)}.`,
+                        `Số phiếu: ${o.docCode || 'KCN/---'} • Ngày phát sinh: ${fmtVNDate(o.issuedDate || '')}`,
+                        'Đôn đốc thu hồi / đối chiếu thanh toán ngay.');
+                }
+            });
+
+            ops.filter(o => !o.done && o.status !== 'approved' && o.status !== 'rejected' && (o.isManualDocReq || o.isWelfareReq || o.isProposalReq || o.pendingApproval)).forEach(o => {
+                const dMs = o.createdAtMs || 0;
+                const ageH = dMs ? Math.floor((nowMs - dMs) / 3600000) : 0;
+                if (ageH >= cfg.pendingApprovalHours) {
+                    add(`EXP|pending_slow|${o.id || ''}`, 'INFO', 'EXP', `Phiếu chờ duyệt quá ${ageH} giờ`,
+                        `Yêu cầu "${o.text || o.desc || 'Phiếu chờ duyệt'}" vẫn chưa hoàn tất phê duyệt 2 Giám đốc.`,
+                        `Người tạo: ${o.requestedByName || o.by || '---'}`,
+                        'Vào tab Hộp thư để duyệt hoặc từ chối dứt điểm.');
+                }
+            });
+
+            // -------- 4. TỒN KHO & DẤU HIỆU THẤT THOÁT (INV) --------
+            fnb.forEach(item => {
+                const actualQty = Number(item.qty ?? item.stock ?? 0);
+                let theoryQty = 0;
+                let hasMv = false;
+                mvs.forEach(mv => {
+                    if (mv.fnbId !== item.id) return;
+                    hasMv = true;
+                    const q = Number(mv.qty || 0);
+                    if (mv.type === 'IN' || mv.type === 'RETURN') theoryQty += q;
+                    else if (mv.type === 'OUT') theoryQty -= q;
+                });
+
+                if (actualQty < 0) {
+                    add(`INV|neg_qty|${item.id}`, 'CRIT', 'INV', `Tồn kho bị ÂM: ${item.name}`,
+                        `Mặt hàng [${item.itemCode || '---'}] "${item.name}" đang có số lượng tồn âm (${actualQty} ${item.unit || ''}).`,
+                        `Tồn hệ thống: ${actualQty} • Giá nhập: ${money(item.unitCost || 0)}`,
+                        'Kiểm tra ngay lịch sử xuất bán / quên nhập kho lô hàng.');
+                }
+
+                if (hasMv && actualQty !== theoryQty) {
+                    const diff = actualQty - theoryQty;
+                    const estVal = Math.abs(diff) * Number(item.unitCost || 0);
+                    add(`INV|qty_diff|${item.id}|${actualQty}|${theoryQty}`, 'CRIT', 'INV', `Lệch tồn kho ${item.name} (${diff > 0 ? 'THỪA +' : 'HỤT '}${diff})`,
+                        `Tồn thực tế trên hệ thống (${actualQty}) KHÁC tồn lý thuyết từ lịch sử Nhập/Xuất/Trả (${theoryQty}). ${estVal > 0 ? 'Giá trị chênh lệch ước tính: ' + money(estVal) + '.' : ''}`,
+                        `Mã hàng: ${item.itemCode || '---'} • Thực tế: ${actualQty} • Lý thuyết: ${theoryQty}`,
+                        'Kiểm kê vật lý ngay tại kho — dấu hiệu thất thoát hoặc sửa số lượng ngoài luồng.');
+                }
+
+                if (!String(item.acctCode || '').trim()) {
+                    add(`INV|no_acct|${item.id}`, 'INFO', 'INV', `Mặt hàng "${item.name}" chưa gán phân loại kế toán`,
+                        `Mã hàng [${item.itemCode || '---'}] chưa gán mã HH/VT/CC/TS nên khi xuất kho không trích xuất được nguồn.`,
+                        `Mã hàng: ${item.itemCode || '---'}`,
+                        'Vào tab Kho F&B → Danh Mục Hàng Hóa → chạm vào dòng để gán mã kế toán.');
+                }
+            });
+
+            const outMvs = mvs.filter(mv => mv.type === 'OUT');
+            if (outMvs.length > 0) {
+                const logDocSet = new Set(logs.map(lg => String(lg.docCode || '').trim()).filter(Boolean));
+                const missingLogs = outMvs.filter(mv => mv.docCode && !logDocSet.has(String(mv.docCode).trim()));
+                if (missingLogs.length) {
+                    add(`INV|out_no_log|${missingLogs.length}`, 'WARN', 'INV', `${missingLogs.length} giao dịch XUẤT KHO thiếu dòng trong Nhật ký kho`,
+                        'Có phát sinh trừ tồn kho (fnb_movements) nhưng không thấy bản ghi kiểm toán tương ứng trong fnb_logs.',
+                        missingLogs.slice(0, 4).map(m => `${m.docCode || '---'}: -${m.qty} (${fmtVNDate(m.date)})`).join(' | '),
+                        'Kiểm tra người thao tác và đối soát với tồn thực tế tại kho.');
+                }
+            }
+
+            // -------- 5. QUY TẮC DO NGƯỜI DÙNG DẠY AI --------
+            _aiAuditRules.filter(r => r.enabled !== false).forEach(rule => {
+                const kws = String(rule.keywords || '').split(',').map(k => k.trim().toLowerCase()).filter(Boolean);
+                const minAmt = Number(rule.minAmt || 0);
+                const matchKw = (txt) => !kws.length || kws.some(k => String(txt || '').toLowerCase().includes(k));
+                const ruleCat = (rule.scope === 'PURCHASE' || rule.scope === 'INVENTORY') ? 'INV' : (rule.scope === 'LEDGER_IN' ? 'REV' : 'EXP');
+
+                if (rule.scope === 'LEDGER_OUT' || rule.scope === 'LEDGER_IN' || rule.scope === 'LEDGER_ALL') {
+                    led.forEach(l => {
+                        if (rule.scope === 'LEDGER_OUT' && l.type !== 'OUT') return;
+                        if (rule.scope === 'LEDGER_IN' && l.type !== 'IN') return;
+                        const amt = Number(l.amt || 0);
+                        if (amt < minAmt) return;
+                        if (!matchKw(`${l.desc || ''} ${l.cat || ''} ${l.docCode || ''}`)) return;
+
+                        let failed = false;
+                        if (rule.checkType === 'MUST_DOC_CODE') failed = !String(l.docCode || '').trim();
+                        else if (rule.checkType === 'MUST_ACCT_CODE') failed = !String(l.acctCode || '').trim();
+                        else if (rule.checkType === 'MUST_LONG_DESC') failed = String(l.desc || '').trim().length < cfg.minDescLen;
+                        else if (rule.checkType === 'ALWAYS_FLAG') failed = true;
+
+                        if (failed) {
+                            add(`RULE|${rule.id}|LED|${l.id || l.docCode || ''}`, rule.sev || 'WARN', ruleCat, `[Luật AI] ${rule.name}`,
+                                `Giao dịch ${l.type === 'IN' ? 'THU' : 'CHI'} ${money(amt)} ngày ${fmtVNDate(l.date)} vi phạm quy tắc bạn đã dạy.`,
+                                `Phiếu: ${l.docCode || '---'} • Diễn giải: ${l.desc || '---'}`,
+                                'Kiểm tra theo quy tắc nội bộ của homestay.', true);
+                        }
+                    });
+                } else if (rule.scope === 'PURCHASE') {
+                    buys.forEach(p => {
+                        const amt = Number(p.totalCost || 0);
+                        if (amt < minAmt) return;
+                        if (!matchKw(`${p.itemName || ''} ${p.docCode || ''} ${p.supplier || ''}`)) return;
+
+                        let failed = false;
+                        if (rule.checkType === 'MUST_DOC_CODE') failed = !String(p.docCode || '').trim();
+                        else if (rule.checkType === 'MUST_ACCT_CODE') failed = !String(p.acctCode || '').trim();
+                        else if (rule.checkType === 'MUST_PROOF_IMG') failed = !p.proofImg;
+                        else if (rule.checkType === 'ALWAYS_FLAG') failed = true;
+
+                        if (failed) {
+                            add(`RULE|${rule.id}|BUY|${p.id || p.docCode || ''}`, rule.sev || 'WARN', 'INV', `[Luật AI] ${rule.name}`,
+                                `Phiếu nhập "${p.itemName}" trị giá ${money(amt)} ngày ${fmtVNDate(p.purchaseDate)} vi phạm quy tắc bạn đã dạy.`,
+                                `Mã phiếu: ${p.docCode || '---'}`,
+                                'Kiểm tra bổ sung hồ sơ theo quy tắc nội bộ.', true);
+                        }
+                    });
+                } else if (rule.scope === 'INVENTORY') {
+                    fnb.forEach(item => {
+                        if (!matchKw(`${item.name || ''} ${item.itemCode || ''}`)) return;
+                        let failed = false;
+                        if (rule.checkType === 'MUST_ACCT_CODE') failed = !String(item.acctCode || '').trim();
+                        else if (rule.checkType === 'ALWAYS_FLAG') failed = true;
+                        if (failed) {
+                            add(`RULE|${rule.id}|FNB|${item.id}`, rule.sev || 'WARN', 'INV', `[Luật AI] ${rule.name}`,
+                                `Mặt hàng "${item.name}" [${item.itemCode || '---'}] khớp quy tắc bạn đã dạy.`,
+                                `Tồn: ${item.qty ?? item.stock ?? 0} ${item.unit || ''}`,
+                                'Cập nhật lại thông tin mặt hàng trong tab Kho F&B.', true);
+                        }
+                    });
+                }
+            });
+
+            // Filter out explained/whitelisted exceptions
+            const findings = rawFindings.filter(f => !ignoredSet.has(f.fp));
+            const ignoredCount = rawFindings.length - findings.length;
+
+            // Sort severity: CRIT -> WARN -> INFO
+            const order = { CRIT: 0, WARN: 1, INFO: 2 };
+            findings.sort((a, b) => (order[a.sev] ?? 9) - (order[b.sev] ?? 9));
+
+            const critCnt = findings.filter(f => f.sev === 'CRIT').length;
+            const warnCnt = findings.filter(f => f.sev === 'WARN').length;
+            const infoCnt = findings.filter(f => f.sev === 'INFO').length;
+            const score = Math.max(0, 100 - (critCnt * 12) - (warnCnt * 5) - (infoCnt * 2));
+
+            return { findings, ignoredCount, critCnt, warnCnt, infoCnt, score };
+        }
+
+        function runAiAuditScan() {
+            const res = computeAiAuditFindings();
+            _aiAuditFindings = res.findings;
+            _aiAuditIgnoredCount = res.ignoredCount;
+            _aiAuditScore = res.score;
+            _aiAuditLastTime = new Date().toLocaleString('vi-VN', { hour12: false });
+
+            const cardSub = document.getElementById('aiAuditCardSub');
+            if (cardSub) {
+                cardSub.innerText = res.findings.length
+                    ? `Điểm an toàn: ${res.score}/100 • ${res.critCnt} nghiêm trọng • ${res.warnCnt} cảnh báo • ${res.infoCnt} lưu ý`
+                    : `Điểm an toàn: 100/100 • Không phát hiện bất thường lúc ${_aiAuditLastTime}`;
+            }
+
+            const bar = document.getElementById('aiAuditSummaryBar');
+            if (bar) {
+                const scoreCls = res.score >= 85 ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : (res.score >= 60 ? 'bg-amber-50 border-amber-300 text-amber-900' : 'bg-rose-50 border-rose-300 text-rose-900');
+                bar.innerHTML = `
+                    <div class="p-2.5 rounded-xl border ${scoreCls}">
+                        <p class="text-[9.5px] font-bold uppercase opacity-75">Điểm an toàn kiểm toán</p>
+                        <p class="text-lg font-extrabold">${res.score}/100</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl border bg-rose-50 border-rose-200 text-rose-900">
+                        <p class="text-[9.5px] font-bold uppercase opacity-75">🔴 Nghiêm trọng</p>
+                        <p class="text-lg font-extrabold">${res.critCnt}</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl border bg-amber-50 border-amber-200 text-amber-900">
+                        <p class="text-[9.5px] font-bold uppercase opacity-75">🟡 Cảnh báo</p>
+                        <p class="text-lg font-extrabold">${res.warnCnt}</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl border bg-sky-50 border-sky-200 text-sky-900">
+                        <p class="text-[9.5px] font-bold uppercase opacity-75">🔵 Lưu ý hồ sơ</p>
+                        <p class="text-lg font-extrabold">${res.infoCnt}</p>
+                    </div>`;
+            }
+
+            const foot = document.getElementById('aiAuditFootTxt');
+            if (foot) {
+                const ignTxt = res.ignoredCount ? ` • Đã bỏ qua ${res.ignoredCount} ngoại lệ` : '';
+                foot.innerText = `Lần quét gần nhất: ${_aiAuditLastTime} • Tổng ${res.findings.length} phát hiện${ignTxt}`;
+            }
+            updateAiAuditTrainBadge();
+            renderAiAuditContent();
+        }
+
+        function renderAiAuditContent() {
+            const body = document.getElementById('aiAuditBody');
+            if (!body) return;
+            const catFilter = document.getElementById('aiAuditCatSel')?.value || 'ALL';
+            const rows = _aiAuditFindings
+                .map((f, idx) => ({ f, idx }))
+                .filter(({ f }) => {
+                    if (_aiAuditSevFilter !== 'ALL' && f.sev !== _aiAuditSevFilter) return false;
+                    if (catFilter !== 'ALL' && f.cat !== catFilter) return false;
+                    return true;
+                });
+
+            if (!_aiAuditFindings.length) {
+                body.innerHTML = `<div class="p-8 text-center rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+                    <p class="text-3xl">🛡️</p>
+                    <p class="font-extrabold text-sm text-emerald-900">KHÔNG PHÁT HIỆN BẤT THƯỜNG HOẶC DẤU HIỆU THẤT THOÁT</p>
+                    <p class="text-[11px] text-emerald-800">Toàn bộ chứng từ, thu/chi, công nợ và tồn kho lý thuyết đang khớp hoàn toàn${_aiAuditIgnoredCount ? ` (đã áp dụng ${_aiAuditIgnoredCount} ngoại lệ đã giải trình)` : ''}.</p>
+                </div>`;
+                return;
+            }
+            if (!rows.length) {
+                body.innerHTML = `<div class="p-8 text-center text-slate-400 font-bold">Không có phát hiện nào khớp với bộ lọc hiện tại.</div>`;
+                return;
+            }
+
+            const isDir = canEditAiAudit();
+            const catNames = { DOC: 'Hồ sơ & Chứng từ', REV: 'Doanh thu & Phòng', EXP: 'Chi phí & Công nợ', INV: 'Tồn kho & Nhập/Xuất' };
+            body.innerHTML = rows.map(({ f, idx }) => {
+                const isCrit = f.sev === 'CRIT';
+                const isWarn = f.sev === 'WARN';
+                const cardCls = isCrit ? 'bg-rose-50/70 border-rose-300' : (isWarn ? 'bg-amber-50/70 border-amber-300' : 'bg-sky-50/60 border-sky-200');
+                const badgeCls = isCrit ? 'bg-rose-700 text-white' : (isWarn ? 'bg-amber-600 text-white' : 'bg-sky-700 text-white');
+                const badgeTxt = isCrit ? '🔴 NGHIÊM TRỌNG' : (isWarn ? '🟡 CẢNH BÁO' : '🔵 LƯU Ý');
+                return `<div class="p-3 rounded-2xl border ${cardCls} space-y-1.5">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${badgeCls}">${badgeTxt}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-white border border-slate-300 text-slate-700">${catNames[f.cat] || f.cat}</span>
+                            ${f.isCustomRule ? `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-indigo-100 border border-indigo-200 text-indigo-800">🧠 Luật đã dạy</span>` : ''}
+                        </div>
+                        ${isDir ? `<button type="button" onclick="openAiAuditIgnoreModal(${idx})" class="px-2 py-0.5 rounded-lg bg-white hover:bg-emerald-50 border border-emerald-300 text-emerald-800 font-extrabold text-[10px]">✓ Hợp lệ / Bỏ qua</button>` : ''}
+                    </div>
+                    <p class="font-extrabold text-xs sm:text-[13px] text-slate-900">${escapeHtml(f.title)}</p>
+                    <p class="text-[11px] text-slate-700 leading-snug">${escapeHtml(f.detail)}</p>
+                    ${f.evidence ? `<p class="text-[10.5px] font-mono bg-white/80 border border-slate-200 rounded-lg px-2 py-1 text-slate-800"><b>Bằng chứng:</b> ${escapeHtml(f.evidence)}</p>` : ''}
+                    ${f.actionHint ? `<p class="text-[10.5px] font-bold text-indigo-900">👉 Đề xuất: ${escapeHtml(f.actionHint)}</p>` : ''}
+                </div>`;
+            }).join('');
+        }
+
+        function copyAiAuditReport() {
+            const lines = [
+                `BÁO CÁO KIỂM TOÁN ĐỘC LẬP — K'DASAR HOMESTAY`,
+                `Thời gian quét: ${_aiAuditLastTime || new Date().toLocaleString('vi-VN', { hour12: false })}`,
+                `Điểm an toàn: ${_aiAuditScore}/100 | Tổng phát hiện: ${_aiAuditFindings.length}${_aiAuditIgnoredCount ? ` | Ngoại lệ đã giải trình: ${_aiAuditIgnoredCount}` : ''}`,
+                ``
+            ];
+            if (!_aiAuditFindings.length) {
+                lines.push('✅ Không phát hiện bất thường hay dấu hiệu thất thoát.');
+            } else {
+                const icon = { CRIT: '[NGHIÊM TRỌNG]', WARN: '[CẢNH BÁO]', INFO: '[LƯU Ý]' };
+                _aiAuditFindings.forEach((f, idx) => {
+                    lines.push(`${idx + 1}. ${icon[f.sev] || ''} ${f.title}`);
+                    lines.push(`   - ${f.detail}`);
+                    if (f.evidence) lines.push(`   - Bằng chứng: ${f.evidence}`);
+                    if (f.actionHint) lines.push(`   - Đề xuất: ${f.actionHint}`);
+                });
+            }
+            const txt = lines.join('\n');
+            if (navigator.clipboard?.writeText) {
+                navigator.clipboard.writeText(txt).then(() => toast('📋 Đã copy báo cáo kiểm toán để gửi Zalo/nhóm họp!'));
+            } else {
+                const ta = document.createElement('textarea');
+                ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+                toast('📋 Đã copy báo cáo kiểm toán!');
+            }
+        }
+        window.openAiAuditModal = openAiAuditModal;
+        window.closeAiAuditModal = closeAiAuditModal;
+        window.switchAiAuditTab = switchAiAuditTab;
+        window.setAiAuditSeverityFilter = setAiAuditSeverityFilter;
+        window.runAiAuditScan = runAiAuditScan;
+        window.renderAiAuditContent = renderAiAuditContent;
+        window.renderAiAuditTrainPanel = renderAiAuditTrainPanel;
+        window.saveAiAuditSettings = saveAiAuditSettings;
+        window.addAiAuditRule = addAiAuditRule;
+        window.toggleAiAuditRule = toggleAiAuditRule;
+        window.deleteAiAuditRule = deleteAiAuditRule;
+        window.openAiAuditIgnoreModal = openAiAuditIgnoreModal;
+        window.closeAiAuditIgnoreModal = closeAiAuditIgnoreModal;
+        window.confirmAiAuditIgnore = confirmAiAuditIgnore;
+        window.removeAiAuditException = removeAiAuditException;
+        window.copyAiAuditReport = copyAiAuditReport;
 
         function openFinReportModal(mode = 'MONTH') {
             _finReportFilter = mode || 'MONTH';
