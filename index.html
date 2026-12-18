@@ -15430,56 +15430,401 @@ ${detailText}`,
             const area = document.getElementById('invoicePrintArea');
             if (!area) return;
             const firstCard = area.firstElementChild || area;
-            const lines = String(firstCard.innerText || '')
-                .split('\n')
-                .map(s => s.trim())
-                .filter(Boolean);
-            if (!lines.length) { toast('⚠️ Không có nội dung hóa đơn để lưu!'); return; }
 
-            const canvas = document.createElement('canvas');
-            const W = 820;
-            const ctx = canvas.getContext('2d');
-            const wrapped = [];
-            ctx.font = '18px sans-serif';
-            lines.forEach((ln, idx) => {
-                const words = ln.split(/\s+/);
-                let cur = '';
-                words.forEach(w => {
-                    const test = cur ? cur + ' ' + w : w;
-                    if (ctx.measureText(test).width > (W - 110) && cur) {
-                        wrapped.push({ text: cur, bold: idx < 4 || ln.includes('SỐ TIỀN') || ln.includes('CÒN PHẢI') || ln.includes('TỔNG') });
-                        cur = w;
-                    } else {
-                        cur = test;
+            const isHiddenEl = (el) => {
+                if (!el || el.nodeType !== 1) return false;
+                if (el.tagName === 'BUTTON' || el.classList.contains('hidden') || el.classList.contains('no-print')) return true;
+                const cs = window.getComputedStyle(el);
+                return cs.display === 'none' || cs.visibility === 'hidden';
+            };
+            const pickColor = (el, fallback = '#0f172a') => {
+                if (!el) return fallback;
+                const cls = String(el.className || '');
+                if (/text-emerald-[6789]/.test(cls)) return '#047857';
+                if (/text-rose-[6789]|text-red-[6789]/.test(cls)) return '#be123c';
+                if (/text-purple-[6789]/.test(cls)) return '#6d28d9';
+                if (/text-amber-[6789]/.test(cls)) return '#b45309';
+                if (/text-indigo-[6789]/.test(cls)) return '#3730a3';
+                if (/text-sky-[6789]|text-blue-[6789]/.test(cls)) return '#0369a1';
+                if (/text-slate-[45]/.test(cls)) return '#64748b';
+                if (/text-slate-[67]/.test(cls)) return '#334155';
+                return fallback;
+            };
+            const cardCls = String(firstCard.className || '');
+            let borderColor = '#3730a3';
+            let accentColor = '#3730a3';
+            if (/border-emerald/.test(cardCls)) { borderColor = '#047857'; accentColor = '#047857'; }
+            else if (/border-rose|border-red/.test(cardCls)) { borderColor = '#be123c'; accentColor = '#be123c'; }
+            else if (/border-purple/.test(cardCls)) { borderColor = '#7e22ce'; accentColor = '#6b21a8'; }
+            else if (/border-amber/.test(cardCls)) { borderColor = '#d97706'; accentColor = '#b45309'; }
+            else if (/border-sky/.test(cardCls)) { borderColor = '#0284c7'; accentColor = '#0369a1'; }
+
+            const blocks = [];
+            let brandInfo = null;
+            let docTitle = '';
+            let docTitleColor = accentColor;
+
+            const collectBlocks = (node, inBox = false) => {
+                if (!node || node.nodeType !== 1 || isHiddenEl(node)) return;
+                const cls = String(node.className || '');
+                const tag = node.tagName;
+
+                if (tag === 'TABLE') {
+                    const rows = [];
+                    node.querySelectorAll('tr').forEach(tr => {
+                        if (isHiddenEl(tr)) return;
+                        const cells = Array.from(tr.children).map(td => String(td.innerText || '').trim());
+                        const isHead = tr.parentElement?.tagName === 'THEAD';
+                        if (cells.some(Boolean)) rows.push({ cells, isHead });
+                    });
+                    if (rows.length) blocks.push({ type: 'table', rows });
+                    return;
+                }
+
+                // Nhận diện header logo + thương hiệu
+                if (!brandInfo && cls.includes('flex') && node.querySelector('img') && (cls.includes('border-b') || cls.includes('items-center'))) {
+                    const ps = Array.from(node.querySelectorAll('p')).map(p => String(p.innerText || '').trim()).filter(Boolean);
+                    brandInfo = {
+                        logoSrc: node.querySelector('img')?.getAttribute('src') || configState?.brand?.logo || '',
+                        name: ps[0] || (configState?.brand?.name || "K'DASAR HOMESTAY"),
+                        address: ps[1] || (configState?.brand?.address || ''),
+                        phone: ps[2] || (configState?.brand?.phone ? `Hotline: ${configState.brand.phone}` : '')
+                    };
+                    return;
+                }
+
+                // Nhận diện tiêu đề chính căn giữa
+                if (!docTitle && cls.includes('text-center') && cls.includes('uppercase') && !node.querySelector('div,table,button')) {
+                    const txt = String(node.innerText || '').trim();
+                    if (txt) {
+                        docTitle = txt;
+                        docTitleColor = pickColor(node, accentColor);
+                        return;
                     }
-                });
-                if (cur) wrapped.push({ text: cur, bold: idx < 4 || ln.includes('SỐ TIỀN') || ln.includes('CÒN PHẢI') || ln.includes('TỔNG') });
-            });
+                }
 
-            const H = Math.max(420, 90 + wrapped.length * 30 + 40);
-            canvas.width = W;
-            canvas.height = H;
+                // Dòng 2 cột label / value
+                if (cls.includes('flex') && cls.includes('justify-between') && node.children.length >= 2) {
+                    const leftEl = node.children[0];
+                    const rightEl = node.children[node.children.length - 1];
+                    const leftTxt = String(leftEl.innerText || '').trim();
+                    const rightTxt = String(rightEl.innerText || '').trim();
+                    if (leftTxt || rightTxt) {
+                        const isTotal = /SỐ TIỀN|TỔNG|CÒN PHẢI|THỰC THU|THỰC CHI|GIÁ TRỊ/i.test(leftTxt);
+                        blocks.push({
+                            type: 'kv',
+                            label: leftTxt,
+                            value: rightTxt,
+                            valueColor: pickColor(rightEl, isTotal ? accentColor : '#0f172a'),
+                            isTotal,
+                            inBox
+                        });
+                        return;
+                    }
+                }
+
+                // Khung thông tin bo tròn (bg-slate-50, bg-emerald-50...)
+                if (!inBox && /bg-(slate|emerald|rose|indigo|amber|purple|sky)-50/.test(cls) && cls.includes('rounded')) {
+                    const startIdx = blocks.length;
+                    Array.from(node.children).forEach(ch => collectBlocks(ch, true));
+                    if (blocks.length > startIdx) {
+                        blocks.splice(startIdx, 0, { type: 'boxStart', cls });
+                        blocks.push({ type: 'boxEnd' });
+                    }
+                    return;
+                }
+
+                // Container có con -> duyệt đệ quy
+                const hasBlockChildren = Array.from(node.children).some(ch => !isHiddenEl(ch) && ['DIV', 'P', 'TABLE', 'H1', 'H2', 'H3', 'H4', 'UL'].includes(ch.tagName));
+                if (hasBlockChildren) {
+                    if (cls.includes('border-t') && blocks.length && blocks[blocks.length - 1].type !== 'divider') {
+                        blocks.push({ type: 'divider', dashed: cls.includes('dashed'), inBox });
+                    }
+                    Array.from(node.children).forEach(ch => collectBlocks(ch, inBox));
+                    return;
+                }
+
+                const txt = String(node.innerText || '').trim();
+                if (!txt) return;
+                if (cls.includes('border-t') && blocks.length && blocks[blocks.length - 1].type !== 'divider') {
+                    blocks.push({ type: 'divider', dashed: cls.includes('dashed'), inBox });
+                }
+                blocks.push({
+                    type: 'text',
+                    text: txt,
+                    bold: cls.includes('font-bold') || cls.includes('font-extrabold') || /^H[1-4]$/.test(tag),
+                    muted: /text-slate-[45]/.test(cls),
+                    upper: cls.includes('uppercase'),
+                    color: pickColor(node, '#0f172a'),
+                    inBox
+                });
+            };
+
+            Array.from(firstCard.children).forEach(ch => collectBlocks(ch, false));
+            if (!brandInfo && !docTitle && !blocks.length) {
+                toast('⚠️ Không có nội dung phiếu để lưu!');
+                return;
+            }
+
+            // Tải logo an toàn (tránh taint canvas nếu CORS chặn)
+            const loadSafeImg = (src) => new Promise(resolve => {
+                if (!src) return resolve(null);
+                const img = new Image();
+                if (!src.startsWith('data:')) img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(img);
+                img.onerror = () => resolve(null);
+                img.src = src;
+            });
+            const logoImg = brandInfo?.logoSrc ? await loadSafeImg(brandInfo.logoSrc) : null;
+
+            const scale = 2;
+            const W = 560;
+            const padX = 24;
+            const cardX = 16, cardY = 16, cardW = W - 32;
+            const contentX = cardX + 20, contentW = cardW - 40;
+
+            const mCanvas = document.createElement('canvas');
+            const mCtx = mCanvas.getContext('2d');
+            const wrap = (txt, maxW, font) => {
+                mCtx.font = font;
+                const words = String(txt || '').split(/\s+/);
+                const out = [];
+                let line = '';
+                for (const w of words) {
+                    const test = line ? line + ' ' + w : w;
+                    if (mCtx.measureText(test).width > maxW && line) {
+                        out.push(line);
+                        line = w;
+                    } else line = test;
+                }
+                if (line) out.push(line);
+                return out.length ? out : [''];
+            };
+            const roundRect = (ctx, x, y, w, h, r) => {
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + w, y, x + w, y + h, r);
+                ctx.arcTo(x + w, y + h, x, y + h, r);
+                ctx.arcTo(x, y + h, x, y, r);
+                ctx.arcTo(x, y, x + w, y, r);
+                ctx.closePath();
+            };
+
+            // Tính toán chiều cao thực tế trước khi vẽ
+            const measurePass = () => {
+                let y = cardY + 22;
+                if (brandInfo) y += 64;
+                if (docTitle) y += wrap(docTitle, contentW, '800 17px system-ui, -apple-system, sans-serif').length * 22 + 14;
+                for (let i = 0; i < blocks.length; i++) {
+                    const b = blocks[i];
+                    if (b.type === 'boxStart') { y += 12; }
+                    else if (b.type === 'boxEnd') { y += 14; }
+                    else if (b.type === 'divider') { y += 14; }
+                    else if (b.type === 'kv') {
+                        const rowW = b.inBox ? contentW - 24 : contentW;
+                        const valFont = b.isTotal ? '800 19px system-ui, -apple-system, sans-serif' : '700 13px system-ui, -apple-system, sans-serif';
+                        const valLines = wrap(b.value, rowW * 0.60, valFont);
+                        y += Math.max(b.isTotal ? 30 : 22, valLines.length * (b.isTotal ? 24 : 18) + 6);
+                    } else if (b.type === 'text') {
+                        const rowW = b.inBox ? contentW - 24 : contentW;
+                        const f = `${b.bold ? '700' : '400'} ${b.upper ? '11px' : '13px'} system-ui, -apple-system, sans-serif`;
+                        y += wrap(b.text, rowW, f).length * 18 + 6;
+                    } else if (b.type === 'table') {
+                        y += b.rows.length * 24 + 12;
+                    }
+                }
+                return y + 26;
+            };
+
+            const H = Math.max(260, measurePass());
+            const canvas = document.createElement('canvas');
+            canvas.width = W * scale;
+            canvas.height = H * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+
+            // Nền ngoài trắng + khung thẻ bo góc đúng màu web
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, W, H);
-            ctx.strokeStyle = '#6366f1';
-            ctx.lineWidth = 4;
-            ctx.setLineDash([12, 8]);
-            ctx.strokeRect(20, 20, W - 40, H - 40);
-            ctx.setLineDash([]);
+            roundRect(ctx, cardX, cardY, cardW, H - 32, 18);
+            ctx.fillStyle = '#ffffff';
+            ctx.fill();
+            ctx.strokeStyle = borderColor;
+            ctx.lineWidth = 2.5;
+            ctx.stroke();
 
-            let y = 66;
-            wrapped.forEach((item, idx) => {
-                ctx.fillStyle = idx < 4 ? '#1e1b4b' : '#0f172a';
-                ctx.font = item.bold ? 'bold 19px sans-serif' : '18px sans-serif';
-                ctx.fillText(item.text, 52, y);
-                y += 30;
+            let y = cardY + 22;
+
+            // Header logo & thương hiệu
+            if (brandInfo) {
+                const lx = contentX;
+                if (logoImg) {
+                    ctx.save();
+                    roundRect(ctx, lx, y, 46, 46, 10);
+                    ctx.clip();
+                    ctx.drawImage(logoImg, lx, y, 46, 46);
+                    ctx.restore();
+                } else {
+                    roundRect(ctx, lx, y, 46, 46, 10);
+                    ctx.fillStyle = '#064e3b';
+                    ctx.fill();
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '800 13px system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('KD', lx + 23, y + 28);
+                    ctx.textAlign = 'left';
+                }
+                const tx = lx + 58;
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '800 14px system-ui, -apple-system, sans-serif';
+                ctx.fillText(brandInfo.name.toUpperCase(), tx, y + 14);
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 11px system-ui, -apple-system, sans-serif';
+                if (brandInfo.address) ctx.fillText(brandInfo.address, tx, y + 30);
+                ctx.fillStyle = '#0f172a';
+                ctx.font = '700 11px system-ui, -apple-system, sans-serif';
+                if (brandInfo.phone) ctx.fillText(brandInfo.phone, tx, y + 45);
+                y += 56;
+                ctx.beginPath();
+                ctx.moveTo(contentX, y);
+                ctx.lineTo(contentX + contentW, y);
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                y += 14;
+            }
+
+            // Tiêu đề phiếu căn giữa
+            if (docTitle) {
+                ctx.textAlign = 'center';
+                ctx.fillStyle = docTitleColor;
+                const tLines = wrap(docTitle, contentW, '800 17px system-ui, -apple-system, sans-serif');
+                ctx.font = '800 17px system-ui, -apple-system, sans-serif';
+                tLines.forEach(ln => {
+                    ctx.fillText(ln, W / 2, y + 12);
+                    y += 22;
+                });
+                ctx.textAlign = 'left';
+                y += 8;
+            }
+
+            // Tìm trước chiều cao từng box để vẽ nền bo tròn phía sau nội dung
+            const boxHeights = {};
+            let tmpY = y;
+            let openBox = null;
+            blocks.forEach((b, idx) => {
+                if (b.type === 'boxStart') { openBox = { idx, startY: tmpY }; tmpY += 12; }
+                else if (b.type === 'boxEnd' && openBox) { boxHeights[openBox.idx] = (tmpY - openBox.startY) + 6; tmpY += 14; openBox = null; }
+                else if (b.type === 'divider') tmpY += 14;
+                else if (b.type === 'kv') {
+                    const rowW = b.inBox ? contentW - 24 : contentW;
+                    const vf = b.isTotal ? '800 19px system-ui, -apple-system, sans-serif' : '700 13px system-ui, -apple-system, sans-serif';
+                    const vl = wrap(b.value, rowW * 0.60, vf);
+                    tmpY += Math.max(b.isTotal ? 30 : 22, vl.length * (b.isTotal ? 24 : 18) + 6);
+                } else if (b.type === 'text') {
+                    const rowW = b.inBox ? contentW - 24 : contentW;
+                    const f = `${b.bold ? '700' : '400'} ${b.upper ? '11px' : '13px'} system-ui, -apple-system, sans-serif`;
+                    tmpY += wrap(b.text, rowW, f).length * 18 + 6;
+                } else if (b.type === 'table') {
+                    tmpY += b.rows.length * 24 + 12;
+                }
             });
 
+            // Pass vẽ chính
+            for (let i = 0; i < blocks.length; i++) {
+                const b = blocks[i];
+                if (b.type === 'boxStart') {
+                    const bh = boxHeights[i] || 40;
+                    let fill = '#f8fafc', bdr = '#e2e8f0';
+                    if (/bg-emerald-50/.test(b.cls)) { fill = '#ecfdf5'; bdr = '#a7f3d0'; }
+                    else if (/bg-rose-50/.test(b.cls)) { fill = '#fff1f2'; bdr = '#fecdd3'; }
+                    else if (/bg-indigo-50/.test(b.cls)) { fill = '#eef2ff'; bdr = '#c7d2fe'; }
+                    else if (/bg-amber-50/.test(b.cls)) { fill = '#fffbeb'; bdr = '#fde68a'; }
+                    else if (/bg-purple-50/.test(b.cls)) { fill = '#faf5ff'; bdr = '#e9d5ff'; }
+                    roundRect(ctx, contentX, y, contentW, bh, 12);
+                    ctx.fillStyle = fill;
+                    ctx.fill();
+                    ctx.strokeStyle = bdr;
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    y += 12;
+                } else if (b.type === 'boxEnd') {
+                    y += 14;
+                } else if (b.type === 'divider') {
+                    ctx.beginPath();
+                    if (b.dashed) ctx.setLineDash([4, 4]);
+                    ctx.moveTo(b.inBox ? contentX + 12 : contentX, y + 4);
+                    ctx.lineTo(b.inBox ? contentX + contentW - 12 : contentX + contentW, y + 4);
+                    ctx.strokeStyle = '#e2e8f0';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                    y += 14;
+                } else if (b.type === 'kv') {
+                    const lx = b.inBox ? contentX + 12 : contentX;
+                    const rx = b.inBox ? contentX + contentW - 12 : contentX + contentW;
+                    const rowW = rx - lx;
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = b.isTotal ? '#0f172a' : '#64748b';
+                    ctx.font = b.isTotal ? '800 13px system-ui, -apple-system, sans-serif' : '500 12.5px system-ui, -apple-system, sans-serif';
+                    ctx.fillText(b.label, lx, y + (b.isTotal ? 18 : 13));
+
+                    ctx.textAlign = 'right';
+                    const vf = b.isTotal ? '800 19px system-ui, -apple-system, sans-serif' : '700 13px system-ui, -apple-system, sans-serif';
+                    ctx.fillStyle = b.valueColor;
+                    ctx.font = vf;
+                    const vl = wrap(b.value, rowW * 0.60, vf);
+                    vl.forEach((ln, li) => {
+                        ctx.fillText(ln, rx, y + (b.isTotal ? 20 : 13) + li * (b.isTotal ? 24 : 18));
+                    });
+                    ctx.textAlign = 'left';
+                    y += Math.max(b.isTotal ? 30 : 22, vl.length * (b.isTotal ? 24 : 18) + 6);
+                } else if (b.type === 'text') {
+                    const lx = b.inBox ? contentX + 12 : contentX;
+                    const rowW = b.inBox ? contentW - 24 : contentW;
+                    const f = `${b.bold ? '700' : '500'} ${b.upper ? '11px' : '13px'} system-ui, -apple-system, sans-serif`;
+                    ctx.fillStyle = b.muted ? '#64748b' : b.color;
+                    ctx.font = f;
+                    wrap(b.text, rowW, f).forEach(ln => {
+                        ctx.fillText(ln, lx, y + 13);
+                        y += 18;
+                    });
+                    y += 6;
+                } else if (b.type === 'table') {
+                    const colCount = Math.max(1, ...b.rows.map(r => r.cells.length));
+                    const colW = contentW / colCount;
+                    b.rows.forEach(r => {
+                        if (r.isHead) {
+                            ctx.fillStyle = '#f1f5f9';
+                            ctx.fillRect(contentX, y, contentW, 24);
+                        }
+                        ctx.font = r.isHead ? '700 11px system-ui, -apple-system, sans-serif' : '500 12px system-ui, -apple-system, sans-serif';
+                        ctx.fillStyle = r.isHead ? '#334155' : '#0f172a';
+                        r.cells.forEach((c, ci) => {
+                            ctx.textAlign = ci === colCount - 1 ? 'right' : 'left';
+                            const tx = ci === colCount - 1 ? contentX + contentW - 6 : contentX + ci * colW + 6;
+                            ctx.fillText(c, tx, y + 16);
+                        });
+                        y += 24;
+                        ctx.beginPath();
+                        ctx.moveTo(contentX, y);
+                        ctx.lineTo(contentX + contentW, y);
+                        ctx.strokeStyle = '#e2e8f0';
+                        ctx.lineWidth = 0.8;
+                        ctx.stroke();
+                    });
+                    ctx.textAlign = 'left';
+                    y += 12;
+                }
+            }
+
+            const safeCode = (docTitle.match(/[A-ZĐ]{2,4}\/\d+/i)?.[0] || `hoa_don_${Date.now()}`).replace(/[^a-zA-Z0-9_-]/g, '_');
             const link = document.createElement('a');
-            link.download = `hoa_don_${Date.now()}.png`;
+            link.download = `${safeCode}.png`;
             link.href = canvas.toDataURL('image/png');
             link.click();
-            toast('📸 Đã lưu ảnh hóa đơn về máy!');
+            toast(`📸 Đã lưu ảnh ${safeCode}.png đúng mẫu về máy!`);
         }
 
         function collectAllSystemDocuments() {
