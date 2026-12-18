@@ -508,9 +508,12 @@
                         <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">2. Mã danh mục chuẩn *</label>
                         <select id="manualDocCatCodeSel" onchange="onManualDocCatChanged()" class="w-full border border-emerald-300 rounded-xl p-2 font-bold bg-emerald-50/40 text-slate-900"></select>
                     </div>
-                    <div id="manualDocFnbWrap" class="hidden sm:col-span-2">
-                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Chọn mặt hàng kho</label>
-                        <select id="manualDocFnbId" class="w-full border rounded-xl p-2 font-bold bg-white"></select>
+                    <div id="manualDocFnbWrap" class="hidden sm:col-span-2 space-y-1.5">
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block">Dò nhanh &amp; chọn mặt hàng từ Kho có sẵn *</label>
+                        <input id="manualDocFnbSearch" list="manualDocFnbDatalist" type="text" oninput="onManualDocFnbSearchInput(this.value)" placeholder="Gõ mã hàng hoặc tên sản phẩm để dò trực tiếp..." class="w-full border border-indigo-300 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-indigo-50/30">
+                        <datalist id="manualDocFnbDatalist"></datalist>
+                        <select id="manualDocFnbId" onchange="onManualDocFnbSelectChange(this.value)" class="w-full border rounded-xl p-2 font-bold bg-white"></select>
+                        <p id="manualDocFnbMatchBadge" class="text-[10px] font-bold text-slate-500"></p>
                     </div>
                 </div>
                 <div id="manualDocDescWrap">
@@ -18240,16 +18243,9 @@ ${detailText}`,
             }
 
             if (isFnb) {
-                const sel = document.getElementById('manualDocFnbId');
-                if (isKpx) {
-                    const inStock = (fnbList || []).filter(f => Number(f.qty || 0) > 0);
-                    sel.innerHTML = inStock.length
-                        ? `<option value="">-- Bắt buộc chọn mặt hàng trong kho --</option>` + inStock.map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('')
-                        : `<option value="">-- Kho hiện không còn mặt hàng tồn &gt; 0 --</option>`;
-                } else {
-                    sel.innerHTML = `<option value="">-- Bắt buộc chọn mặt hàng từ Danh Mục Kho --</option>` +
-                        (fnbList || []).map(f => `<option value="${escHtml(f.id)}">${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('');
-                }
+                const searchInp = document.getElementById('manualDocFnbSearch');
+                if (searchInp) searchInp.value = '';
+                refreshManualDocFnbOptions('', isKpx);
             }
 
             const noticeEl = document.getElementById('manualDocApprovalNotice');
@@ -20270,7 +20266,89 @@ ${detailText}`,
             updateWarehouseCatalogBadge();
         }
 
+        // ================= DÒ TRỰC TIẾP MẶT HÀNG KHO TRÊN PHIẾU THỦ CÔNG (KPN / KPX) =================
+        function getManualDocEligibleFnbItems(isKpx) {
+            return (fnbList || []).filter(f => !isKpx || Number(f.qty || 0) > 0);
+        }
+
+        function refreshManualDocFnbOptions(queryStr = '', forceIsKpx = null) {
+            const sel = document.getElementById('manualDocFnbId');
+            const dl = document.getElementById('manualDocFnbDatalist');
+            const badge = document.getElementById('manualDocFnbMatchBadge');
+            if (!sel) return;
+            const isKpx = forceIsKpx !== null ? forceIsKpx : ((document.getElementById('manualDocType')?.value || '') === 'KPX');
+            const eligible = getManualDocEligibleFnbItems(isKpx);
+            const q = String(queryStr || '').trim().toLowerCase();
+
+            if (dl) {
+                dl.innerHTML = eligible.map(f => `<option value="${escHtml(f.itemCode ? `${f.itemCode} - ${f.name}` : f.name)}">Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')}</option>`).join('');
+            }
+
+            const filtered = q
+                ? eligible.filter(f => {
+                    const code = String(f.itemCode || '').toLowerCase();
+                    const name = String(f.name || '').toLowerCase();
+                    const combo = `${code} - ${name}`;
+                    return code.includes(q) || name.includes(q) || combo.includes(q);
+                })
+                : eligible;
+
+            const exact = eligible.find(f => {
+                const code = String(f.itemCode || '').trim().toLowerCase();
+                const name = String(f.name || '').trim().toLowerCase();
+                const combo = code ? `${code} - ${name}` : name;
+                return q && (q === code || q === name || q === combo);
+            });
+
+            if (!eligible.length) {
+                sel.innerHTML = isKpx
+                    ? `<option value="">-- Kho hiện không còn mặt hàng tồn &gt; 0 --</option>`
+                    : `<option value="">-- Chưa có mặt hàng nào trong Danh Mục Kho --</option>`;
+                if (badge) { badge.innerText = isKpx ? '⛔ Kho đang hết hàng tồn để xuất.' : '⛔ Vui lòng thêm hàng vào Danh Mục Kho trước.'; badge.className = 'text-[10px] font-bold text-rose-700'; }
+                return;
+            }
+
+            if (!filtered.length) {
+                sel.innerHTML = `<option value="">-- Không tìm thấy mặt hàng khớp "${escHtml(queryStr)}" --</option>`;
+                if (badge) { badge.innerText = `⛔ Không có mặt hàng ${isKpx ? 'còn tồn' : ''} nào khớp từ khóa "${queryStr}".`; badge.className = 'text-[10px] font-bold text-rose-700'; }
+                return;
+            }
+
+            sel.innerHTML = `<option value="">-- Bắt buộc chọn mặt hàng ${isKpx ? 'trong kho có sẵn' : 'từ Danh Mục Kho'} (${filtered.length}) --</option>` +
+                filtered.map(f => `<option value="${escHtml(f.id)}">${f.itemCode ? `[${escHtml(f.itemCode)}] ` : ''}${escHtml(f.name)} (Tồn: ${Number(f.qty || 0)} ${escHtml(f.unit || '')})</option>`).join('');
+
+            if (exact) {
+                sel.value = exact.id;
+                if (badge) { badge.innerText = `✅ Đã khớp: ${exact.itemCode ? `[${exact.itemCode}] ` : ''}${exact.name} • Tồn hiện có: ${Number(exact.qty || 0)} ${exact.unit || ''}`; badge.className = 'text-[10px] font-extrabold text-emerald-700'; }
+            } else if (filtered.length === 1 && q) {
+                sel.value = filtered[0].id;
+                const it = filtered[0];
+                if (badge) { badge.innerText = `✅ Tự chọn: ${it.itemCode ? `[${it.itemCode}] ` : ''}${it.name} • Tồn hiện có: ${Number(it.qty || 0)} ${it.unit || ''}`; badge.className = 'text-[10px] font-extrabold text-emerald-700'; }
+            } else {
+                if (badge) { badge.innerText = `🔎 Tìm thấy ${filtered.length} mặt hàng${isKpx ? ' còn tồn' : ''}. Gõ thêm ký tự hoặc chọn ở danh sách trên.`; badge.className = 'text-[10px] font-bold text-indigo-700'; }
+            }
+        }
+
+        function onManualDocFnbSearchInput(val) {
+            refreshManualDocFnbOptions(val, null);
+        }
+
+        function onManualDocFnbSelectChange(selectedId) {
+            const searchInp = document.getElementById('manualDocFnbSearch');
+            const badge = document.getElementById('manualDocFnbMatchBadge');
+            const item = (fnbList || []).find(f => f.id === selectedId);
+            if (item) {
+                if (searchInp) searchInp.value = item.itemCode ? `${item.itemCode} - ${item.name}` : item.name;
+                if (badge) { badge.innerText = `✅ Đã chọn: ${item.itemCode ? `[${item.itemCode}] ` : ''}${item.name} • Tồn hiện có: ${Number(item.qty || 0)} ${item.unit || ''}`; badge.className = 'text-[10px] font-extrabold text-emerald-700'; }
+            } else if (badge) {
+                badge.innerText = '';
+            }
+        }
+
         Object.assign(window, {
+            refreshManualDocFnbOptions,
+            onManualDocFnbSearchInput,
+            onManualDocFnbSelectChange,
             openWarehouseCatalogModal,
             closeWarehouseCatalogModal,
             openWarehouseCatalogFormModal,
