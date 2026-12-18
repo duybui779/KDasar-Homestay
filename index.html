@@ -2651,7 +2651,7 @@
                             <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
                             <div class="min-w-0">
                                 <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Danh Mục Nhập Kho</h4>
-                                <p class="text-[10px] text-slate-500 truncate">Phân bổ mã kế toán • Tự động cập nhật NXT &amp; đồng bộ bán hàng</p>
+                                <p class="text-[10px] text-slate-500 truncate">Mã hàng • Tên hàng • Phân bổ mục kế toán (trích xuất nguồn khi xuất kho)</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -2675,7 +2675,7 @@
                             <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
                             <div class="min-w-0">
                                 <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Bảng Kê Chi Tiết Mua Hàng &amp; Tồn Kho</h4>
-                                <p id="purchaseCardSummaryTxt" class="text-[10px] text-emerald-700 truncate">Chạm để mở popup • Ngày mua, phân bổ KT, SL, đơn giá &amp; ảnh chứng từ</p>
+                                <p id="purchaseCardSummaryTxt" class="text-[10px] text-emerald-700 truncate">Kiểm soát đầu vào, số lô hàng, đơn giá &amp; ảnh chứng từ • Chạm để xem</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-emerald-600 text-xs shrink-0"></i>
@@ -2689,7 +2689,7 @@
                             <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
                             <div class="min-w-0">
                                 <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Bảng Nhập – Xuất – Tồn (Ngày / Tuần / Tháng)</h4>
-                                <p id="nxtCardSummaryTxt" class="text-[10px] text-indigo-700 truncate">Chạm để mở popup • Đối soát Tồn đầu + Nhập − Xuất ròng = Tồn cuối</p>
+                                <p id="nxtCardSummaryTxt" class="text-[10px] text-indigo-700 truncate">Kiểm soát tồn kho (Tồn đầu + Nhập − Xuất ròng = Tồn cuối) • Chạm để xem</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-indigo-600 text-xs shrink-0"></i>
@@ -8341,12 +8341,13 @@
             const orders = [...(bk.orders || [])];
             const ex = orders.find(o => o.fnbId === fnbId);
             if (ex) ex.qty += addQty;
-            else orders.push({ fnbId: item.id, name: item.name, price: item.price, qty: addQty });
+            else orders.push({ fnbId: item.id, itemCode: item.itemCode || '', acctCode: item.acctCode || '', name: item.name, price: item.price, qty: addQty });
             await updateDoc(pubDoc('bookings', bk.id), { orders });
 
             const roomTag = bk.isFullHome ? configState.fullHomeName : bk.roomId;
             const outDocCode = await recordFnbMovement(item.id, 'OUT', addQty, `Xuất bán ${roomTag}`, TODAY_STR, {
                 itemCode: item.itemCode || '',
+                acctCode: item.acctCode || '',
                 staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự'
             });
             const nowMs = Date.now();
@@ -8357,6 +8358,7 @@
                 bookingId: bk.id,
                 guest: bk.guest || '',
                 itemCode: item.itemCode || '',
+                acctCode: item.acctCode || '',
                 item: item.name,
                 unit: item.unit || 'Cái',
                 qty: addQty,
@@ -9949,6 +9951,16 @@
             if (!currentInvoiceAttachData?.url) return;
             openProofImageLightbox(currentInvoiceAttachData.url, currentInvoiceAttachData.title, currentInvoiceAttachData.sub);
         }
+        function openPurchaseProofById(id) {
+            const p = fnbPurchasesList.find(x => x.id === id);
+            if (!p?.proofImg) { toast('ℹ️ Phiếu này chưa đính kèm ảnh lưu trữ.'); return; }
+            openProofImageLightbox(p.proofImg, `Ảnh chứng từ ${p.docCode || 'KPN'}`, `${p.itemName || ''} • ${fmtVNDate(p.purchaseDate)}`);
+        }
+        function openFnbLogProofById(id) {
+            const lg = fnbLogsList.find(x => x.id === id);
+            if (!lg?.proofImg) { toast('ℹ️ Dòng nhật ký này chưa đính kèm ảnh lưu trữ.'); return; }
+            openProofImageLightbox(lg.proofImg, `Ảnh chứng từ ${lg.docCode || ''}`, `${lg.item || ''} • ${lg.time || ''}`);
+        }
         function openProofImageLightbox(url, title = 'Ảnh chứng từ lưu trữ', sub = '') {
             if (!url) return;
             const imgEl = document.getElementById('lightboxImg');
@@ -10109,7 +10121,7 @@
                     ? `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10px] whitespace-nowrap" title="${escapeHtml(getInvAcctCodeLabel(acctCode))}">${acctCode}</span>`
                     : `<span class="text-[10px] text-slate-400 italic">Chưa gán</span>`;
                 const proofBtn = p.proofImg
-                    ? `<button type="button" onclick="event.stopPropagation(); openProofImageLightbox((fnbPurchasesList.find(x=>x.id==='${p.id}')||{}).proofImg, 'Ảnh chứng từ ${p.docCode || 'KPN'}', '${escapeHtml(p.itemName || '')}')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-[10px] whitespace-nowrap">📎 Xem</button>`
+                    ? `<button type="button" onclick="event.stopPropagation(); openPurchaseProofById('${p.id}')" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 font-bold text-[10px] whitespace-nowrap">📎 Xem</button>`
                     : `<span class="text-[10px] text-slate-300">—</span>`;
                 return `<tr onclick="openPurchaseDetailModal('${p.id}')" class="hover:bg-indigo-50/70 cursor-pointer transition">
                     <td class="p-2 font-mono font-extrabold text-indigo-700 whitespace-nowrap">${p.docCode || 'KPN/---'}</td>
@@ -10237,35 +10249,26 @@
         function renderInvTab() {
             document.getElementById('fnbContainer').innerHTML = fnbList.length
                 ? `<div class="overflow-x-auto border border-slate-200 rounded-xl">
-                    <table class="w-full text-left border-collapse text-[11px] min-w-[500px]">
+                    <table class="w-full text-left border-collapse text-[11px] min-w-[380px]">
                         <thead>
                             <tr class="bg-slate-100 text-slate-700 font-extrabold uppercase text-[10px] border-b border-slate-200 whitespace-nowrap">
-                                <th class="p-2">Mã hàng / Hàng hóa</th>
-                                <th class="p-2">Phân bổ mục kế toán</th>
-                                <th class="p-2 text-right">Giá nhập / Giá bán</th>
-                                <th class="p-2 text-center">Thao tác</th>
+                                <th class="p-2.5 w-24">Mã hàng</th>
+                                <th class="p-2.5">Tên hàng</th>
+                                <th class="p-2.5">Phân bổ mục kế toán</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             ${fnbList.map(f => {
                                 const ac = f.acctCode || '';
                                 const acHtml = ac
-                                    ? `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold text-[10px]">${ac}</span><span class="block text-[9.5px] text-slate-600 mt-0.5">${escapeHtml(getInvAcctCodeShort(ac))}</span>`
+                                    ? `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold text-[10px]">${ac}</span> <span class="text-[10.5px] text-slate-700 font-medium">${escapeHtml(getInvAcctCodeShort(ac))}</span>`
                                     : `<span class="inline-block px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[10px]">Chưa phân bổ</span>`;
                                 return `<tr class="hover:bg-slate-50 transition">
-                                    <td class="p-2">
-                                        <span class="font-mono text-[10px] font-bold text-indigo-700 bg-indigo-50 px-1.5 py-0.2 rounded">${f.itemCode || '---'}</span>
-                                        <p class="font-extrabold text-slate-900 mt-0.5">${f.name} <span class="text-[10px] font-normal text-slate-500">(${f.unit || 'Cái'})</span></p>
-                                        <p class="text-[9.5px] text-slate-500">HSD lô: <b>${fmtVNDate(f.exp)}</b></p>
+                                    <td class="p-2.5 align-middle whitespace-nowrap">
+                                        <span class="font-mono text-[10.5px] font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-lg">${f.itemCode || '---'}</span>
                                     </td>
-                                    <td class="p-2 align-middle">${acHtml}</td>
-                                    <td class="p-2 text-right align-middle whitespace-nowrap">
-                                        <p class="text-[10px] text-rose-700 font-bold">Nhập: ${money(f.unitCost || 0)}</p>
-                                        <p class="text-[10px] text-indigo-700 font-extrabold">Bán: ${money(f.price || 0)}</p>
-                                    </td>
-                                    <td class="p-2 text-center align-middle whitespace-nowrap">
-                                        <button type="button" onclick="openRestockFnbModal('${f.id}')" class="text-[10px] bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1.5 rounded-lg font-extrabold">+ Nhập thêm</button>
-                                    </td>
+                                    <td class="p-2.5 align-middle font-extrabold text-slate-900">${f.name}${f.unit ? ` <span class="text-[10px] font-normal text-slate-500">(${f.unit})</span>` : ''}</td>
+                                    <td class="p-2.5 align-middle">${acHtml}</td>
                                 </tr>`;
                             }).join('')}
                         </tbody>
@@ -10306,7 +10309,7 @@
                     const qtyPrefix = (isIn || isRet) ? '+' : '-';
                     const acctTag = lg.acctCode ? `<span class="font-mono text-[9.5px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.2 rounded">${lg.acctCode}</span>` : '';
                     const proofBtn = lg.proofImg
-                        ? `<button type="button" onclick="event.stopPropagation(); openProofImageLightbox((fnbLogsList.find(x=>x.id==='${lg.id}')||{}).proofImg, 'Ảnh chứng từ ${lg.docCode || ''}', '${escapeHtml(lg.item || '')}')" class="text-[9.5px] font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 px-1.5 py-0.5 rounded shrink-0">📎 Xem ảnh</button>`
+                        ? `<button type="button" onclick="event.stopPropagation(); openFnbLogProofById('${lg.id}')" class="text-[9.5px] font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 px-1.5 py-0.5 rounded shrink-0">📎 Xem ảnh</button>`
                         : '';
                     return `<div onclick="openFnbLogDetailModal('${lg.id}')" class="p-2.5 rounded-xl border cursor-pointer transition ${cardCls} space-y-1">
                         <div class="flex justify-between items-center gap-2 flex-wrap">
@@ -19575,6 +19578,18 @@ ${detailText}`,
             openRestockFnbModal,
             addFnbItem,
             openCreateStockInModal,
+            openPurchaseLedgerPopupModal,
+            closePurchaseLedgerPopupModal,
+            openNxtReportPopupModal,
+            closeNxtReportPopupModal,
+            openProofImageLightbox,
+            openPurchaseProofById,
+            openFnbLogProofById,
+            onSelectStockInProofImg,
+            clearStockInProofImg,
+            openCurrentInvoiceAttachment,
+            closeInvoiceModal,
+            setFnbLogFilter,
             closeCreateStockInModal,
             onSelectStockInItem,
             confirmCancelStockInModal,
