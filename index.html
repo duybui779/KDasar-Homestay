@@ -152,6 +152,36 @@
     </div>
 
     <!-- MODAL QUY ĐỊNH GIÁ PHÒNG (3 THẺ CHẠM + LƯU VẾT NGÀY GIỜ / NGƯỜI ĐỔI / NGƯỜI DUYỆT) -->
+    <!-- Modal Danh Mục Tài Chính Kế Toán Chuẩn -->
+    <div id="finCategoryModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-5xl rounded-3xl overflow-hidden shadow-2xl border border-emerald-200 my-auto max-h-[92vh] flex flex-col">
+            <div class="bg-emerald-800 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase"><i class="fa-solid fa-book-bookmark mr-1.5 text-amber-300"></i>Danh Mục Tài Chính Kế Toán</h3>
+                    <p class="text-[10.5px] text-emerald-100">Dữ liệu chuẩn gốc (117 mã • 15 hướng dẫn) — Bảo toàn mã đã thống nhất</p>
+                </div>
+                <button type="button" onclick="closeFinCategoryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="px-3 sm:px-4 pt-3 pb-2 bg-slate-50 border-b border-slate-200 space-y-2 shrink-0">
+                <div class="flex gap-2">
+                    <button type="button" id="finCatTabBtn_list" onclick="switchFinCatTab('list')" class="flex-1 py-2 px-3 rounded-xl font-extrabold text-xs bg-emerald-700 text-white shadow-xs">📋 Bảng Danh Mục (117 mã)</button>
+                    <button type="button" id="finCatTabBtn_guide" onclick="switchFinCatTab('guide')" class="flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-700 border border-slate-300">📘 Hướng Dẫn Sử Dụng (15 mục)</button>
+                </div>
+                <div id="finCatFilterBar" class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+                    <input id="finCatSearchInp" type="text" oninput="renderFinCategoryContent()" placeholder="🔍 Tìm theo mã (VD: DT02, CP20), tên hoặc ví dụ..." class="sm:col-span-7 border border-slate-300 rounded-xl px-3 py-1.5 text-xs bg-white font-semibold focus:outline-none focus:border-emerald-500">
+                    <select id="finCatGroupSel" onchange="renderFinCategoryContent()" class="sm:col-span-5 border border-slate-300 rounded-xl px-2.5 py-1.5 text-xs bg-white font-bold text-slate-800 focus:outline-none focus:border-emerald-500">
+                        <option value="">Tất cả phân loại chung (117)</option>
+                    </select>
+                </div>
+            </div>
+            <div id="finCategoryBody" class="p-3 sm:p-4 overflow-y-auto flex-1 text-xs bg-white"></div>
+            <div class="px-4 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <span id="finCatCountTxt" class="text-[11px] font-bold text-slate-600">Hiển thị 117 / 117 mã chuẩn</span>
+                <button type="button" onclick="closeFinCategoryModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <div id="roomPricePolicyHubModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
             <div class="p-3.5 sm:p-4 bg-indigo-900 text-white flex items-center justify-between shrink-0">
@@ -2884,6 +2914,20 @@
                         <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
                         <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                     </div>
+                </div>
+
+                <!-- Mục 12 (Hàng cuối cùng): Danh Mục Tài Chính Kế Toán Chuẩn (Gốc Excel) -->
+                <div id="finCategoryHubCard" class="bg-white rounded-2xl border-2 border-emerald-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openFinCategoryModal('list')" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/60 hover:bg-emerald-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">12</span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Danh Mục Tài Chính Kế Toán</h4>
+                                <p class="text-[10px] text-emerald-800">117 mã quản trị chuẩn (TM, DT, GT, CP, PT, PP, HH, VT, DC, TS, CC, NV) • 15 hướng dẫn sử dụng</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
+                    </button>
                 </div>
             </section>
 
@@ -17842,6 +17886,145 @@ ${detailText}`,
                     <p class="text-[10px] text-slate-600">Người làm lệnh đổi: <b>${escHtml(l.by || '-')}</b> • Người duyệt: <b>${escHtml(l.approvedByName || '-')}</b></p>
                 </div>`).join('');
         }
+
+        // ================= DANH MỤC TÀI CHÍNH KẾ TOÁN CHUẨN (GIỮ NGUYÊN MÃ GỐC) =================
+        const STANDARD_FIN_CATEGORIES = [{"code": "TM01", "group": "Tiền và tài khoản", "detail": "Tiền mặt tại quỹ", "note": "Tiền mặt đang giữ tại homestay; đối chiếu kiểm kê quỹ."}, {"code": "TM02", "group": "Tiền và tài khoản", "detail": "Tiền gửi ngân hàng", "note": "Số dư tài khoản ngân hàng dùng cho kinh doanh."}, {"code": "TM03", "group": "Tiền và tài khoản", "detail": "Ví điện tử", "note": "Ví điện tử phục vụ thu, chi kinh doanh."}, {"code": "TM04", "group": "Tiền và tài khoản", "detail": "Tiền đang chuyển", "note": "Tiền đã chuyển đi/đang chờ ngân hàng xác nhận; không dùng để ghi doanh thu."}, {"code": "TM05", "group": "Tiền và tài khoản", "detail": "Quỹ tiền lẻ", "note": "Tiền lẻ phục vụ hoạt động hằng ngày; là một phần tiền mặt, không cộng trùng với quỹ tiền mặt."}, {"code": "TM06", "group": "Tiền và tài khoản", "detail": "Tạm ứng nhân viên", "note": "Tiền giao nhân viên đi mua hàng/chi hộ; theo dõi đến khi quyết toán."}, {"code": "DT01", "group": "Doanh thu", "detail": "Doanh thu phòng trực tiếp", "note": "Tiền phòng bán trực tiếp; ghi nhận theo thời điểm dịch vụ lưu trú được cung cấp."}, {"code": "DT02", "group": "Doanh thu", "detail": "Doanh thu phòng Agoda", "note": "Doanh thu phòng qua Agoda; theo dõi riêng giá bán, giảm giá do homestay chịu và khoản Agoda thu hộ."}, {"code": "DT03", "group": "Doanh thu", "detail": "Doanh thu phòng Booking.com", "note": "Doanh thu phòng qua Booking.com."}, {"code": "DT04", "group": "Doanh thu", "detail": "Doanh thu phòng OTA khác", "note": "Doanh thu qua Traveloka hoặc nền tảng khác."}, {"code": "DT05", "group": "Doanh thu", "detail": "Doanh thu dịch vụ", "note": "Dịch vụ giặt ủi, ăn uống, thuê xe hoặc dịch vụ khác."}, {"code": "DT06", "group": "Doanh thu", "detail": "Doanh thu bán hàng", "note": "Bán nước uống, đồ ăn nhẹ, hàng tiện ích cho khách."}, {"code": "DT07", "group": "Doanh thu", "detail": "Doanh thu phụ thu", "note": "Phụ thu nhận phòng sớm, trả phòng trễ, thêm người, thêm giường."}, {"code": "DT08", "group": "Doanh thu", "detail": "Doanh thu khác", "note": "Khoản thu kinh doanh khác có chứng từ và bản chất phù hợp."}, {"code": "GT01", "group": "Giảm trừ doanh thu", "detail": "Giảm giá do homestay chịu", "note": "Khoản giảm giá do homestay tài trợ; theo dõi riêng với ưu đãi do OTA tài trợ."}, {"code": "GT02", "group": "Giảm trừ doanh thu", "detail": "Khuyến mãi do homestay tài trợ", "note": "Voucher/mã giảm giá do homestay chịu."}, {"code": "GT03", "group": "Giảm trừ doanh thu", "detail": "Hoàn tiền/giảm giá sau bán", "note": "Khoản hoàn/điều chỉnh cho khách theo chính sách và chứng từ."}, {"code": "GT04", "group": "Giảm trừ doanh thu", "detail": "Hủy dịch vụ và điều chỉnh doanh thu", "note": "Chỉ ghi nhận điều chỉnh theo điều khoản đặt phòng và bản chất giao dịch."}, {"code": "CP01", "group": "Chi phí thuê mặt bằng", "detail": "Thuê nhà/căn hộ", "note": "Tiền thuê địa điểm kinh doanh."}, {"code": "CP02", "group": "Chi phí thuê mặt bằng", "detail": "Thuê đất/mặt bằng", "note": "Tiền thuê đất hoặc mặt bằng phụ trợ."}, {"code": "CP03", "group": "Chi phí thuê mặt bằng", "detail": "Thuê kho/bãi", "note": "Chi phí thuê nơi lưu trữ hàng hóa, vật tư."}, {"code": "CP04", "group": "Chi phí nhân sự", "detail": "Lương nhân viên", "note": "Lương lễ tân, buồng phòng, quản lý."}, {"code": "CP05", "group": "Chi phí nhân sự", "detail": "Tiền công thời vụ", "note": "Tiền công theo ngày/ca/lần."}, {"code": "CP06", "group": "Chi phí nhân sự", "detail": "Thưởng và phụ cấp", "note": "Thưởng, phụ cấp ăn uống, đi lại; theo chính sách và chứng từ."}, {"code": "CP07", "group": "Chi phí nhân sự", "detail": "Bảo hiểm và phúc lợi", "note": "Các khoản bảo hiểm/phúc lợi thuộc trách nhiệm đơn vị."}, {"code": "CP08", "group": "Chi phí phục vụ khách", "detail": "Nước uống miễn phí", "note": "Nước suối/nước khoáng cung cấp miễn phí cho khách; xuất dùng từ kho nếu có quản lý kho."}, {"code": "CP09", "group": "Chi phí phục vụ khách", "detail": "Trà, cà phê và đồ uống miễn phí", "note": "Đồ uống miễn phí phục vụ khách."}, {"code": "CP10", "group": "Chi phí phục vụ khách", "detail": "Đồ ăn nhẹ miễn phí", "note": "Bánh, kẹo, mì gói cung cấp miễn phí."}, {"code": "CP11", "group": "Chi phí phục vụ khách", "detail": "Đồ dùng cá nhân miễn phí", "note": "Bàn chải, kem đánh răng, dao cạo dùng một lần."}, {"code": "CP12", "group": "Chi phí phục vụ khách", "detail": "Đồ dùng phòng tắm", "note": "Dầu gội, sữa tắm, xà phòng bổ sung cho khách."}, {"code": "CP13", "group": "Chi phí phục vụ khách", "detail": "Vật dụng tiện ích tiêu hao", "note": "Dép dùng một lần, túi giặt, vật dụng tiêu hao khác."}, {"code": "CP14", "group": "Chi phí vệ sinh", "detail": "Hóa chất vệ sinh", "note": "Nước lau sàn, nước tẩy toilet, nước rửa chén; xuất dùng mới ghi chi phí."}, {"code": "CP15", "group": "Chi phí vệ sinh", "detail": "Dụng cụ vệ sinh tiêu hao", "note": "Khăn lau, miếng cọ, găng tay dùng ngắn hạn."}, {"code": "CP16", "group": "Chi phí vệ sinh", "detail": "Giấy và túi rác", "note": "Giấy vệ sinh, khăn giấy, túi rác."}, {"code": "CP17", "group": "Chi phí giặt ủi", "detail": "Dịch vụ giặt ủi thuê ngoài", "note": "Chi phí giặt ga, khăn, chăn thuê ngoài."}, {"code": "CP18", "group": "Chi phí giặt ủi", "detail": "Nước giặt và nước xả đã xuất dùng", "note": "Nước giặt/nước xả lấy từ kho để sử dụng."}, {"code": "CP19", "group": "Chi phí giặt ủi", "detail": "Vật tư giặt ủi khác", "note": "Chất tẩy, túi giặt và vật tư tiêu hao khác."}, {"code": "CP20", "group": "Chi phí vận hành", "detail": "Điện", "note": "Tiền điện hoạt động."}, {"code": "CP21", "group": "Chi phí vận hành", "detail": "Nước", "note": "Tiền nước hoạt động."}, {"code": "CP22", "group": "Chi phí vận hành", "detail": "Internet và truyền hình", "note": "Wifi, truyền hình, dịch vụ kết nối."}, {"code": "CP23", "group": "Chi phí vận hành", "detail": "Thu gom rác và vệ sinh môi trường", "note": "Phí thu gom rác, xử lý môi trường."}, {"code": "CP24", "group": "Chi phí trang trí", "detail": "Hoa tươi", "note": "Hoa cắm bàn, sảnh, phòng; thường ghi chi phí khi mua/sử dụng tùy chính sách."}, {"code": "CP25", "group": "Chi phí trang trí", "detail": "Cây cảnh nhỏ và vật trang trí tiêu hao", "note": "Cây/đồ decor giá trị nhỏ, thời gian sử dụng ngắn."}, {"code": "CP26", "group": "Chi phí trang trí", "detail": "Phụ kiện trang trí", "note": "Nến, dây trang trí, vật phẩm trang trí tiêu hao."}, {"code": "CP27", "group": "Chi phí sân vườn", "detail": "Phân bón và đất trồng đã sử dụng", "note": "Phân bón, đất, giá thể xuất dùng."}, {"code": "CP28", "group": "Chi phí sân vườn", "detail": "Vật tư chăm sóc cây đã sử dụng", "note": "Vật tư chăm sóc cây, thuốc bảo vệ thực vật sử dụng đúng quy định."}, {"code": "CP29", "group": "Chi phí sân vườn", "detail": "Nhân công chăm sóc sân vườn", "note": "Cắt cỏ, tỉa cây, chăm sóc thuê ngoài."}, {"code": "CP30", "group": "Chi phí sân vườn", "detail": "Vật tư làm vườn tiêu hao", "note": "Dây buộc cây, găng tay và vật tư nhỏ đã sử dụng."}, {"code": "CP31", "group": "Chi phí bán hàng", "detail": "Hoa hồng Agoda", "note": "Hoa hồng/commission theo đối soát Agoda."}, {"code": "CP32", "group": "Chi phí bán hàng", "detail": "Hoa hồng Booking.com", "note": "Hoa hồng/commission theo đối soát Booking."}, {"code": "CP33", "group": "Chi phí bán hàng", "detail": "Hoa hồng OTA khác", "note": "Hoa hồng nền tảng đặt phòng khác."}, {"code": "CP34", "group": "Chi phí bán hàng", "detail": "Quảng cáo", "note": "Quảng cáo Facebook, Google và nền tảng khác."}, {"code": "CP35", "group": "Chi phí bán hàng", "detail": "Marketing và nội dung", "note": "Chụp ảnh, thiết kế, sản xuất nội dung."}, {"code": "CP36", "group": "Chi phí quản lý", "detail": "Phần mềm quản lý", "note": "Phần mềm PMS, kế toán, quản lý đặt phòng."}, {"code": "CP37", "group": "Chi phí quản lý", "detail": "Văn phòng phẩm", "note": "Giấy, bút, mực in và vật tư văn phòng."}, {"code": "CP38", "group": "Chi phí quản lý", "detail": "Phí ngân hàng và thanh toán", "note": "Phí duy trì, phí chuyển khoản, phí cổng thanh toán."}, {"code": "CP39", "group": "Chi phí quản lý", "detail": "Dịch vụ kế toán/tư vấn", "note": "Thuê kế toán, tư vấn pháp lý/thuế."}, {"code": "CP40", "group": "Chi phí sửa chữa bảo trì", "detail": "Sửa chữa điện nước", "note": "Sửa ổ cắm, bóng đèn, vòi nước, đường ống."}, {"code": "CP41", "group": "Chi phí sửa chữa bảo trì", "detail": "Sửa chữa thiết bị", "note": "Sửa máy lạnh, tủ lạnh, máy nước nóng."}, {"code": "CP42", "group": "Chi phí sửa chữa bảo trì", "detail": "Sửa chữa nội thất", "note": "Sửa giường, tủ, bàn ghế."}, {"code": "CP43", "group": "Chi phí tài chính", "detail": "Lãi vay", "note": "Lãi vay ngân hàng/cá nhân; không gồm tiền trả gốc."}, {"code": "CP44", "group": "Chi phí khấu hao/phân bổ", "detail": "Khấu hao tài sản cố định", "note": "Khấu hao tài sản đủ điều kiện ghi nhận là tài sản cố định."}, {"code": "CP45", "group": "Chi phí khấu hao/phân bổ", "detail": "Phân bổ công cụ dụng cụ", "note": "Phân bổ công cụ dụng cụ theo thời gian sử dụng."}, {"code": "CP46", "group": "Chi phí khác", "detail": "Chi phí khác phục vụ kinh doanh", "note": "Chỉ dùng khi không thuộc danh mục cụ thể; cần diễn giải và chứng từ."}, {"code": "PT01", "group": "Công nợ phải thu", "detail": "Khách hàng còn nợ", "note": "Khách đã sử dụng dịch vụ nhưng chưa thanh toán."}, {"code": "PT02", "group": "Công nợ phải thu", "detail": "Agoda chờ thanh toán", "note": "Khoản Agoda có nghĩa vụ thanh toán cho homestay; theo dõi theo từng booking/kỳ."}, {"code": "PT03", "group": "Công nợ phải thu", "detail": "Booking.com chờ thanh toán", "note": "Khoản Booking còn phải thanh toán."}, {"code": "PT04", "group": "Công nợ phải thu", "detail": "OTA/đối tác khác phải trả", "note": "Khoản nền tảng/đối tác còn phải thanh toán."}, {"code": "PT05", "group": "Công nợ phải thu", "detail": "Nhân viên tạm ứng chưa quyết toán", "note": "Khoản tạm ứng chờ nhân viên hoàn chứng từ/hoàn tiền."}, {"code": "PT06", "group": "Công nợ phải thu", "detail": "Nhà cung cấp phải hoàn cọc/hoàn tiền", "note": "Khoản đặt cọc hoặc tiền trả thừa chờ hoàn lại."}, {"code": "PT07", "group": "Công nợ phải thu", "detail": "Phải thu khác", "note": "Khoản phải thu khác có căn cứ."}, {"code": "PP01", "group": "Công nợ phải trả", "detail": "Nhà cung cấp hàng hóa/vật tư", "note": "Nợ tiền mua nước, đồ ăn, vật tư vệ sinh."}, {"code": "PP02", "group": "Công nợ phải trả", "detail": "Đơn vị giặt ủi", "note": "Nợ dịch vụ giặt ủi."}, {"code": "PP03", "group": "Công nợ phải trả", "detail": "Chủ nhà/đơn vị cho thuê", "note": "Tiền thuê nhà/mặt bằng chưa trả."}, {"code": "PP04", "group": "Công nợ phải trả", "detail": "Nhân viên", "note": "Lương, thưởng, phụ cấp chưa thanh toán."}, {"code": "PP05", "group": "Công nợ phải trả", "detail": "Điện, nước, internet", "note": "Hóa đơn dịch vụ chưa thanh toán."}, {"code": "PP06", "group": "Công nợ phải trả", "detail": "Thuế và khoản phải nộp", "note": "Thuế, phí phải nộp theo quy định."}, {"code": "PP07", "group": "Công nợ phải trả", "detail": "Phải trả khác", "note": "Khoản phải trả khác có căn cứ."}, {"code": "HH01", "group": "Hàng hóa mua để bán", "detail": "Nước suối/nước khoáng", "note": "Hàng mua về bán cho khách; theo dõi nhập-xuất-tồn và giá vốn."}, {"code": "HH02", "group": "Hàng hóa mua để bán", "detail": "Nước ngọt/đồ uống", "note": "Nước ngọt, đồ uống bán cho khách."}, {"code": "HH03", "group": "Hàng hóa mua để bán", "detail": "Đồ ăn nhẹ", "note": "Mì gói, bánh, snack bán cho khách."}, {"code": "HH04", "group": "Hàng hóa mua để bán", "detail": "Bia/đồ uống có cồn (nếu kinh doanh hợp pháp)", "note": "Theo dõi riêng và tuân thủ điều kiện kinh doanh liên quan."}, {"code": "HH05", "group": "Hàng hóa mua để bán", "detail": "Đồ dùng tiện ích bán thêm", "note": "Sản phẩm bán thêm cho khách."}, {"code": "HH06", "group": "Hàng hóa mua để bán", "detail": "Hàng hóa khác", "note": "Hàng mua về để bán lại."}, {"code": "VT01", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Nước uống miễn phí", "note": "Nước dự trữ để cung cấp miễn phí cho khách."}, {"code": "VT02", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Trà/cà phê miễn phí", "note": "Trà, cà phê dự trữ phục vụ khách."}, {"code": "VT03", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Đồ dùng cá nhân", "note": "Bàn chải, dầu gội, kem đánh răng chưa xuất dùng."}, {"code": "VT04", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Hóa chất vệ sinh", "note": "Nước lau sàn, nước tẩy rửa chưa xuất dùng."}, {"code": "VT05", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Vật tư giấy và túi rác", "note": "Giấy vệ sinh, khăn giấy, túi rác chưa sử dụng."}, {"code": "VT06", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Nước giặt/nước xả", "note": "Hàng chưa xuất dùng."}, {"code": "VT07", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Vật tư trang trí", "note": "Phụ kiện trang trí chưa sử dụng; hoa tươi thường mua dùng ngay."}, {"code": "VT08", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Vật tư sân vườn", "note": "Phân bón, đất trồng, vật tư chăm sóc cây chưa sử dụng."}, {"code": "VT09", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Vật tư sửa chữa", "note": "Bóng đèn, pin, ốc vít, dây điện dự phòng."}, {"code": "VT10", "group": "Vật tư tồn kho phục vụ vận hành", "detail": "Vật tư khác", "note": "Vật tư tiêu hao khác còn tồn."}, {"code": "DC01", "group": "Tiền khách trả trước/đặt cọc", "detail": "Khách đặt cọc phòng trực tiếp", "note": "Tiền nhận trước cho booking trực tiếp; theo dõi theo khách/booking."}, {"code": "DC02", "group": "Tiền khách trả trước/đặt cọc", "detail": "Khách thanh toán trước toàn bộ", "note": "Tiền nhận trước khi cung cấp dịch vụ."}, {"code": "DC03", "group": "Tiền khách trả trước/đặt cọc", "detail": "Agoda thu tiền trước", "note": "Theo dõi theo điều khoản thanh toán và booking; phân biệt tiền Agoda thu hộ."}, {"code": "DC04", "group": "Tiền khách trả trước/đặt cọc", "detail": "Booking.com thu tiền trước", "note": "Theo dõi theo điều khoản thanh toán và booking."}, {"code": "DC05", "group": "Tiền khách trả trước/đặt cọc", "detail": "Khách trả thừa/chưa xác định", "note": "Khoản nhận chưa xác định hoặc cần hoàn/đối trừ."}, {"code": "DC06", "group": "Tiền khách trả trước/đặt cọc", "detail": "Tiền cọc tài sản/chìa khóa", "note": "Tiền bảo đảm có nghĩa vụ hoàn lại nếu đủ điều kiện."}, {"code": "TS01", "group": "Tài sản cố định", "detail": "Nhà/công trình thuộc sở hữu", "note": "Chỉ ghi nhận nếu homestay sở hữu và đáp ứng điều kiện ghi nhận."}, {"code": "TS02", "group": "Tài sản cố định", "detail": "Máy lạnh/thiết bị lớn", "note": "Thiết bị đủ điều kiện ghi nhận tài sản cố định."}, {"code": "TS03", "group": "Tài sản cố định", "detail": "Tủ lạnh/tivi/thiết bị lớn", "note": "Thiết bị đủ điều kiện ghi nhận tài sản cố định."}, {"code": "TS04", "group": "Tài sản cố định", "detail": "Nội thất giá trị lớn", "note": "Nội thất đáp ứng điều kiện ghi nhận tài sản cố định."}, {"code": "CC01", "group": "Công cụ dụng cụ", "detail": "Máy hút bụi/máy sấy tóc", "note": "Công cụ dùng nhiều kỳ, theo dõi và phân bổ nếu phù hợp."}, {"code": "CC02", "group": "Công cụ dụng cụ", "detail": "Ấm đun nước/bàn ủi", "note": "Công cụ dùng nhiều kỳ."}, {"code": "CC03", "group": "Công cụ dụng cụ", "detail": "Máy cắt cỏ/dụng cụ làm vườn", "note": "Công cụ dùng nhiều kỳ."}, {"code": "CC04", "group": "Công cụ dụng cụ", "detail": "Ga, gối, khăn, chăn", "note": "Đồ vải dùng nhiều lần; theo dõi số lượng, tình trạng và phân bổ phù hợp."}, {"code": "CC05", "group": "Công cụ dụng cụ", "detail": "Dụng cụ bếp và dụng cụ vệ sinh", "note": "Dụng cụ dùng nhiều kỳ."}, {"code": "NV01", "group": "Vốn và nguồn vốn", "detail": "Vốn đầu tư ban đầu", "note": "Vốn chủ đưa vào kinh doanh; không phải doanh thu."}, {"code": "NV02", "group": "Vốn và nguồn vốn", "detail": "Vốn chủ bổ sung", "note": "Chủ bổ sung vốn trong quá trình hoạt động."}, {"code": "NV03", "group": "Khoản vay phải trả", "detail": "Vay ngân hàng", "note": "Theo dõi dư nợ, lãi suất, kỳ hạn và lịch trả nợ."}, {"code": "NV04", "group": "Khoản vay phải trả", "detail": "Vay cá nhân/người thân", "note": "Theo dõi người cho vay, hợp đồng, dư nợ và kỳ hạn."}, {"code": "NV05", "group": "Khoản vay phải trả", "detail": "Vay đối tác", "note": "Theo dõi hợp đồng và dư nợ."}, {"code": "NV06", "group": "Khoản vay phải trả", "detail": "Trả nợ gốc", "note": "Giảm dư nợ vay; không ghi nhận là chi phí."}, {"code": "NV07", "group": "Vốn chủ sở hữu", "detail": "Chủ rút vốn/rút tiền", "note": "Theo dõi khoản chủ rút; không ghi nhận là chi phí kinh doanh."}, {"code": "NV08", "group": "Vốn chủ sở hữu", "detail": "Lợi nhuận giữ lại", "note": "Lợi nhuận tích lũy chưa phân phối."}];
+        const STANDARD_FIN_GUIDES = [{"topic": "Mục đích", "body": "Đây là danh mục quản trị nội bộ cho homestay, dùng làm nền để Gemini/Excel/phần mềm hoàn thiện hệ thống."}, {"topic": "Mã danh mục", "body": "Các mã DT, GT, CP, PT, PP, HH, VT, DC, TS, CC, NV là mã quản trị nội bộ đề xuất; không phải mã tài khoản kế toán pháp định."}, {"topic": "Doanh thu OTA", "body": "Theo dõi doanh thu theo giá trị homestay được hưởng sau phần giảm giá do homestay chịu. Nếu OTA tài trợ giảm giá, cần tách riêng theo báo cáo đối soát OTA."}, {"topic": "Hoa hồng OTA", "body": "Ghi riêng là chi phí hoa hồng/bán hàng theo đối soát. Không chờ tiền OTA về ngân hàng nếu dịch vụ đã hoàn thành và nghĩa vụ hoa hồng đã phát sinh."}, {"topic": "Tiền OTA chưa chuyển", "body": "Theo dõi là khoản phải thu/đối soát với OTA, không coi là tiền mặt hoặc tiền ngân hàng."}, {"topic": "Đặt cọc khách", "body": "Tiền nhận trước thường là khoản phải trả/khách trả trước, chưa tự động là doanh thu khi khách chưa lưu trú."}, {"topic": "Hàng mua để bán", "body": "Theo dõi nhập - xuất - tồn; khi bán ghi nhận doanh thu và giá vốn hàng bán theo phương pháp kế toán phù hợp."}, {"topic": "Vật tư phục vụ hoạt động", "body": "Nước suối miễn phí, nước giặt, hóa chất vệ sinh, phân bón... còn chưa dùng thì theo dõi tồn kho; xuất dùng mới ghi nhận chi phí."}, {"topic": "Hoa tươi/trang trí", "body": "Hoa tươi mua để cắm và sử dụng ngay thường ghi chi phí trang trí; vật tư trang trí còn lưu kho có thể theo dõi tồn kho nếu đáng kể."}, {"topic": "Công cụ dụng cụ/tài sản", "body": "Máy hút bụi, máy cắt cỏ, thiết bị... dùng nhiều kỳ cần đánh giá là công cụ dụng cụ hay tài sản cố định theo tiêu chuẩn và chế độ kế toán áp dụng."}, {"topic": "Khoản vay", "body": "Tiền vay nhận về làm tăng tiền và tăng nợ phải trả, không phải doanh thu. Trả gốc làm giảm nợ, không phải chi phí; lãi vay mới là chi phí tài chính nếu đủ điều kiện."}, {"topic": "Tiền chủ góp/rút", "body": "Vốn chủ góp không phải doanh thu; chủ rút vốn không phải chi phí kinh doanh."}, {"topic": "Chi phí cố định/biến đổi", "body": "Đây là thuộc tính phân tích bổ sung, không phải nhóm tài khoản. Có thể thêm cột riêng trong file giao dịch nếu cần phân tích điểm hòa vốn."}, {"topic": "Thuế và chế độ kế toán", "body": "Cần xác định chính xác loại hình đăng ký, phương pháp thuế và chế độ kế toán đang áp dụng trước khi dùng làm sổ kế toán/khai thuế chính thức."}, {"topic": "Thông tin giao dịch nên có", "body": "Ngày; mã phiếu; mã đặt phòng; khách/nhà cung cấp; số lượng; đơn giá; thành tiền; phương thức thanh toán; trạng thái; địa điểm/căn; chứng từ đính kèm."}];
+        let _finCatActiveTab = 'list';
+
+        function openFinCategoryModal(tab = 'list') {
+            _finCatActiveTab = tab || 'list';
+            const grpSel = document.getElementById('finCatGroupSel');
+            if (grpSel && grpSel.options.length <= 1) {
+                const groups = [];
+                const counts = {};
+                STANDARD_FIN_CATEGORIES.forEach(c => {
+                    if (!counts[c.group]) {
+                        counts[c.group] = 0;
+                        groups.push(c.group);
+                    }
+                    counts[c.group]++;
+                });
+                grpSel.innerHTML = `<option value="">Tất cả phân loại chung (${STANDARD_FIN_CATEGORIES.length})</option>` +
+                    groups.map(g => `<option value="${escHtml(g)}">${escHtml(g)} (${counts[g]})</option>`).join('');
+            }
+            document.getElementById('finCategoryModal')?.classList.remove('hidden');
+            switchFinCatTab(_finCatActiveTab);
+        }
+
+        function closeFinCategoryModal() {
+            document.getElementById('finCategoryModal')?.classList.add('hidden');
+        }
+
+        function switchFinCatTab(tab) {
+            _finCatActiveTab = (tab === 'guide') ? 'guide' : 'list';
+            const btnList = document.getElementById('finCatTabBtn_list');
+            const btnGuide = document.getElementById('finCatTabBtn_guide');
+            const filterBar = document.getElementById('finCatFilterBar');
+            if (btnList && btnGuide) {
+                if (_finCatActiveTab === 'list') {
+                    btnList.className = 'flex-1 py-2 px-3 rounded-xl font-extrabold text-xs bg-emerald-700 text-white shadow-xs';
+                    btnGuide.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-700 border border-slate-300';
+                } else {
+                    btnGuide.className = 'flex-1 py-2 px-3 rounded-xl font-extrabold text-xs bg-emerald-700 text-white shadow-xs';
+                    btnList.className = 'flex-1 py-2 px-3 rounded-xl font-bold text-xs bg-white text-slate-700 border border-slate-300';
+                }
+            }
+            if (filterBar) filterBar.classList.toggle('hidden', _finCatActiveTab === 'guide');
+            renderFinCategoryContent();
+        }
+
+        function renderFinCategoryContent() {
+            const body = document.getElementById('finCategoryBody');
+            const countEl = document.getElementById('finCatCountTxt');
+            if (!body) return;
+            if (_finCatActiveTab === 'guide') {
+                body.innerHTML = `
+                    <div class="space-y-2">
+                        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-[11px] font-semibold">
+                            🔒 <b>Nguyên tắc quản trị:</b> Các mã danh mục chuẩn dưới đây là dữ liệu gốc đã thống nhất của homestay, không tự ý xóa mã khi phát triển thêm hệ thống.
+                        </div>
+                        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="bg-emerald-50 text-emerald-950 uppercase text-[10px] font-extrabold border-b border-emerald-200">
+                                    <tr>
+                                        <th class="p-2.5 w-10 text-center">#</th>
+                                        <th class="p-2.5 w-44 sm:w-56">Nội dung</th>
+                                        <th class="p-2.5">Hướng dẫn áp dụng</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${STANDARD_FIN_GUIDES.map((g, idx) => `
+                                        <tr class="hover:bg-slate-50">
+                                            <td class="p-2.5 text-center font-bold text-slate-400">${idx + 1}</td>
+                                            <td class="p-2.5 font-extrabold text-emerald-900 align-top">${escHtml(g.topic)}</td>
+                                            <td class="p-2.5 text-slate-700 leading-relaxed">${escHtml(g.body)}</td>
+                                        </tr>`).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>`;
+                if (countEl) countEl.innerText = `Hiển thị ${STANDARD_FIN_GUIDES.length} mục hướng dẫn chuẩn`;
+                return;
+            }
+
+            const q = (document.getElementById('finCatSearchInp')?.value || '').trim().toLowerCase();
+            const grp = document.getElementById('finCatGroupSel')?.value || '';
+            const rows = STANDARD_FIN_CATEGORIES.filter(c => {
+                if (grp && c.group !== grp) return false;
+                if (!q) return true;
+                return c.code.toLowerCase().includes(q) || c.group.toLowerCase().includes(q) || c.detail.toLowerCase().includes(q) || c.note.toLowerCase().includes(q);
+            });
+
+            const badgeColor = (code) => {
+                if (code.startsWith('TM')) return 'bg-sky-100 text-sky-900 border-sky-200';
+                if (code.startsWith('DT')) return 'bg-emerald-100 text-emerald-900 border-emerald-200';
+                if (code.startsWith('GT')) return 'bg-amber-100 text-amber-900 border-amber-200';
+                if (code.startsWith('CP')) return 'bg-rose-100 text-rose-900 border-rose-200';
+                if (code.startsWith('PT')) return 'bg-indigo-100 text-indigo-900 border-indigo-200';
+                if (code.startsWith('PP')) return 'bg-orange-100 text-orange-900 border-orange-200';
+                if (code.startsWith('HH')) return 'bg-teal-100 text-teal-900 border-teal-200';
+                if (code.startsWith('VT')) return 'bg-cyan-100 text-cyan-900 border-cyan-200';
+                if (code.startsWith('DC')) return 'bg-purple-100 text-purple-900 border-purple-200';
+                if (code.startsWith('TS')) return 'bg-slate-200 text-slate-900 border-slate-300';
+                if (code.startsWith('CC')) return 'bg-lime-100 text-lime-900 border-lime-200';
+                if (code.startsWith('NV')) return 'bg-fuchsia-100 text-fuchsia-900 border-fuchsia-200';
+                return 'bg-slate-100 text-slate-800 border-slate-200';
+            };
+
+            body.innerHTML = rows.length ? `
+                <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-slate-100 text-slate-700 uppercase text-[10px] font-extrabold border-b border-slate-200 sticky top-0">
+                            <tr>
+                                <th class="p-2.5 whitespace-nowrap w-20">Mã danh mục</th>
+                                <th class="p-2.5 whitespace-nowrap w-40">Phân loại chung</th>
+                                <th class="p-2.5 whitespace-nowrap w-48">Phân loại chi tiết</th>
+                                <th class="p-2.5">Nội dung quản lý / Ví dụ</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            ${rows.map(c => `
+                                <tr class="hover:bg-emerald-50/40">
+                                    <td class="p-2.5 whitespace-nowrap align-top">
+                                        <span class="inline-block px-2 py-0.5 rounded-lg border font-mono font-extrabold text-[11px] ${badgeColor(c.code)}">${escHtml(c.code)}</span>
+                                    </td>
+                                    <td class="p-2.5 font-semibold text-slate-700 align-top">${escHtml(c.group)}</td>
+                                    <td class="p-2.5 font-extrabold text-slate-900 align-top">${escHtml(c.detail)}</td>
+                                    <td class="p-2.5 text-slate-600 leading-snug align-top">${escHtml(c.note)}</td>
+                                </tr>`).join('')}
+                        </tbody>
+                    </table>
+                </div>` : `<div class="p-8 text-center text-slate-400 font-bold">Không tìm thấy mã danh mục phù hợp với "${escHtml(q)}".</div>`;
+
+            if (countEl) countEl.innerText = `Hiển thị ${rows.length} / ${STANDARD_FIN_CATEGORIES.length} mã chuẩn`;
+        }
+        window.STANDARD_FIN_CATEGORIES = STANDARD_FIN_CATEGORIES;
+        window.STANDARD_FIN_GUIDES = STANDARD_FIN_GUIDES;
+        window.openFinCategoryModal = openFinCategoryModal;
+        window.closeFinCategoryModal = closeFinCategoryModal;
+        window.switchFinCatTab = switchFinCatTab;
+        window.renderFinCategoryContent = renderFinCategoryContent;
 
         function openRoomPricePolicyHubModal(tab = 'menu') {
             if (typeof renderFinTab === 'function') renderFinTab();
