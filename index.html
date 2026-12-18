@@ -1808,6 +1808,11 @@
                     </div>
                 </div>
 
+                <div class="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-[11px] font-bold text-sky-950 flex items-center justify-between gap-2">
+                    <span>Quy định: <b>Check In 14:00</b></span>
+                    <span><b>Check out: 12:00</b></span>
+                </div>
+
                 <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label for="mdlName" class="block text-xs font-bold text-slate-600 mb-1">Họ tên khách *</label>
@@ -15024,6 +15029,7 @@
                             <span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lưu trú:</span>
                             <p class="text-[11px] font-bold text-emerald-800">🟢 Nhận phòng: <b>${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)}</b></p>
                             <p class="text-[11px] font-bold text-rose-800">🔴 Trả phòng: <b>${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)}</b> <span class="text-sky-900">(${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)</span></p>
+                            <p class="text-[10px] font-extrabold text-sky-900 pt-0.5 border-t border-sky-200/70">Quy định: Check In <b>14:00</b> • Check out: <b>12:00</b></p>
                         </div>` : `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lập phiếu:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span></div>`}
                     </div>
 
@@ -16720,6 +16726,33 @@ ${detailText}`,
         }
 
         function openArchiveDocument(tabKey, rawId) {
+            if (tabKey === 'KBL') {
+                const r = (operationsList || []).find(o => o.id === rawId && o.kind === 'receipt_kbl');
+                if (!r) { toast('⚠️ Không tìm thấy biên lai thu tiền này!'); return; }
+                const linkedBk = r.bkId ? (bookingsList || []).find(b => b.id === r.bkId) : null;
+                const titleMap = {
+                    deposit: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
+                    prepaid: 'BIÊN LAI THU TIỀN PHÒNG (THU TRƯỚC)',
+                    checkout_ota: 'BIÊN LAI THU TIỀN TRẢ PHÒNG',
+                    checkout: 'BIÊN LAI THU TIỀN TRẢ PHÒNG'
+                };
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: titleMap[r.receiptType] || 'BIÊN LAI THU TIỀN',
+                    receiptNo: r.docCode || 'KBL/',
+                    category: r.linkedKptCode ? `Liên kết Phiếu thu: ${r.linkedKptCode}` : 'Biên lai thu tiền',
+                    subjectName: r.guestName || '-',
+                    description: `${r.roomLabel || '-'}${r.source ? ` • Nguồn: ${r.source}` : ''}${r.linkedKptCode ? ` • Phiếu thu: ${r.linkedKptCode}` : ''}${r.linkedInvCode ? ` • HĐ: ${r.linkedInvCode}` : ''}`,
+                    periodText: (linkedBk?.checkIn && linkedBk?.checkOut)
+                        ? `Quy định: Check In 14:00 (${fmtVNDate(linkedBk.checkIn)}) • Check out: 12:00 (${fmtVNDate(linkedBk.checkOut)})`
+                        : 'Quy định: Check In 14:00 • Check out: 12:00',
+                    paidNow: Number(r.amt || 0),
+                    note: [r.amtWords ? `Bằng chữ: ${r.amtWords}` : '', r.qrContent ? `Nội dung CK: ${r.qrContent}` : ''].filter(Boolean).join(' • '),
+                    staffName: r.by || 'Nhân sự',
+                    createdAtText: r.createdAtText || fmtVNDate(r.date || TODAY_STR)
+                });
+                return;
+            }
             if (tabKey === 'KYC') {
                 openApprovalDetailModal(rawId);
                 return;
