@@ -566,16 +566,32 @@
                     </div>
                 </div>
                 <div id="manualDocKycWrap" class="hidden p-2.5 rounded-xl bg-rose-50 border-2 border-rose-300 space-y-2">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-[10.5px] font-extrabold text-rose-900 uppercase"><i class="fa-solid fa-shield-halved mr-1"></i>Bắt buộc: Số Phiếu Yêu Cầu (KYC) đã duyệt 2 Giám đốc *</span>
+                    <span class="text-[10.5px] font-extrabold text-rose-900 uppercase block"><i class="fa-solid fa-shield-halved mr-1"></i>Chứng từ gốc &amp; Xác minh Phiếu Chi (KPC)</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-extrabold text-rose-900 uppercase block mb-0.5">Mã giao dịch ngân hàng / biên lai *</label>
+                            <input id="manualDocBankRef" type="text" placeholder="VD: FT2635299123 / TM..." class="w-full border border-rose-300 rounded-xl px-2.5 py-1.5 font-mono font-bold bg-white text-slate-900">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-extrabold text-rose-900 uppercase block mb-0.5">Ảnh biên lai / hóa đơn đính kèm *</label>
+                            <input id="manualDocReceiptImg" type="file" accept="image/*" onchange="handleManualDocReceiptUpload(this)" class="w-full text-[10px] border border-rose-300 rounded-xl p-1 bg-white">
+                        </div>
                     </div>
-                    <p class="text-[10px] text-rose-800 font-semibold">Phiếu chi <b>trên 200.000đ</b> phải có đơn đề xuất/yêu cầu (<b>KYC/</b>) đã đủ chữ ký 2 Giám đốc phê duyệt. Hệ thống sẽ tra cứu xác minh trước khi cho phép tạo phiếu chi.</p>
-                    <div class="flex gap-1.5">
-                        <input id="manualDocKycCode" list="manualDocKycDatalist" type="text" oninput="this.value=this.value.toUpperCase();resetManualDocKycStatus();" placeholder="VD: KYC/00001" class="flex-1 border border-rose-300 rounded-xl px-2.5 py-1.5 font-mono font-extrabold bg-white text-slate-900 uppercase">
-                        <datalist id="manualDocKycDatalist"></datalist>
-                        <button type="button" onclick="checkManualDocKycStatus()" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-[11px] whitespace-nowrap"><i class="fa-solid fa-magnifying-glass mr-1"></i>Tra cứu</button>
+                    <div id="manualDocReceiptPreview" class="hidden flex items-center gap-2 bg-white p-1.5 rounded-xl border border-rose-200">
+                        <img id="manualDocReceiptThumb" src="" class="w-12 h-12 object-cover rounded-lg border">
+                        <span class="text-[10px] font-bold text-emerald-700 flex-1">✅ Đã đính kèm ảnh biên lai / hóa đơn</span>
+                        <button type="button" onclick="clearManualDocReceiptImg()" class="text-[10px] font-bold text-rose-600 px-2">Xóa</button>
                     </div>
-                    <div id="manualDocKycStatus" class="hidden p-2 rounded-xl text-[10.5px] font-bold border"></div>
+                    <div class="pt-1 border-t border-rose-200 space-y-1.5">
+                        <label class="text-[10px] font-extrabold text-rose-900 uppercase block">Mã Quyết định (KQĐ/) hoặc Phiếu Yêu Cầu (KYC/) — dùng chung 1 ô</label>
+                        <p id="manualDocKycRuleHint" class="text-[10px] text-rose-800 font-semibold">• <b>Trên 200.000đ</b>: bắt buộc mã đã duyệt đủ 2 Giám đốc.<br>• <b>Dưới/bằng 200.000đ</b>: nếu chưa duyệt 2 cấp vẫn phát hành ở <b>trạng thái TREO</b> (sẽ tự thu hồi nếu GĐ 2 từ chối).</p>
+                        <div class="flex gap-1.5">
+                            <input id="manualDocKycCode" list="manualDocKycDatalist" type="text" oninput="this.value=this.value.toUpperCase();resetManualDocKycStatus();" placeholder="VD: KYC/00001 hoặc KQĐ/00001" class="flex-1 border border-rose-300 rounded-xl px-2.5 py-1.5 font-mono font-extrabold bg-white text-slate-900 uppercase">
+                            <datalist id="manualDocKycDatalist"></datalist>
+                            <button type="button" onclick="checkManualDocKycStatus()" class="px-3 py-1.5 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-[11px] whitespace-nowrap"><i class="fa-solid fa-magnifying-glass mr-1"></i>Tra cứu</button>
+                        </div>
+                        <div id="manualDocKycStatus" class="hidden p-2 rounded-xl text-[10.5px] font-bold border"></div>
+                    </div>
                 </div>
                 <div id="manualDocApprovalNotice" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10px] text-amber-900 font-semibold">
                     🔒 Chứng từ tạo thủ công phải được <b>2 Giám đốc phê duyệt</b> mới chính thức phát hành mã số &amp; ghi nhận vào sổ quỹ / kho hàng.
@@ -1056,6 +1072,18 @@
                                     <div class="col-span-2 sm:col-span-2">
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
                                         <input id="newStfEquip" type="text" placeholder="VD: Chìa khóa phòng, bộ đàm..." class="w-full border rounded-xl p-2 bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-sky-800 uppercase block mb-0.5">Số điện thoại NV</label>
+                                        <input id="newStfPhone" type="tel" placeholder="09xxxxxxxx" class="w-full border border-sky-200 rounded-xl p-2 bg-sky-50/30 font-semibold">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-rose-800 uppercase block mb-0.5">SĐT người thân (Khẩn cấp)</label>
+                                        <input id="newStfEmergencyPhone" type="tel" placeholder="SĐT người thân..." class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/30 font-semibold">
+                                    </div>
+                                    <div class="col-span-2 sm:col-span-2">
+                                        <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Tài khoản ngân hàng (Số TK + Ngân hàng)</label>
+                                        <input id="newStfBankInfo" type="text" placeholder="VD: 1234567890 - Vietcombank (Chủ TK)" class="w-full border border-emerald-200 rounded-xl p-2 bg-emerald-50/30 font-semibold">
                                     </div>
                                 </div>
 
@@ -2995,7 +3023,7 @@
                             <span class="w-7 h-7 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-users"></i></span>
                             <div>
                                 <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Nhân Sự</h4>
-                                <p class="text-[10px] text-emerald-800">Danh sách nhân sự • Lương thưởng, phúc lợi</p>
+                                <p class="text-[10px] text-emerald-800">Danh sách nhân sự • Bảng lương</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-emerald-700 text-xs"></i>
@@ -10410,10 +10438,23 @@
                             <div><span class="text-[9px] text-slate-500 uppercase block">Mã NV</span><b class="font-mono text-indigo-800">${escHtml(a.requestedByCode || '-')}</b></div>
                             <div><span class="text-[9px] text-slate-500 uppercase block">Ngày lập</span><b>${escHtml(fmtVNDate(a.date || ''))}</b></div>
                         </div>
-                        <div class="p-2.5 rounded-xl bg-slate-50 border space-y-1 text-[11px]">
+                        <div class="p-2.5 rounded-xl bg-slate-50 border space-y-1.5 text-[11px]">
                             ${isFnb
                                 ? `<p><b>Mặt hàng:</b> ${escHtml(a.itemName || a.desc || '-')}</p><p><b>Số lượng:</b> <b class="text-indigo-800">${a.qty || 0} ${escHtml(a.unit || '')}</b></p>`
                                 : `<p><b>Hạng mục:</b> ${escHtml(a.cat || '-')}</p><p><b>Nội dung:</b> ${escHtml(a.desc || '-')}</p><p><b>Số tiền:</b> <b class="text-indigo-800">${money(a.amt || 0)}</b></p>`}
+                            ${a.bankRefCode ? `<p><b>Mã giao dịch:</b> <span class="font-mono font-extrabold text-slate-900 bg-white px-1.5 py-0.5 rounded border">${escHtml(a.bankRefCode)}</span></p>` : ''}
+                            ${a.holdStatus === 'pending_dir2' ? `<p class="px-2 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[10.5px]">⏳ TRẠNG THÁI TREO — Chờ Giám đốc duyệt đủ 2 cấp (sẽ tự thu hồi nếu bị từ chối).</p>` : ''}
+                            ${a.recalled ? `<p class="px-2 py-1 rounded-lg bg-rose-100 border border-rose-300 text-rose-900 font-extrabold text-[10.5px]">🚨 ĐÃ THU HỒI TIỀN (${escHtml(a.recalledBy || 'Giám đốc')} — ${escHtml(a.recalledReason || '')})</p>` : ''}
+                            ${(a.refKycCode || a.refDocCode) ? `
+                            <div class="pt-1 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200">
+                                <span><b>Chứng từ gốc:</b> <span class="font-mono font-extrabold text-indigo-800">${escHtml(a.refKycCode || a.refDocCode)}</span>${a.refKycTitle ? ` (${escHtml(a.refKycTitle)})` : ''}</span>
+                                <button type="button" onclick="openRefDocFromApproval('${escHtml(a.refKycCode || a.refDocCode)}')" class="px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[10.5px] whitespace-nowrap"><i class="fa-solid fa-up-right-from-square mr-1"></i>Xem phiếu gốc</button>
+                            </div>` : ''}
+                            ${a.receiptImgDataUrl ? `
+                            <div class="pt-1.5 border-t border-slate-200 space-y-1">
+                                <b class="text-[10px] uppercase text-slate-600 block">Ảnh biên lai / hóa đơn đính kèm:</b>
+                                <img src="${a.receiptImgDataUrl}" onclick="openLightboxUrl ? openLightboxUrl(this.src) : window.open(this.src, '_blank')" class="max-h-48 rounded-xl border border-slate-300 cursor-pointer hover:opacity-90 object-contain bg-white">
+                            </div>` : ''}
                             ${a.note ? `<p><b>Ghi chú:</b> ${escHtml(a.note)}</p>` : ''}
                         </div>
                         <div class="space-y-1.5 pt-1 border-t border-slate-100">
@@ -11177,7 +11218,8 @@
                     readBy: [],
                     createdAtMs: Date.now()
                 });
-                toast(`❌ Đã từ chối ${item.docCode || 'phiếu yêu cầu'} và lưu ý kiến Giám đốc!`);
+                await recallLinkedExpenseVouchers(item.docCode || '', approverName, opinion || 'Từ chối từ Giám đốc.');
+                toast(`❌ Đã từ chối ${item.docCode || 'phiếu yêu cầu'} và thu hồi các lệnh chi đang treo (nếu có)!`);
                 if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
                 return;
             }
@@ -11625,10 +11667,14 @@
                 let statusDetailHtml = '';
 
                 if (isPending) {
+                    const _apCnt = Array.isArray(a.approvedByList) ? a.approvedByList.length : 0;
+                    const _reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
                     if (isSender) {
                         cardCls = 'bg-amber-50 border-amber-300';
-                        badgeHtml = `<span class="bg-amber-200 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">📤 ĐÃ GỬI — CHỜ DUYỆT</span>`;
-                        statusDetailHtml = `<p class="text-[10px] text-amber-800 font-semibold">⏳ Đã gửi sang Hộp thư Giám đốc. Trạng thái sẽ tự chuyển sang "Đã duyệt" khi được xác nhận.</p>`;
+                        badgeHtml = _apCnt > 0
+                            ? `<span class="bg-amber-300 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">📤 ĐÃ GỬI DUYỆT (${_apCnt}/${_reqCnt} GĐ)</span>`
+                            : `<span class="bg-amber-200 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">📤 ĐÃ GỬI DUYỆT</span>`;
+                        statusDetailHtml = `<p class="text-[10px] text-amber-800 font-semibold">⏳ Trạng thái: <b>Đã gửi duyệt</b>${_apCnt > 0 ? ` — Đã có ${_apCnt}/${_reqCnt} Giám đốc duyệt` : ''}. Sẽ tự chuyển sang <b>"Đã duyệt"</b> khi đủ chữ ký.</p>`;
                     } else if (canApproveNow) {
                         cardCls = 'bg-rose-50 border-rose-400';
                         badgeHtml = `<span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ BẠN DUYỆT</span>`;
@@ -11963,6 +12009,9 @@
             document.getElementById('newStfCccdDate').value = '';
             document.getElementById('newStfCccdPlace').value = '';
             document.getElementById('newStfEquip').value = '';
+            if (document.getElementById('newStfPhone')) document.getElementById('newStfPhone').value = '';
+            if (document.getElementById('newStfEmergencyPhone')) document.getElementById('newStfEmergencyPhone').value = '';
+            if (document.getElementById('newStfBankInfo')) document.getElementById('newStfBankInfo').value = '';
             document.getElementById('newStfSalary').value = '8.500.000';
             document.getElementById('newStfAllowance').value = '0';
             if (document.getElementById('newStfProbSalary')) document.getElementById('newStfProbSalary').value = '0';
@@ -12073,6 +12122,9 @@
             const cccdDate = document.getElementById('newStfCccdDate').value || '';
             const cccdPlace = document.getElementById('newStfCccdPlace').value.trim();
             const equip = document.getElementById('newStfEquip').value.trim() || 'Không';
+            const phone = (document.getElementById('newStfPhone')?.value || '').trim();
+            const emergencyPhone = (document.getElementById('newStfEmergencyPhone')?.value || '').trim();
+            const bankInfo = (document.getElementById('newStfBankInfo')?.value || '').trim();
             if (!name || !email) { toast('⚠️ Nhập Họ tên và Tên đăng nhập!'); return; }
 
             const user = getCurrentStaffProfile();
@@ -12086,7 +12138,7 @@
             const canStaffView = (role === 'director') || (document.getElementById('permNew_staffView')?.checked || false);
             const staffRef = await addDoc(pubCol('staff'), {
                 staffCode,
-                role, name, email, join, equip,
+                role, name, email, join, equip, phone, emergencyPhone, bankInfo,
                 workMode, days, agreedLeave,
                 status: "active",
                 approvalStatus: "pending",
@@ -12259,10 +12311,13 @@
             const days = Math.max(0, Math.min(31, Number(document.getElementById('editStfDays')?.value ?? stdDays)));
             const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('editStfAgreedLeave')?.value || 0)));
             const equip = document.getElementById('editStfEquip')?.value.trim() || 'Không';
+            const phone = (document.getElementById('editStfPhone')?.value || '').trim();
+            const emergencyPhone = (document.getElementById('editStfEmergencyPhone')?.value || '').trim();
+            const bankInfo = (document.getElementById('editStfBankInfo')?.value || '').trim();
 
             await updateDoc(pubDoc('staff', staffId), {
                 name, email, role, join, cccd, cccdDate, cccdPlace,
-                base, allowance, workMode, days, agreedLeave, equip
+                base, allowance, workMode, days, agreedLeave, equip, phone, emergencyPhone, bankInfo
             });
             toast(`✅ Đã lưu chỉnh sửa hồ sơ nhân sự ${name}!`);
             openStaffDetailModal(staffId, 'profile');
@@ -12458,6 +12513,18 @@
                             <div class="col-span-2 sm:col-span-3">
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Thiết bị / Tài sản bàn giao</label>
                                 <input id="editStfEquip" type="text" value="${(s.equip || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-white">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-sky-800 uppercase block mb-0.5">Số điện thoại NV</label>
+                                <input id="editStfPhone" type="tel" value="${escHtml(s.phone || '')}" class="w-full border border-sky-200 rounded-xl p-2 bg-sky-50/30 font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-rose-800 uppercase block mb-0.5">SĐT người thân</label>
+                                <input id="editStfEmergencyPhone" type="tel" value="${escHtml(s.emergencyPhone || '')}" class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/30 font-semibold">
+                            </div>
+                            <div class="col-span-2">
+                                <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Tài khoản ngân hàng</label>
+                                <input id="editStfBankInfo" type="text" value="${escHtml(s.bankInfo || '')}" placeholder="Số TK - Ngân hàng" class="w-full border border-emerald-200 rounded-xl p-2 bg-emerald-50/30 font-semibold">
                             </div>
                         </div>
 
@@ -13813,6 +13880,15 @@
 
         let hrDecisionActiveTab = 'bonus';
 
+        function isDecisionAlreadyPaidViaKpc(docCode) {
+            const norm = normalizeRefDocCode(docCode);
+            if (!norm) return false;
+            const inLedger = (ledgerList || []).some(l => l.type === 'OUT' && !l.recalled && normalizeRefDocCode(l.refKycCode || l.refDocCode || '') === norm);
+            if (inLedger) return true;
+            const inOps = (operationsList || []).some(o => o.kind === 'approval' && o.docType === 'KPC' && o.status !== 'rejected' && !o.recalled && normalizeRefDocCode(o.refKycCode || o.refDocCode || '') === norm);
+            return inOps;
+        }
+
         function getStaffBonusDecisionsInMonth(st, ymStr) {
             if (!st || !ymStr) return { total: 0, codes: [], items: [] };
             const items = (operationsList || []).filter(o =>
@@ -13821,6 +13897,7 @@
                 && String(o.effectiveDate || '').slice(0, 7) === ymStr
                 && (o.effectiveDate <= TODAY_STR)
                 && (o.targetStaffId === 'ALL' || o.targetStaffId === st.id)
+                && !isDecisionAlreadyPaidViaKpc(o.docCode)
             );
             const total = items.reduce((s, o) => s + Number(o.amount || 0), 0);
             const codes = [...new Set(items.map(o => o.docCode).filter(Boolean))];
@@ -18215,6 +18292,8 @@ ${detailText}`,
             if (document.getElementById('manualDocLoanPrincipal')) document.getElementById('manualDocLoanPrincipal').value = '';
             if (document.getElementById('manualDocLoanInterest')) document.getElementById('manualDocLoanInterest').value = '';
             if (document.getElementById('manualDocKycCode')) document.getElementById('manualDocKycCode').value = '';
+            if (document.getElementById('manualDocBankRef')) document.getElementById('manualDocBankRef').value = '';
+            clearManualDocReceiptImg();
             resetManualDocKycStatus();
             populateManualDocKycDatalist();
             updateManualDocKycVisibility();
@@ -18354,32 +18433,66 @@ ${detailText}`,
                 const amt = isLoanRepay ? (loanP + loanI) : parseVndNumber(document.getElementById('manualDocAmt').value);
                 if (!desc) { toast('⚠️ Nhập nội dung / diễn giải!'); return; }
                 if (!Number.isFinite(amt) || amt <= 0) { toast('⚠️ Nhập số tiền hợp lệ lớn hơn 0!'); return; }
-                if (type === 'KPC' && amt > 200000) {
+                if (type === 'KPC') {
                     updateManualDocKycVisibility();
-                    const kycCodeRaw = (document.getElementById('manualDocKycCode')?.value || '').trim();
-                    if (!kycCodeRaw) {
-                        toast('⛔ Phiếu chi trên 200.000đ bắt buộc nhập số Phiếu Yêu Cầu (KYC) đã được 2 Giám đốc duyệt!');
-                        document.getElementById('manualDocKycCode')?.focus();
+                    const bankRefCode = (document.getElementById('manualDocBankRef')?.value || '').trim();
+                    if (!bankRefCode) {
+                        toast('⛔ Phiếu chi bắt buộc nhập Mã giao dịch ngân hàng / biên lai!');
+                        document.getElementById('manualDocBankRef')?.focus();
                         return;
                     }
-                    const verify = findApprovedProposalForExpense(kycCodeRaw);
-                    checkManualDocKycStatus();
-                    if (verify.state !== 'APPROVED') {
-                        toast(`⛔ ${verify.message}`);
-                        document.getElementById('manualDocKycCode')?.focus();
+                    if (!_manualDocReceiptDataUrl) {
+                        toast('⛔ Phiếu chi bắt buộc đính kèm hình ảnh biên lai / hóa đơn!');
                         return;
                     }
-                    const approvedEst = Number(verify.item.estAmt || 0);
-                    if (approvedEst > 0 && amt > approvedEst) {
-                        toast(`⛔ Số tiền chi (${money(amt)}) vượt mức đã duyệt trên ${verify.item.docCode} (${money(approvedEst)})!`);
-                        document.getElementById('manualDocAmt')?.focus();
-                        return;
+                    payload.bankRefCode = bankRefCode;
+                    payload.receiptImgDataUrl = _manualDocReceiptDataUrl;
+
+                    const refCodeRaw = (document.getElementById('manualDocKycCode')?.value || '').trim();
+                    const verify = refCodeRaw ? findApprovedProposalForExpense(refCodeRaw) : { state: 'EMPTY', message: 'Chưa nhập mã KYC/ hoặc KQĐ/.' };
+                    if (refCodeRaw) checkManualDocKycStatus();
+
+                    if (amt > 200000) {
+                        if (verify.state !== 'APPROVED') {
+                            toast(`⛔ Phiếu chi trên 200.000đ: ${verify.message}`);
+                            document.getElementById('manualDocKycCode')?.focus();
+                            return;
+                        }
+                        const approvedEst = Number(verify.item.estAmt || verify.item.amount || 0);
+                        if (approvedEst > 0 && amt > approvedEst) {
+                            toast(`⛔ Số tiền chi (${money(amt)}) vượt hạn mức đã duyệt trên ${verify.item.docCode} (${money(approvedEst)})!`);
+                            document.getElementById('manualDocAmt')?.focus();
+                            return;
+                        }
+                        payload.refKycCode = verify.item.docCode || normalizeRefDocCode(refCodeRaw);
+                        payload.refDocCode = payload.refKycCode;
+                        payload.refKycId = verify.item.id || '';
+                        payload.refKycTitle = verify.item.title || verify.item.reason || '';
+                        payload.refKycEstAmt = approvedEst;
+                        payload.refKycApprovedBy = verify.item.approvedByName || '';
+                        payload.holdStatus = 'approved';
+                    } else {
+                        // <= 200.000đ: cho phép phát hành, nếu chưa duyệt 2 cấp thì đánh dấu TRẠNG THÁI TREO
+                        if (verify.state === 'REJECTED') {
+                            toast(`⛔ ${verify.message}`);
+                            return;
+                        }
+                        if (refCodeRaw && verify.item) {
+                            payload.refKycCode = verify.item.docCode || normalizeRefDocCode(refCodeRaw);
+                            payload.refDocCode = payload.refKycCode;
+                            payload.refKycId = verify.item.id || '';
+                            payload.refKycTitle = verify.item.title || verify.item.reason || '';
+                        } else if (refCodeRaw) {
+                            payload.refKycCode = normalizeRefDocCode(refCodeRaw);
+                            payload.refDocCode = payload.refKycCode;
+                        }
+                        if (verify.state === 'APPROVED') {
+                            payload.holdStatus = 'approved';
+                        } else {
+                            payload.holdStatus = 'pending_dir2';
+                            payload.isHeldPendingRef = true;
+                        }
                     }
-                    payload.refKycCode = verify.item.docCode || kycCodeRaw;
-                    payload.refKycId = verify.item.id || '';
-                    payload.refKycTitle = verify.item.title || '';
-                    payload.refKycEstAmt = approvedEst;
-                    payload.refKycApprovedBy = verify.item.approvedByName || '';
                 }
                 payload.cat = cat;
                 payload.desc = desc;
@@ -20018,21 +20131,118 @@ ${detailText}`,
         }
 
         // ================= KIỂM SOÁT PHIẾU CHI > 200.000Đ PHẢI CÓ KYC ĐÃ DUYỆT 2 GĐ =================
-        function normalizeKycCode(raw) {
+        let _manualDocReceiptDataUrl = '';
+
+        function normalizeRefDocCode(raw) {
             const s = String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
             if (!s) return '';
             if (/^\d+$/.test(s)) return `KYC/${s.padStart(5, '0')}`;
-            if (s.startsWith('KYC') && !s.startsWith('KYC/')) {
+            if (s.startsWith('KYC') && !s.startsWith('KYC/')) return `KYC/${s.slice(3).replace(/^[-_]/, '')}`;
+            if ((s.startsWith('KQĐ') || s.startsWith('KQD')) && !s.includes('/')) {
                 const digits = s.slice(3).replace(/^[-_]/, '');
-                return `KYC/${digits}`;
+                return `KQĐ/${digits}`;
             }
+            if (s.startsWith('KQD/')) return 'KQĐ/' + s.slice(4);
             return s;
+        }
+        function normalizeKycCode(raw) { return normalizeRefDocCode(raw); }
+
+        function handleManualDocReceiptUpload(inp) {
+            const file = inp?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 900;
+                    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                    const cv = document.createElement('canvas');
+                    cv.width = Math.max(1, Math.round(img.width * scale));
+                    cv.height = Math.max(1, Math.round(img.height * scale));
+                    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+                    _manualDocReceiptDataUrl = cv.toDataURL('image/jpeg', 0.72);
+                    const prev = document.getElementById('manualDocReceiptPreview');
+                    const thumb = document.getElementById('manualDocReceiptThumb');
+                    if (thumb) thumb.src = _manualDocReceiptDataUrl;
+                    if (prev) prev.classList.remove('hidden');
+                };
+                img.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearManualDocReceiptImg() {
+            _manualDocReceiptDataUrl = '';
+            const inp = document.getElementById('manualDocReceiptImg');
+            if (inp) inp.value = '';
+            const prev = document.getElementById('manualDocReceiptPreview');
+            if (prev) prev.classList.add('hidden');
+        }
+
+        async function recallLinkedExpenseVouchers(refCode, approverName, reason) {
+            const norm = normalizeRefDocCode(refCode);
+            if (!norm || !db) return 0;
+            let recalledCount = 0;
+            const now = new Date();
+            const nowText = now.toLocaleString('vi-VN', { hour12: false });
+
+            // Recall pending/held KPC approvals
+            const opsMatches = (operationsList || []).filter(o =>
+                o.kind === 'approval' && o.docType === 'KPC' && !o.recalled
+                && normalizeRefDocCode(o.refKycCode || o.refDocCode || '') === norm
+            );
+            for (const op of opsMatches) {
+                await updateDoc(pubDoc('operations', op.id), {
+                    recalled: true,
+                    holdStatus: 'recalled',
+                    status: 'rejected',
+                    done: true,
+                    recalledBy: approverName,
+                    recalledReason: reason,
+                    recalledAtText: nowText
+                });
+                recalledCount++;
+            }
+
+            // Recall ledger OUT entries & add offsetting IN recall entry
+            const ledMatches = (ledgerList || []).filter(l =>
+                l.type === 'OUT' && !l.recalled
+                && normalizeRefDocCode(l.refKycCode || l.refDocCode || '') === norm
+            );
+            for (const l of ledMatches) {
+                await updateDoc(pubDoc('ledger', l.id), {
+                    recalled: true,
+                    holdStatus: 'recalled',
+                    recalledBy: approverName,
+                    recalledReason: reason,
+                    recalledAtText: nowText
+                });
+                await recordLedgerEntry('IN', 'Thu hồi lệnh chi bị từ chối', `Thu hồi ${l.docCode || 'KPC'} do từ chối ${norm}: ${l.desc || ''}`, Number(l.amt || 0), 'recall', l.id, TODAY_STR, {
+                    refKycCode: norm,
+                    recalledFromId: l.id,
+                    isRecallEntry: true
+                });
+                recalledCount++;
+            }
+
+            if (recalledCount > 0) {
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    targetEmail: '',
+                    targetRole: 'director',
+                    title: `🚨 Đã thu hồi ${recalledCount} lệnh chi liên quan ${norm}`,
+                    detail: `${approverName} từ chối ${norm} (${reason}). Tiền đã được hoàn/thu hồi về quỹ.`,
+                    readBy: [],
+                    createdAtMs: Date.now()
+                });
+            }
+            return recalledCount;
         }
 
         function findApprovedProposalForExpense(rawCode) {
             const norm = normalizeKycCode(rawCode);
             if (!norm) return { state: 'EMPTY', message: 'Vui lòng nhập số Phiếu Yêu Cầu (VD: KYC/00001).' };
-            const proposals = (operationsList || []).filter(o => o.kind === 'approval' && o.isProposalReq);
+            const proposals = (operationsList || []).filter(o => (o.kind === 'approval' && (o.isProposalReq || String(o.docCode || '').toUpperCase().startsWith('KQĐ'))) || (o.kind === 'hr_decision' && o.docCode));
             const found = proposals.find(p => normalizeKycCode(p.docCode) === norm || String(p.id || '').toUpperCase() === norm);
             if (!found) return { state: 'NOT_FOUND', message: `Không tìm thấy Phiếu Yêu Cầu "${norm}" trong hệ thống.` };
             if (found.status === 'rejected' || found.rejected) {
@@ -20040,7 +20250,8 @@ ${detailText}`,
             }
             const reqCnt = Math.max(2, Number(found.requiredApprovals || 2));
             const signedCnt = Array.isArray(found.approvedByList) ? found.approvedByList.length : 0;
-            const isFullyApproved = found.status === 'approved' && (found.done === true || signedCnt >= reqCnt) && signedCnt >= (requiresMultiExecApproval() ? 2 : 1);
+            const isHrIssued = (found.kind === 'hr_decision' && (!found.status || found.status === 'approved' || found.status === 'issued'));
+            const isFullyApproved = isHrIssued || (found.status === 'approved' && (found.done === true || signedCnt >= reqCnt) && signedCnt >= (requiresMultiExecApproval() ? 2 : 1));
             if (!isFullyApproved) {
                 return { state: 'PENDING', item: found, message: `Phiếu Yêu Cầu ${found.docCode || norm} chưa đủ duyệt 2 Giám đốc (${signedCnt}/${reqCnt} chữ ký).` };
             }
@@ -20051,9 +20262,10 @@ ${detailText}`,
             const dl = document.getElementById('manualDocKycDatalist');
             if (!dl) return;
             const approved = (operationsList || []).filter(o => {
-                if (o.kind !== 'approval' || !o.isProposalReq || o.status !== 'approved') return false;
-                const signedCnt = Array.isArray(o.approvedByList) ? o.approvedByList.length : 0;
-                return signedCnt >= (requiresMultiExecApproval() ? 2 : 1);
+                if (o.kind === 'hr_decision' && o.docCode) return true;
+                if (o.kind !== 'approval' || (!o.isProposalReq && !String(o.docCode || '').toUpperCase().startsWith('KQĐ'))) return false;
+                if (o.status === 'rejected' || o.rejected) return false;
+                return true;
             }).sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
             dl.innerHTML = approved.map(p => `<option value="${escHtml(p.docCode || p.id)}">${escHtml(p.title || '')}${Number(p.estAmt || 0) > 0 ? ` — ${money(p.estAmt)}` : ''}</option>`).join('');
         }
@@ -20078,7 +20290,7 @@ ${detailText}`,
             if (!wrap) return;
             const type = document.getElementById('manualDocType')?.value || '';
             const amt = getManualDocCurrentAmt();
-            const needKyc = (type === 'KPC' && amt > 200000);
+            const needKyc = (type === 'KPC');
             wrap.classList.toggle('hidden', !needKyc);
             if (needKyc) populateManualDocKycDatalist();
         }
@@ -20345,7 +20557,41 @@ ${detailText}`,
             }
         }
 
+        // ================= MỞ XEM LẠI PHIẾU GỐC (KYC/ HOẶC KQĐ/) TỪ BẢNG DUYỆT LỆNH CHI =================
+        function openRefDocFromApproval(rawCode) {
+            const norm = normalizeRefDocCode(rawCode);
+            if (!norm) { toast('⚠️ Không có mã chứng từ gốc.'); return; }
+            const proposals = (operationsList || []).filter(o =>
+                (o.kind === 'approval' && (o.isProposalReq || String(o.docCode || '').toUpperCase().startsWith('KQĐ')))
+                || (o.kind === 'hr_decision' && o.docCode)
+            );
+            const found = proposals.find(p => normalizeRefDocCode(p.docCode) === norm || String(p.id || '').toUpperCase() === norm);
+            if (!found) {
+                toast(`⛔ Không tìm thấy chứng từ gốc "${norm}" trong hệ thống.`);
+                return;
+            }
+            if (found.kind === 'hr_decision' && typeof openHrDecisionDocument === 'function') {
+                openHrDecisionDocument(found.id);
+            } else if (typeof openApprovalDetailModal === 'function') {
+                openApprovalDetailModal(found.id);
+            }
+        }
+
+        function openLightboxUrl(src) {
+            if (!src) return;
+            const modal = document.getElementById('lightboxModal');
+            const img = document.getElementById('lightboxImg');
+            if (modal && img) {
+                img.src = src;
+                modal.classList.remove('hidden');
+            } else {
+                window.open(src, '_blank');
+            }
+        }
+
         Object.assign(window, {
+            openRefDocFromApproval,
+            openLightboxUrl,
             refreshManualDocFnbOptions,
             onManualDocFnbSearchInput,
             onManualDocFnbSelectChange,
@@ -20362,6 +20608,11 @@ ${detailText}`,
             resetManualDocKycStatus,
             updateManualDocKycVisibility,
             checkManualDocKycStatus,
+            handleManualDocReceiptUpload,
+            clearManualDocReceiptImg,
+            recallLinkedExpenseVouchers,
+            normalizeRefDocCode,
+            isDecisionAlreadyPaidViaKpc,
             openCashLedgerModal,
             closeCashLedgerModal,
             setFinReportViewMode,
