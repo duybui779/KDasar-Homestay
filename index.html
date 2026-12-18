@@ -152,6 +152,25 @@
     </div>
 
     <!-- MODAL QUY ĐỊNH GIÁ PHÒNG (3 THẺ CHẠM + LƯU VẾT NGÀY GIỜ / NGƯỜI ĐỔI / NGƯỜI DUYỆT) -->
+    <!-- POPUP CHỌN PHÒNG NHANH (THÊM PHÒNG CÙNG ĐOÀN) -->
+    <div id="extraRoomsPickerModal" class="fixed inset-0 bg-slate-950/80 z-[118] hidden flex items-center justify-center p-3 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border border-indigo-200 my-auto flex flex-col max-h-[85vh]">
+            <div class="bg-indigo-800 text-white px-4 py-3 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase">Chọn Thêm Phòng Cùng Lịch</h3>
+                    <p class="text-[10px] text-indigo-200">Tích chọn phòng trống — hệ thống tự cộng tiền ngay</p>
+                </div>
+                <button type="button" onclick="closeExtraRoomsPickerModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 overflow-y-auto flex-1 space-y-2 text-xs">
+                <div id="extraRoomsCheckList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                <button type="button" onclick="closeExtraRoomsPickerModal()" class="flex-1 bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">✅ Xác nhận chọn phòng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal Danh Mục Tài Chính Kế Toán Chuẩn -->
     <div id="finCategoryModal" class="fixed inset-0 bg-slate-950/85 z-[115] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white w-full max-w-5xl rounded-3xl overflow-hidden shadow-2xl border border-emerald-200 my-auto max-h-[92vh] flex flex-col">
@@ -625,16 +644,13 @@
                             </div>
 
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                                <div class="col-span-2 space-y-1.5">
+                                <div class="col-span-2 space-y-1">
                                     <div class="flex items-center justify-between gap-2">
-                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Chọn Phòng / Thuê Nguyên Căn</label>
-                                        <button type="button" id="btnAddExtraRoom" onclick="toggleExtraRoomsPicker()" class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 rounded-lg transition">+ Thêm phòng</button>
+                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Phòng đã chọn</label>
+                                        <button type="button" id="btnAddExtraRoom" onclick="openExtraRoomsPickerModal()" class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 px-2.5 py-1 rounded-lg transition">+ Thêm phòng</button>
                                     </div>
-                                    <select id="bookRoomId" onchange="onPrimaryRoomChanged()" class="w-full border rounded-xl p-2 font-bold bg-indigo-50 text-indigo-950 outline-none"></select>
-                                    <div id="extraRoomsPickerBox" class="hidden p-2 rounded-xl bg-indigo-50/50 border border-indigo-200 space-y-1.5">
-                                        <p class="text-[10px] font-extrabold text-indigo-900">Chọn thêm phòng trống cùng lịch (hệ thống tự cộng tiền):</p>
-                                        <div id="extraRoomsCheckList" class="grid grid-cols-2 gap-1.5"></div>
-                                    </div>
+                                    <select id="bookRoomId" onchange="onPrimaryRoomChanged()" class="hidden"></select>
+                                    <div id="selectedRoomsSummaryBox" class="flex flex-wrap gap-1.5 min-h-[34px] p-1.5 rounded-xl bg-indigo-50/60 border border-indigo-200 items-center"></div>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày (Check-in)</label>
@@ -674,6 +690,13 @@
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiền cọc nhận (Ghi THU)</label>
                                     <input id="bookDep" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="0" class="w-full border rounded-xl p-2 font-bold text-emerald-700">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Hình thức thu cọc (TM)</label>
+                                    <select id="bookPayMethod" class="w-full border border-emerald-300 rounded-xl p-2 font-bold bg-emerald-50/50 text-emerald-950">
+                                        <option value="TM02" selected>🏦 Chuyển khoản (TM02)</option>
+                                        <option value="TM01">💵 Tiền mặt (TM01)</option>
+                                    </select>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Mã Voucher ID</label>
@@ -6674,34 +6697,73 @@
             return Array.from(_selectedExtraRoomIds).filter(id => id && id !== primary);
         }
 
+        function renderSelectedRoomsSummary() {
+            const box = document.getElementById('selectedRoomsSummaryBox');
+            if (!box) return;
+            const primary = document.getElementById('bookRoomId')?.value || '';
+            if (!primary) {
+                box.innerHTML = `<span class="text-[10.5px] text-slate-400 italic px-1">Bấm "+ Thêm phòng" để chọn phòng</span>`;
+                return;
+            }
+            if (primary === 'FULL') {
+                box.innerHTML = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-[11px]">🏠 Nguyên căn</span>`;
+                return;
+            }
+            const extras = getSelectedExtraRoomIds();
+            const allIds = [primary, ...extras];
+            box.innerHTML = allIds.map((rid, idx) => {
+                const lbl = getRoomDisplayName(rid, false);
+                const price = getDefaultRoomUnitPrice(rid, false);
+                return `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg ${idx === 0 ? 'bg-indigo-700 text-white' : 'bg-indigo-100 text-indigo-950 border border-indigo-300'} font-extrabold text-[11px]">
+                    Phòng ${escHtml(lbl)} (${money(price)})
+                    ${idx > 0 ? `<button type="button" onclick="toggleExtraRoomChoice('${rid}', false)" class="ml-0.5 text-rose-600 hover:text-rose-800 font-black">×</button>` : ''}
+                </span>`;
+            }).join('');
+        }
+
         function onPrimaryRoomChanged() {
             const primary = document.getElementById('bookRoomId')?.value || '';
             if (primary === 'FULL') {
                 _selectedExtraRoomIds.clear();
-                document.getElementById('extraRoomsPickerBox')?.classList.add('hidden');
             } else {
                 _selectedExtraRoomIds.delete(primary);
             }
             renderExtraRoomsCheckList();
+            renderSelectedRoomsSummary();
             updateBookingPreview();
         }
 
-        function toggleExtraRoomsPicker() {
+        function openExtraRoomsPickerModal() {
             const primary = document.getElementById('bookRoomId')?.value || '';
             if (primary === 'FULL') {
                 toast('ℹ️ Đang chọn Thuê Nguyên Căn nên không cần chọn thêm phòng lẻ.');
                 return;
             }
-            const box = document.getElementById('extraRoomsPickerBox');
-            if (!box) return;
-            const willShow = box.classList.contains('hidden');
-            box.classList.toggle('hidden', !willShow);
-            if (willShow) renderExtraRoomsCheckList();
+            renderExtraRoomsCheckList();
+            document.getElementById('extraRoomsPickerModal')?.classList.remove('hidden');
+        }
+
+        function closeExtraRoomsPickerModal() {
+            document.getElementById('extraRoomsPickerModal')?.classList.add('hidden');
+            renderSelectedRoomsSummary();
+            updateBookingPreview();
+        }
+
+        function toggleExtraRoomsPicker() {
+            openExtraRoomsPickerModal();
         }
 
         function toggleExtraRoomChoice(roomId, checked) {
-            if (checked) _selectedExtraRoomIds.add(roomId);
-            else _selectedExtraRoomIds.delete(roomId);
+            const primary = document.getElementById('bookRoomId')?.value || '';
+            if (!primary && checked) {
+                document.getElementById('bookRoomId').value = roomId;
+            } else if (checked) {
+                _selectedExtraRoomIds.add(roomId);
+            } else {
+                _selectedExtraRoomIds.delete(roomId);
+            }
+            renderExtraRoomsCheckList();
+            renderSelectedRoomsSummary();
             updateBookingPreview();
         }
 
@@ -6711,28 +6773,37 @@
             const primary = document.getElementById('bookRoomId')?.value || '';
             const ci = document.getElementById('bookCheckIn')?.value || TODAY_STR;
             const co = document.getElementById('bookCheckOut')?.value || addDaysISO(ci, 1);
-            const others = (configState.rooms || []).filter(r => r.id !== primary);
-            if (!others.length) {
-                listEl.innerHTML = `<p class="text-[10px] text-slate-400 col-span-2 italic">Không có phòng khác.</p>`;
+            const allRooms = (configState.rooms || []);
+            if (!allRooms.length) {
+                listEl.innerHTML = `<p class="text-[11px] text-slate-400 col-span-2 italic">Chưa có danh sách phòng.</p>`;
                 return;
             }
-            listEl.innerHTML = others.map(r => {
+            listEl.innerHTML = allRooms.map(r => {
+                const isPrimary = (r.id === primary);
                 const isFree = (typeof isRoomFreeBetween === 'function') ? isRoomFreeBetween(r.id, ci, co, []) : true;
-                const checked = _selectedExtraRoomIds.has(r.id) && isFree;
-                if (!isFree) _selectedExtraRoomIds.delete(r.id);
-                return `<label class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg border text-[10.5px] font-bold ${isFree ? (checked ? 'bg-indigo-100 border-indigo-400 text-indigo-950' : 'bg-white border-slate-200 text-slate-800 cursor-pointer') : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed'}">
-                    <input type="checkbox" ${checked ? 'checked' : ''} ${!isFree ? 'disabled' : ''} onchange="toggleExtraRoomChoice('${r.id}', this.checked)" class="accent-indigo-600">
-                    <span class="truncate">${escHtml(getRoomDisplayName(r.id, false))} (${money(r.price)})</span>
-                    ${!isFree ? '<span class="text-[9px] text-rose-500 ml-auto">Bận</span>' : ''}
+                const checked = isPrimary || (_selectedExtraRoomIds.has(r.id) && isFree);
+                if (!isFree && !isPrimary) _selectedExtraRoomIds.delete(r.id);
+                return `<label class="flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition ${isPrimary ? 'bg-indigo-700 border-indigo-700 text-white' : (isFree ? (checked ? 'bg-indigo-50 border-indigo-500 text-indigo-950 cursor-pointer' : 'bg-white border-slate-200 text-slate-800 cursor-pointer hover:border-indigo-300') : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed')}">
+                    <input type="checkbox" ${checked ? 'checked' : ''} ${(isPrimary || !isFree) ? 'disabled' : ''} onchange="toggleExtraRoomChoice('${r.id}', this.checked)" class="w-4 h-4 accent-indigo-600">
+                    <div class="leading-tight min-w-0 flex-1">
+                        <span class="block truncate">Phòng ${escHtml(getRoomDisplayName(r.id, false))}</span>
+                        <span class="text-[10px] ${isPrimary ? 'text-indigo-100' : 'text-slate-500'} font-semibold">${money(r.price)}/đêm</span>
+                    </div>
+                    ${isPrimary ? '<span class="text-[9px] bg-white/20 px-1.5 py-0.5 rounded font-extrabold">Chính</span>' : (!isFree ? '<span class="text-[9px] text-rose-500 font-extrabold">Bận</span>' : '')}
                 </label>`;
             }).join('');
+            renderSelectedRoomsSummary();
         }
+        window.openExtraRoomsPickerModal = openExtraRoomsPickerModal;
+        window.closeExtraRoomsPickerModal = closeExtraRoomsPickerModal;
+        window.renderSelectedRoomsSummary = renderSelectedRoomsSummary;
 
         function updateBookingPreview(keepCustom) {
             const rid = document.getElementById('bookRoomId').value;
             const ci = document.getElementById('bookCheckIn').value;
             const co = document.getElementById('bookCheckOut').value;
             if (!ci || !co) return;
+            if (typeof renderSelectedRoomsSummary === 'function') renderSelectedRoomsSummary();
             const nights = calcNights(ci, co);
             const defaultUnit = getDefaultRoomUnitPrice(rid, rid === 'FULL');
             const isDir = isDirectorOnly(getCurrentStaffProfile());
@@ -6904,15 +6975,17 @@
                         }
                     }
                     if (hasDeposit) {
+                        const depAccCode = document.getElementById('bookPayMethod')?.value || 'TM02';
+                        const depPayLabel = depAccCode === 'TM01' ? 'Tiền mặt' : 'Chuyển khoản';
                         const kptCode = await recordLedgerEntry(
                             'IN',
                             'Nhận cọc',
-                            `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)})${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
+                            `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)}) • ${depPayLabel}${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
                             dep,
                             'booking',
                             docRef.id,
                             TODAY_STR,
-                            { refReceiptCode: kblCode || '' }
+                            { refReceiptCode: kblCode || '', accountCode: depAccCode, acctCode: 'DC01' }
                         );
                         if (kblCode) {
                             await saveKblReceiptRecord({
@@ -7404,14 +7477,24 @@
                 `Khách ${mask(bk.guest)} (${roomLabel}). Khoản thu trước chỉ lưu trên đơn đặt phòng để trừ ra khi Trả phòng, chưa tính vào doanh thu.`,
                 `<div class="space-y-2">
                     <p class="text-[11px] bg-sky-50 border border-sky-200 text-sky-900 p-2 rounded-xl font-semibold">Đã thu trước hiện tại: <b>${money(curPre)}</b></p>
-                    <div>
-                        <label class="text-[10px] font-bold text-slate-700 uppercase block mb-0.5">Nhập số tiền thu thêm lần này (VNĐ):</label>
-                        <input id="prepaidAddInp" type="text" inputmode="numeric" data-vnd="1" oninput="updatePrepaidQrPreview()" placeholder="400.000" class="w-full border-2 border-sky-400 rounded-xl p-2.5 font-extrabold text-sky-900 bg-white">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] font-bold text-slate-700 uppercase block mb-0.5">Số tiền thu thêm (VNĐ):</label>
+                            <input id="prepaidAddInp" type="text" inputmode="numeric" data-vnd="1" oninput="updatePrepaidQrPreview()" placeholder="400.000" class="w-full border-2 border-sky-400 rounded-xl p-2 font-extrabold text-sky-900 bg-white">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Hình thức thu (TM)</label>
+                            <select id="prepaidPayMethodInp" class="w-full border border-emerald-300 rounded-xl p-2 font-bold bg-emerald-50/50 text-emerald-950">
+                                <option value="TM02" selected>🏦 Chuyển khoản (TM02)</option>
+                                <option value="TM01">💵 Tiền mặt (TM01)</option>
+                            </select>
+                        </div>
                     </div>
                     <div id="prepaidQrPreviewBox" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1"></div>
                 </div>`,
                 async () => {
                     const addAmt = parseVndNumber(document.getElementById('prepaidAddInp')?.value || 0);
+                    const preAccCode = document.getElementById('prepaidPayMethodInp')?.value || 'TM02';
                     if (addAmt <= 0) { toast('⚠️ Nhập số tiền thu trước > 0!'); return false; }
                     const newPrepaid = curPre + addAmt;
                     const previewKblNo = getNextDocCode('KBL/', operationsList);
@@ -7422,6 +7505,7 @@
                         voucherMode: 'deposit',
                         title: 'BIÊN LAI THU TIỀN PHÒNG (THU TRƯỚC)',
                         receiptNo: previewKblNo,
+                        accountCode: preAccCode,
                         qrLabel: `Thu tien phong ${previewKblNo}`,
                         guestName: bk.guest || '',
                         phone: bk.phone || '',
@@ -7453,11 +7537,12 @@
                             'booking',
                             bk.id,
                             TODAY_STR,
-                            { refReceiptCode: realKblCode }
+                            { refReceiptCode: realKblCode, accountCode: preAccCode, acctCode: 'DC02' }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: realKblCode,
                             receiptType: 'prepaid',
+                            accountCode: preAccCode,
                             bkId: bk.id,
                             guestName: bk.guest || '',
                             phone: bk.phone || '',
@@ -7598,8 +7683,19 @@
                         <div class="flex justify-between text-[11px]"><span class="text-slate-600">Tiền phòng (${isGroupCheckIn ? `${targetGroupBks.length} phòng • ` : ''}${_ciNights} đêm):</span><b id="ciGrpRoomCostTxt">${money(_ciBase + _ciEarly)}</b></div>
                         ${_ciDep > 0 ? `<div class="flex justify-between text-[11px] text-emerald-700"><span>Đã cọc trước:</span><b id="ciGrpDepTxt">-${money(_ciDep)}</b></div>` : ''}
                         ${_ciPre > 0 ? `<div class="flex justify-between text-[11px] text-sky-700"><span>Đã thu trước:</span><b id="ciGrpPreTxt">-${money(_ciPre)}</b></div>` : ''}
-                        <label class="text-[10px] font-extrabold text-sky-900 uppercase block pt-1 border-t border-sky-200">Số tiền còn lại thu khi nhận phòng (VNĐ):</label>
-                        <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(_ciRemain)}" class="w-full border-2 border-sky-400 rounded-xl p-2.5 font-extrabold text-sky-950 bg-white">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 border-t border-sky-200">
+                            <div>
+                                <label class="text-[10px] font-extrabold text-sky-900 uppercase block mb-0.5">Số tiền còn lại thu (VNĐ):</label>
+                                <input id="checkInPrepaidInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(_ciRemain)}" class="w-full border-2 border-sky-400 rounded-xl p-2 font-extrabold text-sky-950 bg-white">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-extrabold text-emerald-800 uppercase block mb-0.5">Hình thức thu (TM)</label>
+                                <select id="ciPayMethodInp" class="w-full border border-emerald-300 rounded-xl p-2 font-bold bg-emerald-50/50 text-emerald-950">
+                                    <option value="TM02" selected>🏦 Chuyển khoản (TM02)</option>
+                                    <option value="TM01">💵 Tiền mặt (TM01)</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>`;
                  })()}`,
                 async () => {
@@ -7675,6 +7771,7 @@
                         return;
                     }
                     const addAmt = parseVndNumber(document.getElementById('checkInPrepaidInp')?.value || 0);
+                    const ciAccCode = document.getElementById('ciPayMethodInp')?.value || 'TM02';
                     const primaryCiBk = selectedCiBks[0];
                     const primaryCurPre = parseVndNumber(primaryCiBk.prepaid || 0);
                     const newPrepaidPrimary = primaryCurPre + addAmt;
@@ -7710,6 +7807,7 @@
                         voucherMode: shouldEmitKpt ? 'deposit' : 'booking',
                         title: shouldEmitKpt ? (selectedCiBks.length > 1 ? `BIÊN LAI THU TIỀN NHẬN ${selectedCiBks.length} PHÒNG` : 'BIÊN LAI THU TIỀN NHẬN PHÒNG') : 'BIÊN LAI NHẬN PHÒNG',
                         receiptNo: previewKblNo,
+                        accountCode: shouldEmitKpt ? ciAccCode : '',
                         qrLabel: shouldEmitKpt ? `Thu tien phong ${previewKblNo}` : undefined,
                         hideOtaDeductions: isOtaBk,
                         isOta: isOtaBk,
@@ -7766,12 +7864,13 @@
                                 'booking',
                                 primaryCiBk.id,
                                 TODAY_STR,
-                                { refReceiptCode: realKblCode }
+                                { refReceiptCode: realKblCode, accountCode: ciAccCode, acctCode: 'DC02' }
                             );
                         }
                         await saveKblReceiptRecord({
                             receiptCode: realKblCode,
                             receiptType: 'checkin',
+                            accountCode: ciAccCode,
                             bkId: primaryCiBk.id,
                             guestName: tempBk.guest || '',
                             phone: tempBk.phone || '',
@@ -8527,6 +8626,13 @@
                     </select>
                 </div>` : (remain > 0 ? `
                 <div class="bg-white p-3 rounded-2xl border border-slate-200 space-y-2">
+                    <div class="pb-1.5 border-b border-slate-100">
+                        <label class="text-[10px] font-bold text-emerald-800 uppercase block mb-0.5">Quỹ nhận tiền (TM):</label>
+                        <select id="coPayMethodAccount" class="w-full border border-emerald-300 rounded-xl p-2 bg-emerald-50/50 font-bold text-emerald-950">
+                            <option value="TM02" selected>🏦 Chuyển khoản ngân hàng (TM02)</option>
+                            <option value="TM01">💵 Tiền mặt tại quỹ (TM01)</option>
+                        </select>
+                    </div>
                     <label class="text-[10px] font-bold text-slate-600 uppercase block">Hình thức thanh toán:</label>
                     <select id="coPayModeSel" onchange="document.getElementById('coDebtWrap').classList.toggle('hidden', this.value !== 'debt')" class="w-full border rounded-xl p-2 bg-slate-50 font-bold text-slate-800">
                         <option value="paid">💰 Thu đủ ${money(remain)} &amp; Hoàn tất trả phòng</option>
@@ -8548,15 +8654,16 @@
             document.getElementById('btnConfirmCheckoutFull').onclick = async () => {
                 const payMode = document.getElementById('coPayModeSel')?.value || (isOta ? 'ota_receivable' : 'paid');
                 const collectorName = document.getElementById('coDebtCtrlInp')?.value.trim() || '';
+                const coAccCode = document.getElementById('coPayMethodAccount')?.value || 'TM02';
                 await executeCheckoutTransaction(bk, payMode, collectorName, () => {
                     document.getElementById('checkoutDetailModal').classList.add('hidden');
-                }, coBks.map(b => b.id));
+                }, coBks.map(b => b.id), coAccCode);
             };
 
             document.getElementById('checkoutDetailModal').classList.remove('hidden');
         }
 
-        async function executeCheckoutTransaction(bk, payMode, collectorName, onDone, targetBkIds) {
+        async function executeCheckoutTransaction(bk, payMode, collectorName, onDone, targetBkIds, coAccountCode = 'TM02') {
             const coBks = (Array.isArray(targetBkIds) && targetBkIds.length)
                 ? targetBkIds.map(id => bookingsList.find(x => x.id === id)).filter(Boolean)
                 : [bk];
@@ -8639,6 +8746,7 @@
                 voucherMode: 'checkout',
                 title: paidNowCo > 0 ? 'BIÊN LAI THU TIỀN TRẢ PHÒNG' : (isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : 'BIÊN LAI TRẢ PHÒNG (CÔNG NỢ OTA)'),
                 receiptNo: previewCoKblNo,
+                accountCode: paidNowCo > 0 ? coAccountCode : '',
                 qrLabel: paidNowCo > 0 ? `Thu tien phong ${previewCoKblNo}` : undefined,
                 debtCode: previewDebtCode,
                 hideOtaDeductions: isOta,
@@ -8722,7 +8830,7 @@
                             'invoice',
                             invCode,
                             TODAY_STR,
-                            { refReceiptCode: coKblCode, isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
+                            { refReceiptCode: coKblCode, accountCode: coAccountCode, acctCode: 'DT06', isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: coKblCode,
@@ -8775,7 +8883,7 @@
                             'invoice',
                             invCode,
                             TODAY_STR,
-                            { refReceiptCode: coKblCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
+                            { refReceiptCode: coKblCode, accountCode: coAccountCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: coKblCode,
@@ -15673,6 +15781,7 @@
                         ${data.phone ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Số điện thoại:</span><span class="font-bold text-slate-800">${escHtml(data.phone)}</span></div>` : ''}
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Phòng / Hạng:</span><span class="font-extrabold text-indigo-900 text-right">${escHtml(data.roomLabel || '-')}</span></div>
                         ${data.source ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Nguồn đặt:</span><span class="font-semibold text-slate-700">${escHtml(data.source)}</span></div>` : ''}
+                        ${data.accountCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Quỹ / Hình thức:</span><span class="font-bold text-emerald-800">${data.accountCode === 'TM01' ? '💵 Tiền mặt (TM01)' : (data.accountCode === 'TM03' ? '📱 Ví điện tử (TM03)' : '🏦 Chuyển khoản (TM02)')}</span></div>` : ''}
                         ${(data.checkIn && data.checkOut) ? `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200 space-y-0.5">
                             <span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lưu trú:</span>
                             <p class="text-[11px] font-bold text-emerald-800">🟢 Nhận phòng: <b>${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)}</b></p>
