@@ -6613,36 +6613,8 @@
                 const estRoomCost = nightsCnt * effectiveUnitPrice;
                 const otaNetRoom = isOta ? Math.max(0, estRoomCost - otaDiscount - otaCommission - otaTax) : estRoomCost;
                 const estRemain = isOta ? 0 : Math.max(0, estRoomCost - disc - dep);
-                const previewReceiptNo = getNextDocCode('KPT/');
-
-                openPaymentReceiptModal({
-                    voucherMode: dep > 0 ? 'deposit' : 'booking',
-                    title: isOta ? `BIÊN LAI ĐẶT PHÒNG OTA (${src || 'OTA'})` : (dep > 0 ? 'PHIẾU THU TIỀN CỌC ĐẶT PHÒNG' : 'BIÊN LAI XÁC NHẬN ĐẶT PHÒNG'),
-                    receiptNo: previewReceiptNo,
-                    guestName: finalGuest,
-                    phone,
-                    roomLabel,
-                    source: src || 'Trực tiếp',
-                    isOta,
-                    otaCode,
-                    otaDiscount,
-                    otaCommission,
-                    otaTax,
-                    otaNetRoom,
-                    checkIn: ci,
-                    checkOut: co,
-                    nights: nightsCnt,
-                    roomCost: estRoomCost,
-                    fnbSum: 0,
-                    disc,
-                    dep,
-                    prepaid: 0,
-                    paidNow: isOta ? 0 : dep,
-                    remain: estRemain,
-                    note,
-                    staffName: createdByName,
-                    createdAtText
-                }, async () => {
+                const hasDeposit = (dep > 0 && !isOta);
+                const doSaveBooking = async (kblCode = '') => {
                     if (matchedVoucherId) {
                         await updateDoc(pubDoc('operations', matchedVoucherId), { used: true });
                     }
@@ -6660,6 +6632,7 @@
                         note,
                         img: imgData,
                         orders: [],
+                        depositReceiptCode: kblCode || '',
                         createdByName,
                         createdByEmail,
                         createdAtText,
@@ -6676,16 +6649,32 @@
                             bkId: docRef.id
                         });
                     }
-                    if (dep > 0 && !isOta) {
-                        await recordLedgerEntry(
+                    if (hasDeposit) {
+                        const kptCode = await recordLedgerEntry(
                             'IN',
                             'Nhận cọc',
-                            `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)})`,
+                            `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)})${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
                             dep,
                             'booking',
                             docRef.id,
-                            TODAY_STR
+                            TODAY_STR,
+                            { refReceiptCode: kblCode || '' }
                         );
+                        if (kblCode) {
+                            await saveKblReceiptRecord({
+                                receiptCode: kblCode,
+                                receiptType: 'deposit',
+                                bkId: docRef.id,
+                                guestName: finalGuest,
+                                phone,
+                                roomLabel,
+                                source: src || 'Trực tiếp',
+                                amt: dep,
+                                qrContent: `Thu tien dat coc ${kblCode}`,
+                                linkedKptCode: kptCode || '',
+                                staffName: createdByName
+                            });
+                        }
                     }
 
                     const partnerObj = configState.partners.find(p => p.name === src);
@@ -6711,7 +6700,49 @@
                     calViewMonth = Number(ci.slice(5, 7));
                     openAccordion('acc-cal-matrix');
                     closeCreateBookingModal();
-                    toast(`✅ Đã đặt phòng & ghi THU tiền cọc ${money(dep)} lên đám mây!`);
+                    toast(hasDeposit
+                        ? `✅ Đã tạo Biên lai ${kblCode}, Phiếu thu cọc ${money(dep)} & lưu đặt phòng!`
+                        : `✅ Đã đặt phòng thành công (Không thu tiền cọc)!`);
+                };
+
+                // Nếu không thu tiền cọc -> bỏ qua bước biên lai KBL và phiếu thu KPT
+                if (!hasDeposit) {
+                    await doSaveBooking('');
+                    return;
+                }
+
+                const previewKblNo = getNextDocCode('KBL/', operationsList);
+                openPaymentReceiptModal({
+                    voucherMode: 'deposit',
+                    title: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
+                    receiptNo: previewKblNo,
+                    qrLabel: `Thu tien dat coc ${previewKblNo}`,
+                    guestName: finalGuest,
+                    phone,
+                    roomLabel,
+                    source: src || 'Trực tiếp',
+                    isOta,
+                    otaCode,
+                    otaDiscount,
+                    otaCommission,
+                    otaTax,
+                    otaNetRoom,
+                    checkIn: ci,
+                    checkOut: co,
+                    nights: nightsCnt,
+                    roomCost: estRoomCost,
+                    fnbSum: 0,
+                    disc,
+                    dep,
+                    prepaid: 0,
+                    paidNow: isOta ? 0 : dep,
+                    remain: estRemain,
+                    note,
+                    staffName: createdByName,
+                    createdAtText
+                }, async () => {
+                    const realKblCode = await allocateNextDocCode('KBL/');
+                    await doSaveBooking(realKblCode);
                 });
             });
         }
@@ -7067,6 +7098,21 @@
             renderRoomsTab();
             toast(`✅ Đã điều chỉnh giá phòng còn ${money(val)}/đêm & gửi thông báo vào Hộp thư Giám đốc!`);
         }
+        function updatePrepaidQrPreview() {
+            const box = document.getElementById('prepaidQrPreviewBox');
+            if (!box) return;
+            const amt = parseVndNumber(document.getElementById('prepaidAddInp')?.value || 0);
+            if (amt <= 0) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+            const kblPrev = getNextDocCode('KBL/', operationsList);
+            const qr = buildKDasarVietQR(kblPrev, amt, `Thu tien phong ${kblPrev}`);
+            box.classList.remove('hidden');
+            box.innerHTML = `
+                <p class="text-[10px] font-extrabold text-emerald-800 uppercase">Mã QR chuyển khoản (${kblPrev})</p>
+                <img src="${qr.url}" alt="VietQR" class="w-36 h-36 mx-auto object-contain rounded-lg border bg-white p-1">
+                <p class="text-[10px] font-bold text-slate-700">${money(amt)} • <i>${readMoneyVND(amt)}</i></p>
+                <p class="text-[9.5px] text-slate-500">ND: <b>${escHtml(qr.addInfo)}</b></p>`;
+        }
+
         function openRecordPrepaidModal(bkId) {
             document.getElementById('bookingDetailModal').classList.add('hidden');
             const bk = bookingsList.find(b => b.id === bkId);
@@ -7080,21 +7126,23 @@
                     <p class="text-[11px] bg-sky-50 border border-sky-200 text-sky-900 p-2 rounded-xl font-semibold">Đã thu trước hiện tại: <b>${money(curPre)}</b></p>
                     <div>
                         <label class="text-[10px] font-bold text-slate-700 uppercase block mb-0.5">Nhập số tiền thu thêm lần này (VNĐ):</label>
-                        <input id="prepaidAddInp" type="text" inputmode="numeric" data-vnd="1" placeholder="400.000" class="w-full border-2 border-sky-400 rounded-xl p-2.5 font-extrabold text-sky-900 bg-white">
+                        <input id="prepaidAddInp" type="text" inputmode="numeric" data-vnd="1" oninput="updatePrepaidQrPreview()" placeholder="400.000" class="w-full border-2 border-sky-400 rounded-xl p-2.5 font-extrabold text-sky-900 bg-white">
                     </div>
+                    <div id="prepaidQrPreviewBox" class="hidden p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1"></div>
                 </div>`,
                 async () => {
                     const addAmt = parseVndNumber(document.getElementById('prepaidAddInp')?.value || 0);
                     if (addAmt <= 0) { toast('⚠️ Nhập số tiền thu trước > 0!'); return false; }
                     const newPrepaid = curPre + addAmt;
-                    const previewReceiptNo = getNextDocCode('KPT/');
+                    const previewKblNo = getNextDocCode('KBL/', operationsList);
                     const billing = calcBookingBilling({ ...bk, prepaid: newPrepaid });
                     const staffUser = getCurrentStaffProfile();
                     const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
                     openPaymentReceiptModal({
                         voucherMode: 'deposit',
-                        title: 'PHIẾU THU TIỀN CỌC / THU TRƯỚC',
-                        receiptNo: previewReceiptNo,
+                        title: 'BIÊN LAI THU TIỀN PHÒNG (THU TRƯỚC)',
+                        receiptNo: previewKblNo,
+                        qrLabel: `Thu tien phong ${previewKblNo}`,
                         guestName: bk.guest || '',
                         phone: bk.phone || '',
                         roomLabel,
@@ -7102,6 +7150,7 @@
                         checkIn: bk.checkIn,
                         checkOut: bk.checkOut,
                         nights: billing.nights,
+                        baseRoomCost: billing.baseRoomCost,
                         roomCost: billing.roomCost,
                         fnbSum: billing.fnbSum,
                         disc: billing.disc,
@@ -7111,12 +7160,36 @@
                         remain: billing.remain,
                         note: bk.note || '',
                         staffName,
-                        createdAtText: new Date().toLocaleString('vi-VN')
+                        createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
                     }, async () => {
+                        const realKblCode = await allocateNextDocCode('KBL/');
                         await updateDoc(pubDoc('bookings', bk.id), { prepaid: newPrepaid });
                         bk.prepaid = newPrepaid;
+                        const kptCode = await recordLedgerEntry(
+                            'IN',
+                            'Thu tiền phòng (Thu trước)',
+                            `Thu trước tiền phòng ${roomLabel} - ${mask(bk.guest)} • Biên lai: ${realKblCode}`,
+                            addAmt,
+                            'booking',
+                            bk.id,
+                            TODAY_STR,
+                            { refReceiptCode: realKblCode }
+                        );
+                        await saveKblReceiptRecord({
+                            receiptCode: realKblCode,
+                            receiptType: 'prepaid',
+                            bkId: bk.id,
+                            guestName: bk.guest || '',
+                            phone: bk.phone || '',
+                            roomLabel,
+                            source: bk.source || 'Trực tiếp',
+                            amt: addAmt,
+                            qrContent: `Thu tien phong ${realKblCode}`,
+                            linkedKptCode: kptCode || '',
+                            staffName
+                        });
                         renderRoomsTab();
-                        toast(`✅ Đã ghi nhận thu trước +${money(addAmt)} (Tổng thu trước: ${money(newPrepaid)}) — chưa ghi doanh thu!`);
+                        toast(`✅ Đã lập Biên lai ${realKblCode} & Phiếu thu ${kptCode} (+${money(addAmt)})!`);
                     });
                 }
             );
@@ -7999,11 +8072,14 @@
             const hasNewDebt = (isOtaReceivable && otaNetRoom > 0) || (isDebt && remain > 0);
             const previewDebtCode = hasNewDebt ? getNextDocCode('KCN/', operationsList) : '';
 
+            const previewCoKblNo = paidNowCo > 0 ? getNextDocCode('KBL/', operationsList) : previewInvCode;
             openPaymentReceiptModal({
                 voucherMode: 'checkout',
-                title: isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : (isOtaReceivable ? 'BIÊN LAI TRẢ PHÒNG (CÔNG NỢ OTA)' : 'PHIẾU THU THANH TOÁN TRẢ PHÒNG'),
-                receiptNo: previewInvCode,
+                title: paidNowCo > 0 ? 'BIÊN LAI THU TIỀN TRẢ PHÒNG' : (isDebt && remain > 0 ? 'BIÊN LAI TRẢ PHÒNG (GHI NỢ)' : 'BIÊN LAI TRẢ PHÒNG (CÔNG NỢ OTA)'),
+                receiptNo: previewCoKblNo,
+                qrLabel: paidNowCo > 0 ? `Thu tien phong ${previewCoKblNo}` : undefined,
                 debtCode: previewDebtCode,
+                hideOtaDeductions: isOta,
                 guestName: bk.guest || '',
                 phone: bk.phone || '',
                 roomLabel,
@@ -8074,7 +8150,32 @@
                         });
                     }
                     if (otaLocalExtra > 0) {
-                        await recordLedgerEntry('IN', 'Thu phí dịch vụ tại quầy', `Thu phí DV check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, otaLocalExtra, 'invoice', invCode, TODAY_STR);
+                        const coKblCode = await allocateNextDocCode('KBL/');
+                        const kptCode = await recordLedgerEntry(
+                            'IN',
+                            'Thu phí dịch vụ tại quầy',
+                            `Thu check-out OTA ${roomLabel} - ${mask(bk.guest)} (${invCode}) • Phòng gốc: ${money(baseRoomCost)}, Giảm OTA: -${money(otaDiscount)}, HH: -${money(otaCommission)}, Thuế: -${money(otaTax)}, Thực nhận OTA: ${money(otaNetRoom)} • Biên lai: ${coKblCode}`,
+                            otaLocalExtra,
+                            'invoice',
+                            invCode,
+                            TODAY_STR,
+                            { refReceiptCode: coKblCode, isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
+                        );
+                        await saveKblReceiptRecord({
+                            receiptCode: coKblCode,
+                            receiptType: 'checkout_ota',
+                            bkId: bk.id,
+                            guestName: bk.guest || '',
+                            phone: bk.phone || '',
+                            roomLabel,
+                            source: bk.source || 'OTA',
+                            amt: otaLocalExtra,
+                            qrContent: `Thu tien phong ${coKblCode}`,
+                            linkedKptCode: kptCode || '',
+                            linkedInvCode: invCode,
+                            hideOtaDeductions: true,
+                            staffName: coStaffName
+                        });
                     }
                 } else if (isDebt && remain > 0) {
                     const debtCode = await allocateNextDocCode('KCN/');
@@ -8102,7 +8203,32 @@
                 } else if (!isDebt && remain > 0) {
                     const paidAmt = isOta ? (otaNetRoom + otaLocalExtra) : remain;
                     if (paidAmt > 0) {
-                        await recordLedgerEntry('IN', 'Thu trả phòng', `Thu thanh toán check-out ${roomLabel} - ${mask(bk.guest)} (${invCode})`, paidAmt, 'invoice', invCode, TODAY_STR);
+                        const coKblCode = await allocateNextDocCode('KBL/');
+                        const kptCode = await recordLedgerEntry(
+                            'IN',
+                            'Thu trả phòng',
+                            `Thu thanh toán check-out ${roomLabel} - ${mask(bk.guest)} (${invCode}) • Biên lai: ${coKblCode}`,
+                            paidAmt,
+                            'invoice',
+                            invCode,
+                            TODAY_STR,
+                            { refReceiptCode: coKblCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
+                        );
+                        await saveKblReceiptRecord({
+                            receiptCode: coKblCode,
+                            receiptType: 'checkout',
+                            bkId: bk.id,
+                            guestName: bk.guest || '',
+                            phone: bk.phone || '',
+                            roomLabel,
+                            source: bk.source || 'Trực tiếp',
+                            amt: paidAmt,
+                            qrContent: `Thu tien phong ${coKblCode}`,
+                            linkedKptCode: kptCode || '',
+                            linkedInvCode: invCode,
+                            hideOtaDeductions: isOta,
+                            staffName: coStaffName
+                        });
                     }
                 }
 
@@ -11705,7 +11831,25 @@
                         ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
                         <div class="flex justify-between pt-1 border-t border-purple-200 font-extrabold text-purple-950"><span>Phải thu về (Net):</span><b>${money(d.amt)}</b></div>
                     </div>` : `<p class="font-extrabold text-rose-700">Số tiền nợ: ${money(d.amt)}</p>`}
-                    ${d.paid ? `<p class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">✅ Đã nhận tiền về: ${money(d.paidAmt || d.amt)} (${d.paidDate ? fmtVNDate(d.paidDate) : ''})</p>` : ''}
+                    ${d.paid ? `
+                        <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 space-y-1">
+                            <p class="font-bold">✅ Đã nhận tiền về: ${money(d.paidAmt || d.amt)} (${d.paidDate ? fmtVNDate(d.paidDate) : ''})</p>
+                            ${d.bankRefCode ? `<p class="text-[11px]"><b>Mã chuyển khoản NH:</b> <span class="font-mono font-extrabold text-indigo-800">${escHtml(d.bankRefCode)}</span></p>` : ''}
+                            ${d.paidReceiptImg ? `<img src="${d.paidReceiptImg}" class="w-full max-h-48 object-contain rounded-lg border bg-white mt-1">` : ''}
+                        </div>
+                    ` : `
+                        <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-2">
+                            <p class="font-extrabold text-[10px] uppercase text-amber-900">Xác nhận nhận tiền công nợ (Tra soát ngân hàng)</p>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Mã chuyển khoản / Mã GD ngân hàng:</label>
+                                <input id="debtBankRefInp" type="text" placeholder="VD: FT26352099123..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-mono font-bold text-xs">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 block mb-0.5">Gửi ảnh nhận tiền (chuyển khoản ngân hàng):</label>
+                                <input id="debtReceiptImgInp" type="file" accept="image/*" class="w-full text-[11px] bg-white border border-slate-300 rounded-xl p-1.5">
+                            </div>
+                        </div>
+                    `}
                 </div>
             `;
             if (!d.paid) {
@@ -11713,7 +11857,33 @@
                     isOtaDebt ? `🌐 Chi Tiết Công Nợ ${d.source || 'OTA'}` : '👤 Chi Tiết Khách Nợ',
                     `Xác nhận nhận tiền về khi ${isOtaDebt ? (d.source || 'OTA') + ' chuyển khoản thanh toán đơn ' + (d.otaCode || '') : 'khách thanh toán nợ'}:`,
                     detailHtml,
-                    async () => { await markDebtPaid(d.id); }
+                    async () => {
+                        const bankRefCode = String(document.getElementById('debtBankRefInp')?.value || '').trim();
+                        const imgFile = document.getElementById('debtReceiptImgInp')?.files?.[0] || null;
+                        let receiptImg = '';
+                        if (imgFile) {
+                            receiptImg = await new Promise(res => {
+                                const fr = new FileReader();
+                                fr.onload = () => {
+                                    const im = new Image();
+                                    im.onload = () => {
+                                        const c = document.createElement('canvas');
+                                        const maxW = 900;
+                                        const s = im.width > maxW ? (maxW / im.width) : 1;
+                                        c.width = Math.round(im.width * s);
+                                        c.height = Math.round(im.height * s);
+                                        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                                        res(c.toDataURL('image/jpeg', 0.72));
+                                    };
+                                    im.onerror = () => res('');
+                                    im.src = fr.result;
+                                };
+                                fr.onerror = () => res('');
+                                fr.readAsDataURL(imgFile);
+                            });
+                        }
+                        await markDebtPaid(d.id, { bankRefCode, receiptImg });
+                    }
                 );
             } else {
                 openActionModal(
@@ -11725,9 +11895,11 @@
             }
         }
 
-        async function markDebtPaid(debtId) {
+        async function markDebtPaid(debtId, proof = {}) {
             const d = operationsList.find(x => x.id === debtId);
             if (!d || d.paid) return;
+            const bankRefCode = String(proof.bankRefCode || '').trim();
+            const receiptImg = proof.receiptImg || '';
             const isOtaDebt = d.debtType === 'ota';
             const user = getCurrentStaffProfile();
             const staffName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
@@ -11750,17 +11922,19 @@
                 await updateDoc(pubDoc('operations', debtId), {
                     paid: true,
                     paidDate: TODAY_STR,
-                    paidAmt: Number(d.amt || 0)
+                    paidAmt: Number(d.amt || 0),
+                    bankRefCode,
+                    paidReceiptImg: receiptImg
                 });
                 await recordLedgerEntry(
                     'IN',
                     isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu nợ khách',
-                    isOtaDebt ? `Thu từ công nợ ${debtCode} — ${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''} - ${d.guest}` : `Thu từ công nợ ${debtCode} — Khách: ${d.guest}`,
+                    `${isOtaDebt ? `Thu từ công nợ ${debtCode} — ${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''} - ${d.guest}` : `Thu từ công nợ ${debtCode} — Khách: ${d.guest}`}${bankRefCode ? ` • Mã CK: ${bankRefCode}` : ''}`,
                     d.amt,
                     'debt',
                     debtId,
                     TODAY_STR,
-                    { refDebtCode: debtCode }
+                    { refDebtCode: debtCode, bankRefCode, photo: receiptImg }
                 );
                 await notifyDirectorDebtPaid({
                     debtCode,
@@ -14657,6 +14831,76 @@
         let currentPaymentReceiptData = null;
         let currentPaymentReceiptConfirmCb = null;
 
+        function readMoneyVND(num) {
+            const n = Math.round(Math.abs(Number(num) || 0));
+            if (n === 0) return 'Không đồng';
+            const digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+            const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ', 'triệu tỷ'];
+            const readThree = (x, showZeroHundred) => {
+                const tr = Math.floor(x / 100);
+                const ch = Math.floor((x % 100) / 10);
+                const dv = x % 10;
+                let s = '';
+                if (tr > 0 || showZeroHundred) s += digits[tr] + ' trăm';
+                if (ch > 1) {
+                    s += (s ? ' ' : '') + digits[ch] + ' mươi';
+                    if (dv === 1) s += ' mốt';
+                    else if (dv === 4) s += ' tư';
+                    else if (dv === 5) s += ' lăm';
+                    else if (dv > 0) s += ' ' + digits[dv];
+                } else if (ch === 1) {
+                    s += (s ? ' ' : '') + 'mười';
+                    if (dv === 5) s += ' lăm';
+                    else if (dv > 0) s += ' ' + digits[dv];
+                } else if (dv > 0) {
+                    if (s) s += ' lẻ';
+                    s += (s ? ' ' : '') + digits[dv];
+                }
+                return s;
+            };
+            const groups = [];
+            let tmp = n;
+            while (tmp > 0) { groups.push(tmp % 1000); tmp = Math.floor(tmp / 1000); }
+            const parts = [];
+            for (let i = groups.length - 1; i >= 0; i--) {
+                const g = groups[i];
+                if (g > 0) {
+                    const showZero = i < groups.length - 1;
+                    parts.push(readThree(g, showZero) + (units[i] ? ' ' + units[i] : ''));
+                }
+            }
+            const res = parts.join(' ').trim();
+            return res.charAt(0).toUpperCase() + res.slice(1) + ' đồng chẵn';
+        }
+
+        async function saveKblReceiptRecord(meta) {
+            if (!db) return '';
+            const nowObj = new Date();
+            const receiptCode = meta.receiptCode || await allocateNextDocCode('KBL/');
+            await addDoc(pubCol('operations'), {
+                kind: 'receipt_kbl',
+                docCode: receiptCode,
+                receiptType: meta.receiptType || 'payment',
+                bkId: meta.bkId || '',
+                guestName: meta.guestName || '',
+                phone: meta.phone || '',
+                roomLabel: meta.roomLabel || '',
+                source: meta.source || 'Trực tiếp',
+                amt: Math.max(0, Number(meta.amt || 0)),
+                amtWords: readMoneyVND(meta.amt || 0),
+                qrContent: meta.qrContent || '',
+                linkedKptCode: meta.linkedKptCode || '',
+                linkedInvCode: meta.linkedInvCode || '',
+                hideOtaDeductions: !!meta.hideOtaDeductions,
+                date: TODAY_STR,
+                by: meta.staffName || 'Nhân sự',
+                createdAt: nowObj.toISOString(),
+                createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                createdAtMs: nowObj.getTime()
+            });
+            return receiptCode;
+        }
+
         function buildUnifiedDocHeaderHtml(docNo, issuedDateText, issuedDateTimeText, titleText, titleColorCls = 'text-slate-900', extraBadgeHtml = '') {
             const brand = configState?.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '', logo: '' };
             const nowObj = new Date();
@@ -14783,7 +15027,19 @@
                         </div>` : `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lập phiếu:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span></div>`}
                     </div>
 
-                    ${data.isOta ? `
+                    ${(data.isOta && data.hideOtaDeductions) ? `
+                    <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
+                        <div class="flex justify-between"><span class="text-slate-600">Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
+                        ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
+                        ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
+                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">+${money(data.fnbSum)}</span></div>` : ''}
+                        ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thanh toán trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
+                        <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
+                            <span class="font-extrabold text-slate-900 uppercase text-[11px]">Số tiền phải thanh toán thêm:</span>
+                            <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
+                        </div>
+                        ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
+                    </div>` : (data.isOta ? `
                     <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1 text-xs">
                         <span class="text-[10px] font-extrabold text-purple-900 uppercase block">🌐 Đối soát sàn OTA (${escHtml(data.source || 'OTA')}${data.otaCode ? ` • #${escHtml(data.otaCode)}` : ''})</span>
                         <div class="flex justify-between"><span class="text-slate-600">Giá phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
@@ -14804,6 +15060,7 @@
                             <span class="font-extrabold text-slate-900 uppercase text-[11px]">Khách thanh toán tại quầy:</span>
                             <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
                         </div>
+                        ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
                     </div>` : `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
                         <div class="flex justify-between"><span class="text-slate-600">Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>
@@ -14817,8 +15074,9 @@
                             <span class="font-extrabold text-slate-900 uppercase text-[11px]">Số tiền thu lần này:</span>
                             <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
                         </div>
+                        ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
                         ${(data.remain || 0) > 0 ? `<div class="flex justify-between items-center"><span class="font-bold text-rose-700 text-[11px]">Còn phải thanh toán:</span><span class="font-extrabold text-rose-700">${money(data.remain)}</span></div>` : ''}
-                    </div>` }
+                    </div>`) }
                     ${ordersHtml}
                     ${noteHtml}
                 `;
@@ -16285,6 +16543,24 @@ ${detailText}`,
                 });
             });
 
+            (operationsList || []).filter(o => o.kind === 'receipt_kbl').forEach(r => {
+                const dateISO = r.date || (r.createdAt ? String(r.createdAt).slice(0, 10) : '');
+                docs.push({
+                    tabKey: 'KBL',
+                    typeLabel: 'Biên Lai Thu Tiền',
+                    code: r.docCode || `KBL/#${String(r.id || '').slice(-5).toUpperCase()}`,
+                    dateISO,
+                    dateDisplay: fmtVNDate(dateISO) || r.createdAtText || '-',
+                    content: `${r.guestName || '-'} • ${r.roomLabel || '-'}${r.linkedKptCode ? ` • PT: ${r.linkedKptCode}` : ''}`,
+                    shortContent: `${r.guestName || '-'} (${r.roomLabel || '-'})`,
+                    amountText: money(r.amt || 0),
+                    amountCls: 'text-emerald-700',
+                    statusText: r.linkedKptCode ? `Phiếu thu: ${r.linkedKptCode}` : '',
+                    sortMs: Number(r.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
+                    rawId: r.id
+                });
+            });
+
             (operationsList || []).filter(o => o.kind === 'approval' && o.isProposalReq).forEach(p => {
                 const dateISO = p.date || (p.createdAt ? String(p.createdAt).slice(0, 10) : '');
                 const isApp = p.status === 'approved' || (p.done && p.status !== 'rejected');
@@ -16358,6 +16634,7 @@ ${detailText}`,
 
             const tabDefs = [
                 { key: 'all', label: '📋 Tất cả' },
+                { key: 'KBL', label: '🧾 Biên Lai Thu Tiền' },
                 { key: 'KPT', label: '💰 Phiếu Thu' },
                 { key: 'KPC', label: '💸 Phiếu Chi' },
                 { key: 'KCN', label: '📑 Phiếu Công Nợ' },
@@ -17338,6 +17615,9 @@ ${detailText}`,
 
         Object.assign(window, {
             hideToast,
+            readMoneyVND,
+            saveKblReceiptRecord,
+            updatePrepaidQrPreview,
             buildUnifiedDocHeaderHtml,
             openPartnerListModal,
             closePartnerListModal,
