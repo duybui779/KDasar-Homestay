@@ -6734,6 +6734,7 @@
         }
 
         function openExtraRoomsPickerModal() {
+            ensureBookRoomSelectOptions();
             const primary = document.getElementById('bookRoomId')?.value || '';
             if (primary === 'FULL') {
                 toast('ℹ️ Đang chọn Thuê Nguyên Căn nên không cần chọn thêm phòng lẻ.');
@@ -6753,14 +6754,44 @@
             openExtraRoomsPickerModal();
         }
 
+        function ensureBookRoomSelectOptions() {
+            const sel = document.getElementById('bookRoomId');
+            if (!sel) return;
+            const curVal = sel.value || '';
+            const rooms = configState.rooms || [];
+            const hasAll = rooms.length > 0 && rooms.every(r => Array.from(sel.options).some(o => o.value === r.id));
+            if (!hasAll) {
+                sel.innerHTML = rooms.map(r => `<option value="${escHtml(r.id)}">${escHtml(getRoomDisplayName(r.id, false))}</option>`).join('') +
+                    `<option value="FULL">${escHtml(configState.fullHomeName || 'Nguyên căn')}</option>`;
+                if (curVal && Array.from(sel.options).some(o => o.value === curVal)) sel.value = curVal;
+                else sel.value = '';
+            }
+        }
+
         function toggleExtraRoomChoice(roomId, checked) {
-            const primary = document.getElementById('bookRoomId')?.value || '';
-            if (!primary && checked) {
-                document.getElementById('bookRoomId').value = roomId;
-            } else if (checked) {
-                _selectedExtraRoomIds.add(roomId);
+            ensureBookRoomSelectOptions();
+            const sel = document.getElementById('bookRoomId');
+            const primary = sel?.value || '';
+            if (checked) {
+                if (!primary && sel) {
+                    sel.value = roomId;
+                    if (sel.value !== roomId) _selectedExtraRoomIds.add(roomId);
+                } else if (roomId !== primary) {
+                    _selectedExtraRoomIds.add(roomId);
+                }
             } else {
-                _selectedExtraRoomIds.delete(roomId);
+                if (roomId === primary && sel) {
+                    const nextExtras = Array.from(_selectedExtraRoomIds).filter(id => id && id !== roomId);
+                    if (nextExtras.length) {
+                        const nextPrimary = nextExtras[0];
+                        _selectedExtraRoomIds.delete(nextPrimary);
+                        sel.value = nextPrimary;
+                    } else {
+                        sel.value = '';
+                    }
+                } else {
+                    _selectedExtraRoomIds.delete(roomId);
+                }
             }
             renderExtraRoomsCheckList();
             renderSelectedRoomsSummary();
@@ -6784,7 +6815,7 @@
                 const checked = isPrimary || (_selectedExtraRoomIds.has(r.id) && isFree);
                 if (!isFree && !isPrimary) _selectedExtraRoomIds.delete(r.id);
                 return `<label class="flex items-center gap-2 p-2.5 rounded-xl border-2 text-xs font-bold transition ${isPrimary ? 'bg-indigo-700 border-indigo-700 text-white' : (isFree ? (checked ? 'bg-indigo-50 border-indigo-500 text-indigo-950 cursor-pointer' : 'bg-white border-slate-200 text-slate-800 cursor-pointer hover:border-indigo-300') : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed')}">
-                    <input type="checkbox" ${checked ? 'checked' : ''} ${(isPrimary || !isFree) ? 'disabled' : ''} onchange="toggleExtraRoomChoice('${r.id}', this.checked)" class="w-4 h-4 accent-indigo-600">
+                    <input type="checkbox" ${checked ? 'checked' : ''} ${(!isFree && !isPrimary) ? 'disabled' : ''} onchange="toggleExtraRoomChoice('${r.id}', this.checked)" class="w-4 h-4 accent-indigo-600">
                     <div class="leading-tight min-w-0 flex-1">
                         <span class="block truncate">Phòng ${escHtml(getRoomDisplayName(r.id, false))}</span>
                         <span class="text-[10px] ${isPrimary ? 'text-indigo-100' : 'text-slate-500'} font-semibold">${money(r.price)}/đêm</span>
