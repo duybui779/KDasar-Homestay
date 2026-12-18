@@ -6878,7 +6878,28 @@
             document.getElementById('dayDetailModal').classList.add('hidden');
             pickCalendarSlot(roomId, dateStr);
         }
+        function ensureBookSourceSelectOptions() {
+            const srcSel = document.getElementById('bookSource');
+            if (!srcSel) return;
+            const prevSrc = srcSel.value;
+            const partners = (Array.isArray(configState?.partners) && configState.partners.length)
+                ? configState.partners
+                : (Array.isArray(CLEAN_DEFAULT_CONFIG?.partners) && CLEAN_DEFAULT_CONFIG.partners.length
+                    ? CLEAN_DEFAULT_CONFIG.partners
+                    : [
+                        { name: 'Trực tiếp', rate: 0 },
+                        { name: 'Booking.com', rate: 15 },
+                        { name: 'Agoda', rate: 15 },
+                        { name: 'Airbnb', rate: 15 },
+                        { name: 'Traveloka', rate: 15 }
+                    ]);
+            srcSel.innerHTML = partners.map(p => `<option value="${p.name}">${p.name} (${p.rate > 0 ? 'Treo ' + p.rate + '%' : '0%'})</option>`).join('');
+            if (prevSrc && partners.some(p => p.name === prevSrc)) srcSel.value = prevSrc;
+            else if (partners.length) srcSel.value = partners[0].name;
+        }
         function openCreateBookingModal() {
+            if (typeof ensureBookRoomSelectOptions === 'function') ensureBookRoomSelectOptions();
+            ensureBookSourceSelectOptions();
             if (!document.getElementById('bookCheckIn').value) document.getElementById('bookCheckIn').value = TODAY_STR;
             if (!document.getElementById('bookCheckOut').value) document.getElementById('bookCheckOut').value = addDaysISO(TODAY_STR, 1);
             updateBookingPreview();
@@ -8670,10 +8691,7 @@
             sel.innerHTML = opts;
             if (prevVal && (prevVal === 'FULL' || configState.rooms.some(r => r.id === prevVal))) sel.value = prevVal;
 
-            const srcSel = document.getElementById('bookSource');
-            const prevSrc = srcSel.value;
-            srcSel.innerHTML = configState.partners.map(p => `<option value="${p.name}">${p.name} (${p.rate > 0 ? 'Treo ' + p.rate + '%' : '0%'})</option>`).join('');
-            if (prevSrc && configState.partners.some(p => p.name === prevSrc)) srcSel.value = prevSrc;
+            ensureBookSourceSelectOptions();
 
             const user = getCurrentStaffProfile();
             const isDir = isDirectorOnly(user);
