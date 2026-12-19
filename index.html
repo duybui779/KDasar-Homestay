@@ -4074,11 +4074,69 @@
         }
 
         // ================= LẮNG NGHE DỮ LIỆU FIRESTORE REALTIME =================
+        let _firestoreUnsubs = [];
+        let _lastListenerAuthUid = '';
+        let _forceSyncRunning = false;
+
+        function detachFirestoreListeners() {
+            while (_firestoreUnsubs.length) {
+                const unsub = _firestoreUnsubs.pop();
+                try { if (typeof unsub === 'function') unsub(); } catch (e) {}
+            }
+            listenersAttached = false;
+        }
+
+        function restartFirestoreListeners() {
+            detachFirestoreListeners();
+            attachFirestoreListeners();
+        }
+
+        async function forceSyncInternalCollections() {
+            if (!db || !isInternalSession || _forceSyncRunning) return;
+            _forceSyncRunning = true;
+            try {
+                const [bkSnap, fnbSnap, ledSnap, opSnap, invSnap, stSnap] = await Promise.all([
+                    getDocs(pubCol('bookings')),
+                    getDocs(pubCol('fnb_items')),
+                    getDocs(pubCol('ledger')),
+                    getDocs(pubCol('operations')),
+                    getDocs(pubCol('invoices')),
+                    getDocs(pubCol('staff'))
+                ]);
+                bookingsList = bkSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                fnbList = fnbSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                ledgerList = ledSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                operationsList = opSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                invoicesList = invSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                staffList = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+                renderInternalApp();
+            } catch (err) {
+                console.warn('forceSyncInternalCollections:', err?.code || err?.message);
+            } finally {
+                _forceSyncRunning = false;
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && isInternalSession && db) {
+                restartFirestoreListeners();
+                forceSyncInternalCollections();
+            }
+        });
+        window.addEventListener('online', () => {
+            if (isInternalSession && db) {
+                restartFirestoreListeners();
+                forceSyncInternalCollections();
+            }
+        });
+
         function attachFirestoreListeners() {
             if (!db || listenersAttached) return;
             listenersAttached = true;
+            const regSub = (unsub) => { if (typeof unsub === 'function') _firestoreUnsubs.push(unsub); return unsub; };
 
-            onSnapshot(cfgDocRef(), snap => {
+            regSub(onSnapshot(cfgDocRef(), snap => {
                 cloudWebLoaded = true;
                 if (snap.exists()) {
                     const data = snap.data();
@@ -4113,81 +4171,81 @@
                 cloudWebLoaded = true;
                 renderPublicWebsite();
                 console.warn('Snapshot config:', err.code || err.message);
-            });
+            }));
 
-            onSnapshot(pubCol('web_media'), snap => {
+            regSub(onSnapshot(pubCol('web_media'), snap => {
                 cloudWebLoaded = true;
                 snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
                 schedulePublicRender();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
-            }, err => console.warn('Snapshot web_media:', err.code || err.message));
+            }, err => console.warn('Snapshot web_media:', err.code || err.message)));
 
-            onSnapshot(pubCol('web_rooms'), snap => {
+            regSub(onSnapshot(pubCol('web_rooms'), snap => {
                 cloudWebLoaded = true;
                 webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
                 schedulePublicRender();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
-            }, err => console.warn('Snapshot web_rooms:', err.code || err.message));
+            }, err => console.warn('Snapshot web_rooms:', err.code || err.message)));
 
-            onSnapshot(pubCol('web_gallery'), snap => {
+            regSub(onSnapshot(pubCol('web_gallery'), snap => {
                 cloudWebLoaded = true;
                 webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
                 schedulePublicRender();
                 if (isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
-            }, err => console.warn('Snapshot web_gallery:', err.code || err.message));
+            }, err => console.warn('Snapshot web_gallery:', err.code || err.message)));
 
-            onSnapshot(pubCol('bookings'), snap => {
+            regSub(onSnapshot(pubCol('bookings'), snap => {
                 bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender(20);
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
-            }, err => console.warn('Snapshot bookings:', err.code || err.message));
+            }, err => console.warn('Snapshot bookings:', err.code || err.message)));
 
-            onSnapshot(pubCol('ledger'), snap => {
+            regSub(onSnapshot(pubCol('ledger'), snap => {
                 ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot ledger:', err.code || err.message));
+            }, err => console.warn('Snapshot ledger:', err.code || err.message)));
 
-            onSnapshot(pubCol('fnb_items'), snap => {
+            regSub(onSnapshot(pubCol('fnb_items'), snap => {
                 fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender(20);
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
-            }, err => console.warn('Snapshot fnb_items:', err.code || err.message));
+            }, err => console.warn('Snapshot fnb_items:', err.code || err.message)));
 
-            onSnapshot(pubCol('fnb_purchases'), snap => {
+            regSub(onSnapshot(pubCol('fnb_purchases'), snap => {
                 fnbPurchasesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot fnb_purchases:', err.code || err.message));
+            }, err => console.warn('Snapshot fnb_purchases:', err.code || err.message)));
 
-            onSnapshot(pubCol('fnb_movements'), snap => {
+            regSub(onSnapshot(pubCol('fnb_movements'), snap => {
                 fnbMovementsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot fnb_movements:', err.code || err.message));
+            }, err => console.warn('Snapshot fnb_movements:', err.code || err.message)));
 
-            onSnapshot(pubCol('fnb_logs'), snap => {
+            regSub(onSnapshot(pubCol('fnb_logs'), snap => {
                 fnbLogsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot fnb_logs:', err.code || err.message));
+            }, err => console.warn('Snapshot fnb_logs:', err.code || err.message)));
 
-            onSnapshot(pubCol('custom_fin_categories'), snap => {
+            regSub(onSnapshot(pubCol('custom_fin_categories'), snap => {
                 customFinCategoriesList = snap.docs.map(d => ({ id: d.id, ...d.data(), isCustom: true }));
                 const modalOpen = !document.getElementById('finCategoryModal')?.classList.contains('hidden');
                 if (modalOpen && typeof renderFinCategoryContent === 'function') renderFinCategoryContent();
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot custom_fin_categories:', err.code || err.message));
+            }, err => console.warn('Snapshot custom_fin_categories:', err.code || err.message)));
 
-            onSnapshot(pubDoc('audit_settings', 'config'), snap => {
+            regSub(onSnapshot(pubDoc('audit_settings', 'config'), snap => {
                 if (snap.exists() && typeof applyAiAuditSettingsData === 'function') {
                     applyAiAuditSettingsData(snap.data() || {});
                 }
-            }, err => console.warn('Snapshot audit_settings:', err.code || err.message));
+            }, err => console.warn('Snapshot audit_settings:', err.code || err.message)));
 
-            onSnapshot(pubCol('audit_rules'), snap => {
+            regSub(onSnapshot(pubCol('audit_rules'), snap => {
                 if (typeof _aiAuditRules !== 'undefined') {
                     _aiAuditRules = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     _aiAuditRules.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -4198,9 +4256,9 @@
                         if (typeof runAiAuditScan === 'function') runAiAuditScan();
                     }
                 }
-            }, err => console.warn('Snapshot audit_rules:', err.code || err.message));
+            }, err => console.warn('Snapshot audit_rules:', err.code || err.message)));
 
-            onSnapshot(pubCol('audit_exceptions'), snap => {
+            regSub(onSnapshot(pubCol('audit_exceptions'), snap => {
                 if (typeof _aiAuditExceptions !== 'undefined') {
                     _aiAuditExceptions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                     _aiAuditExceptions.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
@@ -4211,39 +4269,39 @@
                         if (typeof runAiAuditScan === 'function') runAiAuditScan();
                     }
                 }
-            }, err => console.warn('Snapshot audit_exceptions:', err.code || err.message));
+            }, err => console.warn('Snapshot audit_exceptions:', err.code || err.message)));
 
-            onSnapshot(pubCol('invoices'), snap => {
+            regSub(onSnapshot(pubCol('invoices'), snap => {
                 invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot invoices:', err.code || err.message));
+            }, err => console.warn('Snapshot invoices:', err.code || err.message)));
 
-            onSnapshot(pubCol('staff'), snap => {
+            regSub(onSnapshot(pubCol('staff'), snap => {
                 staffList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession) {
                     ensureLoggedStaffProfileExists();
                     scheduleInternalRender();
                 }
-            }, err => console.warn('Snapshot staff:', err.code || err.message));
+            }, err => console.warn('Snapshot staff:', err.code || err.message)));
 
-            onSnapshot(pubCol('operations'), snap => {
+            regSub(onSnapshot(pubCol('operations'), snap => {
                 operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 scheduleInternalRender();
-            }, err => console.warn('Snapshot operations:', err.code || err.message));
+            }, err => console.warn('Snapshot operations:', err.code || err.message)));
 
-            onSnapshot(pubCol('web_analytics'), snap => {
+            regSub(onSnapshot(pubCol('web_analytics'), snap => {
                 analyticsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (isInternalSession && activeTab === 'fin' && canSeeWebAnalytics(getCurrentStaffProfile())) {
                     renderAnalyticsSection();
                 }
-            }, err => console.warn('Snapshot analytics:', err.code || err.message));
+            }, err => console.warn('Snapshot analytics:', err.code || err.message)));
 
-            onSnapshot(pubCol('payroll_snapshots'), snap => {
+            regSub(onSnapshot(pubCol('payroll_snapshots'), snap => {
                 const next = {};
                 snap.docs.forEach(d => { next[d.id] = { id: d.id, ...d.data() }; });
                 payrollSnapshots = next;
                 if (isInternalSession && activeTab === 'fin') renderWelfareSection('welfareContainer');
-            }, err => console.warn('Snapshot payroll_snapshots:', err.code || err.message));
+            }, err => console.warn('Snapshot payroll_snapshots:', err.code || err.message)));
         }
 
         // ================= THỐNG KÊ LƯỢT TRUY CẬP, LƯỢT NHẤP & IP KHU VỰC (AN TOÀN MỌI THIẾT BỊ) =================
@@ -4373,14 +4431,25 @@
             if (!auth) return;
 
             onAuthStateChanged(auth, async (user) => {
+                const nextUid = user?.uid || '';
+                const authChanged = nextUid !== _lastListenerAuthUid;
                 firebaseUser = user;
                 if (user && !user.isAnonymous && user.email) {
                     isInternalSession = true;
+                    if (authChanged) {
+                        _lastListenerAuthUid = nextUid;
+                        restartFirestoreListeners();
+                    }
                     updatePublicAdminQuickTools();
+                    await forceSyncInternalCollections();
                     await ensureLoggedStaffProfileExists();
                     openInternalAppView();
                 } else {
                     isInternalSession = false;
+                    if (authChanged) {
+                        _lastListenerAuthUid = nextUid;
+                        restartFirestoreListeners();
+                    }
                     updatePublicAdminQuickTools();
                 }
             });
@@ -4549,11 +4618,15 @@
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đăng nhập...</span>';
 
             try {
-                await signInWithEmailAndPassword(auth, email, pass);
+                const cred = await signInWithEmailAndPassword(auth, email, pass);
+                firebaseUser = cred?.user || auth.currentUser;
+                _lastListenerAuthUid = firebaseUser?.uid || '';
                 isInternalSession = true;
+                restartFirestoreListeners();
                 closeLoginModal();
                 document.getElementById('fbLoginPass').value = '';
                 updatePublicAdminQuickTools();
+                await forceSyncInternalCollections();
                 await ensureLoggedStaffProfileExists();
                 openInternalAppView();
                 toast(`✅ Đăng nhập thành công (${email})!`);
@@ -4649,6 +4722,8 @@
         }
 
         async function performFirebaseSignOutNow() {
+            _lastListenerAuthUid = '';
+            detachFirestoreListeners();
             try {
                 if (auth) {
                     await signOut(auth);
@@ -4656,6 +4731,7 @@
                 }
             } catch (e) {}
             isInternalSession = false;
+            attachFirestoreListeners();
             updatePublicAdminQuickTools();
             switchToPublicWebsite();
             toast('🔒 Đã đăng xuất khỏi Hệ thống Nội bộ!');
@@ -17111,6 +17187,11 @@
             try {
                 await cb();
                 closePaymentReceiptModal();
+                if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+                if (typeof renderCalendarMatrix === 'function' && activeTab === 'calendar') renderCalendarMatrix();
+                if (typeof renderRoomsTab === 'function' && activeTab === 'rooms') renderRoomsTab();
+                scheduleInternalRender(0);
+                setTimeout(() => { if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections(); }, 150);
             } catch (err) {
                 currentPaymentReceiptConfirmCb = cb;
                 console.error('confirmAndSavePaymentReceipt error:', err);
