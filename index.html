@@ -82,7 +82,7 @@
 <body class="font-sans antialiased selection:bg-pine-700 selection:text-white">
 
     <!-- ================= THÔNG BÁO NỔI (TOAST) ================= -->
-    <div id="toastBox" class="fixed top-16 inset-x-4 max-w-md mx-auto bg-slate-950 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-2xl z-[120] hidden flex items-center justify-between border border-amber-400/50 no-print">
+    <div id="toastBox" class="fixed top-16 inset-x-4 max-w-md mx-auto bg-slate-950 text-white text-xs font-bold px-4 py-3 rounded-2xl shadow-2xl z-[200] hidden flex items-center justify-between border border-amber-400/50 no-print">
         <div class="flex items-center gap-2">
             <i class="fa-solid fa-circle-info text-amber-300"></i>
             <span id="toastMsg">Thông báo hệ thống</span>
@@ -107,7 +107,7 @@
     </div>
 
     <!-- ================= MODAL PHIẾU THU / BIÊN LAI ĐẶT PHÒNG - ĐẶT CỌC - TRẢ PHÒNG ================= -->
-    <div id="paymentReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[120] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+    <div id="paymentReceiptModal" class="fixed inset-0 bg-slate-950/85 z-[135] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
             <div class="p-3.5 sm:p-4 bg-emerald-900 text-white flex items-center justify-between shrink-0">
                 <div>
@@ -8127,6 +8127,7 @@
                 await executeSave('');
                 return;
             }
+            try {
             const previewKblNo = getNextDocCode('KBL/', operationsList);
             openPaymentReceiptModal({
                 voucherMode: 'deposit',
@@ -8155,6 +8156,10 @@
                 const realKblCode = await allocateNextDocCode('KBL/');
                 await executeSave(realKblCode);
             });
+            } catch (err) {
+                console.error('saveGroupBooking receipt:', err);
+                toast('⚠️ Không mở được biên lai cọc: ' + (err.message || err.code || 'thử lại'));
+            }
         }
         window.openCreateGroupBookingModal = openCreateGroupBookingModal;
         window.closeCreateGroupBookingModal = closeCreateGroupBookingModal;
@@ -8611,6 +8616,11 @@
                             actionHtml += `<button type="button" onclick="checkInFromCal('${bk.id}')" class="bg-indigo-600 text-white py-2 rounded-xl font-bold">🔑 Nhận phòng</button>`;
                         }
                     } else {
+                        if (bk.status === 'checked_in' && !bk.guestDeclared) {
+                            actionHtml += `<button type="button" onclick="openBookingDeclareCccdModal('${bk.id}')" class="col-span-2 bg-teal-700 hover:bg-teal-800 text-white py-2.5 rounded-xl font-extrabold shadow-sm">🪪 Khai Báo Lưu Trú (Chụp / Gửi CCCD)</button>`;
+                        } else if (bk.guestDeclared) {
+                            actionHtml += `<div class="col-span-2 text-center text-[10.5px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl py-1.5">✅ Đã khai báo lưu trú${bk.guestDeclaredCount ? ` (${bk.guestDeclaredCount} CCCD)` : ''}</div>`;
+                        }
                         actionHtml += `<button type="button" onclick="openRecordPrepaidModal('${bk.id}')" class="bg-sky-600 text-white py-2 rounded-xl font-extrabold">💵 Thu trước</button>`;
                         actionHtml += `<button type="button" onclick="openCheckoutModal('${bk.id}')" class="bg-emerald-600 text-white py-2 rounded-xl font-extrabold">✅ Trả phòng</button>`;
                     }
@@ -9921,6 +9931,7 @@
                             ? `<button type="button" onclick="openRefundCancelDepositModal('${activeBk.id}')" class="bg-amber-100 text-amber-950 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">💸 Hủy &amp; Trả cọc</button>`
                             : `<button type="button" onclick="requestRefundFromStaff('${activeBk.id}')" class="bg-amber-100 text-amber-900 py-2 rounded-xl font-bold text-[11px]">Trình GĐ trả cọc</button>`
                         ) : ''}
+                        ${!isBeforeCheckInRoom && activeBk.status === 'checked_in' && !activeBk.guestDeclared ? `<button type="button" onclick="openBookingDeclareCccdModal('${activeBk.id}')" class="col-span-2 bg-teal-700 hover:bg-teal-800 text-white py-2 rounded-xl font-extrabold text-[11px] shadow-sm">🪪 Khai Báo Lưu Trú (Chụp / Gửi CCCD)</button>` : (activeBk.guestDeclared ? `<div class="col-span-2 text-center text-[10px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl py-1">✅ Đã khai báo lưu trú${activeBk.guestDeclaredCount ? ` (${activeBk.guestDeclaredCount} CCCD)` : ''}</div>` : '')}
                         ${!isBeforeCheckInRoom ? `<button type="button" onclick="openRecordPrepaidModal('${activeBk.id}')" class="col-span-2 bg-sky-600 hover:bg-sky-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💵 Ghi nhận thu trước (chưa ghi doanh thu)</button>` : ''}
                         ${!isBeforeCheckInRoom ? `<button type="button" onclick="openCheckoutModal('${activeBk.id}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">✅ Trả phòng &amp; Thanh toán chi tiết</button>` : ''}
                     </div>
@@ -23162,6 +23173,158 @@ ${detailText}`,
             }
         }
 
+
+        let _bdCccdBookingId = '';
+        let _bdCccdPhotos = []; // [{ file, previewUrl }]
+        let _bdCccdSubmitting = false;
+
+        function openBookingDeclareCccdModal(bkId) {
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) { toast('⚠️ Không tìm thấy lịch đặt phòng!'); return; }
+            _bdCccdBookingId = bk.id;
+            clearBookingDeclarePhotos();
+            const roomLabel = bk.isFullHome ? 'Nguyên căn' : (bk.roomId || '');
+            const sub = document.getElementById('bdCccdSubInfo');
+            if (sub) sub.innerText = `${roomLabel} • ${fmtVNDate(bk.checkIn)} → ${fmtVNDate(bk.checkOut)} • SĐT: ${bk.phone || 'Chưa có'}`;
+            const prog = document.getElementById('bdCccdProgressTxt');
+            if (prog) { prog.classList.add('hidden'); prog.innerText = ''; }
+            document.getElementById('bookingDeclareCccdModal')?.classList.remove('hidden');
+        }
+
+        function closeBookingDeclareCccdModal() {
+            document.getElementById('bookingDeclareCccdModal')?.classList.add('hidden');
+        }
+
+        function clearBookingDeclarePhotos() {
+            _bdCccdPhotos.forEach(p => { try { URL.revokeObjectURL(p.previewUrl); } catch (e) {} });
+            _bdCccdPhotos = [];
+            const cam = document.getElementById('bdCccdCameraInp'); if (cam) cam.value = '';
+            const gal = document.getElementById('bdCccdGalleryInp'); if (gal) gal.value = '';
+            renderBookingDeclareThumbs();
+        }
+
+        function removeBookingDeclarePhoto(idx) {
+            const p = _bdCccdPhotos[idx];
+            if (p) { try { URL.revokeObjectURL(p.previewUrl); } catch (e) {} }
+            _bdCccdPhotos.splice(idx, 1);
+            renderBookingDeclareThumbs();
+        }
+
+        function addBookingDeclarePhotos(input) {
+            const files = Array.from(input?.files || []);
+            if (!files.length) return;
+            files.forEach(file => {
+                _bdCccdPhotos.push({ file, previewUrl: URL.createObjectURL(file) });
+            });
+            input.value = '';
+            renderBookingDeclareThumbs();
+        }
+
+        function renderBookingDeclareThumbs() {
+            const cnt = document.getElementById('bdCccdCountTxt');
+            if (cnt) cnt.innerText = `${_bdCccdPhotos.length} ảnh CCCD (${_bdCccdPhotos.length} người)`;
+            const grid = document.getElementById('bdCccdThumbGrid');
+            if (!grid) return;
+            if (!_bdCccdPhotos.length) {
+                grid.innerHTML = `<div class="col-span-3 text-center text-[10.5px] text-slate-400 italic py-5 border border-dashed border-slate-300 rounded-2xl">Chưa có ảnh. Bấm <b>Chụp ảnh CCCD</b> hoặc <b>Gửi ảnh từ máy</b> để thêm.</div>`;
+                return;
+            }
+            grid.innerHTML = _bdCccdPhotos.map((p, i) => `<div class="relative rounded-xl overflow-hidden border border-teal-300 bg-slate-100 aspect-[4/3]">
+                <img src="${p.previewUrl}" class="w-full h-full object-cover">
+                <span class="absolute bottom-0.5 left-0.5 bg-slate-900/75 text-white text-[9px] font-extrabold px-1.5 rounded">#${i + 1}</span>
+                <button type="button" onclick="removeBookingDeclarePhoto(${i})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow">✕</button>
+            </div>`).join('');
+        }
+
+        async function submitBookingDeclareCccd() {
+            if (_bdCccdSubmitting) return;
+            const bk = bookingsList.find(b => b.id === _bdCccdBookingId);
+            if (!bk) { toast('⚠️ Không tìm thấy lịch đặt phòng!'); return; }
+            if (!_bdCccdPhotos.length) { toast('⚠️ Vui lòng chụp hoặc chọn ít nhất 1 ảnh CCCD!'); return; }
+            if (!db) { toast('⚠️ Chưa kết nối dữ liệu đám mây!'); return; }
+
+            _bdCccdSubmitting = true;
+            const btn = document.getElementById('bdCccdDoneBtn');
+            const origTxt = btn ? btn.innerText : '';
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang đẩy về Sổ Lưu Trú...'; }
+            const prog = document.getElementById('bdCccdProgressTxt');
+            if (prog) { prog.classList.remove('hidden'); prog.innerText = `⚡ Đang xử lý ${_bdCccdPhotos.length} ảnh CCCD...`; }
+
+            try {
+                const user = getCurrentStaffProfile();
+                const roomId = bk.isFullHome ? 'Nguyên căn' : (bk.roomId || '');
+                const checkIn = bk.checkIn || TODAY_STR;
+                const checkOut = bk.checkOut || checkIn;
+                const phone = bk.phone || '';
+                const filesToSave = _bdCccdPhotos.map(p => p.file);
+
+                let autoCount = 0;
+                let savedCount = 0;
+                const CONCURRENCY = 3;
+                for (let start = 0; start < filesToSave.length; start += CONCURRENCY) {
+                    const chunk = filesToSave.slice(start, start + CONCURRENCY);
+                    await Promise.all(chunk.map(async (file, offset) => {
+                        const idx = start + offset;
+                        const [parsed, cccdImg] = await Promise.all([
+                            _fastQrScanForBatch(file).catch(() => null),
+                            _compressCccdPromise(file, 850).catch(() => '')
+                        ]);
+                        if (parsed && (parsed.fullName || parsed.cccd)) autoCount++;
+                        const nowMs = Date.now() + idx;
+                        const payload = {
+                            fullName: parsed?.fullName || '',
+                            cccd: parsed?.cccd || '',
+                            phone,
+                            address: parsed?.address || '',
+                            checkIn,
+                            checkOut,
+                            roomId,
+                            bookingId: bk.id,
+                            note: (parsed?.fullName || parsed?.cccd) ? `Đoàn ${bk.guest || ''}`.trim() : 'Chưa đọc được tự động — bấm Sửa để nhập',
+                            ...(cccdImg ? { cccdImg } : {}),
+                            createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                            createdByEmail: user?.email || '',
+                            createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: nowMs
+                        };
+                        const ref = await addDoc(pubCol('guest_registry'), payload);
+                        guestRegistryList.unshift({ id: ref.id, ...payload });
+                        savedCount++;
+                        if (prog) prog.innerText = `⚡ Đã đẩy ${savedCount}/${filesToSave.length} ảnh về Sổ Lưu Trú...`;
+                    }));
+                }
+
+                // Mark booking (and group siblings if any) as declared so "Khai Báo" button hides automatically
+                const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+                const groupBks = (typeof getGroupBookings === 'function') ? getGroupBookings(bk) : [bk];
+                const targets = groupBks.length > 0 ? groupBks : [bk];
+                await Promise.all(targets.map(async b => {
+                    b.guestDeclared = true;
+                    b.guestDeclaredCount = savedCount;
+                    b.guestDeclaredAtText = nowText;
+                    await updateDoc(pubDoc('bookings', b.id), {
+                        guestDeclared: true,
+                        guestDeclaredCount: savedCount,
+                        guestDeclaredAtText: nowText
+                    });
+                }));
+
+                clearBookingDeclarePhotos();
+                closeBookingDeclareCccdModal();
+                renderCalendarMatrix();
+                renderRoomsTab();
+                if (!document.getElementById('bookingDetailModal')?.classList.contains('hidden')) openBookingDetail(bk.id);
+                if (!document.getElementById('guestRegistryModal')?.classList.contains('hidden')) renderGuestRegistryTable();
+                toast(`✅ Đã đẩy ${savedCount} CCCD về Sổ Lưu Trú${autoCount > 0 ? ` (tự điền QR: ${autoCount})` : ''}!`);
+            } catch (err) {
+                console.error('submitBookingDeclareCccd:', err);
+                toast('⛔ Lỗi gửi ảnh CCCD: ' + (err.message || err.code || err));
+            } finally {
+                _bdCccdSubmitting = false;
+                if (btn) { btn.disabled = false; btn.innerText = origTxt || '✅ Hoàn tất & Đẩy về Sổ Lưu Trú'; }
+            }
+        }
+
         Object.assign(window, {
             hideToast,
             readMoneyVND,
@@ -23448,6 +23611,12 @@ ${detailText}`,
             saveInvoiceModalImage,
             openDocArchiveModal,
             openGuestRegistryModal,
+            openBookingDeclareCccdModal,
+            closeBookingDeclareCccdModal,
+            clearBookingDeclarePhotos,
+            removeBookingDeclarePhoto,
+            addBookingDeclarePhotos,
+            submitBookingDeclareCccd,
             closeGuestRegistryModal,
             clearGuestRegistryFilters,
             renderGuestRegistryTable,
@@ -23769,6 +23938,46 @@ ${detailText}`,
             <div class="p-3 text-center space-y-2 bg-slate-900">
                 <p id="grLiveQrStatus" class="text-[11px] font-bold text-amber-300">Đang mở camera sau... Giữ chắc góc QR trên cùng bên phải của CCCD.</p>
                 <button type="button" onclick="closeGuestLiveQrScanner()" class="w-full py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-xs">Đóng camera</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL KHAI BÁO LƯU TRÚ TRỰC TIẾP TỪ LỊCH PHÒNG -->
+    <div id="bookingDeclareCccdModal" class="fixed inset-0 bg-slate-950/90 z-[128] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-teal-400 overflow-hidden my-auto">
+            <div class="p-3.5 bg-teal-800 text-white flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-id-card mr-1.5 text-amber-300"></i>Khai Báo Lưu Trú (CCCD)</h3>
+                    <p id="bdCccdSubInfo" class="text-[10.5px] text-teal-100 mt-0.5">Phòng • Ngày lưu trú • SĐT người đặt</p>
+                </div>
+                <button type="button" onclick="closeBookingDeclareCccdModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3.5 space-y-3 overflow-y-auto flex-1 text-xs">
+                <div class="grid grid-cols-2 gap-2">
+                    <label class="p-3 rounded-2xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-center cursor-pointer flex flex-col items-center gap-1 shadow-sm active:scale-95 transition">
+                        <span class="text-xl">📸</span>
+                        <span class="text-[11px]">Chụp ảnh CCCD</span>
+                        <span class="text-[9px] text-teal-100 font-semibold">Chụp liên tục từng người</span>
+                        <input id="bdCccdCameraInp" type="file" accept="image/*" capture="environment" onchange="addBookingDeclarePhotos(this)" class="hidden">
+                    </label>
+                    <label class="p-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-center cursor-pointer flex flex-col items-center gap-1 shadow-sm active:scale-95 transition">
+                        <span class="text-xl">🖼️</span>
+                        <span class="text-[11px]">Gửi ảnh từ máy</span>
+                        <span class="text-[9px] text-indigo-100 font-semibold">Chọn nhiều tấm 1 lần</span>
+                        <input id="bdCccdGalleryInp" type="file" accept="image/*" multiple onchange="addBookingDeclarePhotos(this)" class="hidden">
+                    </label>
+                </div>
+                <div id="bdCccdCountRow" class="flex items-center justify-between text-[11px] font-bold text-slate-700 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                    <span>Đã thêm: <b id="bdCccdCountTxt" class="text-teal-800">0 ảnh CCCD</b></span>
+                    <button type="button" onclick="clearBookingDeclarePhotos()" class="text-[10px] text-rose-600 font-bold underline">Xóa hết</button>
+                </div>
+                <div id="bdCccdThumbGrid" class="grid grid-cols-3 gap-2 min-h-[70px]"></div>
+                <div id="bdCccdProgressTxt" class="hidden rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-900"></div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="closeBookingDeclareCccdModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2.5 rounded-xl text-xs">Đóng</button>
+                <button type="button" id="bdCccdDoneBtn" onclick="submitBookingDeclareCccd()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">✅ Hoàn tất &amp; Đẩy về Sổ Lưu Trú</button>
             </div>
         </div>
     </div>
