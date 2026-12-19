@@ -1493,7 +1493,7 @@
                         <div class="p-3.5 sm:p-4 bg-indigo-700 text-white flex items-center justify-between shrink-0">
                             <div>
                                 <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-table-list mr-1.5 text-amber-300"></i>Bảng Nhập – Xuất – Tồn (NXT)</h3>
-                                <p class="text-[10px] text-indigo-100 mt-0.5">Đối soát Tồn đầu + Nhập − Xuất ròng (đã trừ trả kho) = Tồn cuối &amp; Giá trị tồn</p>
+                                <p class="text-[10px] text-indigo-100 mt-0.5">Đối soát Tồn đầu + Nhập − Xuất + Trả kho = Tồn cuối &amp; Giá trị tồn</p>
                             </div>
                             <button type="button" onclick="closeNxtReportPopupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
                         </div>
@@ -1518,8 +1518,8 @@
                                             <th class="p-2 text-center bg-slate-700">Phân bổ KT</th>
                                             <th class="p-2 text-center bg-slate-800">Tồn đầu</th>
                                             <th class="p-2 text-center bg-emerald-900">+ Nhập</th>
-                                            <th class="p-2 text-center bg-rose-900">- Xuất ròng</th>
-                                            <th class="p-2 text-center bg-amber-800">Trả kho</th>
+                                            <th class="p-2 text-center bg-rose-900">- Xuất kho</th>
+                                            <th class="p-2 text-center bg-amber-800">+ Trả kho</th>
                                             <th class="p-2 text-center bg-indigo-900">Tồn cuối</th>
                                             <th class="p-2 text-right bg-indigo-950">Giá trị tồn</th>
                                         </tr>
@@ -4212,9 +4212,12 @@
             if (!db || !isInternalSession || _forceSyncRunning) return;
             _forceSyncRunning = true;
             try {
-                const [bkSnap, fnbSnap, ledSnap, opSnap, invSnap, stSnap] = await Promise.all([
+                const [bkSnap, fnbSnap, purSnap, mvSnap, logSnap, ledSnap, opSnap, invSnap, stSnap] = await Promise.all([
                     getDocs(pubCol('bookings')),
                     getDocs(pubCol('fnb_items')),
+                    getDocs(pubCol('fnb_purchases')),
+                    getDocs(pubCol('fnb_movements')),
+                    getDocs(pubCol('fnb_logs')),
                     getDocs(pubCol('ledger')),
                     getDocs(pubCol('operations')),
                     getDocs(pubCol('invoices')),
@@ -4222,11 +4225,16 @@
                 ]);
                 bookingsList = bkSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 fnbList = fnbSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                fnbPurchasesList = purSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                fnbMovementsList = mvSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                fnbLogsList = logSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 ledgerList = ledSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 operationsList = opSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 invoicesList = invSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 staffList = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+                if (!document.getElementById('purchaseLedgerPopupModal')?.classList.contains('hidden') && typeof renderPurchaseLedgerTable === 'function') renderPurchaseLedgerTable();
+                if (!document.getElementById('nxtReportPopupModal')?.classList.contains('hidden') && typeof renderNxtReportTable === 'function') renderNxtReportTable();
                 renderInternalApp();
             } catch (err) {
                 console.warn('forceSyncInternalCollections:', err?.code || err?.message);
@@ -5735,7 +5743,7 @@
         async function recordFnbMovement(fnbId, type, qty, note, customDate, extraFields = {}) {
             const val = Number(qty || 0);
             if (val <= 0 || !db) return '';
-            const prefix = type === 'IN' ? 'KPN/' : 'KPX/';
+            const prefix = (type === 'IN' || type === 'RETURN') ? 'KPN/' : 'KPX/';
             const docCode = extraFields.docCode || await allocateNextDocCode(prefix);
             const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === fnbId) : null;
             const mvDate = customDate || TODAY_STR;
@@ -11242,6 +11250,7 @@
         function openPurchaseLedgerPopupModal() {
             renderPurchaseLedgerTable();
             document.getElementById('purchaseLedgerPopupModal')?.classList.remove('hidden');
+            if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections();
         }
         function closePurchaseLedgerPopupModal() {
             document.getElementById('purchaseLedgerPopupModal')?.classList.add('hidden');
@@ -11249,6 +11258,7 @@
         function openNxtReportPopupModal() {
             renderNxtReportTable();
             document.getElementById('nxtReportPopupModal')?.classList.remove('hidden');
+            if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections();
         }
         function closeNxtReportPopupModal() {
             document.getElementById('nxtReportPopupModal')?.classList.add('hidden');
@@ -11402,23 +11412,31 @@
 
             let gOpen = 0, gIn = 0, gOut = 0, gRet = 0, gClose = 0, gVal = 0;
             tbody.innerHTML = fnbList.map(item => {
+                const normMvDate = (d) => {
+                    const s = String(d || '').trim();
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+                    return TODAY_STR;
+                };
                 let openQty = 0, inQty = 0, outQty = 0, retQty = 0;
                 fnbMovementsList.forEach(mv => {
-                    if (mv.fnbId !== item.id) return;
+                    const sameItem = (mv.fnbId && mv.fnbId === item.id) || (!mv.fnbId && item.itemCode && mv.itemCode === item.itemCode);
+                    if (!sameItem) return;
                     const q = Number(mv.qty || 0);
-                    if (mv.date < pStart) {
+                    const mvDate = normMvDate(mv.date);
+                    if (mvDate < pStart) {
                         if (mv.type === 'IN' || mv.type === 'RETURN') openQty += q;
                         else if (mv.type === 'OUT') openQty -= q;
-                    } else if (mv.date >= pStart && mv.date <= pEnd) {
+                    } else if (mvDate >= pStart && mvDate <= pEnd) {
                         if (mv.type === 'IN') inQty += q;
                         else if (mv.type === 'OUT') outQty += q;
                         else if (mv.type === 'RETURN') retQty += q;
                     }
                 });
-                const netOut = Math.max(0, outQty - retQty);
-                const closeQty = Math.max(0, openQty + inQty - netOut);
-                const closeVal = closeQty * Number(item.unitCost || 0);
-                gOpen += openQty; gIn += inQty; gOut += netOut; gRet += retQty; gClose += closeQty; gVal += closeVal;
+                const closeQty = openQty + inQty - outQty + retQty;
+                const closeVal = Math.max(0, closeQty) * Number(item.unitCost || 0);
+                gOpen += openQty; gIn += inQty; gOut += outQty; gRet += retQty; gClose += closeQty; gVal += closeVal;
                 const ac = item.acctCode || '';
 
                 return `<tr>
@@ -11426,9 +11444,9 @@
                     <td class="p-2 text-center whitespace-nowrap">${ac ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10px]" title="${escapeHtml(getInvAcctCodeLabel(ac))}">${ac}</span>` : '<span class="text-[10px] text-slate-300">—</span>'}</td>
                     <td class="p-2 text-center font-bold bg-slate-50">${openQty}</td>
                     <td class="p-2 text-center font-extrabold text-emerald-700 bg-emerald-50/40">+${inQty}</td>
-                    <td class="p-2 text-center font-extrabold text-rose-700 bg-rose-50/40">-${netOut}</td>
+                    <td class="p-2 text-center font-extrabold text-rose-700 bg-rose-50/40">-${outQty}</td>
                     <td class="p-2 text-center font-bold text-amber-800 bg-amber-50/50">${retQty > 0 ? '+' + retQty : '0'}</td>
-                    <td class="p-2 text-center font-extrabold text-indigo-800 bg-indigo-50/50">${closeQty}</td>
+                    <td class="p-2 text-center font-extrabold ${closeQty < 0 ? 'text-rose-700 bg-rose-100/70' : 'text-indigo-800 bg-indigo-50/50'}">${closeQty}</td>
                     <td class="p-2 text-right font-extrabold whitespace-nowrap">${money(closeVal)}</td>
                 </tr>`;
             }).join('');
@@ -11971,10 +11989,38 @@
                         approvedByName: bothNames,
                         approvedByList: existingApprovers
                     });
+                    const mvUnitCost = Number(item.unitPrice || 0) || (Number(item.qty || 0) > 0 && Number(item.amt || 0) > 0 ? Math.round(Number(item.amt || 0) / Number(item.qty || 1)) : 0);
+                    const mvTotalCost = Number(item.amt || 0) || (Number(item.qty || 0) * mvUnitCost);
+                    const mvDate = item.date || TODAY_STR;
+                    const mvItemCode = fnbItem?.itemCode || '';
+                    const mvBatchCode = mvItemCode ? buildBatchCode(mvItemCode, mvDate) : '';
                     if (fnbItem && db) {
                         const curQty = Number(fnbItem.qty ?? fnbItem.stock ?? 0);
                         const nextQty = mvType === 'IN' ? curQty + Number(item.qty || 0) : Math.max(0, curQty - Number(item.qty || 0));
-                        await updateDoc(pubDoc('fnb_items', fnbItem.id), { qty: nextQty });
+                        const itemUpdates = { qty: nextQty };
+                        if (mvType === 'IN' && mvUnitCost > 0) itemUpdates.unitCost = mvUnitCost;
+                        await updateDoc(pubDoc('fnb_items', fnbItem.id), itemUpdates);
+                    }
+                    if (item.docType === 'KPN' && db) {
+                        const pNowMs = Date.now();
+                        await addDoc(pubCol('fnb_purchases'), {
+                            docCode: issuedDocCode,
+                            fnbId: fnbItem?.id || item.fnbId || '',
+                            itemCode: mvItemCode,
+                            acctCode: item.acctCode || fnbItem?.acctCode || '',
+                            batchCode: mvBatchCode,
+                            itemName: fnbItem?.name || item.itemName || item.desc || '',
+                            unit: fnbItem?.unit || item.unit || 'Cái',
+                            supplier: item.partnerName || '',
+                            purchaseDate: mvDate,
+                            qtyBought: Number(item.qty || 0),
+                            unitCost: mvUnitCost,
+                            totalCost: mvTotalCost,
+                            exp: fnbItem?.exp || '',
+                            by: item.requestedByName || bothNames || 'Nhân sự',
+                            createdAtText: new Date(pNowMs).toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: pNowMs
+                        });
                     }
                     if (db) {
                         const logNowMs = Date.now();
@@ -19597,7 +19643,9 @@ ${detailText}`,
             if (tabKey === 'KPN' || tabKey === 'KPX') {
                 const m = fnbMovementsList.find(x => x.id === rawId);
                 if (!m) return;
+                const isReturn = m.type === 'RETURN';
                 const isIn = m.type === 'IN';
+                const isIncoming = isIn || isReturn;
                 const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === m.fnbId) : null;
                 const itemCode = m.itemCode || item?.itemCode || '---';
                 const itemName = m.itemName || item?.name || 'Hàng hóa';
@@ -19608,23 +19656,27 @@ ${detailText}`,
                     || (m.createdAtMs ? new Date(Number(m.createdAtMs)).toLocaleString('vi-VN') : '')
                     || fmtVNDate(m.date || '');
                 const creator = m.by || m.staff || 'Nhân sự';
-                const totalVal = Number(m.totalCost || m.amt || 0);
+                const totalVal = Number(m.totalCost || m.totalAmt || m.amt || 0);
+                const docTitle = isReturn ? 'PHIẾU TRẢ HÀNG NHẬP LẠI KHO' : (isIn ? 'PHIẾU NHẬP KHO HÀNG HÓA' : 'PHIẾU XUẤT KHO HÀNG HÓA');
+                const docCategory = isReturn ? 'Nhập trả kho F&B' : (isIn ? 'Nhập kho F&B' : 'Xuất kho F&B');
+                const docActionVerb = isReturn ? 'Trả kho' : (isIn ? 'Nhập' : 'Xuất');
+                const docAmountLabel = isReturn ? 'Giá trị hàng trả:' : (isIn ? 'Tổng tiền nhập:' : 'Giá trị xuất kho:');
                 openPaymentReceiptModal({
-                    voucherMode: isIn ? 'income' : 'expense',
-                    title: isIn ? 'PHIẾU NHẬP KHO HÀNG HÓA' : 'PHIẾU XUẤT KHO HÀNG HÓA',
+                    voucherMode: isIncoming ? 'income' : 'expense',
+                    title: docTitle,
                     receiptNo: m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`,
-                    category: isIn ? 'Nhập kho F&B' : 'Xuất kho F&B',
+                    category: docCategory,
                     stockDetails: {
                         itemCode,
                         itemName,
                         qtyText: `${m.qty || 0}${unit ? ' ' + unit : ''}`,
                         batchCode
                     },
-                    description: m.note || `${isIn ? 'Nhập' : 'Xuất'} ${m.qty || 0}${unit ? ' ' + unit : ''} ${itemName}`.trim(),
+                    description: m.note || `${docActionVerb} ${m.qty || 0}${unit ? ' ' + unit : ''} ${itemName}`.trim(),
                     periodText: fmtVNDate(m.date || ''),
                     paidNow: totalVal,
                     hideAmount: totalVal <= 0,
-                    amountLabel: isIn ? 'Tổng tiền nhập:' : 'Giá trị xuất kho:',
+                    amountLabel: docAmountLabel,
                     note: '',
                     staffName: creator,
                     staffEmail: m.byEmail || '',
@@ -19990,20 +20042,52 @@ ${detailText}`,
                 let summaryDesc = '';
                 if (type === 'KPN') {
                     const fnbItem = payload.fnbId ? (fnbList || []).find(f => f.id === payload.fnbId) : null;
-                    issuedDocCode = await recordFnbMovement(payload.fnbId || '', 'IN', payload.qty, payload.note || `Nhập kho (${acctCode || 'HH'})`, payload.date || TODAY_STR, {
+                    const mvDate = payload.date || TODAY_STR;
+                    const mvUnitCost = Number(payload.unitPrice || 0) || (Number(payload.qty || 0) > 0 && Number(payload.amt || 0) > 0 ? Math.round(Number(payload.amt || 0) / Number(payload.qty || 1)) : 0);
+                    const mvTotalCost = Number(payload.amt || 0) || (Number(payload.qty || 0) * mvUnitCost);
+                    const mvItemCode = fnbItem?.itemCode || '';
+                    const mvBatchCode = mvItemCode ? buildBatchCode(mvItemCode, mvDate) : '';
+                    issuedDocCode = await recordFnbMovement(payload.fnbId || '', 'IN', payload.qty, payload.note || `Nhập kho (${acctCode || 'HH'})`, mvDate, {
                         itemName: fnbItem?.name || payload.itemName || payload.desc,
                         unit: fnbItem?.unit || payload.unit || '',
+                        itemCode: mvItemCode,
+                        batchCode: mvBatchCode,
                         acctCode,
                         accountCode,
                         partnerName,
-                        unitPrice: payload.unitPrice || 0,
-                        totalAmt: payload.amt || 0,
+                        unitPrice: mvUnitCost,
+                        unitCost: mvUnitCost,
+                        totalAmt: mvTotalCost,
+                        totalCost: mvTotalCost,
                         by: actorLabel,
                         approvedByName: actorLabel
                     });
                     if (fnbItem && db) {
                         const curQty = Number(fnbItem.qty ?? fnbItem.stock ?? 0);
-                        await updateDoc(pubDoc('fnb_items', fnbItem.id), { qty: curQty + Number(payload.qty || 0) });
+                        const itemUpdates = { qty: curQty + Number(payload.qty || 0) };
+                        if (mvUnitCost > 0) itemUpdates.unitCost = mvUnitCost;
+                        await updateDoc(pubDoc('fnb_items', fnbItem.id), itemUpdates);
+                    }
+                    if (db) {
+                        const pNowMs = Date.now();
+                        await addDoc(pubCol('fnb_purchases'), {
+                            docCode: issuedDocCode,
+                            fnbId: fnbItem?.id || payload.fnbId || '',
+                            itemCode: mvItemCode,
+                            acctCode: acctCode || fnbItem?.acctCode || '',
+                            batchCode: mvBatchCode,
+                            itemName: fnbItem?.name || payload.itemName || payload.desc || '',
+                            unit: fnbItem?.unit || payload.unit || 'Cái',
+                            supplier: partnerName || '',
+                            purchaseDate: mvDate,
+                            qtyBought: Number(payload.qty || 0),
+                            unitCost: mvUnitCost,
+                            totalCost: mvTotalCost,
+                            exp: fnbItem?.exp || '',
+                            by: actorLabel,
+                            createdAtText: new Date(pNowMs).toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: pNowMs
+                        });
                     }
                     if (db) {
                         const logNowMs = Date.now();
