@@ -6259,7 +6259,7 @@
             return getDirectorPriceAlerts().filter(a => isPriceAlertUnreadForUser(a, user));
         }
 
-        async function notifyDirectorPriceChange({ scope, targetName, oldPrice, newPrice, extraInfo = '', bkId = '' }) {
+        async function notifyDirectorPriceChange({ scope, targetName, oldPrice, newPrice, extraInfo = '', bkId = '', alertType = '' }) {
             const oldVal = Number(oldPrice || 0);
             const newVal = Number(newPrice || 0);
             if (!db || oldVal === newVal) return;
@@ -6268,6 +6268,7 @@
             try {
                 await addDoc(pubCol('operations'), {
                     kind: 'price_alert',
+                    ...(alertType ? { alertType } : {}),
                     scope: scope || 'Sửa giá phòng',
                     targetName: targetName || 'Phòng',
                     oldPrice: oldVal,
@@ -6387,6 +6388,18 @@
                 const diff = Number(a.newPrice || 0) - Number(a.oldPrice || 0);
                 const diffStr = diff >= 0 ? `+${money(diff)}` : `-${money(Math.abs(diff))}`;
                 const diffCls = diff >= 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
+                const priceBodyHtml = (a.alertType === 'group_price_diff')
+                    ? `<div class="p-2 rounded-lg bg-white/90 border border-amber-200 space-y-1 text-[11px]">
+                        <div class="flex justify-between gap-2"><span class="text-slate-600 font-semibold">Giá gốc:</span><b class="text-slate-800">${money(a.oldPrice)}</b></div>
+                        <div class="flex justify-between gap-2"><span class="text-slate-600 font-semibold">Giá đàm phán:</span><b class="text-indigo-800">${money(a.newPrice)}</b></div>
+                        <div class="flex justify-between gap-2 pt-1 border-t border-dashed border-slate-200"><span class="text-slate-700 font-bold">Chênh lệch:</span><span class="font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span></div>
+                       </div>`
+                    : `<div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span class="line-through text-slate-400 font-semibold">${money(a.oldPrice)}</span>
+                        <span class="text-slate-500">➔</span>
+                        <b class="text-indigo-800 text-xs">${money(a.newPrice)}/đêm</b>
+                        <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span>
+                    </div>`;
                 return `<div class="p-2.5 rounded-xl border-2 ${isUnread ? 'bg-amber-50/90 border-amber-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -6396,12 +6409,7 @@
                         <span class="text-[10px] text-slate-400 shrink-0">${a.createdAtText || ''}</span>
                     </div>
                     <p class="font-extrabold text-xs text-slate-900">${a.targetName || ''}</p>
-                    <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span class="line-through text-slate-400 font-semibold">${money(a.oldPrice)}</span>
-                        <span class="text-slate-500">➔</span>
-                        <b class="text-indigo-800 text-xs">${money(a.newPrice)}/đêm</b>
-                        <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span>
-                    </div>
+                    ${priceBodyHtml}
                     ${a.extraInfo ? `<p class="text-[10px] text-slate-600">📌 ${a.extraInfo}</p>` : ''}
                     <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
                         <span class="text-[10px] text-slate-600">👤 Người sửa: <b>${a.by || 'Hệ thống'}</b></span>
@@ -6569,7 +6577,7 @@
                         <span class="text-slate-500">${a.createdAtText || ''}</span>
                     </div>
                     <p class="font-extrabold text-xs text-slate-900">${a.targetName || ''}</p>
-                    <p class="text-[11px]"><span class="line-through text-slate-400">${money(a.oldPrice)}</span> ➔ <b class="text-indigo-800">${money(a.newPrice)}/đêm</b> • 👤 ${a.by || ''}</p>
+                    <p class="text-[11px]">${a.alertType === 'group_price_diff' ? (() => { const d = Number(a.newPrice || 0) - Number(a.oldPrice || 0); return `Giá gốc: <b>${money(a.oldPrice)}</b> • Giá đàm phán: <b class="text-indigo-800">${money(a.newPrice)}</b> • Chênh lệch: <b class="${d >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${d >= 0 ? '+' : '-'}${money(Math.abs(d))}</b>`; })() : `<span class="line-through text-slate-400">${money(a.oldPrice)}</span> ➔ <b class="text-indigo-800">${money(a.newPrice)}/đêm</b>`} • 👤 ${a.by || ''}</p>
                 </div>`).join('');
                 htmlParts.push(`<div class="space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -8100,6 +8108,24 @@
                             qrContent: `Thu tien coc nhom ${kblCode}`,
                             linkedKptCode: kptCode || '',
                             staffName: createdByName
+                        });
+                    }
+                    const baseTotalPrice = rids.reduce((s, rid) => s + (getDefaultRoomUnitPrice(rid, false) * nights), 0);
+                    if (totalRoom !== baseTotalPrice && typeof notifyDirectorPriceChange === 'function') {
+                        const changedParts = rids.map(rid => {
+                            const dU = getDefaultRoomUnitPrice(rid, false);
+                            const nU = Number(_grpSelectedRooms[rid] || dU);
+                            if (dU === nU) return '';
+                            return `P.${getRoomDisplayName(rid, false)}: ${money(dU)} → ${money(nU)}/đêm`;
+                        }).filter(Boolean);
+                        await notifyDirectorPriceChange({
+                            alertType: 'group_price_diff',
+                            scope: 'Sửa giá nhóm phòng',
+                            targetName: `Nhóm ${rids.length} phòng (${roomLabel}) • ${guest} (${nights} đêm)`,
+                            oldPrice: baseTotalPrice,
+                            newPrice: totalRoom,
+                            extraInfo: `${fmtVNDate(ci)} → ${fmtVNDate(co)}${changedParts.length ? ' • ' + changedParts.join(' | ') : ''}`,
+                            bkId: groupId
                         });
                     }
                     calViewYear = Number(ci.slice(0, 4));
