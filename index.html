@@ -3993,6 +3993,7 @@
         let guestRegistryList = [];
         let _pendingGuestCccdImg = "";
         let _pendingGuestCccdFile = null;
+        let _editingGuestRegId = "";
         let _isSavingGuestReg = false;
         let customFinCategoriesList = [];
         let invoicesList = [];
@@ -22479,17 +22480,24 @@ ${detailText}`,
                 const stayTxt = g.checkIn
                     ? (g.checkOut && g.checkOut !== g.checkIn ? `${fmtVNDate(g.checkIn)} → ${fmtVNDate(g.checkOut)}` : fmtVNDate(g.checkIn))
                     : '—';
+                const nameHtml = g.fullName
+                    ? `<span class="font-extrabold text-slate-900">${escapeHtml(g.fullName)}</span>`
+                    : `<span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-300 text-amber-800 font-bold text-[10px]">Chưa nhập tên</span>`;
+                const cccdHtml = g.cccd
+                    ? `<span class="font-mono font-bold text-indigo-800">${escapeHtml(g.cccd)}</span>`
+                    : `<span class="text-[10px] text-slate-400 italic">Nhập sau</span>`;
                 const imgBtn = g.cccdImg
                     ? `<button type="button" onclick="openGuestCccdPhotoById('${g.id}')" class="px-2 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 border border-teal-300 text-teal-900 font-extrabold text-[10px] whitespace-nowrap">📎 Xem ảnh</button>`
-                    : `<span class="text-[10px] text-slate-300">—</span>`;
+                    : `<span class="text-[10px] text-slate-300 px-1">—</span>`;
+                const editBtn = `<button type="button" onclick="openEditGuestRegistryModal('${g.id}')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[10px] whitespace-nowrap">✏️ Sửa</button>`;
                 return `<tr class="hover:bg-teal-50/40">
-                    <td class="p-2.5 font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(g.fullName || '—')}${g.note ? `<div class="text-[9.5px] font-normal text-slate-500">${escapeHtml(g.note)}</div>` : ''}</td>
-                    <td class="p-2.5 font-mono font-bold text-indigo-800 whitespace-nowrap">${escapeHtml(g.cccd || '—')}</td>
+                    <td class="p-2.5 whitespace-nowrap">${nameHtml}${g.note ? `<div class="text-[9.5px] font-normal text-slate-500">${escapeHtml(g.note)}</div>` : ''}</td>
+                    <td class="p-2.5 whitespace-nowrap">${cccdHtml}</td>
                     <td class="p-2.5 text-slate-700 min-w-[180px]">${escapeHtml(g.address || '—')}</td>
                     <td class="p-2.5 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(g.phone || '—')}</td>
                     <td class="p-2.5 font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(stayTxt)}</td>
                     <td class="p-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-extrabold text-[10px]">${escapeHtml(g.roomId || '—')}</span></td>
-                    <td class="p-2.5 text-center whitespace-nowrap">${imgBtn}</td>
+                    <td class="p-2.5 text-center whitespace-nowrap"><div class="inline-flex items-center gap-1">${imgBtn}${editBtn}</div></td>
                 </tr>`;
             }).join('');
         }
@@ -22501,8 +22509,14 @@ ${detailText}`,
         }
 
         function openGuestRegistryFormModal() {
+            _editingGuestRegId = '';
             _populateGuestRegistryRoomSelects();
             _pendingGuestCccdImg = '';
+            _pendingGuestCccdFile = null;
+            const t = document.getElementById('grFormModalTitle');
+            if (t) t.innerHTML = '<i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i>Khai Báo Lưu Trú';
+            const saveBtn = document.getElementById('grSaveBtn');
+            if (saveBtn) saveBtn.innerText = '✓ Lưu Sổ Lưu Trú';
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
             set('grFullNameInp', '');
             set('grCccdInp', '');
@@ -22515,6 +22529,105 @@ ${detailText}`,
             set('grCheckOutInp', `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, '0')}-${String(tmr.getDate()).padStart(2, '0')}`);
             clearGuestCccdPhoto();
             document.getElementById('guestRegistryFormModal')?.classList.remove('hidden');
+        }
+
+        function openEditGuestRegistryModal(id) {
+            const g = guestRegistryList.find(x => x.id === id);
+            if (!g) return;
+            _editingGuestRegId = g.id;
+            _populateGuestRegistryRoomSelects();
+            _pendingGuestCccdFile = null;
+            const t = document.getElementById('grFormModalTitle');
+            if (t) t.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-amber-300"></i>Chỉnh Sửa Thông Tin Lưu Trú';
+            const saveBtn = document.getElementById('grSaveBtn');
+            if (saveBtn) saveBtn.innerText = '✓ Lưu Chỉnh Sửa';
+            const set = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v || ''; };
+            set('grFullNameInp', g.fullName);
+            set('grCccdInp', g.cccd);
+            set('grPhoneInp', g.phone);
+            set('grAddrInp', g.address);
+            set('grNoteInp', g.note);
+            set('grCheckInInp', g.checkIn || TODAY_STR);
+            set('grCheckOutInp', g.checkOut || g.checkIn || TODAY_STR);
+            set('grRoomInp', g.roomId || '');
+            _pendingGuestCccdImg = g.cccdImg || '';
+            const wrap = document.getElementById('grPhotoPreviewWrap');
+            const img = document.getElementById('grPhotoPreviewImg');
+            const st = document.getElementById('grQrStatusTxt');
+            if (_pendingGuestCccdImg) {
+                if (img) img.src = _pendingGuestCccdImg;
+                if (wrap) wrap.classList.remove('hidden');
+                if (st) st.innerText = 'Ảnh CCCD hiện tại (có thể chụp/tải ảnh mới để thay thế).';
+            } else {
+                if (img) img.src = '';
+                if (wrap) wrap.classList.add('hidden');
+                if (st) st.innerText = '';
+            }
+            document.getElementById('guestRegistryFormModal')?.classList.remove('hidden');
+        }
+
+        function _compressCccdPromise(file) {
+            return new Promise((resolve) => {
+                compressImageUnder200KB(file, 1000, (dataUrl) => resolve(dataUrl || ''));
+            });
+        }
+
+        async function handleGuestBatchCccdUpload(input) {
+            const files = Array.from(input?.files || []);
+            if (!files.length) return;
+            if (!db) { toast('⚠️ Chưa kết nối dữ liệu đám mây!'); return; }
+            const bar = document.getElementById('grBatchProgressBar');
+            if (bar) { bar.classList.remove('hidden'); bar.innerText = `⏳ Đang xử lý ${files.length} ảnh CCCD...`; }
+            const user = getCurrentStaffProfile();
+            const roomSelVal = document.getElementById('grRoomFilter')?.value;
+            const defaultRoom = (roomSelVal && roomSelVal !== 'ALL')
+                ? roomSelVal
+                : (document.getElementById('grRoomInp')?.value || (configState.rooms?.[0]?.id || ''));
+            const tmr = new Date(TODAY_STR + 'T00:00:00');
+            tmr.setDate(tmr.getDate() + 1);
+            const defaultOut = `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, '0')}-${String(tmr.getDate()).padStart(2, '0')}`;
+            const formIn = document.getElementById('grCheckInInp')?.value || TODAY_STR;
+            const formOut = document.getElementById('grCheckOutInp')?.value || defaultOut;
+
+            let autoCount = 0;
+            let savedCount = 0;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (bar) bar.innerText = `⏳ Đang xử lý ảnh ${i + 1}/${files.length} (${file.name})...`;
+                let parsed = null;
+                try { parsed = await _tryDecodeVietnameseCccdQr(file); } catch (e) {}
+                const cccdImg = await _compressCccdPromise(file);
+                if (parsed && (parsed.fullName || parsed.cccd)) autoCount++;
+                const nowMs = Date.now() + i;
+                const payload = {
+                    fullName: parsed?.fullName || '',
+                    cccd: parsed?.cccd || '',
+                    phone: '',
+                    address: parsed?.address || '',
+                    checkIn: formIn,
+                    checkOut: formOut,
+                    roomId: defaultRoom,
+                    note: (parsed?.fullName || parsed?.cccd) ? '' : 'Chưa đọc được tự động — bấm Sửa để nhập',
+                    ...(cccdImg ? { cccdImg } : {}),
+                    createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                    createdByEmail: user?.email || '',
+                    createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                    createdAtMs: nowMs
+                };
+                try {
+                    const ref = await addDoc(pubCol('guest_registry'), payload);
+                    guestRegistryList.unshift({ id: ref.id, ...payload });
+                    savedCount++;
+                } catch (err) {
+                    console.error('batch CCCD save:', err);
+                }
+            }
+            if (input) input.value = '';
+            renderGuestRegistryTable();
+            if (bar) {
+                bar.innerHTML = `<span class="text-emerald-800">✅ Đã lưu <b>${savedCount}/${files.length} người</b> vào Sổ Lưu Trú (tự điền QR: <b>${autoCount}</b> • chờ nhập sau: <b>${savedCount - autoCount}</b>). Bấm <b>✏️ Sửa</b> ở từng dòng để bổ sung nếu cần.</span>`;
+            }
+            toast(`✅ Đã thêm ${savedCount} người từ ${files.length} ảnh CCCD!`);
         }
         function closeGuestRegistryFormModal() {
             document.getElementById('guestRegistryFormModal')?.classList.add('hidden');
@@ -22652,7 +22765,13 @@ ${detailText}`,
         }
 
         async function handleGuestCccdPhotoSelect(input) {
-            const file = input?.files?.[0];
+            const allFiles = Array.from(input?.files || []);
+            if (allFiles.length > 1) {
+                closeGuestRegistryFormModal();
+                await handleGuestBatchCccdUpload(input);
+                return;
+            }
+            const file = allFiles[0];
             if (!file) return;
             _pendingGuestCccdFile = file;
             const statusEl = document.getElementById('grQrStatusTxt');
@@ -22689,8 +22808,10 @@ ${detailText}`,
             const roomId = document.getElementById('grRoomInp')?.value || '';
             const note = (document.getElementById('grNoteInp')?.value || '').trim();
 
-            if (!fullName) { toast('⚠️ Vui lòng nhập Họ và tên khách!'); return; }
-            if (!cccd) { toast('⚠️ Vui lòng nhập Số CCCD / Hộ chiếu!'); return; }
+            if (!fullName && !cccd && !_pendingGuestCccdImg) {
+                toast('⚠️ Vui lòng chụp/tải ảnh CCCD hoặc nhập ít nhất Họ tên / Số CCCD!');
+                return;
+            }
             if (!db) { toast('⚠️ Chưa kết nối dữ liệu đám mây!'); return; }
 
             _isSavingGuestReg = true;
@@ -22700,19 +22821,36 @@ ${detailText}`,
             try {
                 const user = getCurrentStaffProfile();
                 const nowMs = Date.now();
-                const payload = {
-                    fullName, cccd, phone, address, checkIn, checkOut, roomId, note,
-                    ...( _pendingGuestCccdImg ? { cccdImg: _pendingGuestCccdImg } : {} ),
-                    createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
-                    createdByEmail: user?.email || '',
-                    createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
-                    createdAtMs: nowMs
-                };
-                const ref = await addDoc(pubCol('guest_registry'), payload);
-                guestRegistryList.unshift({ id: ref.id, ...payload });
-                closeGuestRegistryFormModal();
-                renderGuestRegistryTable();
-                toast(`✅ Đã lưu khai báo lưu trú: ${fullName} (${roomId})!`);
+                if (_editingGuestRegId) {
+                    const patch = {
+                        fullName, cccd, phone, address, checkIn, checkOut, roomId, note,
+                        cccdImg: _pendingGuestCccdImg || '',
+                        updatedByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                        updatedAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                        updatedAtMs: nowMs
+                    };
+                    await updateDoc(pubDoc('guest_registry', _editingGuestRegId), patch);
+                    const idx = guestRegistryList.findIndex(x => x.id === _editingGuestRegId);
+                    if (idx >= 0) guestRegistryList[idx] = { ...guestRegistryList[idx], ...patch };
+                    _editingGuestRegId = '';
+                    closeGuestRegistryFormModal();
+                    renderGuestRegistryTable();
+                    toast(`✅ Đã cập nhật thông tin lưu trú${fullName ? ': ' + fullName : ''}!`);
+                } else {
+                    const payload = {
+                        fullName, cccd, phone, address, checkIn, checkOut, roomId, note,
+                        ...( _pendingGuestCccdImg ? { cccdImg: _pendingGuestCccdImg } : {} ),
+                        createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                        createdByEmail: user?.email || '',
+                        createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                        createdAtMs: nowMs
+                    };
+                    const ref = await addDoc(pubCol('guest_registry'), payload);
+                    guestRegistryList.unshift({ id: ref.id, ...payload });
+                    closeGuestRegistryFormModal();
+                    renderGuestRegistryTable();
+                    toast(`✅ Đã lưu 1 khách lưu trú${fullName ? ': ' + fullName : ' (chưa nhập tên — bấm Sửa để bổ sung)'}!`);
+                }
             } catch (err) {
                 console.error('saveGuestRegistryEntry:', err);
                 toast('⛔ Lỗi lưu sổ lưu trú: ' + (err.message || err.code || err));
@@ -23280,6 +23418,8 @@ ${detailText}`,
             renderGuestRegistryTable,
             openGuestCccdPhotoById,
             openGuestRegistryFormModal,
+            openEditGuestRegistryModal,
+            handleGuestBatchCccdUpload,
             closeGuestRegistryFormModal,
             clearGuestCccdPhoto,
             handleGuestCccdPhotoSelect,
@@ -23453,7 +23593,11 @@ ${detailText}`,
                     <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-id-card mr-1.5 text-amber-300"></i>Sổ Lưu Trú Homestay</h3>
                     <p class="text-[10px] text-teal-100 mt-0.5">Khai báo tạm trú khách lưu trú • Lưu trữ ảnh CCCD • Tự động đọc mã QR trên CCCD gắn chip</p>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0">
+                <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
+                    <label class="px-2.5 py-1.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-extrabold text-[11px] whitespace-nowrap cursor-pointer">
+                        📚 Tải nhiều ảnh
+                        <input id="grBatchFileInput" type="file" accept="image/*" multiple onchange="handleGuestBatchCccdUpload(this)" class="hidden">
+                    </label>
                     <button type="button" onclick="openGuestRegistryFormModal()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-[11px] whitespace-nowrap">+ Khai Báo</button>
                     <button type="button" onclick="printGuestRegistryTable()" class="hidden sm:inline-flex px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[11px] items-center gap-1">🖨 In sổ</button>
                     <button type="button" onclick="closeGuestRegistryModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
@@ -23469,8 +23613,9 @@ ${detailText}`,
                     <button type="button" onclick="clearGuestRegistryFilters()" class="px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[10px]">Tất cả</button>
                     <span id="grCountBadge" class="px-2.5 py-1 rounded-lg bg-teal-50 border border-teal-200 text-teal-900 font-extrabold text-[10px] whitespace-nowrap">0 lượt</span>
                 </div>
+                <div id="grBatchProgressBar" class="hidden rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-[11px] font-bold text-indigo-900"></div>
                 <div class="overflow-x-auto border border-slate-200 rounded-2xl bg-white shadow-2xs">
-                    <table class="w-full text-left border-collapse text-[11px] min-w-[760px]">
+                    <table class="w-full text-left border-collapse text-[11px] min-w-[820px]">
                         <thead>
                             <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px] whitespace-nowrap">
                                 <th class="p-2.5">Họ và tên</th>
@@ -23479,7 +23624,7 @@ ${detailText}`,
                                 <th class="p-2.5">Số điện thoại</th>
                                 <th class="p-2.5">Ngày Lưu trú</th>
                                 <th class="p-2.5 text-center">Phòng</th>
-                                <th class="p-2.5 text-center">Xem ảnh</th>
+                                <th class="p-2.5 text-center">Thao tác</th>
                             </tr>
                         </thead>
                         <tbody id="guestRegistryTbody" class="divide-y divide-slate-100 bg-white"></tbody>
@@ -23498,7 +23643,7 @@ ${detailText}`,
         <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-teal-400 overflow-hidden my-auto">
             <div class="p-3.5 bg-teal-700 text-white flex items-center justify-between shrink-0">
                 <div>
-                    <h3 class="font-extrabold text-sm uppercase"><i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i>Khai Báo Lưu Trú</h3>
+                    <h3 id="grFormModalTitle" class="font-extrabold text-sm uppercase"><i class="fa-solid fa-user-plus mr-1.5 text-amber-300"></i>Khai Báo Lưu Trú</h3>
                     <p class="text-[10px] text-teal-100">Chụp / tải ảnh mặt trước CCCD (tự đọc mã QR nếu rõ nét)</p>
                 </div>
                 <button type="button" onclick="closeGuestRegistryFormModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
@@ -23515,7 +23660,7 @@ ${detailText}`,
                             </label>
                             <label class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10.5px] cursor-pointer">
                                 ⬆️ Tải ảnh
-                                <input id="grFileInput" type="file" accept="image/*" onchange="handleGuestCccdPhotoSelect(this)" class="hidden">
+                                <input id="grFileInput" type="file" accept="image/*" multiple onchange="handleGuestCccdPhotoSelect(this)" class="hidden">
                             </label>
                         </div>
                     </div>
@@ -23532,11 +23677,11 @@ ${detailText}`,
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div class="sm:col-span-2">
-                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên *</label>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên (có thể để trống nhập sau)</label>
                         <input id="grFullNameInp" type="text" placeholder="VD: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold text-slate-900 bg-slate-50">
                     </div>
                     <div>
-                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số CCCD / Hộ chiếu *</label>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số CCCD / Hộ chiếu (tùy chọn)</label>
                         <input id="grCccdInp" type="text" inputmode="numeric" placeholder="12 chữ số CCCD" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-mono font-extrabold text-indigo-800 bg-slate-50">
                     </div>
                     <div>
