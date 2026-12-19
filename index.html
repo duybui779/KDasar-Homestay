@@ -77,6 +77,90 @@
             #invoicePrintArea { position: absolute; left: 0; top: 0; width: 100%; }
             .no-print { display: none !important; }
         }
+
+        /* ===== GIAO DIỆN TẾT ĐINH MÙI 2027 • NÚI RỪNG TÂY NGUYÊN ===== */
+        body {
+            background-color: #fdf8f2;
+        }
+        .tet-brocade-line {
+            height: 4px;
+            background: repeating-linear-gradient(
+                90deg,
+                #8b1e24 0px, #8b1e24 14px,
+                #e5b84b 14px, #e5b84b 20px,
+                #0e3326 20px, #0e3326 34px,
+                #f6e5c0 34px, #f6e5c0 40px
+            );
+            opacity: 0.92;
+        }
+        .tet-nav-accent {
+            background: rgba(253, 248, 242, 0.95);
+            border-bottom: 1px solid rgba(139, 30, 36, 0.16);
+        }
+        .tet-hero-overlay {
+            position: relative;
+            overflow: hidden;
+        }
+        .tet-hero-overlay::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 12% 18%, rgba(229, 184, 75, 0.18), transparent 36%),
+                radial-gradient(circle at 88% 16%, rgba(166, 40, 46, 0.28), transparent 38%),
+                radial-gradient(circle at 50% 90%, rgba(139, 30, 36, 0.16), transparent 45%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        @keyframes tetSway {
+            0%, 100% { transform: rotate(-2.5deg) translateY(0); }
+            50% { transform: rotate(2.5deg) translateY(3px); }
+        }
+        @keyframes tetFloatPetal {
+            0% { transform: translateY(-10vh) translateX(0) rotate(0deg); opacity: 0; }
+            12% { opacity: 0.85; }
+            85% { opacity: 0.7; }
+            100% { transform: translateY(105vh) translateX(38px) rotate(260deg); opacity: 0; }
+        }
+        .tet-sway {
+            animation: tetSway 5.5s ease-in-out infinite;
+            transform-origin: top center;
+        }
+        .tet-sway-slow {
+            animation: tetSway 7s ease-in-out infinite reverse;
+            transform-origin: top center;
+        }
+        .tet-petals-layer {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 2;
+        }
+        .tet-petal {
+            position: absolute;
+            top: -20px;
+            width: 10px;
+            height: 10px;
+            border-radius: 70% 10% 70% 10%;
+            opacity: 0;
+            animation: tetFloatPetal linear infinite;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.18));
+        }
+        .tet-petal.mai { background: linear-gradient(135deg, #fde047, #f59e0b); }
+        .tet-petal.dao { background: linear-gradient(135deg, #fecdd3, #fb7185); }
+        .tet-cta-glow {
+            background: linear-gradient(135deg, #8b1e24 0%, #a6282e 60%, #7a171c 100%) !important;
+            border: 1px solid rgba(246, 201, 94, 0.65);
+            box-shadow: 0 8px 20px -6px rgba(139, 30, 36, 0.45);
+        }
+        .tet-cta-glow:hover {
+            background: linear-gradient(135deg, #a6282e 0%, #b91c1c 60%, #8b1e24 100%) !important;
+        }
+        .tet-banner-pill {
+            background: linear-gradient(90deg, rgba(139,30,36,0.94), rgba(14,51,38,0.94), rgba(139,30,36,0.94));
+            border-bottom: 1px solid rgba(246, 201, 94, 0.45);
+        }
     </style>
 </head>
 <body class="font-sans antialiased selection:bg-pine-700 selection:text-white">
@@ -1972,7 +2056,12 @@
         </div>
 
         <!-- NAVBAR -->
-        <header id="mainPublicNavbar" class="fixed top-0 inset-x-0 z-[60] glass-nav border-b border-pine-900/10 transition-all">
+        <header id="mainPublicNavbar" class="fixed top-0 inset-x-0 z-[60] glass-nav tet-nav-accent transition-all">
+            <div class="tet-banner-pill text-amber-200 text-[10px] sm:text-[11px] font-extrabold tracking-wide text-center py-1 px-2 flex items-center justify-center gap-2">
+                <span>🌼</span>
+                <span class="uppercase">Chúc Mừng Năm Mới Đinh Mùi 2027 • Sắc Xuân Đại Ngàn Tây Nguyên</span>
+                <span>🌸</span>
+            </div>
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
                 <a href="#home" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
                     <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-pine-900 text-amber-400 flex items-center justify-center text-base sm:text-xl shadow-md group-hover:bg-pine-800 transition shrink-0">
@@ -2001,7 +2090,7 @@
                         <i class="fa-solid fa-phone-volume text-pine-700"></i>
                         <span id="navHotlineText">0367.079.249</span>
                     </a>
-                    <button type="button" onclick="openGuestBookingModal('')" class="bg-pine-900 hover:bg-pine-800 active:scale-95 text-white text-xs sm:text-sm font-extrabold px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl shadow-lg shadow-pine-900/20 transition flex items-center gap-2 whitespace-nowrap">
+                    <button type="button" onclick="openGuestBookingModal('')" class="tet-cta-glow active:scale-95 text-amber-50 text-xs sm:text-sm font-extrabold px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl transition flex items-center gap-2 whitespace-nowrap">
                         <i class="fa-regular fa-calendar-check text-amber-400"></i>
                         <span>Đặt phòng</span>
                     </button>
@@ -2026,16 +2115,82 @@
                     <i class="fa-solid fa-arrow-right text-xs text-slate-400"></i>
                 </button>
             </div>
+            <div class="tet-brocade-line"></div>
         </header>
 
         <!-- HERO BANNER & THANH TÍNH GIÁ NHANH -->
-        <section id="home" class="hero-bg min-h-[92vh] pt-28 pb-14 sm:pt-36 sm:pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-between relative">
+        <section id="home" class="hero-bg tet-hero-overlay min-h-[92vh] pt-32 pb-14 sm:pt-40 sm:pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-between relative">
+            <!-- Cánh hoa mai vàng & đào hồng rơi nhẹ (Trang trí Tết 2027) -->
+            <div class="tet-petals-layer" aria-hidden="true">
+                <span class="tet-petal mai" style="left:6%;animation-duration:13s;animation-delay:0s;width:9px;height:9px"></span>
+                <span class="tet-petal dao" style="left:16%;animation-duration:16s;animation-delay:2.5s;width:11px;height:11px"></span>
+                <span class="tet-petal mai" style="left:28%;animation-duration:14s;animation-delay:5s;width:8px;height:8px"></span>
+                <span class="tet-petal dao" style="left:44%;animation-duration:18s;animation-delay:1.2s;width:10px;height:10px"></span>
+                <span class="tet-petal mai" style="left:58%;animation-duration:15s;animation-delay:4s;width:9px;height:9px"></span>
+                <span class="tet-petal dao" style="left:72%;animation-duration:17s;animation-delay:0.8s;width:11px;height:11px"></span>
+                <span class="tet-petal mai" style="left:84%;animation-duration:14.5s;animation-delay:3.2s;width:8px;height:8px"></span>
+                <span class="tet-petal dao" style="left:93%;animation-duration:16.5s;animation-delay:6s;width:10px;height:10px"></span>
+            </div>
+            <!-- Đèn lồng đỏ tua vàng trái -->
+            <div class="hidden sm:block absolute top-[96px] left-5 z-[3] pointer-events-none tet-sway" aria-hidden="true">
+                <svg width="58" height="128" viewBox="0 0 58 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="29" y1="0" x2="29" y2="24" stroke="#f6c95e" stroke-width="2"/>
+                    <rect x="19" y="22" width="20" height="7" rx="3" fill="#e5b84b"/>
+                    <ellipse cx="29" cy="54" rx="22" ry="26" fill="url(#tetLanternGrad1)"/>
+                    <ellipse cx="29" cy="54" rx="12" ry="25" stroke="#f6c95e" stroke-opacity="0.45" stroke-width="1.2"/>
+                    <text x="29" y="60" text-anchor="middle" fill="#fde68a" font-size="14" font-weight="900" font-family="serif">TẾT</text>
+                    <rect x="19" y="78" width="20" height="7" rx="3" fill="#e5b84b"/>
+                    <line x1="29" y1="85" x2="29" y2="122" stroke="#f59e0b" stroke-width="3"/>
+                    <line x1="24" y1="85" x2="20" y2="118" stroke="#e5b84b" stroke-width="1.5"/>
+                    <line x1="34" y1="85" x2="38" y2="118" stroke="#e5b84b" stroke-width="1.5"/>
+                    <defs>
+                        <radialGradient id="tetLanternGrad1" cx="50%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="#dc2626"/>
+                            <stop offset="70%" stop-color="#991b1b"/>
+                            <stop offset="100%" stop-color="#5b0f13"/>
+                        </radialGradient>
+                    </defs>
+                </svg>
+            </div>
+            <!-- Đèn lồng đỏ tua vàng phải -->
+            <div class="hidden sm:block absolute top-[96px] right-5 z-[3] pointer-events-none tet-sway-slow" aria-hidden="true">
+                <svg width="58" height="128" viewBox="0 0 58 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <line x1="29" y1="0" x2="29" y2="24" stroke="#f6c95e" stroke-width="2"/>
+                    <rect x="19" y="22" width="20" height="7" rx="3" fill="#e5b84b"/>
+                    <ellipse cx="29" cy="54" rx="22" ry="26" fill="url(#tetLanternGrad2)"/>
+                    <ellipse cx="29" cy="54" rx="12" ry="25" stroke="#f6c95e" stroke-opacity="0.45" stroke-width="1.2"/>
+                    <text x="29" y="60" text-anchor="middle" fill="#fde68a" font-size="13" font-weight="900" font-family="serif">2027</text>
+                    <rect x="19" y="78" width="20" height="7" rx="3" fill="#e5b84b"/>
+                    <line x1="29" y1="85" x2="29" y2="122" stroke="#f59e0b" stroke-width="3"/>
+                    <line x1="24" y1="85" x2="20" y2="118" stroke="#e5b84b" stroke-width="1.5"/>
+                    <line x1="34" y1="85" x2="38" y2="118" stroke="#e5b84b" stroke-width="1.5"/>
+                    <defs>
+                        <radialGradient id="tetLanternGrad2" cx="50%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="#dc2626"/>
+                            <stop offset="70%" stop-color="#991b1b"/>
+                            <stop offset="100%" stop-color="#5b0f13"/>
+                        </radialGradient>
+                    </defs>
+                </svg>
+            </div>
+            <!-- Cành hoa mai & hoa đào góc dưới -->
+            <div class="hidden md:block absolute bottom-0 left-0 z-[3] pointer-events-none opacity-85" aria-hidden="true">
+                <svg width="220" height="104" viewBox="0 0 220 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M-10 98 Q55 60 124 72 Q165 78 202 38" stroke="#5c3a21" stroke-width="5" stroke-linecap="round"/>
+                    <path d="M72 68 Q95 45 128 32" stroke="#5c3a21" stroke-width="3" stroke-linecap="round"/>
+                    <circle cx="58" cy="70" r="8" fill="#fbbf24"/><circle cx="58" cy="70" r="3" fill="#b45309"/>
+                    <circle cx="96" cy="48" r="9" fill="#fde047"/><circle cx="96" cy="48" r="3" fill="#b45309"/>
+                    <circle cx="128" cy="32" r="8" fill="#fda4af"/><circle cx="128" cy="32" r="3" fill="#9f1239"/>
+                    <circle cx="156" cy="61" r="7" fill="#fbbf24"/><circle cx="156" cy="61" r="2.5" fill="#b45309"/>
+                    <circle cx="198" cy="40" r="9" fill="#fecdd3"/><circle cx="198" cy="40" r="3" fill="#9f1239"/>
+                </svg>
+            </div>
             <label id="pubQuickHeroUpload" class="hidden absolute top-24 right-4 z-20 bg-slate-950/80 hover:bg-slate-900 text-amber-300 border border-amber-400/50 px-3 py-2 rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1.5 shadow-lg">
                 <i class="fa-solid fa-camera"></i><span>Đổi ảnh nền trực tiếp</span>
                 <input type="file" accept="image/*" onchange="directPublicImageUpload(this, 'hero')" class="hidden">
             </label>
 
-            <div class="max-w-7xl mx-auto w-full my-auto text-center lg:text-left grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="relative z-[4] max-w-7xl mx-auto w-full my-auto text-center lg:text-left grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-8 space-y-5">
                     <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-xs font-bold px-4 py-1.5 rounded-full">
                         <i class="fa-solid fa-sparkles"></i>
@@ -3148,7 +3303,6 @@
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
                             <input id="tongKhoSearchInp" type="text" oninput="renderTongKhoTable()" placeholder="Tìm mã / tên hàng..." class="border border-teal-300 rounded-xl px-2.5 py-1 text-[11px] bg-white w-36 sm:w-44 font-semibold">
-                            <button type="button" onclick="syncTongKhoData()" class="px-2.5 py-1 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[10.5px]">🔄 Đồng bộ</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto">
@@ -3595,20 +3749,6 @@
                         <div id="analyticsTopRegionsBox" class="flex flex-wrap gap-1.5"></div>
                         <div id="analyticsLogsList" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                     </div>
-                </div>
-
-                <!-- Công cụ Dọn Sạch Dữ Liệu Vận Hành (Chỉ Giám đốc • Giữ nguyên Tài khoản đăng nhập) -->
-                <div id="resetDataHubCard" class="bg-white rounded-2xl border-2 border-rose-300 shadow-xs overflow-hidden">
-                    <button type="button" onclick="openResetDataModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-rose-50/60 hover:bg-rose-50 transition">
-                        <div class="flex items-center space-x-2.5 min-w-0">
-                            <span class="w-7 h-7 rounded-xl bg-rose-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-broom"></i></span>
-                            <div class="min-w-0">
-                                <h4 class="font-extrabold text-xs sm:text-sm text-rose-950 uppercase">Dọn Sạch Dữ Liệu Thử Nghiệm (Go-Live)</h4>
-                                <p class="text-[10px] text-rose-800 truncate">Chỉ Giám đốc • Xóa phòng đặt, doanh thu, công nợ — giữ nguyên 100% tài khoản đăng nhập</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-rose-700 text-xs shrink-0"></i>
-                    </button>
                 </div>
 
             </section>
@@ -11688,10 +11828,37 @@
         function closePurchaseLedgerPopupModal() {
             document.getElementById('purchaseLedgerPopupModal')?.classList.add('hidden');
         }
+        let _autoReconcilingNxt = false;
+        async function autoReconcileFnbCardStockSilently() {
+            if (_autoReconcilingNxt || !db || !Array.isArray(fnbList) || !Array.isArray(fnbMovementsList)) return;
+            _autoReconcilingNxt = true;
+            try {
+                for (const item of fnbList) {
+                    const itemMvs = fnbMovementsList.filter(mv => (mv.fnbId && mv.fnbId === item.id) || (mv.itemCode && item.itemCode && String(mv.itemCode).trim().toUpperCase() === String(item.itemCode).trim().toUpperCase()));
+                    if (!itemMvs.length) continue;
+                    const inQ = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'IN').reduce((s, m) => s + Number(m.qty || 0), 0);
+                    const retQ = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'RETURN').reduce((s, m) => s + Number(m.qty || 0), 0);
+                    const outQ = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'OUT').reduce((s, m) => s + Number(m.qty || 0), 0);
+                    const theoQty = Math.max(0, inQ + retQ - outQ);
+                    if (Number(item.qty || 0) !== theoQty) {
+                        item.qty = theoQty;
+                        await updateDoc(pubDoc('fnb_items', item.id), { qty: theoQty });
+                    }
+                }
+            } catch (e) {
+                console.warn('autoReconcileFnbCardStockSilently:', e?.code || e?.message);
+            } finally {
+                _autoReconcilingNxt = false;
+            }
+        }
         function openNxtReportPopupModal() {
             renderNxtReportTable();
             document.getElementById('nxtReportPopupModal')?.classList.remove('hidden');
-            if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections();
+            if (typeof forceSyncInternalCollections === 'function') {
+                forceSyncInternalCollections().then(() => autoReconcileFnbCardStockSilently());
+            } else {
+                autoReconcileFnbCardStockSilently();
+            }
         }
         function closeNxtReportPopupModal() {
             document.getElementById('nxtReportPopupModal')?.classList.add('hidden');
@@ -11957,7 +12124,7 @@
                     anomalyBanner.classList.remove('hidden');
                     anomalyBanner.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap">
                             <span class="font-extrabold text-rose-800">⚠️ CẢNH BÁO SAI LỆCH KIỂM SOÁT KHO (${anomalies.length})</span>
-                            ${isDir ? `<button type="button" onclick="syncAllFnbCardStockToNxt()" class="px-2 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[9.5px] whitespace-nowrap">⚖️ Đồng bộ tồn thẻ = NXT</button>` : ''}
+
                         </div>` +
                         anomalies.map(a => `<div class="leading-snug">• ${a}</div>`).join('');
                 } else {
