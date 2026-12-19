@@ -975,7 +975,7 @@
                                         <span class="text-[11px] font-extrabold text-purple-900 uppercase">🌐 Chi tiết đơn sàn OTA (Đã khóa Cọc / Voucher / Giá thường)</span>
                                         <span class="text-[10px] font-bold text-purple-700">Tiền phòng ghi Công nợ • DV gọi thêm (Mì ly, than...) thu trực tiếp</span>
                                     </div>
-                                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
                                         <div>
                                             <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Mã đơn OTA *</label>
                                             <input id="bookOtaCode" type="text" placeholder="VD: AGD-123456" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-extrabold bg-white uppercase">
@@ -995,6 +995,10 @@
                                         <div>
                                             <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Thuế OTA trừ</label>
                                             <input id="bookOtaTax" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
+                                        </div>
+                                        <div>
+                                            <label class="text-[10px] font-bold text-purple-800 uppercase block mb-0.5">Thuế khấu lưu</label>
+                                            <input id="bookOtaWhtTax" type="text" inputmode="numeric" data-vnd="1" value="0" oninput="updateOtaNetPreview()" placeholder="Agoda..." class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-rose-700">
                                         </div>
                                     </div>
                                     <div class="flex items-center justify-between bg-white px-3 py-1.5 rounded-xl border border-purple-200 text-[11px]">
@@ -5791,7 +5795,8 @@
             const otaDisc = parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0);
             const otaComm = parseVndNumber(document.getElementById('bookOtaComm')?.value || 0);
             const otaTax = parseVndNumber(document.getElementById('bookOtaTax')?.value || 0);
-            const net = Math.max(0, roomCost - otaDisc - otaComm - otaTax);
+            const otaWithholdingTax = parseVndNumber(document.getElementById('bookOtaWhtTax')?.value || 0);
+            const net = Math.max(0, roomCost - otaDisc - otaComm - otaTax - otaWithholdingTax);
             el.innerText = `${money(net)} (Giá phòng ${nights} đêm: ${money(roomCost)})`;
         }
 
@@ -5810,13 +5815,14 @@
             const otaDiscount = parseVndNumber(bk.otaDiscount || 0);
             const otaCommission = parseVndNumber(bk.otaCommission || 0);
             const otaTax = parseVndNumber(bk.otaTax || 0);
-            const otaNetRoom = isOta ? Math.max(0, baseRoomCost - otaDiscount - otaCommission - otaTax) : roomCost;
+            const otaWithholdingTax = parseVndNumber(bk.otaWithholdingTax || 0);
+            const otaNetRoom = isOta ? Math.max(0, baseRoomCost - otaDiscount - otaCommission - otaTax - otaWithholdingTax) : roomCost;
             const grandTotal = Math.max(0, roomCost + fnbSum - disc);
             const remain = isOta ? Math.max(0, fnbSum + sur.roomSurchargeTotal - disc - dep - prepaid) : Math.max(0, grandTotal - dep - prepaid);
             return {
                 nights, unitPrice, defPrice, baseRoomCost, roomCost,
                 fnbSum, disc, dep, prepaid, grandTotal, remain,
-                isOta, otaDiscount, otaCommission, otaTax, otaNetRoom,
+                isOta, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom,
                 ...sur
             };
         }
@@ -6681,6 +6687,7 @@
                         ${d.otaDiscount ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(d.otaDiscount)}</b></div>` : ''}
                         ${d.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><b>-${money(d.otaCommission)}</b></div>` : ''}
                         ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
+                        ${d.otaWithholdingTax ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu (Agoda/OTA):</span><b>-${money(d.otaWithholdingTax)}</b></div>` : ''}
                     ` : ''}
                     <div class="flex justify-between font-extrabold text-sm pt-1 border-t text-purple-800">
                         <span>SỐ TIỀN CÔNG NỢ:</span><span>${money(d.amt)}</span>
@@ -7425,6 +7432,7 @@
             const otaDiscount = isOta ? parseVndNumber(document.getElementById('bookOtaDisc')?.value || 0) : 0;
             const otaCommission = isOta ? parseVndNumber(document.getElementById('bookOtaComm')?.value || 0) : 0;
             const otaTax = isOta ? parseVndNumber(document.getElementById('bookOtaTax')?.value || 0) : 0;
+            const otaWithholdingTax = isOta ? parseVndNumber(document.getElementById('bookOtaWhtTax')?.value || 0) : 0;
 
             stampPhoto(file, async (imgData) => {
                 const extraRoomIds = getSelectedExtraRoomIds();
@@ -7433,7 +7441,7 @@
                 const nightsCnt = calcNights(ci, co);
                 const extraUnitSum = extraRoomIds.reduce((s, id) => s + getDefaultRoomUnitPrice(id, false), 0);
                 const estRoomCost = nightsCnt * (effectiveUnitPrice + extraUnitSum);
-                const otaNetRoom = isOta ? Math.max(0, estRoomCost - otaDiscount - otaCommission - otaTax) : estRoomCost;
+                const otaNetRoom = isOta ? Math.max(0, estRoomCost - otaDiscount - otaCommission - otaTax - otaWithholdingTax) : estRoomCost;
                 const estRemain = isOta ? 0 : Math.max(0, estRoomCost - disc - dep);
                 const hasDeposit = (dep > 0 && !isOta);
                 const doSaveBooking = async (kblCode = '') => {
@@ -7447,7 +7455,7 @@
                         checkOut: co,
                         guest: finalGuest, year, phone,
                         source: src, dep, disc,
-                        isOta, otaCode, otaDiscount, otaCommission, otaTax,
+                        isOta, otaCode, otaDiscount, otaCommission, otaTax, otaWithholdingTax,
                         customPrice: effectiveUnitPrice,
                         defaultPrice: defaultUnitPrice,
                         status: initStatus,
@@ -7486,7 +7494,7 @@
                                 checkOut: co,
                                 guest: finalGuest, year, phone,
                                 source: src, dep: 0, disc: 0,
-                                isOta, otaCode, otaDiscount: 0, otaCommission: 0, otaTax: 0,
+                                isOta, otaCode, otaDiscount: 0, otaCommission: 0, otaTax: 0, otaWithholdingTax: 0,
                                 customPrice: xDefPrice,
                                 defaultPrice: xDefPrice,
                                 status: initStatus,
@@ -7582,6 +7590,7 @@
                     otaDiscount,
                     otaCommission,
                     otaTax,
+                    otaWithholdingTax,
                     otaNetRoom,
                     checkIn: ci,
                     checkOut: co,
@@ -7619,7 +7628,7 @@
             const user = getCurrentStaffProfile();
             const isDir = isDirectorOnly(user);
             const roomLabel = bk.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(bk.roomId, false);
-            const { nights, unitPrice, defPrice, baseRoomCost, roomCost, fnbSum, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaNetRoom, earlyCheckInTier, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutTier, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel, roomSurchargeTotal } = calcBookingBilling(bk);
+            const { nights, unitPrice, defPrice, baseRoomCost, roomCost, fnbSum, dep, prepaid, grandTotal, remain, isOta, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom, earlyCheckInTier, earlyCheckInPct, earlyCheckInFee, earlyCheckInLabel, lateCheckOutTier, lateCheckOutPct, lateCheckOutFee, lateCheckOutLabel, roomSurchargeTotal } = calcBookingBilling(bk);
             const activePol = getActiveCheckinPolicy();
             const todayNow = getTodayISO();
             const isBeforeCheckIn = todayNow < bk.checkIn;
@@ -7663,7 +7672,7 @@
                 ${isOta ? `
                 <div class="bg-purple-50/80 border border-purple-200 rounded-xl p-2 text-[11px] space-y-0.5">
                     <p class="font-extrabold text-purple-900">🌐 Đơn sàn OTA (${bk.source}${bk.otaCode ? ` • Mã: ${bk.otaCode}` : ''})</p>
-                    <p>Giá phòng: <b>${money(roomCost)}</b> • Giảm OTA: <b>-${money(otaDiscount)}</b> • HH OTA: <b>-${money(otaCommission)}</b> • Thuế: <b>-${money(otaTax)}</b></p>
+                    <p>Giá phòng: <b>${money(roomCost)}</b> • Giảm OTA: <b>-${money(otaDiscount)}</b> • HH OTA: <b>-${money(otaCommission)}</b> • Thuế: <b>-${money(otaTax)}</b>${otaWithholdingTax > 0 ? ` • Thuế khấu lưu: <b>-${money(otaWithholdingTax)}</b>` : ''}</p>
                     <p>💰 Thực nhận từ OTA (Chuyển Công nợ phải thu khi trả phòng): <b class="text-purple-800">${money(otaNetRoom)}</b></p>
                 </div>` : ''}
                 ${bk.status === 'checked_in' ? `
@@ -9019,7 +9028,7 @@
                 : (bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false));
 
             let nights = 1, unitPrice = 0, defPrice = 0, roomCost = 0, fnbSum = 0, disc = 0, dep = 0, prepaid = 0, grandTotal = 0, remain = 0;
-            let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaNetRoom = 0, roomSurchargeTotal = 0;
+            let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaWithholdingTax = 0, otaNetRoom = 0, roomSurchargeTotal = 0;
             const perRoomBills = coBks.map(gb => {
                 const b = calcBookingBilling(gb);
                 const rLbl = gb.isFullHome ? 'Nguyên căn' : getRoomDisplayName(gb.roomId, false);
@@ -9038,6 +9047,7 @@
                 otaDiscount += Number(b.otaDiscount || 0);
                 otaCommission += Number(b.otaCommission || 0);
                 otaTax += Number(b.otaTax || 0);
+                otaWithholdingTax += Number(b.otaWithholdingTax || 0);
                 otaNetRoom += Number(b.otaNetRoom || 0);
                 return { bk: gb, roomLabel: rLbl, bill: b };
             });
@@ -9140,6 +9150,7 @@
                     ${otaDiscount > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(otaDiscount)}</b></div>` : ''}
                     ${otaCommission > 0 ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><b>-${money(otaCommission)}</b></div>` : ''}
                     ${otaTax > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(otaTax)}</b></div>` : ''}
+                    ${otaWithholdingTax > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu (Agoda/OTA):</span><b>-${money(otaWithholdingTax)}</b></div>` : ''}
                     <div class="flex justify-between pt-1 border-t border-purple-200 font-extrabold text-purple-950">
                         <span>Thực nhận từ OTA (Ghi Công nợ phải thu):</span>
                         <span>${money(otaNetRoom)}</span>
@@ -9197,7 +9208,7 @@
                 : [bk];
             const isGroupCo = coBks.length > 1;
             let nights = 1, baseRoomCost = 0, roomCost = 0, fnbSum = 0, disc = 0, dep = 0, prepaid = 0, total = 0, remain = 0;
-            let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaNetRoom = 0;
+            let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaWithholdingTax = 0, otaNetRoom = 0;
             let earlyCheckInPct = 0, earlyCheckInFee = 0, earlyCheckInLabel = '';
             let lateCheckOutPct = 0, lateCheckOutFee = 0, lateCheckOutLabel = '', roomSurchargeTotal = 0;
             const cleanOrders = [];
@@ -9217,6 +9228,7 @@
                 otaDiscount += Number(b.otaDiscount || 0);
                 otaCommission += Number(b.otaCommission || 0);
                 otaTax += Number(b.otaTax || 0);
+                otaWithholdingTax += Number(b.otaWithholdingTax || 0);
                 otaNetRoom += Number(b.otaNetRoom || 0);
                 earlyCheckInFee += Number(b.earlyCheckInFee || 0);
                 lateCheckOutFee += Number(b.lateCheckOutFee || 0);
@@ -9288,6 +9300,7 @@
                 otaDiscount,
                 otaCommission,
                 otaTax,
+                otaWithholdingTax,
                 otaNetRoom,
                 checkIn: bk.checkIn,
                 checkOut: bk.checkOut,
@@ -9339,6 +9352,7 @@
                             otaDiscount,
                             otaCommission,
                             otaTax,
+                            otaWithholdingTax,
                             amt: otaNetRoom,
                             ctrl: `${bk.source || 'OTA'}${bk.otaCode ? ' #' + bk.otaCode : ''}`,
                             paid: false,
@@ -9353,12 +9367,12 @@
                         const kptCode = await recordLedgerEntry(
                             'IN',
                             'Thu phí dịch vụ tại quầy',
-                            `Thu check-out OTA ${roomLabel} - ${mask(bk.guest)} (${invCode}) • Phòng gốc: ${money(baseRoomCost)}, Giảm OTA: -${money(otaDiscount)}, HH: -${money(otaCommission)}, Thuế: -${money(otaTax)}, Thực nhận OTA: ${money(otaNetRoom)} • Biên lai: ${coKblCode}`,
+                            `Thu check-out OTA ${roomLabel} - ${mask(bk.guest)} (${invCode}) • Phòng gốc: ${money(baseRoomCost)}, Giảm OTA: -${money(otaDiscount)}, HH: -${money(otaCommission)}, Thuế: -${money(otaTax)}${otaWithholdingTax > 0 ? `, Thuế khấu lưu: -${money(otaWithholdingTax)}` : ''}, Thực nhận OTA: ${money(otaNetRoom)} • Biên lai: ${coKblCode}`,
                             otaLocalExtra,
                             'invoice',
                             invCode,
                             TODAY_STR,
-                            { refReceiptCode: coKblCode, accountCode: coAccountCode, acctCode: 'DT06', isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
+                            { refReceiptCode: coKblCode, accountCode: coAccountCode, acctCode: 'DT06', isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: coKblCode,
@@ -9411,7 +9425,7 @@
                             'invoice',
                             invCode,
                             TODAY_STR,
-                            { refReceiptCode: coKblCode, accountCode: coAccountCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaNetRoom }
+                            { refReceiptCode: coKblCode, accountCode: coAccountCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: coKblCode,
@@ -10183,7 +10197,7 @@
                         <div class="bg-white p-2 rounded-xl border border-slate-200 text-[11px] space-y-0.5">
                             ${d.checkIn ? `<p>📅 ${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)}</p>` : ''}
                             ${d.phone ? `<p>📞 ${d.phone}</p>` : ''}
-                            ${isOtaDebt ? `<p class="text-[10px] text-slate-600">Giá gốc: ${money(d.roomCost || d.amt)}${d.otaDiscount ? ` • Giảm: -${money(d.otaDiscount)}` : ''}${d.otaCommission ? ` • HH: -${money(d.otaCommission)}` : ''}${d.otaTax ? ` • Thuế: -${money(d.otaTax)}` : ''}</p>` : ''}
+                            ${isOtaDebt ? `<p class="text-[10px] text-slate-600">Giá gốc: ${money(d.roomCost || d.amt)}${d.otaDiscount ? ` • Giảm: -${money(d.otaDiscount)}` : ''}${d.otaCommission ? ` • HH: -${money(d.otaCommission)}` : ''}${d.otaTax ? ` • Thuế: -${money(d.otaTax)}` : ''}${d.otaWithholdingTax ? ` • Khấu lưu: -${money(d.otaWithholdingTax)}` : ''}</p>` : ''}
                             ${d.paid ? `<p class="text-emerald-700 font-bold">✅ Đã nhận tiền về (${d.paidDate ? fmtVNDate(d.paidDate) : ''})</p>` : ''}
                         </div>
                         <div class="flex justify-end gap-1.5">
@@ -13552,6 +13566,7 @@
                         ${d.otaDiscount ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(d.otaDiscount)}</b></div>` : ''}
                         ${d.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><b>-${money(d.otaCommission)}</b></div>` : ''}
                         ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
+                        ${d.otaWithholdingTax ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu (Agoda/OTA):</span><b>-${money(d.otaWithholdingTax)}</b></div>` : ''}
                         <div class="flex justify-between pt-1 border-t border-purple-200 font-extrabold text-purple-950"><span>Phải thu về (Net):</span><b>${money(d.amt)}</b></div>
                     </div>` : `<p class="font-extrabold text-rose-700">Số tiền nợ: ${money(d.amt)}</p>`}
                     ${d.paid ? `
@@ -16801,6 +16816,7 @@
                         ${(data.otaDiscount || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><span class="font-bold">-${money(data.otaDiscount)}</span></div>` : ''}
                         ${(data.otaCommission || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><span class="font-bold">-${money(data.otaCommission)}</span></div>` : ''}
                         ${(data.otaTax || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><span class="font-bold">-${money(data.otaTax)}</span></div>` : ''}
+                        ${(data.otaWithholdingTax || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu (Agoda/OTA):</span><span class="font-bold">-${money(data.otaWithholdingTax)}</span></div>` : ''}
                         <div class="flex justify-between items-center pt-1.5 border-t border-purple-200">
                             <span class="font-extrabold text-purple-950 text-[11px]">Thực nhận từ OTA (Ghi công nợ):</span>
                             <span class="font-black text-sm text-purple-800">${money(data.otaNetRoom || 0)}</span>
@@ -17354,6 +17370,7 @@
                 if ((d.otaDiscount || 0) > 0) estH += 34;
                 if ((d.otaCommission || 0) > 0) estH += 34;
                 if ((d.otaTax || 0) > 0) estH += 34;
+                if ((d.otaWithholdingTax || 0) > 0) estH += 34;
             }
             if ((d.fnbSum || 0) > 0) estH += 34;
             if ((d.disc || 0) > 0) estH += 34;
@@ -17462,6 +17479,7 @@
                 if ((d.otaDiscount || 0) > 0) drawRow('Giảm giá OTA:', [`-${money(d.otaDiscount)}`], '#be123c');
                 if ((d.otaCommission || 0) > 0) drawRow('Hoa hồng OTA trừ:', [`-${money(d.otaCommission)}`], '#be123c');
                 if ((d.otaTax || 0) > 0) drawRow('Thuế OTA trừ:', [`-${money(d.otaTax)}`], '#be123c');
+                if ((d.otaWithholdingTax || 0) > 0) drawRow('Thuế khấu lưu:', [`-${money(d.otaWithholdingTax)}`], '#be123c');
                 drawRow('Thực nhận OTA:', [`${money(d.otaNetRoom || 0)} (Công nợ ${d.source || 'OTA'})`], '#6b21a8');
                 if ((d.fnbSum || 0) > 0) drawRow('DV cộng thêm:', [money(d.fnbSum)]);
                 if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [`-${money(d.prepaid)}`], '#0369a1');
