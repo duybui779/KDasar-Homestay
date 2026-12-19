@@ -22740,6 +22740,182 @@ ${detailText}`,
             w.document.close();
         }
 
+
+        let _grLiveStream = null;
+        let _grLiveTimer = null;
+        let _grLiveScanning = false;
+
+        async function openGuestLiveQrScanner() {
+            const modal = document.getElementById('guestLiveQrModal');
+            const video = document.getElementById('grLiveQrVideo');
+            const statusEl = document.getElementById('grLiveQrStatus');
+            if (!modal || !video) return;
+            modal.classList.remove('hidden');
+            if (statusEl) statusEl.innerText = 'Đang mở camera sau...';
+            try {
+                await _loadJsQrLib();
+                _grLiveStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                    audio: false
+                });
+                video.srcObject = _grLiveStream;
+                await video.play();
+                if (statusEl) statusEl.innerText = 'Đang quét... Đưa góc mã QR CCCD vào ô vuông vàng.';
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+                _grLiveScanning = true;
+                const tick = async () => {
+                    if (!_grLiveScanning || !video || video.readyState < 2) {
+                        if (_grLiveScanning) _grLiveTimer = setTimeout(tick, 180);
+                        return;
+                    }
+                    let parsed = null;
+                    if (detector) {
+                        try {
+                            const codes = await detector.detect(video);
+                            for (const c of codes) {
+                                parsed = _parseVnCccdQrRaw(c.rawValue);
+                                if (parsed) break;
+                            }
+                        } catch (e) {}
+                    }
+                    if (!parsed && typeof window.jsQR === 'function') {
+                        const vw = video.videoWidth || 640;
+                        const vh = video.videoHeight || 480;
+                        const side = Math.min(vw, vh, 720);
+                        const sx = Math.round((vw - side) / 2);
+                        const sy = Math.round((vh - side) / 2);
+                        canvas.width = side;
+                        canvas.height = side;
+                        ctx.drawImage(video, sx, sy, side, side, 0, 0, side, side);
+                        const imgData = ctx.getImageData(0, 0, side, side);
+                        const code = window.jsQR(imgData.data, side, side, { inversionAttempts: 'attemptBoth' });
+                        if (code && code.data) parsed = _parseVnCccdQrRaw(code.data);
+                    }
+                    if (parsed) {
+                        if (parsed.cccd) document.getElementById('grCccdInp').value = parsed.cccd;
+                        if (parsed.fullName) document.getElementById('grFullNameInp').value = parsed.fullName;
+                        if (parsed.address) document.getElementById('grAddrInp').value = parsed.address;
+                        const st = document.getElementById('grQrStatusTxt');
+                        if (st) st.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã quét QR Live & điền Họ tên, Số CCCD, Địa chỉ!</span>`;
+                        document.getElementById('grPhotoPreviewWrap')?.classList.remove('hidden');
+                        try { navigator.vibrate?.(120); } catch (e) {}
+                        toast('✅ Đã quét QR CCCD thành công!');
+                        closeGuestLiveQrScanner();
+                        return;
+                    }
+                    _grLiveTimer = setTimeout(tick, 180);
+                };
+                tick();
+            } catch (err) {
+                if (statusEl) statusEl.innerText = '⚠️ Không mở được camera: ' + (err.message || err.name || err) + '. Hãy cấp quyền Camera hoặc dùng nút Chụp ảnh.';
+            }
+        }
+
+        function closeGuestLiveQrScanner() {
+            _grLiveScanning = false;
+            if (_grLiveTimer) { clearTimeout(_grLiveTimer); _grLiveTimer = null; }
+            if (_grLiveStream) {
+                _grLiveStream.getTracks().forEach(t => t.stop());
+                _grLiveStream = null;
+            }
+            const video = document.getElementById('grLiveQrVideo');
+            if (video) video.srcObject = null;
+            document.getElementById('guestLiveQrModal')?.classList.add('hidden');
+        }
+
+        function _loadTesseractLib() {
+            if (window.Tesseract && typeof window.Tesseract.recognize === 'function') return Promise.resolve(true);
+            return new Promise((resolve) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+                s.async = true;
+                s.onload = () => resolve(Boolean(window.Tesseract && typeof window.Tesseract.recognize === 'function'));
+                s.onerror = () => resolve(false);
+                document.head.appendChild(s);
+            });
+        }
+
+        function _parseVnCccdOcrText(rawText) {
+            const text = String(rawText || '').replace(/\r/g, '');
+            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            let cccd = '', fullName = '', address = '';
+
+            // 12-digit CCCD or 9-digit CMND
+            const numMatch = text.match(/(?:^|\D)(\d{12})(?:\D|$)/) || text.match(/(?:^|\D)(\d{9})(?:\D|$)/);
+            if (numMatch) cccd = numMatch[1];
+
+            // Full name: line after "Họ và tên" / "Full name"
+            for (let i = 0; i < lines.length; i++) {
+                if (/h[oọ]\s*v[aà]\s*t[eê]n|full\s*name/i.test(lines[i])) {
+                    const after = lines[i].split(/[:]/).slice(1).join(':').trim();
+                    const cand = (after.length >= 4 && !/full\s*name/i.test(after)) ? after : (lines[i + 1] || '');
+                    if (cand) { fullName = cand.replace(/[^A-Za-zÀ-ỹ\s]/g, '').replace(/\s+/g, ' ').trim(); break; }
+                }
+            }
+            // Fallback: find longest ALL-CAPS Vietnamese line
+            if (!fullName) {
+                const caps = lines.filter(l => l.length >= 6 && l.length <= 40 && l === l.toUpperCase() && !/CỘNG HÒA|CĂN CƯỚC|VIỆT NAM|ĐỘC LẬP|IDENTITY|CARD|SOCIALIST/.test(l) && !/\d/.test(l));
+                if (caps.length) fullName = caps[0];
+            }
+
+            // Address: lines after "Nơi thường trú" / "Place of residence"
+            for (let i = 0; i < lines.length; i++) {
+                if (/th[uư][oờ]ng\s*tr[uú]|place\s*of\s*residence/i.test(lines[i])) {
+                    const after = lines[i].split(/[:]/).slice(1).join(':').trim();
+                    const parts = [];
+                    if (after.length >= 5) parts.push(after);
+                    if (lines[i + 1] && !/c[oó]\s*gi[aá]|date\s*of\s*expiry/i.test(lines[i + 1])) parts.push(lines[i + 1]);
+                    if (lines[i + 2] && !/c[oó]\s*gi[aá]|date\s*of\s*expiry/i.test(lines[i + 2]) && parts.join(', ').length < 30) parts.push(lines[i + 2]);
+                    address = parts.join(', ').replace(/\s+/g, ' ').trim();
+                    break;
+                }
+            }
+            return { cccd, fullName, address };
+        }
+
+        async function runGuestCccdOcr() {
+            const statusEl = document.getElementById('grQrStatusTxt');
+            const btn = document.getElementById('grRunOcrBtn');
+            if (!_pendingGuestCccdImg) {
+                toast('⚠️ Vui lòng chụp hoặc tải ảnh CCCD trước!');
+                return;
+            }
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang đọc...'; }
+            if (statusEl) statusEl.innerText = '⏳ Đang tải bộ đọc chữ tiếng Việt (lần đầu ~10 giây)...';
+            try {
+                const ok = await _loadTesseractLib();
+                if (!ok) {
+                    if (statusEl) statusEl.innerText = '⚠️ Không tải được bộ OCR. Vui lòng kiểm tra mạng hoặc nhập tay.';
+                    return;
+                }
+                const res = await window.Tesseract.recognize(_pendingGuestCccdImg, 'vie', {
+                    logger: m => {
+                        if (m && m.status === 'recognizing text' && statusEl) {
+                            statusEl.innerText = `⏳ Đang đọc chữ trên ảnh CCCD (${Math.round((m.progress || 0) * 100)}%)...`;
+                        }
+                    }
+                });
+                const parsed = _parseVnCccdOcrText(res?.data?.text || '');
+                let filled = 0;
+                if (parsed.cccd) { document.getElementById('grCccdInp').value = parsed.cccd; filled++; }
+                if (parsed.fullName) { document.getElementById('grFullNameInp').value = parsed.fullName; filled++; }
+                if (parsed.address) { document.getElementById('grAddrInp').value = parsed.address; filled++; }
+                if (filled > 0) {
+                    if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã đọc OCR & điền ${filled}/3 mục (vui lòng soát lại dấu tiếng Việt & số!).</span>`;
+                    toast(`✅ Đã tự điền ${filled}/3 mục từ OCR — hãy soát lại!`);
+                } else {
+                    if (statusEl) statusEl.innerHTML = `<span class="text-amber-700 font-bold">⚠️ Chưa tách được thông tin rõ ràng.</span> Hãy chụp thẳng mặt trước, đủ sáng hoặc dùng <b>📷 Quét QR Live</b>.`;
+                }
+            } catch (err) {
+                console.error('OCR error:', err);
+                if (statusEl) statusEl.innerText = '⚠️ Lỗi đọc chữ OCR: ' + (err.message || err);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '🤖 Đọc chữ (OCR)'; }
+            }
+        }
+
         Object.assign(window, {
             hideToast,
             readMoneyVND,
@@ -23036,6 +23212,9 @@ ${detailText}`,
             handleGuestCccdPhotoSelect,
             saveGuestRegistryEntry,
             printGuestRegistryTable,
+            openGuestLiveQrScanner,
+            closeGuestLiveQrScanner,
+            runGuestCccdOcr,
             closeDocArchiveModal,
             setDocArchiveTab,
             renderDocArchiveList,
@@ -23255,7 +23434,8 @@ ${detailText}`,
                 <div class="p-2.5 rounded-2xl border-2 border-dashed border-teal-300 bg-teal-50/50 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="text-[10.5px] font-extrabold text-teal-900 uppercase">📷 Ảnh CCCD / Hộ chiếu</span>
-                        <div class="flex items-center gap-1.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button type="button" onclick="openGuestLiveQrScanner()" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[10.5px]">📷 Quét QR Live</button>
                             <label class="px-2.5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[10.5px] cursor-pointer">
                                 📸 Chụp ảnh
                                 <input id="grCameraInput" type="file" accept="image/*" capture="environment" onchange="handleGuestCccdPhotoSelect(this)" class="hidden">
@@ -23270,7 +23450,10 @@ ${detailText}`,
                         <img id="grPhotoPreviewImg" src="" alt="Xem trước ảnh CCCD" onclick="openProofImageLightbox(_pendingGuestCccdImg, 'Ảnh CCCD khách khai báo', '')" class="w-20 h-14 object-cover rounded-lg border cursor-pointer shrink-0">
                         <div class="flex-1 min-w-0 space-y-0.5">
                             <div id="grQrStatusTxt" class="text-[10px] font-bold text-slate-600">Đã đính kèm ảnh CCCD.</div>
-                            <button type="button" onclick="clearGuestCccdPhoto()" class="text-[10px] font-bold text-rose-600 underline">Gỡ ảnh</button>
+                            <div class="flex items-center gap-2 pt-0.5 flex-wrap">
+                                <button type="button" id="grRunOcrBtn" onclick="runGuestCccdOcr()" class="px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 text-indigo-800 font-extrabold text-[10px]">🤖 Đọc chữ (OCR)</button>
+                                <button type="button" onclick="clearGuestCccdPhoto()" class="text-[10px] font-bold text-rose-600 underline">Gỡ ảnh</button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -23312,6 +23495,27 @@ ${detailText}`,
             <div class="p-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
                 <button type="button" onclick="closeGuestRegistryFormModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-xl text-xs">Hủy</button>
                 <button type="button" id="grSaveBtn" onclick="saveGuestRegistryEntry()" class="bg-teal-700 hover:bg-teal-800 text-white font-extrabold px-5 py-2 rounded-xl text-xs shadow-sm">✓ Lưu Sổ Lưu Trú</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- MODAL QUÉT QR CCCD TRỰC TIẾP BẰNG CAMERA -->
+    <div id="guestLiveQrModal" class="fixed inset-0 bg-slate-950/95 z-[130] hidden flex flex-col items-center justify-center p-4 no-print">
+        <div class="w-full max-w-sm bg-slate-900 rounded-3xl overflow-hidden border-2 border-amber-400 shadow-2xl">
+            <div class="p-3 bg-slate-800 text-white flex items-center justify-between">
+                <span class="font-extrabold text-xs uppercase">📷 Đưa mã QR CCCD vào khung</span>
+                <button type="button" onclick="closeGuestLiveQrScanner()" class="w-7 h-7 rounded-full bg-white/15 text-white font-bold">✕</button>
+            </div>
+            <div class="relative bg-black aspect-[3/4] flex items-center justify-center overflow-hidden">
+                <video id="grLiveQrVideo" playsinline autoplay muted class="w-full h-full object-cover"></video>
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <div class="w-56 h-56 border-4 border-amber-400 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"></div>
+                </div>
+            </div>
+            <div class="p-3 text-center space-y-2 bg-slate-900">
+                <p id="grLiveQrStatus" class="text-[11px] font-bold text-amber-300">Đang mở camera sau... Giữ chắc góc QR trên cùng bên phải của CCCD.</p>
+                <button type="button" onclick="closeGuestLiveQrScanner()" class="w-full py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-xs">Đóng camera</button>
             </div>
         </div>
     </div>
