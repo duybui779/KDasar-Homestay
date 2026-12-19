@@ -11558,7 +11558,6 @@
                     });
                     mvBox.innerHTML = `<div class="flex items-center justify-between gap-2 flex-wrap">
                             <span class="text-[10px] font-extrabold text-slate-700 uppercase">📜 Đối soát từng phiếu phát sinh trong kỳ (${periodMvs.length} phiếu)</span>
-                            ${isDir ? `<span class="text-[9px] text-rose-600 font-bold">Chạm 🗑 để xóa đúng phiếu ghi trùng</span>` : ''}
                         </div>
                         <div class="space-y-1 max-h-60 overflow-y-auto">` +
                         periodMvs.map(mv => {
@@ -11574,9 +11573,6 @@
                             const sign = isIn || isRet ? '+' : '-';
                             const qtyCls = isRet ? 'text-amber-800' : (isIn ? 'text-emerald-700' : 'text-rose-700');
                             const timeTxt = mv.createdAtText || fmtVNDate(normMvDate(mv.date));
-                            const delBtn = isDir
-                                ? `<button type="button" onclick="event.stopPropagation(); deleteDuplicateFnbMovement('${mv.id}')" class="px-1.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-[10px] shrink-0" title="Xóa phiếu ghi trùng này">🗑</button>`
-                                : '';
                             return `<div onclick="openArchiveDocument('${isIn || isRet ? 'KPN' : 'KPX'}', '${mv.id}')" class="flex items-center justify-between gap-2 ${isDup ? 'bg-rose-50/60 border-rose-300' : 'bg-white border-slate-200'} border rounded-lg px-2 py-1.5 text-[10px] cursor-pointer hover:bg-indigo-50/70">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-1 flex-wrap">
@@ -11587,10 +11583,7 @@
                                     </div>
                                     <div class="text-[9px] text-slate-500 truncate">${escapeHtml(mv.note || '')} • ${escapeHtml(timeTxt)}</div>
                                 </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <span class="font-extrabold ${qtyCls} whitespace-nowrap">${sign}${mv.qty || 0}${mv.unit ? ' ' + escapeHtml(mv.unit) : ''}</span>
-                                    ${delBtn}
-                                </div>
+                                <span class="font-extrabold ${qtyCls} whitespace-nowrap shrink-0">${sign}${mv.qty || 0}${mv.unit ? ' ' + escapeHtml(mv.unit) : ''}</span>
                             </div>`;
                         }).join('') +
                         `</div>`;
@@ -11599,49 +11592,6 @@
 
             const nxtCard = document.getElementById('nxtCardSummaryTxt');
             if (nxtCard) nxtCard.innerText = `${rangeText} • Giá trị tồn: ${money(gVal)}${anomalies.length ? ` • ⚠️ ${anomalies.length} cảnh báo lệch` : ''} • Chạm để mở bảng NXT`;
-        }
-
-        function deleteDuplicateFnbMovement(mvId) {
-            if (!isDirectorOnly(getCurrentStaffProfile())) {
-                toast('⛔ Chỉ Giám đốc mới có quyền xóa phiếu kho ghi trùng!');
-                return;
-            }
-            const mv = fnbMovementsList.find(x => x.id === mvId);
-            if (!mv) return;
-            const kindLabel = mv.type === 'RETURN' ? 'Trả kho' : (mv.type === 'IN' ? 'Nhập kho' : 'Xuất kho');
-            openYesNoConfirm(
-                '🗑 Xóa phiếu kho ghi trùng',
-                `Xóa dòng ${mv.docCode || ''} (${kindLabel} ${mv.qty || 0} ${mv.unit || ''} ${mv.itemName || ''} • ${mv.createdAtText || mv.date || ''}) khỏi sổ Nhập – Xuất – Tồn và tự tính lại tồn thẻ kho?`,
-                async () => {
-                    if (!db) return;
-                    try {
-                        await deleteDoc(pubDoc('fnb_movements', mv.id));
-                        fnbMovementsList = fnbMovementsList.filter(x => x.id !== mv.id);
-                        // Recalculate exact stock for that item from remaining movements
-                        if (mv.fnbId) {
-                            const item = fnbList.find(x => x.id === mv.fnbId);
-                            if (item) {
-                                let calcQty = 0;
-                                fnbMovementsList.forEach(x => {
-                                    if (x.fnbId !== item.id) return;
-                                    const q = Number(x.qty || 0);
-                                    if (x.type === 'IN' || x.type === 'RETURN') calcQty += q;
-                                    else if (x.type === 'OUT') calcQty -= q;
-                                });
-                                const nextQty = Math.max(0, calcQty);
-                                item.qty = nextQty;
-                                await updateDoc(pubDoc('fnb_items', item.id), { qty: nextQty });
-                            }
-                        }
-                        renderNxtReportTable();
-                        renderInvTab();
-                        toast(`✅ Đã xóa phiếu trùng ${mv.docCode || ''} & cập nhật lại tồn kho!`);
-                    } catch (err) {
-                        console.error('deleteDuplicateFnbMovement:', err);
-                        toast('⛔ Lỗi xóa phiếu trùng: ' + (err.message || err.code || err));
-                    }
-                }
-            );
         }
 
         function syncAllFnbCardStockToNxt() {
@@ -22405,7 +22355,6 @@ ${detailText}`,
             openPurchaseLedgerPopupModal,
             closePurchaseLedgerPopupModal,
             openNxtReportPopupModal,
-            deleteDuplicateFnbMovement,
             syncAllFnbCardStockToNxt,
             closeNxtReportPopupModal,
             openProofImageLightbox,
