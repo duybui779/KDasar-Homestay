@@ -17928,24 +17928,30 @@
                         ${data.roomBreakdown.map(rb => `<div class="flex justify-between text-[11px] text-slate-600"><span>- Phòng <b>${escHtml(rb.roomLabel)}</b> (${rb.nights || data.nights || 1} đêm):</span><span class="font-semibold">${money(rb.baseRoomCost !== undefined ? rb.baseRoomCost : (rb.roomCost || 0))}</span></div>`).join('')}
                        </div>`
                     : '';
-                const ordersInlineHtml = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
-                    ? `<div class="pl-3 space-y-1">
-                        ${data.roomBreakdown.map(rb => {
-                            const rOrds = rb.orders || [];
-                            if (!rOrds.length) {
-                                return `<div class="text-[11px] text-slate-500"><span>- Phòng <b>${escHtml(rb.roomLabel)}</b>:</span> <i class="text-slate-400">Không sử dụng dịch vụ</i></div>`;
-                            }
-                            return `<div class="space-y-0.5">
-                                <div class="text-[11px] font-bold text-slate-700">- Phòng ${escHtml(rb.roomLabel)}:</div>
-                                ${rOrds.map(o => `<div class="pl-3 flex justify-between text-[10.5px] text-slate-600"><span>• ${escHtml(o.rawName || o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
-                            </div>`;
-                        }).join('')}
-                       </div>`
-                    : ((Array.isArray(data.orders) && data.orders.length)
-                        ? `<div class="pl-3.5 space-y-0.5">
-                            ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-600"><span>- ${escHtml(o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
-                           </div>`
-                        : '');
+                const isDepositReceipt = (data.voucherMode === 'deposit') || /đặt cọc|tiền cọc/i.test(String(data.title || ''));
+                const roomsWithOrders = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
+                    ? data.roomBreakdown.filter(rb => Array.isArray(rb.orders) && rb.orders.length > 0)
+                    : [];
+                const hasServiceCharges = !isDepositReceipt && ((data.fnbSum || 0) > 0 || roomsWithOrders.length > 0 || (Array.isArray(data.orders) && data.orders.length > 0));
+                const ordersInlineHtml = !hasServiceCharges ? '' : (
+                    (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
+                        ? (roomsWithOrders.length
+                            ? `<div class="pl-3 space-y-1">
+                                ${roomsWithOrders.map(rb => {
+                                    const rOrds = rb.orders || [];
+                                    return `<div class="space-y-0.5">
+                                        <div class="text-[11px] font-bold text-slate-700">- Phòng ${escHtml(rb.roomLabel)}:</div>
+                                        ${rOrds.map(o => `<div class="pl-3 flex justify-between text-[10.5px] text-slate-600"><span>• ${escHtml(o.rawName || o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                                    </div>`;
+                                }).join('')}
+                               </div>`
+                            : '')
+                        : ((Array.isArray(data.orders) && data.orders.length)
+                            ? `<div class="pl-3.5 space-y-0.5">
+                                ${data.orders.map(o => `<div class="flex justify-between text-[11px] text-slate-600"><span>- ${escHtml(o.name)} x${o.qty}</span><span class="font-semibold">${money((o.price || 0) * (o.qty || 0))}</span></div>`).join('')}
+                               </div>`
+                            : '')
+                );
                 detailsHtml = `
                     <div class="space-y-1.5 text-xs">
                         <div class="flex justify-between gap-2"><span class="text-slate-500">Khách hàng:</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.guestName || '-')}</span></div>
@@ -17965,7 +17971,7 @@
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B phát sinh:</span><span class="font-bold text-slate-900">${(data.fnbSum || 0) > 0 ? '+' + money(data.fnbSum) : '0đ'}</span></div>${ordersInlineHtml}` : `<div class="flex justify-between text-slate-500"><span>Dịch vụ phát sinh tại quầy:</span><span>0đ</span></div>`}
+                        ${hasServiceCharges ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B phát sinh:</span><span class="font-bold text-slate-900">+${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thanh toán trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
                         <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
                             <span class="font-extrabold text-slate-900 uppercase text-[11px]">Khách trả tại quầy:</span>
@@ -17977,7 +17983,7 @@
                         <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
+                        ${hasServiceCharges ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B:</span><span class="font-bold text-slate-900">${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.disc || 0) > 0 ? `<div class="flex justify-between"><span class="text-rose-600">Giảm Voucher:</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
                         ${(data.dep || 0) > 0 ? `<div class="flex justify-between"><span class="text-emerald-700">Tiền đặt cọc:</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thu trước:</span><span class="font-bold text-sky-700">${money(data.prepaid)}</span></div>` : ''}
@@ -18655,17 +18661,19 @@
                 }
                 if ((d.earlyCheckInFee || 0) > 0) drawRow(`${d.earlyCheckInLabel || 'Check-in sớm'} (${d.earlyCheckInPct || 0}%):`, [`+${money(d.earlyCheckInFee)}`], '#0369a1');
                 if ((d.lateCheckOutFee || 0) > 0) drawRow(`${d.lateCheckOutLabel || 'Check-out trễ'} (${d.lateCheckOutPct || 0}%):`, [`+${money(d.lateCheckOutFee)}`], '#0369a1');
-                if ((d.fnbSum || 0) > 0) drawRow('Dịch vụ / F&B:', [money(d.fnbSum)]);
-                if (rbList) {
+                const _isDepCanvas = (d.voucherMode === 'deposit') || /đặt cọc|tiền cọc/i.test(String(d.title || ''));
+                const _rbWithOrders = rbList ? rbList.filter(rb => Array.isArray(rb.orders) && rb.orders.length > 0) : [];
+                if (!_isDepCanvas && (d.fnbSum || 0) > 0) drawRow('Dịch vụ / F&B:', [money(d.fnbSum)]);
+                if (!_isDepCanvas && _rbWithOrders.length > 0) {
                     ctx.fillStyle = '#475569';
                     ctx.font = 'bold 17px sans-serif';
                     ctx.fillText('Chi tiết dịch vụ theo từng phòng:', 52, y);
                     y += 26;
-                    rbList.forEach(rb => {
-                        const rOrds = Array.isArray(rb.orders) ? rb.orders : [];
+                    _rbWithOrders.forEach(rb => {
+                        const rOrds = rb.orders || [];
                         ctx.fillStyle = '#1e293b';
                         ctx.font = 'bold 16px sans-serif';
-                        ctx.fillText(`- Phòng ${rb.roomLabel}:${rOrds.length ? '' : ' Không sử dụng dịch vụ'}`, 60, y);
+                        ctx.fillText(`- Phòng ${rb.roomLabel}:`, 60, y);
                         y += 23;
                         rOrds.forEach(o => {
                             ctx.fillStyle = '#334155';
@@ -18677,7 +18685,7 @@
                         });
                     });
                     y += 8;
-                } else if (extraOrderRows) {
+                } else if (!_isDepCanvas && extraOrderRows) {
                     ctx.fillStyle = '#475569';
                     ctx.font = 'bold 17px sans-serif';
                     ctx.fillText('Chi tiết dịch vụ / F&B:', 52, y);
