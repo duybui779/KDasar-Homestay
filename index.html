@@ -3384,6 +3384,20 @@
                 <!-- KHU VỰC ĐẶC QUYỀN BAN LÃNH ĐẠO -->
                 <div id="directorZone" class="space-y-3">
 
+                    <!-- Quản Lý Nguồn Vốn (2 Thành Viên / Chủ Đầu Tư) -->
+                    <div class="bg-white rounded-2xl border-2 border-fuchsia-300 shadow-xs overflow-hidden">
+                        <button type="button" onclick="openCapitalManagementModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-fuchsia-50/50 hover:bg-fuchsia-50 transition">
+                            <div class="flex items-center space-x-2.5">
+                                <span class="w-7 h-7 rounded-xl bg-fuchsia-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-landmark"></i></span>
+                                <div>
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-fuchsia-950 uppercase">Quản Lý Nguồn Vốn (2 Thành Viên)</h4>
+                                    <p id="capitalEntrySub" class="text-[10px] text-slate-500">Góp vốn (NV01/02) bắt buộc chứng từ • Cho mượn (NV04) • Trả gốc/lãi (NV06/CP43) • Liên kết BCTC</p>
+                                </div>
+                            </div>
+                            <i class="fa-solid fa-chevron-right text-fuchsia-700 text-xs shrink-0"></i>
+                        </button>
+                    </div>
+
                     <!-- Quản lý Hóa đơn & Chứng từ Hệ thống -->
                     <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
                         <button type="button" onclick="openDocArchiveModal('all')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 hover:bg-indigo-50 transition">
@@ -3987,6 +4001,7 @@
         let fnbMovementsList = [];
         let fnbLogsList = [];
         let guestRegistryList = [];
+        let capitalEntriesList = [];
         let _pendingGuestCccdImg = "";
         let _pendingGuestCccdFile = null;
         let _editingGuestRegId = "";
@@ -4229,7 +4244,7 @@
             if (!db || !isInternalSession || _forceSyncRunning) return;
             _forceSyncRunning = true;
             try {
-                const [bkSnap, fnbSnap, purSnap, mvSnap, logSnap, ledSnap, opSnap, invSnap, stSnap, grSnap] = await Promise.all([
+                const [bkSnap, fnbSnap, purSnap, mvSnap, logSnap, ledSnap, opSnap, invSnap, stSnap, grSnap, capSnap] = await Promise.all([
                     getDocs(pubCol('bookings')),
                     getDocs(pubCol('fnb_items')),
                     getDocs(pubCol('fnb_purchases')),
@@ -4239,7 +4254,8 @@
                     getDocs(pubCol('operations')),
                     getDocs(pubCol('invoices')),
                     getDocs(pubCol('staff')),
-                    getDocs(pubCol('guest_registry'))
+                    getDocs(pubCol('guest_registry')),
+                    getDocs(pubCol('capital_entries'))
                 ]);
                 bookingsList = bkSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 fnbList = fnbSnap.docs.map(d => ({ id: d.id, ...d.data() }));
@@ -4251,6 +4267,8 @@
                 invoicesList = invSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 staffList = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
                 guestRegistryList = grSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                capitalEntriesList = capSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (!document.getElementById('capitalManagementModal')?.classList.contains('hidden') && typeof renderCapitalManagement === 'function') renderCapitalManagement();
                 if (!document.getElementById('guestRegistryModal')?.classList.contains('hidden') && typeof renderGuestRegistryTable === 'function') renderGuestRegistryTable();
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
                 if (!document.getElementById('purchaseLedgerPopupModal')?.classList.contains('hidden') && typeof renderPurchaseLedgerTable === 'function') renderPurchaseLedgerTable();
@@ -4385,6 +4403,14 @@
                     renderGuestRegistryTable();
                 }
             }, err => console.warn('Snapshot guest_registry:', err.code || err.message)));
+
+            regSub(onSnapshot(pubCol('capital_entries'), snap => {
+                capitalEntriesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if (typeof updateCapitalEntrySubtitle === 'function') updateCapitalEntrySubtitle();
+                if (!document.getElementById('capitalManagementModal')?.classList.contains('hidden') && typeof renderCapitalManagement === 'function') {
+                    renderCapitalManagement();
+                }
+            }, err => console.warn('Snapshot capital_entries:', err.code || err.message)));
 
             regSub(onSnapshot(pubCol('custom_fin_categories'), snap => {
                 customFinCategoriesList = snap.docs.map(d => ({ id: d.id, ...d.data(), isCustom: true }));
@@ -24009,6 +24035,653 @@ ${detailText}`,
             </div>
         </div>
     </div>
+
+
+    <!-- ================= MODAL QUẢN LÝ NGUỒN VỐN (2 THÀNH VIÊN) ================= -->
+    <div id="capitalManagementModal" class="fixed inset-0 bg-slate-950/85 z-[116] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-5xl rounded-3xl overflow-hidden shadow-2xl border-2 border-fuchsia-300 my-auto max-h-[93vh] flex flex-col">
+            <div class="bg-fuchsia-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase flex items-center gap-1.5"><i class="fa-solid fa-landmark text-amber-300"></i>Quản Lý Nguồn Vốn &amp; Cho Mượn (2 Thành Viên)</h3>
+                    <p id="capModalSubtitle" class="text-[10.5px] text-fuchsia-200">Tách bạch Vốn góp (NV01/02/07) và Cho mượn (NV04/06/CP43) • Tự động ghi sổ quỹ &amp; liên kết BCTC</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openCapitalMembersEdit()" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-[10.5px]">✏️ Tên 2 người</button>
+                    <button type="button" onclick="printCapitalLedger()" class="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-[10.5px]">🖨 In sổ</button>
+                    <button type="button" onclick="closeCapitalManagementModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center">✕</button>
+                </div>
+            </div>
+
+            <div class="p-3 sm:p-4 overflow-y-auto flex-1 space-y-3 text-xs bg-slate-50/60">
+                <!-- KPI tổng quan -->
+                <div id="capKpiGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+
+                <!-- So sánh 2 thành viên -->
+                <div id="capMembersGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+                <!-- Nút nghiệp vụ nhanh -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" onclick="openCapitalEntryFormModal('capital_add')" class="bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 px-3 rounded-xl font-extrabold text-[11px] shadow-xs flex items-center justify-center gap-1.5">➕ Góp vốn (bắt buộc ảnh)</button>
+                    <button type="button" onclick="openCapitalEntryFormModal('loan_in')" class="bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 px-3 rounded-xl font-extrabold text-[11px] shadow-xs flex items-center justify-center gap-1.5">💸 Cho mượn (NV04)</button>
+                    <button type="button" onclick="openCapitalEntryFormModal('loan_repay')" class="bg-sky-700 hover:bg-sky-800 text-white py-2.5 px-3 rounded-xl font-extrabold text-[11px] shadow-xs flex items-center justify-center gap-1.5">↩️ Trả nợ gốc/lãi</button>
+                    <button type="button" onclick="openCapitalEntryFormModal('capital_out')" class="bg-rose-700 hover:bg-rose-800 text-white py-2.5 px-3 rounded-xl font-extrabold text-[11px] shadow-xs flex items-center justify-center gap-1.5">📤 Rút vốn (NV07)</button>
+                </div>
+
+                <!-- Bộ lọc lịch sử -->
+                <div class="bg-white p-2.5 rounded-2xl border border-slate-200 flex flex-wrap items-center gap-2">
+                    <select id="capFilterMember" onchange="renderCapitalManagement()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-white">
+                        <option value="ALL">👥 Cả 2 thành viên</option>
+                    </select>
+                    <select id="capFilterType" onchange="renderCapitalManagement()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-white">
+                        <option value="ALL">Tất cả nghiệp vụ</option>
+                        <option value="capital_init">Góp vốn ban đầu (NV01)</option>
+                        <option value="capital_add">Góp vốn bổ sung (NV02)</option>
+                        <option value="loan_in">Cho mượn / Vay (NV04)</option>
+                        <option value="loan_repay">Trả nợ gốc / lãi (NV06/CP43)</option>
+                        <option value="capital_out">Rút vốn (NV07)</option>
+                    </select>
+                    <input id="capFilterMonth" type="month" onchange="renderCapitalManagement()" class="border border-slate-300 rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-white">
+                    <button type="button" onclick="resetCapitalFilters()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px]">Xóa lọc</button>
+                    <button type="button" onclick="refreshCapitalModalData()" class="ml-auto px-2.5 py-1.5 rounded-xl bg-fuchsia-50 hover:bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200 font-bold text-[11px]">🔄 Đồng bộ</button>
+                </div>
+
+                <!-- Bảng lịch sử giao dịch nguồn vốn -->
+                <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-[11px] border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 uppercase text-[10px]">
+                                <tr>
+                                    <th class="p-2.5 text-left border-b border-slate-200">Ngày / Mã phiếu</th>
+                                    <th class="p-2.5 text-left border-b border-slate-200">Thành viên</th>
+                                    <th class="p-2.5 text-left border-b border-slate-200">Nghiệp vụ / Mã KT</th>
+                                    <th class="p-2.5 text-right border-b border-slate-200">Số tiền / Quỹ</th>
+                                    <th class="p-2.5 text-center border-b border-slate-200">Chứng từ</th>
+                                    <th class="p-2.5 text-left border-b border-slate-200">Ghi chú / Người lập</th>
+                                </tr>
+                            </thead>
+                            <tbody id="capHistoryTbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Nhập Nghiệp Vụ Nguồn Vốn -->
+    <div id="capitalEntryFormModal" class="fixed inset-0 bg-slate-950/90 z-[124] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl border-2 border-fuchsia-300 my-auto max-h-[92vh] flex flex-col">
+            <div class="bg-fuchsia-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 id="capFormTitle" class="font-extrabold text-sm uppercase">Ghi Nhận Nguồn Vốn</h3>
+                    <p id="capFormHint" class="text-[10px] text-fuchsia-200">Tự động lập phiếu thu/chi và cập nhật Báo cáo tài chính</p>
+                </div>
+                <button type="button" onclick="closeCapitalEntryFormModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-4 overflow-y-auto flex-1 space-y-3 text-xs bg-slate-50/40">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <label class="block space-y-1">
+                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">Loại nghiệp vụ *</span>
+                        <select id="capEntryType" onchange="onCapEntryTypeChanged()" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-bold">
+                            <option value="capital_init">💰 Góp vốn ban đầu (NV01)</option>
+                            <option value="capital_add">➕ Góp vốn bổ sung (NV02)</option>
+                            <option value="loan_in">💸 Cho mượn / Vay (NV04)</option>
+                            <option value="loan_repay">↩️ Trả nợ gốc &amp; lãi (NV06 / CP43)</option>
+                            <option value="capital_out">📤 Chủ rút vốn (NV07)</option>
+                        </select>
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">Thành viên *</span>
+                        <select id="capEntryMember" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-bold"></select>
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">Ngày giao dịch *</span>
+                        <input id="capEntryDate" type="date" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-bold">
+                    </label>
+                    <label class="block space-y-1">
+                        <span class="text-[10px] font-extrabold text-slate-600 uppercase">Tài khoản tiền / Quỹ *</span>
+                        <select id="capEntryAccount" class="w-full border border-slate-300 rounded-xl p-2 bg-white font-bold">
+                            <option value="TM02">🏦 Chuyển khoản ngân hàng (TM02)</option>
+                            <option value="TM01">💵 Tiền mặt tại quỹ (TM01)</option>
+                            <option value="TM03">📱 Ví điện tử (TM03)</option>
+                        </select>
+                    </label>
+                    <label class="block space-y-1 sm:col-span-2">
+                        <span id="capEntryAmtLabel" class="text-[10px] font-extrabold text-emerald-800 uppercase">Số tiền (đ) *</span>
+                        <input id="capEntryAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="VD: 50.000.000" class="w-full border-2 border-emerald-300 rounded-xl p-2 bg-emerald-50/40 font-black text-sm text-emerald-900">
+                    </label>
+                    <label id="capInterestWrap" class="hidden block space-y-1 sm:col-span-2">
+                        <span class="text-[10px] font-extrabold text-rose-700 uppercase">Tiền lãi vay trả kèm (CP43 — tính chi phí tài chính)</span>
+                        <input id="capEntryInterest" type="text" inputmode="numeric" data-vnd="1" value="0" placeholder="0 nếu không có lãi" class="w-full border border-rose-300 rounded-xl p-2 bg-rose-50/40 font-bold text-rose-800">
+                    </label>
+                    <label id="capDueWrap" class="hidden block space-y-1">
+                        <span class="text-[10px] font-extrabold text-indigo-800 uppercase">Hạn trả dự kiến</span>
+                        <input id="capEntryDueDate" type="date" class="w-full border border-indigo-200 rounded-xl p-2 bg-white font-bold">
+                    </label>
+                    <label id="capRateWrap" class="hidden block space-y-1">
+                        <span class="text-[10px] font-extrabold text-indigo-800 uppercase">Lãi suất / Thỏa thuận</span>
+                        <input id="capEntryRateNote" type="text" placeholder="VD: 0% không lãi / 0.8%/tháng" class="w-full border border-indigo-200 rounded-xl p-2 bg-white">
+                    </label>
+                </div>
+
+                <label class="block space-y-1">
+                    <span class="text-[10px] font-extrabold text-slate-600 uppercase">Nội dung / Diễn giải *</span>
+                    <input id="capEntryNote" type="text" placeholder="VD: Góp vốn đợt 2 sửa phòng 102..." class="w-full border border-slate-300 rounded-xl p-2 bg-white font-semibold">
+                </label>
+
+                <div class="p-3 rounded-2xl bg-white border-2 border-dashed border-fuchsia-300 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span id="capProofLabel" class="text-[10.5px] font-extrabold text-fuchsia-900 uppercase">📎 Ảnh chứng từ / Biên lai chuyển khoản (Bắt buộc) *</span>
+                        <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-extrabold text-[10.5px] shrink-0">
+                            📸 Chụp / Chọn ảnh
+                            <input id="capProofInput" type="file" accept="image/*" class="hidden" onchange="onCapProofFileSelected(this)">
+                        </label>
+                    </div>
+                    <div id="capProofPreviewBox" class="hidden flex items-center gap-2.5 p-2 rounded-xl bg-fuchsia-50 border border-fuchsia-200">
+                        <img id="capProofPreviewImg" src="" alt="Chứng từ" class="w-16 h-16 rounded-lg object-cover border border-fuchsia-300 cursor-pointer" onclick="openLightbox(this.src, 'Ảnh chứng từ nguồn vốn')">
+                        <div class="flex-1 min-w-0">
+                            <p id="capProofFileName" class="text-[11px] font-bold text-slate-800 truncate"></p>
+                            <p class="text-[10px] text-emerald-700 font-semibold">✅ Đã đính kèm chứng từ</p>
+                        </div>
+                        <button type="button" onclick="clearCapProofImg()" class="px-2 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold text-[10px]">Gỡ</button>
+                    </div>
+                    <p id="capProofEmptyHint" class="text-[10.5px] text-slate-500 italic">Chụp hóa đơn/ủy nhiệm chi/sao kê chuyển khoản để đảm bảo minh bạch giữa 2 thành viên.</p>
+                </div>
+
+                <div id="capAccountingNoteBox" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[10.5px] text-amber-950 font-semibold leading-relaxed"></div>
+            </div>
+            <div class="p-3 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0">
+                <button type="button" onclick="closeCapitalEntryFormModal()" class="w-1/3 bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold py-2.5 rounded-xl text-xs">Hủy</button>
+                <button type="button" id="capSaveBtn" onclick="saveCapitalEntry()" class="flex-1 bg-fuchsia-700 hover:bg-fuchsia-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">✅ Lưu &amp; Ghi Sổ Kế Toán</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let _pendingCapProofImg = '';
+        let _isSavingCapEntry = false;
+
+        function getCapitalMembers() {
+            const saved = Array.isArray(configState?.capitalMembers) ? configState.capitalMembers : [];
+            if (saved.length >= 2 && saved[0]?.name && saved[1]?.name) {
+                return [
+                    { id: 'M1', name: String(saved[0].name).trim() },
+                    { id: 'M2', name: String(saved[1].name).trim() }
+                ];
+            }
+            const dirs = (Array.isArray(staffList) ? staffList : []).filter(s => s && s.role === 'director' && s.status !== 'resigned');
+            return [
+                { id: 'M1', name: dirs[0]?.name ? `GĐ 1 - ${dirs[0].name}` : 'Thành viên 1 (Chủ đầu tư A)' },
+                { id: 'M2', name: dirs[1]?.name ? `GĐ 2 - ${dirs[1].name}` : 'Thành viên 2 (Chủ đầu tư B)' }
+            ];
+        }
+
+        function updateCapitalEntrySubtitle() {
+            const sub = document.getElementById('capitalEntrySub');
+            if (!sub) return;
+            const list = Array.isArray(capitalEntriesList) ? capitalEntriesList : [];
+            const eq = list.reduce((s, e) => {
+                if (e.entryType === 'capital_init' || e.entryType === 'capital_add') return s + Number(e.amt || 0);
+                if (e.entryType === 'capital_out') return s - Number(e.amt || 0);
+                return s;
+            }, 0);
+            const loan = list.reduce((s, e) => {
+                if (e.entryType === 'loan_in') return s + Number(e.amt || 0);
+                if (e.entryType === 'loan_repay') return s - Number(e.amt || 0);
+                return s;
+            }, 0);
+            sub.innerText = list.length
+                ? `Vốn góp ròng: ${money(eq)} • Dư nợ cho mượn: ${money(Math.max(0, loan))} • ${list.length} bút toán`
+                : 'Góp vốn (NV01/02) bắt buộc chứng từ • Cho mượn (NV04) • Trả gốc/lãi (NV06/CP43) • Liên kết BCTC';
+        }
+
+        function openCapitalManagementModal() {
+            if (!isDirectorOnly(getCurrentStaffProfile())) {
+                toast('🔒 Chỉ Ban Giám Đốc mới được xem và cập nhật Quản lý nguồn vốn.');
+                return;
+            }
+            const members = getCapitalMembers();
+            const fMem = document.getElementById('capFilterMember');
+            if (fMem) {
+                const prev = fMem.value || 'ALL';
+                fMem.innerHTML = `<option value="ALL">👥 Cả 2 thành viên</option>` + members.map(m => `<option value="${m.id}">${escHtml(m.name)}</option>`).join('');
+                fMem.value = prev;
+            }
+            document.getElementById('capitalManagementModal')?.classList.remove('hidden');
+            renderCapitalManagement();
+            if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections();
+        }
+        function closeCapitalManagementModal() {
+            document.getElementById('capitalManagementModal')?.classList.add('hidden');
+        }
+        async function refreshCapitalModalData() {
+            if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
+            renderCapitalManagement();
+            toast('🔄 Đã đồng bộ dữ liệu nguồn vốn.');
+        }
+        function resetCapitalFilters() {
+            const fm = document.getElementById('capFilterMember');
+            const ft = document.getElementById('capFilterType');
+            const fmo = document.getElementById('capFilterMonth');
+            if (fm) fm.value = 'ALL';
+            if (ft) ft.value = 'ALL';
+            if (fmo) fmo.value = '';
+            renderCapitalManagement();
+        }
+
+        async function openCapitalMembersEdit() {
+            const cur = getCapitalMembers();
+            const n1 = prompt('Tên Thành viên 1 (Chủ đầu tư A):', cur[0].name);
+            if (n1 === null) return;
+            const n2 = prompt('Tên Thành viên 2 (Chủ đầu tư B):', cur[1].name);
+            if (n2 === null) return;
+            const next = [
+                { id: 'M1', name: n1.trim() || cur[0].name },
+                { id: 'M2', name: n2.trim() || cur[1].name }
+            ];
+            configState = { ...(configState || {}), capitalMembers: next };
+            try {
+                await setDoc(pubDoc('config', 'main'), { capitalMembers: next }, { merge: true });
+                toast('✅ Đã cập nhật tên 2 thành viên góp vốn.');
+            } catch (err) {
+                toast('⚠️ Chưa lưu được lên máy chủ: ' + (err.message || err.code || 'thử lại'));
+            }
+            openCapitalManagementModal();
+        }
+
+        function _capTypeMeta(t) {
+            const map = {
+                capital_init: { label: 'Góp vốn ban đầu', code: 'NV01', dir: 'IN', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', proofRequired: true },
+                capital_add: { label: 'Góp vốn bổ sung', code: 'NV02', dir: 'IN', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200', proofRequired: true },
+                loan_in: { label: 'Cho mượn / Vay', code: 'NV04', dir: 'IN', cls: 'bg-indigo-100 text-indigo-800 border-indigo-200', proofRequired: false },
+                loan_repay: { label: 'Trả nợ gốc vay', code: 'NV06', dir: 'OUT', cls: 'bg-sky-100 text-sky-800 border-sky-200', proofRequired: false },
+                capital_out: { label: 'Chủ rút vốn', code: 'NV07', dir: 'OUT', cls: 'bg-rose-100 text-rose-800 border-rose-200', proofRequired: true }
+            };
+            return map[t] || map.capital_add;
+        }
+
+        function renderCapitalManagement() {
+            const list = [...(Array.isArray(capitalEntriesList) ? capitalEntriesList : [])]
+                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)));
+            const members = getCapitalMembers();
+
+            const stats = {
+                M1: { init: 0, add: 0, out: 0, loanIn: 0, loanRepay: 0, interestPaid: 0 },
+                M2: { init: 0, add: 0, out: 0, loanIn: 0, loanRepay: 0, interestPaid: 0 }
+            };
+            let netCashFlow = 0;
+            list.forEach(e => {
+                const sid = e.memberId === 'M2' ? 'M2' : 'M1';
+                const amt = Number(e.amt || 0);
+                const interest = Number(e.interestAmt || 0);
+                if (e.entryType === 'capital_init') { stats[sid].init += amt; netCashFlow += amt; }
+                else if (e.entryType === 'capital_add') { stats[sid].add += amt; netCashFlow += amt; }
+                else if (e.entryType === 'capital_out') { stats[sid].out += amt; netCashFlow -= amt; }
+                else if (e.entryType === 'loan_in') { stats[sid].loanIn += amt; netCashFlow += amt; }
+                else if (e.entryType === 'loan_repay') { stats[sid].loanRepay += amt; stats[sid].interestPaid += interest; netCashFlow -= (amt + interest); }
+            });
+
+            const m1Eq = stats.M1.init + stats.M1.add - stats.M1.out;
+            const m2Eq = stats.M2.init + stats.M2.add - stats.M2.out;
+            const totalEq = m1Eq + m2Eq;
+            const m1Debt = Math.max(0, stats.M1.loanIn - stats.M1.loanRepay);
+            const m2Debt = Math.max(0, stats.M2.loanIn - stats.M2.loanRepay);
+            const totalDebt = m1Debt + m2Debt;
+
+            const kpiEl = document.getElementById('capKpiGrid');
+            if (kpiEl) {
+                kpiEl.innerHTML = `
+                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+                        <span class="text-[10px] font-extrabold text-emerald-700 uppercase block">Tổng vốn góp ròng (NV01+02-07)</span>
+                        <b class="text-sm sm:text-base font-black text-emerald-950">${money(totalEq)}</b>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-200">
+                        <span class="text-[10px] font-extrabold text-indigo-700 uppercase block">Dư nợ cho mượn (NV04-06)</span>
+                        <b class="text-sm sm:text-base font-black text-indigo-950">${money(totalDebt)}</b>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-fuchsia-50 border border-fuchsia-200">
+                        <span class="text-[10px] font-extrabold text-fuchsia-700 uppercase block">Tổng nguồn vốn tài trợ</span>
+                        <b class="text-sm sm:text-base font-black text-fuchsia-950">${money(totalEq + totalDebt)}</b>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+                        <span class="text-[10px] font-extrabold text-sky-700 uppercase block">Dòng tiền ròng (TM01–03)</span>
+                        <b class="text-sm sm:text-base font-black ${netCashFlow >= 0 ? 'text-sky-950' : 'text-rose-700'}">${netCashFlow >= 0 ? '' : '-'}${money(Math.abs(netCashFlow))}</b>
+                    </div>`;
+            }
+
+            const memGrid = document.getElementById('capMembersGrid');
+            if (memGrid) {
+                memGrid.innerHTML = members.map((m, i) => {
+                    const st = i === 0 ? stats.M1 : stats.M2;
+                    const eq = i === 0 ? m1Eq : m2Eq;
+                    const debt = i === 0 ? m1Debt : m2Debt;
+                    const pct = totalEq > 0 ? ((eq / totalEq) * 100).toFixed(1) : '0.0';
+                    const accent = i === 0 ? 'border-emerald-300 bg-white' : 'border-indigo-300 bg-white';
+                    const badgeCls = i === 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-indigo-100 text-indigo-900';
+                    return `<div class="p-3 rounded-2xl border-2 ${accent} space-y-2 shadow-2xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-extrabold text-xs sm:text-sm text-slate-900">👤 ${escHtml(m.name)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-black ${badgeCls}">${pct}% vốn góp</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                            <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                                <span class="text-[9.5px] font-bold text-emerald-700 uppercase block">Vốn góp ròng</span>
+                                <b class="text-emerald-950">${money(eq)}</b>
+                                <span class="block text-[9.5px] text-slate-500">Ban đầu: ${money(st.init)} • Thêm: ${money(st.add)}${st.out > 0 ? ` • Rút: -${money(st.out)}` : ''}</span>
+                            </div>
+                            <div class="p-2 rounded-xl bg-indigo-50/70 border border-indigo-100">
+                                <span class="text-[9.5px] font-bold text-indigo-700 uppercase block">Dư nợ cho mượn</span>
+                                <b class="text-indigo-950">${money(debt)}</b>
+                                <span class="block text-[9.5px] text-slate-500">Mượn: ${money(st.loanIn)} • Đã trả: ${money(st.loanRepay)}${st.interestPaid > 0 ? ` • Lãi: ${money(st.interestPaid)}` : ''}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            const fMem = document.getElementById('capFilterMember')?.value || 'ALL';
+            const fType = document.getElementById('capFilterType')?.value || 'ALL';
+            const fMonth = document.getElementById('capFilterMonth')?.value || '';
+            const filtered = list.filter(e => {
+                if (fMem !== 'ALL' && (e.memberId || 'M1') !== fMem) return false;
+                if (fType !== 'ALL' && e.entryType !== fType) return false;
+                if (fMonth && !String(e.date || '').startsWith(fMonth)) return false;
+                return true;
+            });
+
+            const tbody = document.getElementById('capHistoryTbody');
+            if (!tbody) return;
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">Chưa có giao dịch nguồn vốn nào khớp bộ lọc.</td></tr>`;
+                return;
+            }
+            const memMap = { M1: members[0].name, M2: members[1].name };
+            tbody.innerHTML = filtered.map(e => {
+                const meta = _capTypeMeta(e.entryType);
+                const accLbl = e.accountCode === 'TM01' ? 'Tiền mặt' : (e.accountCode === 'TM03' ? 'Ví ĐT' : 'CK NH');
+                const interestHtml = Number(e.interestAmt || 0) > 0 ? `<div class="text-[10px] text-rose-700 font-bold">+ Lãi (CP43): ${money(e.interestAmt)}</div>` : '';
+                const docCodes = [e.ledgerDocCode, e.interestDocCode].filter(Boolean).join(', ');
+                const extraMeta = [
+                    e.dueDate ? `Hạn: ${fmtVNDate(e.dueDate)}` : '',
+                    e.rateNote ? e.rateNote : ''
+                ].filter(Boolean).join(' • ');
+                return `<tr class="hover:bg-slate-50">
+                    <td class="p-2.5 align-top whitespace-nowrap">
+                        <b class="text-slate-900">${fmtVNDate(e.date)}</b>
+                        ${docCodes ? `<div class="text-[10px] font-mono text-indigo-700">${escHtml(docCodes)}</div>` : ''}
+                    </td>
+                    <td class="p-2.5 align-top font-bold text-slate-800">${escHtml(memMap[e.memberId] || e.memberName || 'Thành viên')}</td>
+                    <td class="p-2.5 align-top">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full border text-[10px] font-extrabold ${meta.cls}">${meta.label} (${meta.code})</span>
+                        ${extraMeta ? `<div class="text-[9.5px] text-slate-500 mt-0.5">${escHtml(extraMeta)}</div>` : ''}
+                    </td>
+                    <td class="p-2.5 align-top text-right whitespace-nowrap">
+                        <b class="${meta.dir === 'IN' ? 'text-emerald-700' : 'text-rose-700'}">${meta.dir === 'IN' ? '+' : '-'}${money(e.amt)}</b>
+                        <div class="text-[9.5px] text-slate-500 font-semibold">${accLbl} (${e.accountCode || 'TM02'})</div>
+                        ${interestHtml}
+                    </td>
+                    <td class="p-2.5 align-top text-center">
+                        ${e.proofImg
+                            ? `<button type="button" onclick="openCapitalProofImg('${e.id}')" class="px-2 py-1 rounded-lg bg-fuchsia-100 hover:bg-fuchsia-200 text-fuchsia-900 font-bold text-[10px]">📎 Xem</button>`
+                            : `<span class="text-[10px] text-slate-400 italic">Không có</span>`}
+                    </td>
+                    <td class="p-2.5 align-top text-slate-700">
+                        <div>${escHtml(e.note || '---')}</div>
+                        <div class="text-[9.5px] text-slate-400 mt-0.5">👤 ${escHtml(e.by || 'Hệ thống')} • ${escHtml(e.createdAtText || '')}</div>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        function openCapitalProofImg(id) {
+            const e = (capitalEntriesList || []).find(x => x.id === id);
+            if (!e || !e.proofImg) { toast('Không tìm thấy ảnh chứng từ.'); return; }
+            openLightbox(e.proofImg, `Chứng từ ${e.ledgerDocCode || ''} — ${e.memberName || ''} (${money(e.amt)})`);
+        }
+
+        function openCapitalEntryFormModal(defaultType = 'capital_add') {
+            _pendingCapProofImg = '';
+            const members = getCapitalMembers();
+            const selMem = document.getElementById('capEntryMember');
+            if (selMem) selMem.innerHTML = members.map(m => `<option value="${m.id}">${escHtml(m.name)}</option>`).join('');
+            const selType = document.getElementById('capEntryType');
+            if (selType) selType.value = defaultType;
+            const dEl = document.getElementById('capEntryDate');
+            if (dEl) dEl.value = TODAY_STR;
+            ['capEntryAmt', 'capEntryNote', 'capEntryRateNote', 'capEntryDueDate'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            const intEl = document.getElementById('capEntryInterest');
+            if (intEl) intEl.value = '0';
+            clearCapProofImg();
+            onCapEntryTypeChanged();
+            document.getElementById('capitalEntryFormModal')?.classList.remove('hidden');
+        }
+        function closeCapitalEntryFormModal() {
+            document.getElementById('capitalEntryFormModal')?.classList.add('hidden');
+        }
+
+        function onCapEntryTypeChanged() {
+            const t = document.getElementById('capEntryType')?.value || 'capital_add';
+            const meta = _capTypeMeta(t);
+            const titleEl = document.getElementById('capFormTitle');
+            if (titleEl) titleEl.innerText = `${meta.label} (${meta.code})`;
+            const intWrap = document.getElementById('capInterestWrap');
+            const dueWrap = document.getElementById('capDueWrap');
+            const rateWrap = document.getElementById('capRateWrap');
+            if (intWrap) intWrap.classList.toggle('hidden', t !== 'loan_repay');
+            if (dueWrap) dueWrap.classList.toggle('hidden', t !== 'loan_in');
+            if (rateWrap) rateWrap.classList.toggle('hidden', t !== 'loan_in');
+            const amtLbl = document.getElementById('capEntryAmtLabel');
+            if (amtLbl) amtLbl.innerText = (t === 'loan_repay') ? 'Số tiền trả nợ gốc (NV06) *' : 'Số tiền (đ) *';
+            const proofLbl = document.getElementById('capProofLabel');
+            if (proofLbl) proofLbl.innerText = meta.proofRequired
+                ? '📎 Ảnh chứng từ / Biên lai chuyển khoản (Bắt buộc) *'
+                : '📎 Ảnh chứng từ / Biên lai (Khuyến nghị đính kèm)';
+            const noteBox = document.getElementById('capAccountingNoteBox');
+            if (noteBox) {
+                if (t === 'capital_init' || t === 'capital_add') {
+                    noteBox.innerHTML = `ℹ️ <b>Hạch toán tự động:</b> Tạo phiếu <b>KPT/</b> → Ghi <b>${meta.code}</b> (Tăng quỹ tiền mặt/NH). <b>KHÔNG tính vào Doanh thu kinh doanh</b>. <b>Bắt buộc đính kèm ảnh chứng từ.</b>`;
+                } else if (t === 'loan_in') {
+                    noteBox.innerHTML = `ℹ️ <b>Hạch toán tự động:</b> Tạo phiếu <b>KPT/</b> → Ghi <b>NV04</b> (Tăng quỹ tiền &amp; tăng dư nợ phải trả thành viên). <b>KHÔNG tính vào Doanh thu</b>.`;
+                } else if (t === 'loan_repay') {
+                    noteBox.innerHTML = `ℹ️ <b>Hạch toán tự động:</b> Phần gốc tạo phiếu <b>KPC/ → NV06</b> (giảm dư nợ, không tính chi phí). Nếu có lãi vay sẽ tách riêng phiếu <b>KPC/ → CP43</b> (tính vào chi phí tài chính trên BCTC).`;
+                } else {
+                    noteBox.innerHTML = `ℹ️ <b>Hạch toán tự động:</b> Tạo phiếu <b>KPC/</b> → Ghi <b>NV07</b> (Giảm quỹ tiền &amp; giảm vốn góp ròng). <b>KHÔNG tính vào Chi phí kinh doanh</b>. <b>Bắt buộc đính kèm ảnh chứng từ.</b>`;
+                }
+            }
+        }
+
+        function onCapProofFileSelected(input) {
+            const file = input?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxW = 1024;
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    _pendingCapProofImg = c.toDataURL('image/jpeg', 0.72);
+                    const pBox = document.getElementById('capProofPreviewBox');
+                    const pImg = document.getElementById('capProofPreviewImg');
+                    const pName = document.getElementById('capProofFileName');
+                    const eHint = document.getElementById('capProofEmptyHint');
+                    if (pImg) pImg.src = _pendingCapProofImg;
+                    if (pName) pName.innerText = file.name || 'chung-tu.jpg';
+                    if (pBox) pBox.classList.remove('hidden');
+                    if (eHint) eHint.classList.add('hidden');
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        function clearCapProofImg() {
+            _pendingCapProofImg = '';
+            const inp = document.getElementById('capProofInput');
+            if (inp) inp.value = '';
+            document.getElementById('capProofPreviewBox')?.classList.add('hidden');
+            document.getElementById('capProofEmptyHint')?.classList.remove('hidden');
+        }
+
+        async function saveCapitalEntry() {
+            if (_isSavingCapEntry) return;
+            if (!isDirectorOnly(getCurrentStaffProfile())) {
+                toast('🔒 Chỉ Ban Giám Đốc mới có quyền ghi sổ nguồn vốn.');
+                return;
+            }
+            const entryType = document.getElementById('capEntryType')?.value || 'capital_add';
+            const meta = _capTypeMeta(entryType);
+            const memberId = document.getElementById('capEntryMember')?.value || 'M1';
+            const members = getCapitalMembers();
+            const memberName = (members.find(m => m.id === memberId) || members[0]).name;
+            const date = document.getElementById('capEntryDate')?.value || TODAY_STR;
+            const accountCode = document.getElementById('capEntryAccount')?.value || 'TM02';
+            const amt = parseVndNumber(document.getElementById('capEntryAmt')?.value || 0);
+            const interestAmt = entryType === 'loan_repay' ? parseVndNumber(document.getElementById('capEntryInterest')?.value || 0) : 0;
+            const dueDate = entryType === 'loan_in' ? (document.getElementById('capEntryDueDate')?.value || '') : '';
+            const rateNote = entryType === 'loan_in' ? (document.getElementById('capEntryRateNote')?.value || '').trim() : '';
+            const note = (document.getElementById('capEntryNote')?.value || '').trim();
+
+            if (!amt || amt <= 0) { toast('⚠️ Vui lòng nhập số tiền lớn hơn 0!'); return; }
+            if (!note) { toast('⚠️ Vui lòng nhập nội dung / diễn giải!'); return; }
+            if (meta.proofRequired && !_pendingCapProofImg) {
+                toast(`📎 Bắt buộc phải chụp/tải ảnh chứng từ cho nghiệp vụ ${meta.label}!`);
+                return;
+            }
+
+            _isSavingCapEntry = true;
+            const btn = document.getElementById('capSaveBtn');
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang ghi sổ...'; }
+            try {
+                const user = getCurrentStaffProfile();
+                const byLabel = user ? `${getStaffRoleLabel(user)} ${user.name}`.trim() : 'Ban Giám Đốc';
+                const now = new Date();
+                const nowText = now.toLocaleString('vi-VN', { hour12: false });
+                const extraProof = _pendingCapProofImg ? { proofImg: _pendingCapProofImg } : {};
+
+                const ledgerDocCode = await recordLedgerEntry(
+                    meta.dir,
+                    `${meta.label} (${meta.code})`,
+                    `[${memberName}] ${note}`,
+                    amt,
+                    'capital',
+                    memberId,
+                    date,
+                    { acctCode: meta.code, accountCode, ...extraProof }
+                );
+
+                let interestDocCode = '';
+                if (entryType === 'loan_repay' && interestAmt > 0) {
+                    interestDocCode = await recordLedgerEntry(
+                        'OUT',
+                        'Lãi vay (CP43)',
+                        `[${memberName}] Trả lãi vay — ${note}`,
+                        interestAmt,
+                        'capital',
+                        memberId,
+                        date,
+                        { acctCode: 'CP43', accountCode, ...extraProof }
+                    );
+                }
+
+                await addDoc(pubCol('capital_entries'), {
+                    entryType,
+                    acctCode: meta.code,
+                    memberId,
+                    memberName,
+                    date,
+                    accountCode,
+                    amt,
+                    interestAmt,
+                    dueDate,
+                    rateNote,
+                    note,
+                    proofImg: _pendingCapProofImg || '',
+                    ledgerDocCode: ledgerDocCode || '',
+                    interestDocCode: interestDocCode || '',
+                    by: byLabel,
+                    byEmail: user?.email || '',
+                    createdAt: now.toISOString(),
+                    createdAtText: nowText,
+                    createdAtMs: now.getTime()
+                });
+
+                closeCapitalEntryFormModal();
+                if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
+                renderCapitalManagement();
+                toast(`✅ Đã lưu ${meta.label} (${money(amt)}) & ghi sổ ${ledgerDocCode || ''}!`);
+            } catch (err) {
+                console.error('saveCapitalEntry:', err);
+                toast('⚠️ Lỗi lưu nguồn vốn: ' + (err.message || err.code || 'thử lại'));
+            } finally {
+                _isSavingCapEntry = false;
+                if (btn) { btn.disabled = false; btn.innerText = '✅ Lưu & Ghi Sổ Kế Toán'; }
+            }
+        }
+
+        function printCapitalLedger() {
+            const members = getCapitalMembers();
+            const list = [...(Array.isArray(capitalEntriesList) ? capitalEntriesList : [])]
+                .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+            const memMap = { M1: members[0].name, M2: members[1].name };
+            const rows = list.map(e => {
+                const m = _capTypeMeta(e.entryType);
+                return `<tr>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${fmtVNDate(e.date)}</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${escHtml(e.ledgerDocCode || '')}</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${escHtml(memMap[e.memberId] || e.memberName || '')}</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${m.label} (${m.code})</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px;text-align:right;font-weight:bold">${m.dir === 'IN' ? '+' : '-'}${money(e.amt)}${e.interestAmt > 0 ? `<br><small>Lãi CP43: ${money(e.interestAmt)}</small>` : ''}</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${e.accountCode || 'TM02'}</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${e.proofImg ? 'Có chứng từ' : '-'}</td>
+                    <td style="border:1px solid #cbd5e1;padding:6px">${escHtml(e.note || '')}</td>
+                </tr>`;
+            }).join('');
+            const w = window.open('', '_blank');
+            if (!w) { toast('⚠️ Trình duyệt chặn cửa sổ in.'); return; }
+            w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sổ Quản Lý Nguồn Vốn</title></head><body style="font-family:sans-serif;padding:20px;font-size:12px">
+                <h2 style="margin:0 0 4px">SỔ QUẢN LÝ NGUỒN VỐN &amp; CHO MƯỢN (2 THÀNH VIÊN)</h2>
+                <p style="margin:0 0 12px;color:#475569">K' Dasar Homestay • Xuất ngày: ${new Date().toLocaleString('vi-VN')}</p>
+                <table style="width:100%;border-collapse:collapse">
+                    <thead><tr style="background:#f1f5f9">
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Ngày</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Mã phiếu</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Thành viên</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Nghiệp vụ</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:right">Số tiền</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Quỹ</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Chứng từ</th>
+                        <th style="border:1px solid #cbd5e1;padding:6px;text-align:left">Diễn giải</th>
+                    </tr></thead>
+                    <tbody>${rows || '<tr><td colspan="8" style="border:1px solid #cbd5e1;padding:12px;text-align:center">Chưa có dữ liệu</td></tr>'}</tbody>
+                </table>
+                <script>window.onload=()=>window.print();<\/script>
+            </body></html>`);
+            w.document.close();
+        }
+
+        Object.assign(window, {
+            openCapitalManagementModal,
+            closeCapitalManagementModal,
+            refreshCapitalModalData,
+            resetCapitalFilters,
+            openCapitalMembersEdit,
+            renderCapitalManagement,
+            openCapitalProofImg,
+            openCapitalEntryFormModal,
+            closeCapitalEntryFormModal,
+            onCapEntryTypeChanged,
+            onCapProofFileSelected,
+            clearCapProofImg,
+            saveCapitalEntry,
+            printCapitalLedger,
+            updateCapitalEntrySubtitle
+        });
+    </script>
 
 </body>
 </html>
