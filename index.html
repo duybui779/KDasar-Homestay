@@ -2872,7 +2872,7 @@
 
                             <button type="button" onclick="openMonthDepositDetailModal()" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left transition flex flex-col justify-between">
                                 <div class="flex items-center justify-between w-full">
-                                    <span class="text-[9px] font-extrabold text-emerald-800 uppercase">Tiền cọc tháng này</span>
+                                    <span class="text-[9px] font-extrabold text-emerald-800 uppercase">Tiền cọc (Tất cả)</span>
                                     <span class="text-[9px] font-extrabold text-emerald-700 bg-white px-1.5 py-0.2 rounded border border-emerald-200">Chi tiết &raquo;</span>
                                 </div>
                                 <div class="mt-0.5 flex items-baseline justify-between">
@@ -6809,6 +6809,87 @@
             );
         }
 
+        // === Vietnamese Lunar Calendar Converter (Ho Ngoc Duc, UTC+7) ===
+        function _vnJdFromDate(dd, mm, yy) {
+            const a = Math.floor((14 - mm) / 12);
+            const y = yy + 4800 - a;
+            const m = mm + 12 * a - 3;
+            let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+            if (jd < 2299161) jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+            return jd;
+        }
+        function _vnNewMoonDay(k, timeZone) {
+            const T = k / 1236.85, T2 = T * T, T3 = T2 * T, dr = Math.PI / 180;
+            let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+            Jd1 += 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+            const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+            const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+            const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+            let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+            C1 -= 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+            C1 -= 0.0004 * Math.sin(dr * 3 * Mpr);
+            C1 += 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
+            C1 -= 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
+            C1 -= 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+            C1 += 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+            const deltat = (T < -11)
+                ? (0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3)
+                : (-0.000278 + 0.000265 * T + 0.000262 * T2);
+            return Math.floor(Jd1 + C1 - deltat + 0.5 + timeZone / 24);
+        }
+        function _vnSunLongitude(jdn, timeZone) {
+            const T = (jdn - 2451545.5 - timeZone / 24) / 36525, T2 = T * T, dr = Math.PI / 180;
+            const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+            const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+            let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+            DL += (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+            let L = (L0 + DL) * dr;
+            L -= Math.PI * 2 * Math.floor(L / (Math.PI * 2));
+            return Math.floor(L / Math.PI * 6);
+        }
+        function _vnLunarMonth11(yy, timeZone) {
+            const off = _vnJdFromDate(31, 12, yy) - 2415021;
+            const k = Math.floor(off / 29.530588853);
+            let nm = _vnNewMoonDay(k, timeZone);
+            if (_vnSunLongitude(nm, timeZone) >= 9) nm = _vnNewMoonDay(k - 1, timeZone);
+            return nm;
+        }
+        function _vnLeapMonthOffset(a11, timeZone) {
+            const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+            let last = 0, i = 1, arc = _vnSunLongitude(_vnNewMoonDay(k + i, timeZone), timeZone);
+            do { last = arc; i++; arc = _vnSunLongitude(_vnNewMoonDay(k + i, timeZone), timeZone); } while (arc !== last && i < 14);
+            return i - 1;
+        }
+        function solarToLunarVN(dd, mm, yy) {
+            const tz = 7.0;
+            const dayNumber = _vnJdFromDate(dd, mm, yy);
+            const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
+            let monthStart = _vnNewMoonDay(k + 1, tz);
+            if (monthStart > dayNumber) monthStart = _vnNewMoonDay(k, tz);
+            let a11 = _vnLunarMonth11(yy, tz), b11 = a11, lunarYear;
+            if (a11 >= monthStart) { lunarYear = yy; a11 = _vnLunarMonth11(yy - 1, tz); }
+            else { lunarYear = yy + 1; b11 = _vnLunarMonth11(yy + 1, tz); }
+            const lunarDay = dayNumber - monthStart + 1;
+            const diff = Math.floor((monthStart - a11) / 29);
+            let lunarLeap = 0, lunarMonth = diff + 11;
+            if (b11 - a11 > 365) {
+                const leapDiff = _vnLeapMonthOffset(a11, tz);
+                if (diff >= leapDiff) {
+                    lunarMonth = diff + 10;
+                    if (diff === leapDiff) lunarLeap = 1;
+                }
+            }
+            if (lunarMonth > 12) lunarMonth -= 12;
+            if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
+            return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
+        }
+        function fmtLunarVNStr(dateStr) {
+            const parts = String(dateStr || '').split('-').map(Number);
+            if (parts.length !== 3 || !parts[0]) return '';
+            const l = solarToLunarVN(parts[2], parts[1], parts[0]);
+            return `${String(l.day).padStart(2, '0')}/${String(l.month).padStart(2, '0')}${l.leap ? ' nhuận' : ''}/${l.year} ÂL`;
+        }
+
         function renderCalendarMatrix() {
             const ymStr = `${calViewYear}-${String(calViewMonth).padStart(2, '0')}`;
             const picker = document.getElementById('calMonthPicker');
@@ -6823,17 +6904,19 @@
                 b.checkIn <= monthEnd && b.checkOut > monthStart
             );
             const roomSet = new Set();
-            let monthDepTotal = 0;
             monthBookings.forEach(b => {
-                if (b.status !== 'checked_out') {
-                    monthDepTotal += parseVndNumber(b.dep || 0);
-                }
                 if (b.isFullHome) configState.rooms.forEach(r => roomSet.add(r.id));
                 else roomSet.add(b.roomId);
             });
+            let allDepTotal = 0;
+            bookingsList.forEach(b => {
+                if (b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out') {
+                    allDepTotal += parseVndNumber(b.dep || 0);
+                }
+            });
             document.getElementById('calTotalBookedRooms').innerText = `${roomSet.size}/${configState.rooms.length} phòng`;
             document.getElementById('calTotalBookedOrders').innerText = `(${monthBookings.length} đơn)`;
-            document.getElementById('calTotalDepositReceived').innerText = money(monthDepTotal);
+            document.getElementById('calTotalDepositReceived').innerText = money(allDepTotal);
 
             const firstDateObj = new Date(calViewYear, calViewMonth - 1, 1);
             const startDow = (firstDateObj.getDay() + 6) % 7;
@@ -6903,8 +6986,17 @@
                     badgeHtml = `<span class="text-[7px] font-extrabold text-slate-900">🟢${stayCount} 🔴${depCount}</span>`;
                 }
 
-                html += `<button type="button" onclick="openDayDetailModal('${dStr}')" class="min-h-[42px] p-1 rounded-lg border ${cellStyle} flex flex-col justify-between items-center transition active:scale-95 relative ${isToday ? 'ring-2 ring-indigo-600' : ''}">
-                    <span class="text-[11px] font-extrabold leading-none">${dd}</span>
+                const lv = solarToLunarVN(d, calViewMonth, calViewYear);
+                const isDarkCell = (fullCheckedIn || (stayCount === totalRooms && totalRooms > 0 && depCount === 0) || fullDeposit || (depCount === totalRooms && totalRooms > 0 && stayCount === 0));
+                const lunarLbl = lv.day === 1 ? `${lv.day}/${lv.month}${lv.leap ? 'N' : ''}` : `${lv.day}`;
+                const lunarCls = (lv.day === 1 || lv.day === 15)
+                    ? (isDarkCell ? 'text-amber-200 font-extrabold' : 'text-rose-600 font-extrabold')
+                    : (isDarkCell ? 'text-white/80 font-semibold' : 'text-slate-500 font-semibold');
+                html += `<button type="button" onclick="openDayDetailModal('${dStr}')" class="min-h-[48px] p-1 rounded-lg border ${cellStyle} flex flex-col justify-between items-center transition active:scale-95 relative ${isToday ? 'ring-2 ring-indigo-600' : ''}">
+                    <div class="w-full flex items-baseline justify-between gap-0.5 leading-none">
+                        <span class="text-[11px] font-extrabold">${dd}</span>
+                        <span class="text-[7.5px] ${lunarCls}">${lunarLbl}</span>
+                    </div>
                     <span class="leading-none mt-1">${badgeHtml}</span>
                 </button>`;
             }
@@ -7163,66 +7255,159 @@
             }).join('');
         }
 
+        let _depFilterMode = 'ALL';
+        let _depSortDir = 'ASC';
+
+        function toggleDepositSortDir() {
+            _depSortDir = _depSortDir === 'ASC' ? 'DESC' : 'ASC';
+            const btn = document.getElementById('depSortDirBtn');
+            if (btn) btn.innerText = _depSortDir === 'ASC' ? '↕ Tháng tăng dần' : '↕ Tháng giảm dần';
+            renderMonthDepositDetailBody();
+        }
+
+        function onDepositMonthSelectChange() {
+            const sel = document.getElementById('depFilterMonthSel');
+            const val = sel ? sel.value : 'ALL';
+            const fromInp = document.getElementById('depFilterFrom');
+            const toInp = document.getElementById('depFilterTo');
+            if (val === 'ALL') {
+                _depFilterMode = 'ALL';
+                if (fromInp) fromInp.value = '';
+                if (toInp) toInp.value = '';
+            } else {
+                const [y, m] = val.split('-').map(Number);
+                const r = getMonthDateRange(y, m);
+                _depFilterMode = 'MONTH';
+                if (fromInp) fromInp.value = r.start;
+                if (toInp) toInp.value = r.end;
+            }
+            _updateDepositPresetBtnStyles();
+            renderMonthDepositDetailBody();
+        }
+
+        function _updateDepositPresetBtnStyles() {
+            const map = {
+                all: _depFilterMode === 'ALL',
+                cal: _depFilterMode === 'cal',
+                this: _depFilterMode === 'this',
+                next: _depFilterMode === 'next',
+                next3: _depFilterMode === 'next3',
+                next6: _depFilterMode === 'next6'
+            };
+            Object.keys(map).forEach(k => {
+                const b = document.getElementById('depPreset_' + k);
+                if (!b) return;
+                b.className = map[k]
+                    ? 'px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold text-[10px]'
+                    : 'px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]';
+            });
+        }
+
         function setDepositRangePreset(preset) {
             const fromInp = document.getElementById('depFilterFrom');
             const toInp = document.getElementById('depFilterTo');
+            const monthSel = document.getElementById('depFilterMonthSel');
             if (!fromInp || !toInp) return;
 
             const [ty, tm] = TODAY_STR.split('-').map(Number);
             let rStart = '', rEnd = '';
 
-            if (preset === 'cal') {
+            if (preset === 'all') {
+                _depFilterMode = 'ALL';
+                fromInp.value = '';
+                toInp.value = '';
+                if (monthSel) monthSel.value = 'ALL';
+                _updateDepositPresetBtnStyles();
+                renderMonthDepositDetailBody();
+                return;
+            } else if (preset === 'cal') {
                 const r = getMonthDateRange(calViewYear, calViewMonth);
-                rStart = r.start;
-                rEnd = r.end;
+                rStart = r.start; rEnd = r.end;
+                if (monthSel) monthSel.value = `${calViewYear}-${String(calViewMonth).padStart(2, '0')}`;
             } else if (preset === 'this') {
                 const r = getMonthDateRange(ty, tm);
-                rStart = r.start;
-                rEnd = r.end;
+                rStart = r.start; rEnd = r.end;
+                if (monthSel) monthSel.value = `${ty}-${String(tm).padStart(2, '0')}`;
             } else if (preset === 'next') {
                 const d = new Date(ty, tm, 1);
                 const r = getMonthDateRange(d.getFullYear(), d.getMonth() + 1);
-                rStart = r.start;
-                rEnd = r.end;
+                rStart = r.start; rEnd = r.end;
+                if (monthSel) monthSel.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
             } else if (preset === 'next3') {
                 const dStart = new Date(ty, tm - 1, 1);
                 const dEnd = new Date(ty, tm + 2, 0);
                 rStart = `${dStart.getFullYear()}-${String(dStart.getMonth() + 1).padStart(2, '0')}-01`;
                 rEnd = `${dEnd.getFullYear()}-${String(dEnd.getMonth() + 1).padStart(2, '0')}-${String(dEnd.getDate()).padStart(2, '0')}`;
+                if (monthSel) monthSel.value = 'ALL';
             } else if (preset === 'next6') {
                 const dStart = new Date(ty, tm - 1, 1);
                 const dEnd = new Date(ty, tm + 5, 0);
                 rStart = `${dStart.getFullYear()}-${String(dStart.getMonth() + 1).padStart(2, '0')}-01`;
                 rEnd = `${dEnd.getFullYear()}-${String(dEnd.getMonth() + 1).padStart(2, '0')}-${String(dEnd.getDate()).padStart(2, '0')}`;
+                if (monthSel) monthSel.value = 'ALL';
             }
 
+            _depFilterMode = preset;
             fromInp.value = rStart;
             toInp.value = rEnd;
+            _updateDepositPresetBtnStyles();
             renderMonthDepositDetailBody();
         }
 
         function openMonthDepositDetailModal() {
-            const { start: monthStart, end: monthEnd } = getMonthDateRange(calViewYear, calViewMonth);
+            _depFilterMode = 'ALL';
+            _depSortDir = 'ASC';
             const header = document.getElementById('bookedSummaryModalHeader');
             header.className = 'p-4 bg-emerald-700 text-white flex items-center justify-between shrink-0';
-            document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-coins mr-1.5"></i>Chi Tiết Tiền Cọc Theo Thời Gian';
+            document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-coins mr-1.5"></i>Chi Tiết Tiền Cọc (Tất Cả / Theo Tháng)';
+
+            const monthMap = {};
+            const [ty, tm] = TODAY_STR.split('-').map(Number);
+            const curYm = `${ty}-${String(tm).padStart(2, '0')}`;
+            const nextD = new Date(ty, tm, 1);
+            const nextYm = `${nextD.getFullYear()}-${String(nextD.getMonth() + 1).padStart(2, '0')}`;
+            monthMap[curYm] = { count: 0, total: 0 };
+            monthMap[nextYm] = { count: 0, total: 0 };
+            bookingsList.forEach(b => {
+                if (b.status === 'cancelled' || b.status === 'web_pending' || b.status === 'checked_out') return;
+                const d = parseVndNumber(b.dep || 0);
+                if (d <= 0) return;
+                const ym = String(b.checkIn || '').slice(0, 7);
+                if (!/^\d{4}-\d{2}$/.test(ym)) return;
+                if (!monthMap[ym]) monthMap[ym] = { count: 0, total: 0 };
+                monthMap[ym].count += 1;
+                monthMap[ym].total += d;
+            });
+            const monthOpts = Object.keys(monthMap).sort().map(ym => {
+                const [y, m] = ym.split('-');
+                const info = monthMap[ym];
+                return `<option value="${ym}">Tháng ${m}/${y} (${info.count} đơn • ${money(info.total)})</option>`;
+            }).join('');
 
             document.getElementById('bookedSummaryModalFilter').innerHTML = `
                 <div class="flex flex-wrap gap-1">
-                    <button type="button" onclick="setDepositRangePreset('cal')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]">Tháng đang xem</button>
-                    <button type="button" onclick="setDepositRangePreset('this')" class="px-2 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-bold text-[10px]">Tháng này</button>
-                    <button type="button" onclick="setDepositRangePreset('next')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[10px]">Tháng sau</button>
-                    <button type="button" onclick="setDepositRangePreset('next3')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[10px]">3 tháng tới</button>
-                    <button type="button" onclick="setDepositRangePreset('next6')" class="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-bold text-[10px]">6 tháng tới</button>
+                    <button type="button" id="depPreset_all" onclick="setDepositRangePreset('all')" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-extrabold text-[10px]">Tất cả</button>
+                    <button type="button" id="depPreset_cal" onclick="setDepositRangePreset('cal')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]">Tháng đang xem</button>
+                    <button type="button" id="depPreset_this" onclick="setDepositRangePreset('this')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]">Tháng này</button>
+                    <button type="button" id="depPreset_next" onclick="setDepositRangePreset('next')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]">Tháng sau</button>
+                    <button type="button" id="depPreset_next3" onclick="setDepositRangePreset('next3')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]">3 tháng tới</button>
+                    <button type="button" id="depPreset_next6" onclick="setDepositRangePreset('next6')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-[10px]">6 tháng tới</button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <select id="depFilterMonthSel" onchange="onDepositMonthSelectChange()" class="flex-1 border border-emerald-300 rounded-lg px-2 py-1.5 text-[11px] font-bold text-slate-800 bg-emerald-50/40">
+                        <option value="ALL">📅 Tất cả các tháng</option>
+                        ${monthOpts}
+                    </select>
+                    <button type="button" id="depSortDirBtn" onclick="toggleDepositSortDir()" class="px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 text-indigo-800 font-extrabold text-[10px] whitespace-nowrap">↕ Tháng tăng dần</button>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Từ ngày</label>
-                        <input type="date" id="depFilterFrom" value="${monthStart}" onchange="renderMonthDepositDetailBody()" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 bg-slate-50">
+                        <input type="date" id="depFilterFrom" value="" onchange="_depFilterMode='CUSTOM'; _updateDepositPresetBtnStyles(); renderMonthDepositDetailBody()" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 bg-slate-50">
                     </div>
                     <div>
                         <label class="block text-[10px] font-bold text-slate-500 uppercase mb-0.5">Đến ngày</label>
-                        <input type="date" id="depFilterTo" value="${monthEnd}" onchange="renderMonthDepositDetailBody()" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 bg-slate-50">
+                        <input type="date" id="depFilterTo" value="" onchange="_depFilterMode='CUSTOM'; _updateDepositPresetBtnStyles(); renderMonthDepositDetailBody()" class="w-full border border-slate-300 rounded-lg px-2 py-1 text-xs font-bold text-slate-800 bg-slate-50">
                     </div>
                 </div>
             `;
@@ -7236,53 +7421,75 @@
             const toDate = document.getElementById('depFilterTo')?.value || '';
             const body = document.getElementById('bookedSummaryModalBody');
 
-            if (!fromDate || !toDate || fromDate > toDate) {
+            const hasRange = Boolean(fromDate && toDate);
+            if ((fromDate || toDate) && (!fromDate || !toDate || fromDate > toDate)) {
                 document.getElementById('bookedSummaryModalSub').innerText = 'Khoảng thời gian chưa hợp lệ';
                 body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-amber-300 text-amber-700 font-bold">Vui lòng chọn "Từ ngày" nhỏ hơn hoặc bằng "Đến ngày".</div>`;
                 return;
             }
 
             const list = bookingsList
-                .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out' && b.checkIn <= toDate && (fromDate === toDate ? b.checkOut >= fromDate : b.checkOut > fromDate))
+                .filter(b => b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out')
+                .filter(b => !hasRange || (b.checkIn <= toDate && (fromDate === toDate ? b.checkOut >= fromDate : b.checkOut > fromDate)))
                 .filter(b => parseVndNumber(b.dep || 0) > 0)
-                .sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+                .sort((a, b) => {
+                    const cmp = String(a.checkIn || '').localeCompare(String(b.checkIn || ''));
+                    return _depSortDir === 'ASC' ? cmp : -cmp;
+                });
 
             const totalDep = list.reduce((s, b) => s + parseVndNumber(b.dep || 0), 0);
-
-            document.getElementById('bookedSummaryModalSub').innerText = `${fmtShortVN(fromDate)} ➔ ${fmtShortVN(toDate)} • ${list.length} đơn (Mới cọc & Đang ở) • Tổng cọc: ${money(totalDep)}`;
+            const rangeLbl = hasRange ? `${fmtShortVN(fromDate)} ➔ ${fmtShortVN(toDate)}` : 'Tất cả các tháng';
+            document.getElementById('bookedSummaryModalSub').innerText = `${rangeLbl} • ${list.length} đơn (Mới cọc & Đang ở) • Tổng cọc: ${money(totalDep)}`;
             if (!list.length) {
-                body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">Không có khoản tiền cọc nào trong khoảng ${fmtShortVN(fromDate)} – ${fmtShortVN(toDate)}.</div>`;
+                body.innerHTML = `<div class="p-6 text-center bg-white rounded-2xl border border-slate-200 text-slate-500">Không có khoản tiền cọc nào (${rangeLbl}).</div>`;
                 return;
             }
 
-            body.innerHTML = list.map(b => {
-                const depVal = parseVndNumber(b.dep || 0);
-                const roomLabel = b.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(b.roomId, false);
-                let stBadge = `<span class="bg-rose-100 text-rose-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔴 Mới nhận cọc</span>`;
-                let cardCls = 'bg-rose-50/70 border-rose-300';
-                if (b.status === 'checked_in') {
-                    stBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">🟢 Đang ở</span>`;
-                    cardCls = 'bg-emerald-50/70 border-emerald-300';
-                } else if (b.status === 'checked_out') {
-                    stBadge = `<span class="bg-slate-200 text-slate-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">⚪ Đã trả phòng</span>`;
-                    cardCls = 'bg-white border-slate-300';
-                }
-                return `<div class="p-3 rounded-2xl border-2 ${cardCls} space-y-1.5">
-                    <div class="flex justify-between items-start gap-2">
-                        <div>
-                            <span class="font-extrabold text-slate-900 text-xs block">${roomLabel}</span>
-                            <span class="text-[11px] font-bold text-slate-700">Khách: ${mask(b.guest)} • ${b.source || 'Trực tiếp'}</span>
+            const groups = {};
+            const groupOrder = [];
+            list.forEach(b => {
+                const ym = String(b.checkIn || '').slice(0, 7) || 'Khác';
+                if (!groups[ym]) { groups[ym] = []; groupOrder.push(ym); }
+                groups[ym].push(b);
+            });
+
+            body.innerHTML = groupOrder.map(ym => {
+                const items = groups[ym];
+                const ymTotal = items.reduce((s, b) => s + parseVndNumber(b.dep || 0), 0);
+                const ymLabel = /^\d{4}-\d{2}$/.test(ym) ? `Tháng ${ym.slice(5, 7)}/${ym.slice(0, 4)}` : ym;
+                const cardsHtml = items.map(b => {
+                    const depVal = parseVndNumber(b.dep || 0);
+                    const roomLabel = b.isFullHome ? `🏠 ${configState.fullHomeName}` : getRoomDisplayName(b.roomId, false);
+                    let stBadge = `<span class="bg-rose-100 text-rose-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">🔴 Mới nhận cọc</span>`;
+                    let cardCls = 'bg-rose-50/70 border-rose-300';
+                    if (b.status === 'checked_in') {
+                        stBadge = `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">🟢 Đang ở</span>`;
+                        cardCls = 'bg-emerald-50/70 border-emerald-300';
+                    }
+                    return `<div class="p-3 rounded-2xl border-2 ${cardCls} space-y-1.5">
+                        <div class="flex justify-between items-start gap-2">
+                            <div>
+                                <span class="font-extrabold text-slate-900 text-xs block">${roomLabel}</span>
+                                <span class="text-[11px] font-bold text-slate-700">Khách: ${mask(b.guest)} • ${b.source || 'Trực tiếp'}</span>
+                            </div>
+                            ${stBadge}
                         </div>
-                        ${stBadge}
+                        <div class="bg-white p-2 rounded-xl border border-slate-200 flex items-center justify-between text-[11px]">
+                            <span>📅 ${fmtShortVN(b.checkIn)} ➔ ${fmtShortVN(b.checkOut)}</span>
+                            <b class="text-emerald-700 text-xs">Cọc: +${money(depVal)}</b>
+                        </div>
+                        <div class="flex justify-between items-center text-[10px] text-slate-500">
+                            <span>${b.createdByName ? `👤 ${b.createdByName}` : ''}</span>
+                            <button type="button" onclick="document.getElementById('bookedRoomsSummaryModal').classList.add('hidden');openBookingDetail('${b.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold">Xem chi tiết &raquo;</button>
+                        </div>
+                    </div>`;
+                }).join('');
+                return `<div class="space-y-1.5">
+                    <div class="flex items-center justify-between px-2.5 py-1 rounded-lg bg-slate-800 text-white text-[10.5px] font-extrabold">
+                        <span>📅 ${ymLabel} (${items.length} đơn)</span>
+                        <span class="text-emerald-300">+${money(ymTotal)}</span>
                     </div>
-                    <div class="bg-white p-2 rounded-xl border border-slate-200 flex items-center justify-between text-[11px]">
-                        <span>📅 ${fmtShortVN(b.checkIn)} ➔ ${fmtShortVN(b.checkOut)}</span>
-                        <b class="text-emerald-700 text-xs">Cọc: +${money(depVal)}</b>
-                    </div>
-                    <div class="flex justify-between items-center text-[10px] text-slate-500">
-                        <span>${b.createdByName ? `👤 ${b.createdByName}` : ''}</span>
-                        <button type="button" onclick="document.getElementById('bookedRoomsSummaryModal').classList.add('hidden');openBookingDetail('${b.id}')" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold">Xem chi tiết &raquo;</button>
-                    </div>
+                    ${cardsHtml}
                 </div>`;
             }).join('');
         }
@@ -7326,7 +7533,7 @@
             const canBookFrom14h = (r) => !bookedMap[r.id].some(b => dateStr >= b.checkIn && dateStr < b.checkOut);
             const freeAfter14hRooms = configState.rooms.filter(canBookFrom14h);
 
-            document.getElementById('dayModalTitle').innerText = `Lịch ngày ${fmtVNDate(dateStr)}`;
+            document.getElementById('dayModalTitle').innerText = `Lịch ngày ${fmtVNDate(dateStr)} (${fmtLunarVNStr(dateStr)})`;
             document.getElementById('dayModalSubtitle').innerText = `Đang ở: ${stayingEntries.length} • Mới nhận cọc: ${depositEntries.length} • Đã trả: ${checkedOutEntries.length} • Trống từ 14h: ${freeAfter14hRooms.length}`;
 
             let bodyHtml = '';
@@ -22276,6 +22483,9 @@ ${detailText}`,
             openMonthDepositDetailModal,
             renderMonthDepositDetailBody,
             setDepositRangePreset,
+            toggleDepositSortDir,
+            onDepositMonthSelectChange,
+            _updateDepositPresetBtnStyles,
             openDayDetailModal,
             pickRoomFromDayModal,
             pickCalendarSlot,
