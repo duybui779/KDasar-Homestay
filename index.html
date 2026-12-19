@@ -6988,7 +6988,7 @@
 
                 const lv = solarToLunarVN(d, calViewMonth, calViewYear);
                 const isDarkCell = (fullCheckedIn || (stayCount === totalRooms && totalRooms > 0 && depCount === 0) || fullDeposit || (depCount === totalRooms && totalRooms > 0 && stayCount === 0));
-                const lunarLbl = lv.day === 1 ? `${lv.day}/${lv.month}${lv.leap ? 'N' : ''}` : `${lv.day}`;
+                const lunarLbl = `${lv.day}/${lv.month}${lv.leap ? 'N' : ''}`;
                 const lunarCls = (lv.day === 1 || lv.day === 15)
                     ? (isDarkCell ? 'text-amber-200 font-extrabold' : 'text-rose-600 font-extrabold')
                     : (isDarkCell ? 'text-white/80 font-semibold' : 'text-slate-500 font-semibold');
