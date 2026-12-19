@@ -993,6 +993,7 @@
                     </select>
                     <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
                     <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
+                    <button type="button" onclick="openDocTemplatesModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-xs">📄 Bộ biểu mẫu</button>
                 </div>
                 <div id="docArchiveTabsBar" class="hidden"></div>
                 <div id="docArchiveAuditBar" class="hidden"></div>
@@ -1001,7 +1002,40 @@
         </div>
     </div>
 
-                    <!-- MODAL TẠO ĐẶT PHÒNG MỚI -->
+        <!-- Modal Bộ Biểu Mẫu Toàn Hệ Thống (Tất cả các loại phiếu chuẩn K' Dasar) -->
+    <div id="docTemplatesModal" class="fixed inset-0 bg-slate-950/90 z-[124] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-indigo-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide">📄 Bộ Biểu Mẫu Chứng Từ Chuẩn</h3>
+                    <p class="text-[10.5px] text-indigo-200 mt-0.5">Đầy đủ 13 mẫu phiếu nội bộ &amp; khách hàng • Xem trước, kiểm tra bố cục &amp; in trực tiếp</p>
+                </div>
+                <button type="button" onclick="closeDocTemplatesModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="docTemplatesGridBody" class="p-3.5 sm:p-4 overflow-y-auto flex-1 bg-slate-50/60 space-y-4 text-xs"></div>
+            <div class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-[10.5px] font-bold text-slate-500">13 mẫu phiếu chuẩn theo hệ thống mã K' Dasar Homestay</span>
+                <button type="button" onclick="closeDocTemplatesModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xem & In 1 Biểu Mẫu -->
+    <div id="docTplPreviewModal" class="fixed inset-0 bg-slate-950/90 z-[126] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-slate-700 overflow-hidden my-auto">
+            <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <h4 id="docTplPreviewTitle" class="font-extrabold text-xs sm:text-sm uppercase truncate">Xem Biểu Mẫu</h4>
+                <button type="button" onclick="closeDocTplPreviewModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="docTplPreviewBody" class="p-4 sm:p-5 overflow-y-auto flex-1 bg-slate-100 text-xs"></div>
+            <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeDocTplPreviewModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button>
+                <button type="button" onclick="printCurrentDocTemplate()" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs">🖨️ In / Lưu PDF</button>
+            </div>
+        </div>
+    </div>
+
+                <!-- MODAL TẠO ĐẶT PHÒNG MỚI -->
                 <div id="createBookingModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
                     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden my-auto">
                         <div class="p-3.5 sm:p-4 bg-indigo-800 text-white flex items-center justify-between shrink-0">
@@ -19099,6 +19133,207 @@ ${detailText}`,
             }
             return missing;
         }
+
+        // ================= BỘ BIỂU MẪU CHỨNG TỪ CHUẨN (13 MẪU) =================
+        const DOC_TEMPLATE_CATALOG = [
+            {
+                key: 'kbl_deposit', group: 'FIN', prefix: 'KBL/', badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                title: 'Biên Lai Thu Tiền Đặt Cọc', desc: 'Giao khách ngay khi xác nhận đặt phòng / nhóm phòng có cọc.',
+                docTitle: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
+                fields: ['Khách hàng / Trưởng đoàn', 'Số điện thoại', 'Phòng / Hạng phòng', 'Thời gian lưu trú (14:00 → 12:00)', 'Tổng tiền dự kiến', 'Số tiền đặt cọc đã thu', 'Còn lại thanh toán khi nhận/trả', 'Bằng chữ', 'Hình thức (TM01 / TM02)'],
+                sigs: ['Người lập phiếu', 'Khách hàng xác nhận']
+            },
+            {
+                key: 'kbl_checkout', group: 'FIN', prefix: 'KBL/', badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                title: 'Biên Lai Thu Tiền Trả Phòng (Trực tiếp / Nhóm)', desc: 'Xuất khi check-out khách lẻ hoặc nhóm nhiều phòng (liệt kê giá từng phòng & DV).',
+                docTitle: 'BIÊN LAI THU TIỀN TRẢ PHÒNG',
+                fields: ['Khách hàng / Trưởng đoàn', 'Số điện thoại', 'Phòng / Nhóm phòng', 'Nguồn đặt & Thời gian lưu trú', 'Tiền phòng (chi tiết từng phòng nếu là nhóm)', 'Phụ thu check-in sớm / check-out trễ', 'Chi tiết dịch vụ / F&B theo từng phòng', 'Giảm Voucher / Đã đặt cọc / Đã thu trước', 'Số tiền thu lần này (bằng chữ)'],
+                sigs: ['Thu ngân / Lễ tân', 'Khách hàng']
+            },
+            {
+                key: 'kbl_checkout_ota', group: 'FIN', prefix: 'KBL/', badgeCls: 'bg-purple-100 text-purple-800 border-purple-200',
+                title: 'Biên Lai Trả Phòng Đơn OTA (Ẩn nội bộ)', desc: 'Chỉ hiện dịch vụ phát sinh tại quầy; ẩn giá phòng, hoa hồng, thuế & số công nợ.',
+                docTitle: 'BIÊN LAI THU TIỀN TRẢ PHÒNG',
+                fields: ['Khách hàng', 'Số điện thoại', 'Phòng / Hạng phòng', 'Nguồn đặt (Agoda / Booking / Airbnb...)', 'Thời gian lưu trú', 'Phụ thu check-in sớm / check-out trễ (nếu có)', 'Chi tiết dịch vụ phát sinh (Than, Mì, Nước...)', 'Đã thu trước (nếu có)', 'KHÁCH TRẢ TẠI QUẦY (Hàng cuối cùng)'],
+                sigs: ['Thu ngân / Lễ tân', 'Khách hàng']
+            },
+            {
+                key: 'khd_invoice', group: 'FIN', prefix: 'KHD/', badgeCls: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                title: 'Hóa Đơn Chi Tiết Thanh Toán (Nội bộ)', desc: 'Chứng từ gốc lưu hệ thống đối chiếu doanh thu phòng, phụ thu, OTA & F&B.',
+                docTitle: 'HÓA ĐƠN CHI TIẾT THANH TOÁN',
+                fields: ['Số HĐ (KHD/) & Liên kết Biên lai (KBL/)', 'Khách hàng / SĐT / Năm sinh', 'Phòng / Nhóm phòng / Mã OTA', 'Check-in / Check-out / Số đêm', 'Tiền phòng gốc & Phụ thu giờ', 'Khấu trừ OTA (Giảm, HH, Thuế, Thuế khấu lưu)', 'Chi tiết dịch vụ / F&B theo phòng', 'Tổng cộng / Đã thu / Công nợ còn lại', 'Nhân sự lập hóa đơn'],
+                sigs: ['Người lập hóa đơn', 'Kiểm soát kế toán', 'Ban Giám đốc']
+            },
+            {
+                key: 'kpt_receipt', group: 'FIN', prefix: 'KPT/', badgeCls: 'bg-teal-100 text-teal-800 border-teal-200',
+                title: 'Phiếu Thu Tiền (Sổ quỹ)', desc: 'Ghi nhận mọi khoản thu tiền mặt (TM01) hoặc chuyển khoản (TM02).',
+                docTitle: 'PHIẾU THU TIỀN',
+                fields: ['Ngày lập & Số phiếu (KPT/)', 'Họ tên người nộp tiền', 'Lý do thu / Nội dung chi tiết', 'Phân loại mã kế toán (DT/PT...)', 'Quỹ nhận (TM01 Tiền mặt / TM02 Chuyển khoản)', 'Số tiền (bằng số & bằng chữ)', 'Chứng từ gốc kèm theo (KBL/ / KHD/ / KCN/)'],
+                sigs: ['Người lập phiếu', 'Người nộp tiền', 'Giám đốc duyệt']
+            },
+            {
+                key: 'kpc_payment', group: 'FIN', prefix: 'KPC/', badgeCls: 'bg-rose-100 text-rose-800 border-rose-200',
+                title: 'Phiếu Chi Tiền (Sổ quỹ)', desc: 'Ghi nhận mọi khoản chi mua hàng, điện nước, vận hành, trả nợ NCC.',
+                docTitle: 'PHIẾU CHI TIỀN',
+                fields: ['Ngày lập & Số phiếu (KPC/)', 'Họ tên người nhận tiền / Nhà cung cấp', 'Lý do chi / Diễn giải chi tiết (≥ 6 ký tự)', 'Phân loại mã kế toán (118 mã chuẩn)', 'Quỹ chi (TM01 Tiền mặt / TM02 Chuyển khoản)', 'Số tiền (bằng số & bằng chữ)', 'Chứng từ gốc / Ảnh hóa đơn kèm theo'],
+                sigs: ['Người lập phiếu', 'Người nhận tiền', 'Giám đốc duyệt']
+            },
+            {
+                key: 'kcn_debt', group: 'FIN', prefix: 'KCN/', badgeCls: 'bg-amber-100 text-amber-800 border-amber-200',
+                title: 'Giấy Xác Nhận Công Nợ', desc: 'Theo dõi công nợ phải thu khách/sàn OTA và phải trả nhà cung cấp.',
+                docTitle: 'GIẤY XÁC NHẬN CÔNG NỢ',
+                fields: ['Số phiếu công nợ (KCN/)', 'Loại công nợ (Phải thu KH/OTA / Phải trả NCC)', 'Đối tượng / SĐT / Mã đặt phòng OTA', 'Ngày phát sinh & Hạn thanh toán', 'Chi tiết gốc (Giá phòng, Giảm, HH, Thuế, Khấu lưu)', 'Số tiền công nợ còn lại', 'Trạng thái thanh toán & Ngày tất toán'],
+                sigs: ['Người lập đối chiếu', 'Đại diện bên đối tác/khách', 'Giám đốc']
+            },
+            {
+                key: 'kpn_stockin', group: 'INV', prefix: 'KPN/', badgeCls: 'bg-sky-100 text-sky-800 border-sky-200',
+                title: 'Phiếu Nhập Kho (Kèm Số Lô)', desc: 'Nhập hàng hóa/vật tư/CCDC vào kho, gắn mã kế toán & ảnh chứng từ tùy chọn.',
+                docTitle: 'PHIẾU NHẬP KHO',
+                fields: ['Số phiếu (KPN/) & Ngày nhập kho', 'Nhà cung cấp / SĐT / Địa chỉ', 'Mã hàng hóa (cố định) & Số lô tự động', 'Tên hàng hóa & Đơn vị tính', 'Phân bổ mục kế toán (HH / VT / CC / TS)', 'Số lượng nhập / Đơn giá / Thành tiền', 'Hạn sử dụng (HSD)', 'Ảnh chứng từ lưu trữ (đính kèm riêng, không in vào bảng)'],
+                sigs: ['Người giao hàng', 'Thủ kho nhận', 'Giám đốc duyệt']
+            },
+            {
+                key: 'kpx_stockout', group: 'INV', prefix: 'KPX/', badgeCls: 'bg-orange-100 text-orange-800 border-orange-200',
+                title: 'Phiếu Xuất Kho / Trả Kho', desc: 'Xuất bán dịch vụ phòng, xuất dùng nội bộ hoặc hoàn trả hàng về kho.',
+                docTitle: 'PHIẾU XUẤT KHO',
+                fields: ['Số phiếu (KPX/) & Ngày xuất kho', 'Loại nghiệp vụ (Xuất bán / Xuất dùng / Trả kho)', 'Phòng / Bộ phận nhận hàng', 'Mã hàng hóa & Phân bổ mục kế toán', 'Tên hàng hóa & Đơn vị tính', 'Số lượng xuất / Đơn giá / Thành tiền', 'Lý do xuất / Người thực hiện'],
+                sigs: ['Thủ kho xuất', 'Người nhận hàng', 'Kiểm soát / GĐ']
+            },
+            {
+                key: 'kyc_proposal', group: 'HR', prefix: 'KYC/', badgeCls: 'bg-violet-100 text-violet-800 border-violet-200',
+                title: 'Phiếu Yêu Cầu / Đề Xuất Nội Bộ', desc: 'Trình 2 Giám đốc duyệt mua sắm, sửa chữa, chi đột xuất hoặc thay đổi quy định.',
+                docTitle: 'PHIẾU YÊU CẦU / ĐỀ XUẤT',
+                fields: ['Số phiếu (KYC/) & Ngày lập', 'Người đề xuất / Chức vụ', 'Tiêu đề & Hạng mục đề xuất', 'Nội dung chi tiết & Lý do cần thiết', 'Dự toán kinh phí (nếu có)', 'Ý kiến Giám đốc Điều hành', 'Ý kiến Giám đốc Kinh doanh', 'Kết luận phê duyệt cuối cùng'],
+                sigs: ['Người đề xuất', 'GĐ Điều hành', 'GĐ Kinh doanh']
+            },
+            {
+                key: 'knp_leave', group: 'HR', prefix: 'KNP/', badgeCls: 'bg-blue-100 text-blue-800 border-blue-200',
+                title: 'Đơn Xin Nghỉ Phép', desc: 'Nhân sự đăng ký nghỉ phép có lương/không lương gửi Giám đốc duyệt.',
+                docTitle: 'ĐƠN XIN NGHỈ PHÉP',
+                fields: ['Số phiếu (KNP/) & Ngày làm đơn', 'Họ tên nhân sự / Mã NV / Chức vụ', 'Loại nghỉ phép', 'Thời gian nghỉ (Từ ngày → Đến ngày, tổng số ngày)', 'Lý do xin nghỉ', 'Người nhận bàn giao công việc', 'Trạng thái phê duyệt'],
+                sigs: ['Người làm đơn', 'Người nhận bàn giao', 'Ban Giám đốc']
+            },
+            {
+                key: 'ktu_advance', group: 'HR', prefix: 'KTU/', badgeCls: 'bg-cyan-100 text-cyan-800 border-cyan-200',
+                title: 'Phiếu Tạm Ứng Nhân Sự', desc: 'Tạm ứng lương hoặc chi phí công tác/mua vật tư, đối soát khi quyết toán.',
+                docTitle: 'PHIẾU TẠM ỨNG',
+                fields: ['Số phiếu (KTU/) & Ngày lập', 'Họ tên nhân sự / Mã NV', 'Mục đích tạm ứng', 'Số tiền tạm ứng (bằng số & bằng chữ)', 'Ngày dự kiến hoàn ứng / khấu trừ lương', 'Trạng thái phê duyệt'],
+                sigs: ['Người tạm ứng', 'Kế toán / Thủ quỹ', 'Ban Giám đốc']
+            },
+            {
+                key: 'ktv_resign', group: 'HR', prefix: 'KTV/', badgeCls: 'bg-slate-200 text-slate-800 border-slate-300',
+                title: 'Đơn Xin Nghỉ Việc & Bàn Giao', desc: 'Thủ tục chấm dứt công việc, bàn giao tài sản, chìa khóa, quỹ & công nợ.',
+                docTitle: 'ĐƠN XIN NGHỈ VIỆC & BÀN GIAO',
+                fields: ['Số phiếu (KTV/) & Ngày làm đơn', 'Họ tên nhân sự / Mã NV / Chức vụ', 'Ngày dự kiến nghỉ việc chính thức', 'Lý do nghỉ việc', 'Danh mục tài sản / chìa khóa / tài khoản bàn giao', 'Xác nhận hoàn tất công nợ / lương còn lại'],
+                sigs: ['Người nghỉ việc', 'Người nhận bàn giao', 'Ban Giám đốc']
+            }
+        ];
+
+        let _currentDocTplKey = '';
+
+        function openDocTemplatesModal() {
+            const body = document.getElementById('docTemplatesGridBody');
+            if (!body) return;
+            const groups = [
+                { id: 'FIN', title: '1. Tiền mặt, Doanh thu, Hóa đơn & Công nợ' },
+                { id: 'INV', title: '2. Kho F&B, Hàng hóa & Vật tư' },
+                { id: 'HR', title: '3. Hành chính, Đề xuất & Nhân sự' }
+            ];
+            body.innerHTML = groups.map(g => {
+                const items = DOC_TEMPLATE_CATALOG.filter(t => t.group === g.id);
+                return `<div class="space-y-2">
+                    <h4 class="font-extrabold text-xs text-slate-900 uppercase tracking-wide px-1">${g.title}</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        ${items.map(t => `<div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-col justify-between gap-2 shadow-xs hover:border-indigo-300 transition">
+                            <div class="space-y-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-lg border ${t.badgeCls}">${t.prefix}</span>
+                                    <span class="text-[9.5px] font-bold text-slate-400">${t.fields.length} mục chuẩn</span>
+                                </div>
+                                <p class="font-extrabold text-xs text-slate-900">${escapeHtml(t.title)}</p>
+                                <p class="text-[10.5px] text-slate-600 leading-snug">${escapeHtml(t.desc)}</p>
+                            </div>
+                            <button type="button" onclick="openDocTplPreviewModal('${t.key}')" class="w-full py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-extrabold text-[11px]">👁️ Xem mẫu &amp; In</button>
+                        </div>`).join('')}
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('docTemplatesModal')?.classList.remove('hidden');
+        }
+
+        function closeDocTemplatesModal() {
+            document.getElementById('docTemplatesModal')?.classList.add('hidden');
+        }
+
+        function buildDocTemplateSheetHtml(tpl) {
+            const brand = configState?.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '', logo: '' };
+            const logoHtml = brand.logo
+                ? `<img src="${brand.logo}" style="width:46px;height:46px;object-fit:contain;border-radius:8px;border:1px solid #e2e8f0;background:#fff;">`
+                : `<div style="width:46px;height:46px;border-radius:8px;background:#064e3b;color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;">KD</div>`;
+            return `<div style="background:#fff;border:2px dashed #10b981;border-radius:16px;padding:18px;color:#0f172a;font-family:Arial,sans-serif;max-width:680px;margin:0 auto;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px dashed #cbd5e1;padding-bottom:12px;">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        ${logoHtml}
+                        <div>
+                            <div style="font-weight:800;font-size:14px;color:#065f46;text-transform:uppercase;">${escapeHtml(brand.name || "K'DASAR HOMESTAY")}</div>
+                            ${brand.address ? `<div style="font-size:11px;color:#64748b;">${escapeHtml(brand.address)}</div>` : ''}
+                            ${brand.phone ? `<div style="font-size:11px;color:#334155;font-weight:700;">Hotline: ${escapeHtml(brand.phone)}</div>` : ''}
+                        </div>
+                    </div>
+                    <div style="text-align:right;font-size:11px;">
+                        <div style="font-family:monospace;font-weight:800;color:#1e293b;">Số: ${escapeHtml(tpl.prefix)}00001</div>
+                        <div style="color:#64748b;margin-top:2px;">Ngày: .... / .... / 202...</div>
+                    </div>
+                </div>
+                <div style="text-align:center;margin:14px 0 12px;">
+                    <div style="font-weight:900;font-size:17px;color:#0f172a;letter-spacing:0.3px;">${escapeHtml(tpl.docTitle)}</div>
+                    <div style="font-size:10.5px;color:#64748b;margin-top:2px;">(Biểu mẫu chuẩn hệ thống • ${escapeHtml(tpl.prefix)})</div>
+                </div>
+                <div style="border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;">
+                    ${tpl.fields.map((f, i) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 12px;font-size:11.5px;${i > 0 ? 'border-top:1px dashed #e2e8f0;' : ''}background:${i % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+                        <span style="font-weight:700;color:#334155;min-width:44%;">${i + 1}. ${escapeHtml(f)}</span>
+                        <span style="flex:1;border-bottom:1px dotted #94a3b8;min-height:14px;"></span>
+                    </div>`).join('')}
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(${tpl.sigs.length},1fr);gap:12px;margin-top:22px;text-align:center;font-size:11px;">
+                    ${tpl.sigs.map(s => `<div>
+                        <div style="font-weight:800;color:#1e293b;text-transform:uppercase;">${escapeHtml(s)}</div>
+                        <div style="font-size:10px;color:#64748b;font-style:italic;margin-top:2px;">(Ký &amp; ghi rõ họ tên)</div>
+                        <div style="height:46px;"></div>
+                    </div>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        function openDocTplPreviewModal(key) {
+            const tpl = DOC_TEMPLATE_CATALOG.find(t => t.key === key);
+            if (!tpl) return;
+            _currentDocTplKey = key;
+            const titleEl = document.getElementById('docTplPreviewTitle');
+            const bodyEl = document.getElementById('docTplPreviewBody');
+            if (titleEl) titleEl.innerText = `${tpl.prefix} ${tpl.title}`;
+            if (bodyEl) bodyEl.innerHTML = buildDocTemplateSheetHtml(tpl);
+            document.getElementById('docTplPreviewModal')?.classList.remove('hidden');
+        }
+
+        function closeDocTplPreviewModal() {
+            document.getElementById('docTplPreviewModal')?.classList.add('hidden');
+        }
+
+        function printCurrentDocTemplate() {
+            const tpl = DOC_TEMPLATE_CATALOG.find(t => t.key === _currentDocTplKey);
+            if (!tpl) return;
+            const sheetHtml = buildDocTemplateSheetHtml(tpl);
+            const win = window.open('', '_blank', 'width=800,height=900');
+            if (!win) { toast('⚠️ Trình duyệt đang chặn cửa sổ in popup!'); return; }
+            win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${escapeHtml(tpl.docTitle)}</title><style>body{margin:20px;background:#fff;}@media print{body{margin:8px;}}</style></head><body>${sheetHtml}<script>setTimeout(()=>window.print(),250);<\/script></body></html>`);
+            win.document.close();
+        }
+        window.openDocTemplatesModal = openDocTemplatesModal;
+        window.closeDocTemplatesModal = closeDocTemplatesModal;
+        window.openDocTplPreviewModal = openDocTplPreviewModal;
+        window.closeDocTplPreviewModal = closeDocTplPreviewModal;
+        window.printCurrentDocTemplate = printCurrentDocTemplate;
 
         function openDocArchiveModal(tabKey = 'all') {
             currentDocArchiveTab = tabKey || 'all';
