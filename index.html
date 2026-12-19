@@ -1510,24 +1510,26 @@
                                 <span id="nxtPeriodRangeLabel" class="font-extrabold text-indigo-800">Kỳ báo cáo: Hôm nay</span>
                                 <span class="text-slate-500">ĐVT theo từng mặt hàng</span>
                             </div>
+                            <div id="nxtAnomalyBanner" class="hidden rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-[11px] text-rose-900 space-y-1"></div>
                             <div class="overflow-x-auto border border-slate-200 rounded-xl">
-                                <table class="w-full text-left border-collapse text-[11px] min-w-[580px]">
+                                <table class="w-full text-left border-collapse text-[10.5px] min-w-[500px]">
                                     <thead>
-                                        <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px]">
-                                            <th class="p-2">Mặt hàng (ĐG nhập)</th>
-                                            <th class="p-2 text-center bg-slate-700">Phân bổ KT</th>
-                                            <th class="p-2 text-center bg-slate-800">Tồn đầu</th>
-                                            <th class="p-2 text-center bg-emerald-900">+ Nhập</th>
-                                            <th class="p-2 text-center bg-rose-900">- Xuất kho</th>
-                                            <th class="p-2 text-center bg-amber-800">+ Trả kho</th>
-                                            <th class="p-2 text-center bg-indigo-900">Tồn cuối</th>
-                                            <th class="p-2 text-right bg-indigo-950">Giá trị tồn</th>
+                                        <tr class="bg-slate-900 text-white font-extrabold uppercase text-[9.5px]">
+                                            <th class="p-1.5 sm:p-2">Mặt hàng (ĐG nhập)</th>
+                                            <th class="p-1.5 sm:p-2 text-center bg-slate-700">Mã KT</th>
+                                            <th class="p-1.5 sm:p-2 text-center bg-slate-800">Đầu kỳ</th>
+                                            <th class="p-1.5 sm:p-2 text-center bg-emerald-900">+Nhập</th>
+                                            <th class="p-1.5 sm:p-2 text-center bg-rose-900">-Xuất</th>
+                                            <th class="p-1.5 sm:p-2 text-center bg-amber-800">+Trả</th>
+                                            <th class="p-1.5 sm:p-2 text-center bg-indigo-900">Tồn cuối</th>
+                                            <th class="p-1.5 sm:p-2 text-right bg-indigo-950">Giá trị tồn</th>
                                         </tr>
                                     </thead>
                                     <tbody id="nxtReportTbody" class="divide-y divide-slate-200 bg-white"></tbody>
                                     <tfoot id="nxtReportTfoot" class="bg-indigo-50 font-extrabold text-indigo-950 border-t-2 border-indigo-200"></tfoot>
                                 </table>
                             </div>
+                            <div id="nxtPeriodMovementsBox" class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 space-y-1.5"></div>
                         </div>
                         <div class="p-2.5 bg-slate-50 border-t border-slate-200 flex justify-end shrink-0">
                             <button type="button" onclick="closeNxtReportPopupModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold px-5 py-2 rounded-xl text-xs">Đóng</button>
@@ -9436,6 +9438,7 @@
             }
         }
 
+        let _isReturningFnb = false;
         function openReturnFnbModal(bkId, oIdx) {
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk || !bk.orders || !bk.orders[oIdx]) return;
@@ -9459,54 +9462,98 @@
                     </label>
                  </div>`,
                 async () => {
+                    if (_isReturningFnb) { toast('⏳ Đang xử lý trả kho, vui lòng chờ...'); return false; }
                     const retQty = Math.floor(Number(document.getElementById('retQtyInp')?.value || 1));
                     const reason = document.getElementById('retReasonInp').value.trim();
                     const okBatch = document.getElementById('retBatchChk').checked;
-                    if (!Number.isFinite(retQty) || retQty < 1 || retQty > maxRetQty) {
-                        toast(`⚠️ Số lượng trả phải từ 1 đến ${maxRetQty}!`);
+                    if (!Number.isFinite(retQty) || retQty < 1) {
+                        toast('⚠️ Số lượng trả phải từ 1 trở lên!');
                         return false;
                     }
                     if (!reason) { toast('⚠️ Bắt buộc nhập lý do trả kho!'); return false; }
                     if (!okBatch) { toast('⛔ Không nhận trả hàng lệch HSD lô gốc!'); return false; }
 
-                    const user = getCurrentStaffProfile();
-                    const roomTag = bk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(bk.roomId, false);
-                    const retReason = reason === 'Khách trả lại không sử dụng' ? reason : `Khách trả lại không sử dụng (${reason})`;
-                    let retDocCode = await allocateNextDocCode('KPN/');
-                    if (st) {
-                        await updateDoc(pubDoc('fnb_items', st.id), { qty: Number(st.qty) + retQty });
-                        retDocCode = await recordFnbMovement(st.id, 'RETURN', retQty, `${retReason} — ${roomTag}`, TODAY_STR, {
-                            docCode: retDocCode,
-                            itemCode: st.itemCode || '',
-                            acctCode: st.acctCode || '',
-                            staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự'
-                        });
+                    // Re-read LIVE booking order & stock quantities before writing to prevent double-return on 4G lag
+                    const liveBk = bookingsList.find(b => b.id === bkId);
+                    const liveOrders = liveBk && Array.isArray(liveBk.orders) ? liveBk.orders.map(o => ({ ...o })) : [];
+                    const liveIdx = liveOrders.findIndex(o => o.fnbId === ord.fnbId) >= 0 ? (liveOrders[oIdx]?.fnbId === ord.fnbId ? oIdx : liveOrders.findIndex(o => o.fnbId === ord.fnbId)) : -1;
+                    if (!liveBk || liveIdx < 0) {
+                        toast('⛔ Dịch vụ này đã được trả hết trước đó!');
+                        return false;
                     }
-                    const orders = [...(bk.orders || [])];
-                    orders[oIdx].qty = Number(orders[oIdx].qty || 0) - retQty;
-                    if (orders[oIdx].qty <= 0) orders.splice(oIdx, 1);
-                    await updateDoc(pubDoc('bookings', bk.id), { orders });
+                    const liveOrdQty = Number(liveOrders[liveIdx].qty || 0);
+                    if (retQty > liveOrdQty) {
+                        toast(`⛔ Không thể trả ${retQty}! Phòng chỉ còn ghi ${liveOrdQty} ${ord.name}.`);
+                        return false;
+                    }
+                    const liveSt = fnbList.find(x => x.id === ord.fnbId);
+                    if (liveSt) {
+                        let histOut = 0, histRet = 0;
+                        fnbMovementsList.forEach(mv => {
+                            if (mv.fnbId !== liveSt.id) return;
+                            const q = Number(mv.qty || 0);
+                            if (mv.type === 'OUT') histOut += q;
+                            else if (mv.type === 'RETURN') histRet += q;
+                        });
+                        if (histOut > 0 && (histRet + retQty) > histOut) {
+                            toast(`⛔ Khóa kiểm soát: Tổng trả kho (${histRet + retQty}) không thể vượt tổng xuất kho (${histOut})!`);
+                            return false;
+                        }
+                    }
 
-                    const nowMs = Date.now();
-                    await addDoc(pubCol('fnb_logs'), {
-                        type: 'RETURN',
-                        docCode: retDocCode,
-                        room: roomTag,
-                        bookingId: bk.id,
-                        guest: bk.guest || '',
-                        itemCode: st?.itemCode || '',
-                        acctCode: st?.acctCode || '',
-                        item: ord.name,
-                        unit: st?.unit || 'Cái',
-                        qty: retQty,
-                        staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
-                        staffEmail: user?.email || '',
-                        time: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
-                        createdAtMs: nowMs,
-                        reason: retReason,
-                        batchExp: st?.exp || 'N/A'
-                    });
-                    toast(`↩ Đã lập phiếu nhập kho ${retDocCode} (${retReason}) & cập nhật Nhật ký!`);
+                    _isReturningFnb = true;
+                    try {
+                        const user = getCurrentStaffProfile();
+                        const roomTag = liveBk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(liveBk.roomId, false);
+                        const retReason = reason === 'Khách trả lại không sử dụng' ? reason : `Khách trả lại không sử dụng (${reason})`;
+
+                        // 1. Deduct booking order FIRST so repeated taps cannot pass liveOrdQty guard
+                        liveOrders[liveIdx].qty = liveOrdQty - retQty;
+                        if (liveOrders[liveIdx].qty <= 0) liveOrders.splice(liveIdx, 1);
+                        liveBk.orders = liveOrders;
+                        await updateDoc(pubDoc('bookings', liveBk.id), { orders: liveOrders });
+
+                        // 2. Allocate KPN/ code, update fnb_items stock & write RETURN movement
+                        let retDocCode = await allocateNextDocCode('KPN/');
+                        if (liveSt) {
+                            const nextStock = Number(liveSt.qty || 0) + retQty;
+                            liveSt.qty = nextStock;
+                            await updateDoc(pubDoc('fnb_items', liveSt.id), { qty: nextStock });
+                            retDocCode = await recordFnbMovement(liveSt.id, 'RETURN', retQty, `${retReason} — ${roomTag}`, TODAY_STR, {
+                                docCode: retDocCode,
+                                itemCode: liveSt.itemCode || '',
+                                acctCode: liveSt.acctCode || '',
+                                bookingId: liveBk.id,
+                                staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự'
+                            });
+                        }
+
+                        const nowMs = Date.now();
+                        await addDoc(pubCol('fnb_logs'), {
+                            type: 'RETURN',
+                            docCode: retDocCode,
+                            room: roomTag,
+                            bookingId: liveBk.id,
+                            guest: liveBk.guest || '',
+                            itemCode: liveSt?.itemCode || '',
+                            acctCode: liveSt?.acctCode || '',
+                            item: ord.name,
+                            unit: liveSt?.unit || 'Cái',
+                            qty: retQty,
+                            staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
+                            staffEmail: user?.email || '',
+                            time: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: nowMs,
+                            reason: retReason,
+                            batchExp: liveSt?.exp || 'N/A'
+                        });
+                        renderRoomsTab();
+                        if (!document.getElementById('bookingDetailModal')?.classList.contains('hidden')) openBookingDetail(liveBk.id);
+                        renderCalendarMatrix();
+                        toast(`↩ Đã lập phiếu nhập trả kho ${retDocCode} (${retReason}) & cập nhật Nhật ký!`);
+                    } finally {
+                        _isReturningFnb = false;
+                    }
                 }
             );
         }
@@ -11410,20 +11457,24 @@
                 return;
             }
 
+            const normMvDate = (d) => {
+                const s = String(d || '').trim();
+                if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+                const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+                return TODAY_STR;
+            };
+            const anomalies = [];
             let gOpen = 0, gIn = 0, gOut = 0, gRet = 0, gClose = 0, gVal = 0;
             tbody.innerHTML = fnbList.map(item => {
-                const normMvDate = (d) => {
-                    const s = String(d || '').trim();
-                    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-                    const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-                    if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-                    return TODAY_STR;
-                };
                 let openQty = 0, inQty = 0, outQty = 0, retQty = 0;
+                let totOutAll = 0, totRetAll = 0;
                 fnbMovementsList.forEach(mv => {
                     const sameItem = (mv.fnbId && mv.fnbId === item.id) || (!mv.fnbId && item.itemCode && mv.itemCode === item.itemCode);
                     if (!sameItem) return;
                     const q = Number(mv.qty || 0);
+                    if (mv.type === 'OUT') totOutAll += q;
+                    else if (mv.type === 'RETURN') totRetAll += q;
                     const mvDate = normMvDate(mv.date);
                     if (mvDate < pStart) {
                         if (mv.type === 'IN' || mv.type === 'RETURN') openQty += q;
@@ -11435,33 +11486,97 @@
                     }
                 });
                 const closeQty = openQty + inQty - outQty + retQty;
+                const cardQty = Number(item.qty || 0);
                 const closeVal = Math.max(0, closeQty) * Number(item.unitCost || 0);
                 gOpen += openQty; gIn += inQty; gOut += outQty; gRet += retQty; gClose += closeQty; gVal += closeVal;
                 const ac = item.acctCode || '';
 
+                if (retQty > outQty && totRetAll > totOutAll) {
+                    anomalies.push(`<b>${escapeHtml(item.name)}</b>: Tổng trả kho (<b>+${totRetAll}</b>) lớn hơn tổng xuất kho (<b>-${totOutAll}</b>) — có dấu hiệu ghi trùng phiếu trả <b>KPN/</b> làm phát sinh tồn ảo!`);
+                }
+                if (closeQty < 0) {
+                    anomalies.push(`<b>${escapeHtml(item.name)}</b>: Tồn cuối âm (<b>${closeQty}</b>).`);
+                }
+                if (Math.abs(closeQty - cardQty) > 0.001 && pEnd >= TODAY_STR) {
+                    anomalies.push(`<b>${escapeHtml(item.name)}</b>: Tồn cuối NXT (<b>${closeQty}</b>) lệch tồn thẻ kho (<b>${cardQty}</b>).`);
+                }
+
                 return `<tr>
-                    <td class="p-2"><span class="font-extrabold text-slate-900 block">${item.name}</span><span class="text-[9px] text-slate-500">ĐG nhập: ${money(item.unitCost)}${item.unit ? ' / ' + item.unit : ''}</span></td>
-                    <td class="p-2 text-center whitespace-nowrap">${ac ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10px]" title="${escapeHtml(getInvAcctCodeLabel(ac))}">${ac}</span>` : '<span class="text-[10px] text-slate-300">—</span>'}</td>
-                    <td class="p-2 text-center font-bold bg-slate-50">${openQty}</td>
-                    <td class="p-2 text-center font-extrabold text-emerald-700 bg-emerald-50/40">+${inQty}</td>
-                    <td class="p-2 text-center font-extrabold text-rose-700 bg-rose-50/40">-${outQty}</td>
-                    <td class="p-2 text-center font-bold text-amber-800 bg-amber-50/50">${retQty > 0 ? '+' + retQty : '0'}</td>
-                    <td class="p-2 text-center font-extrabold ${closeQty < 0 ? 'text-rose-700 bg-rose-100/70' : 'text-indigo-800 bg-indigo-50/50'}">${closeQty}</td>
-                    <td class="p-2 text-right font-extrabold whitespace-nowrap">${money(closeVal)}</td>
+                    <td class="p-1.5 sm:p-2"><span class="font-extrabold text-slate-900 block">${item.name}</span><span class="text-[9px] text-slate-500">ĐG: ${money(item.unitCost)}${item.unit ? '/' + item.unit : ''} • Thẻ: ${cardQty}</span></td>
+                    <td class="p-1.5 sm:p-2 text-center whitespace-nowrap">${ac ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold text-[10px]" title="${escapeHtml(getInvAcctCodeLabel(ac))}">${ac}</span>` : '<span class="text-[10px] text-slate-300">—</span>'}</td>
+                    <td class="p-1.5 sm:p-2 text-center font-bold bg-slate-50">${openQty}</td>
+                    <td class="p-1.5 sm:p-2 text-center font-extrabold text-emerald-700 bg-emerald-50/40">+${inQty}</td>
+                    <td class="p-1.5 sm:p-2 text-center font-extrabold text-rose-700 bg-rose-50/40">-${outQty}</td>
+                    <td class="p-1.5 sm:p-2 text-center font-bold text-amber-800 bg-amber-50/50">${retQty > 0 ? '+' + retQty : '0'}</td>
+                    <td class="p-1.5 sm:p-2 text-center font-extrabold ${closeQty < 0 ? 'text-rose-700 bg-rose-100/70' : 'text-indigo-800 bg-indigo-50/50'}" title="${openQty} + ${inQty} - ${outQty} + ${retQty} = ${closeQty}">${closeQty}</td>
+                    <td class="p-1.5 sm:p-2 text-right font-extrabold whitespace-nowrap">${money(closeVal)}</td>
                 </tr>`;
             }).join('');
 
             tfoot.innerHTML = `<tr>
-                <td class="p-2 uppercase text-[10px]" colspan="2">Tổng cộng kỳ</td>
-                <td class="p-2 text-center">${gOpen}</td>
-                <td class="p-2 text-center text-emerald-700">+${gIn}</td>
-                <td class="p-2 text-center text-rose-700">-${gOut}</td>
-                <td class="p-2 text-center text-amber-800">${gRet > 0 ? '+' + gRet : '0'}</td>
-                <td class="p-2 text-center text-indigo-800">${gClose}</td>
-                <td class="p-2 text-right text-indigo-900 whitespace-nowrap">${money(gVal)}</td>
+                <td class="p-1.5 sm:p-2 uppercase text-[9.5px]" colspan="2">Tổng cộng kỳ</td>
+                <td class="p-1.5 sm:p-2 text-center">${gOpen}</td>
+                <td class="p-1.5 sm:p-2 text-center text-emerald-700">+${gIn}</td>
+                <td class="p-1.5 sm:p-2 text-center text-rose-700">-${gOut}</td>
+                <td class="p-1.5 sm:p-2 text-center text-amber-800">${gRet > 0 ? '+' + gRet : '0'}</td>
+                <td class="p-1.5 sm:p-2 text-center text-indigo-800">${gClose}</td>
+                <td class="p-1.5 sm:p-2 text-right text-indigo-900 whitespace-nowrap">${money(gVal)}</td>
             </tr>`;
+
+            const anomalyBanner = document.getElementById('nxtAnomalyBanner');
+            if (anomalyBanner) {
+                if (anomalies.length) {
+                    anomalyBanner.classList.remove('hidden');
+                    anomalyBanner.innerHTML = `<div class="font-extrabold text-rose-800">⚠️ CẢNH BÁO SAI LỆCH KIỂM SOÁT KHO (${anomalies.length})</div>` +
+                        anomalies.map(a => `<div class="leading-snug">• ${a}</div>`).join('');
+                } else {
+                    anomalyBanner.classList.add('hidden');
+                    anomalyBanner.innerHTML = '';
+                }
+            }
+
+            const mvBox = document.getElementById('nxtPeriodMovementsBox');
+            if (mvBox) {
+                const periodMvs = [...fnbMovementsList]
+                    .filter(mv => {
+                        const d = normMvDate(mv.date);
+                        return d >= pStart && d <= pEnd;
+                    })
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+                if (!periodMvs.length) {
+                    mvBox.innerHTML = `<div class="text-[10px] font-bold text-slate-500">Chưa có phiếu Nhập / Xuất / Trả kho nào trong kỳ này.</div>`;
+                } else {
+                    mvBox.innerHTML = `<div class="text-[10px] font-extrabold text-slate-700 uppercase">📜 Đối soát từng phiếu phát sinh trong kỳ (${periodMvs.length} phiếu)</div>
+                        <div class="space-y-1 max-h-48 overflow-y-auto">` +
+                        periodMvs.map(mv => {
+                            const isRet = mv.type === 'RETURN';
+                            const isIn = mv.type === 'IN';
+                            const badge = isRet
+                                ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold text-[9px]">TRẢ KHO</span>'
+                                : (isIn
+                                    ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-extrabold text-[9px]">NHẬP</span>'
+                                    : '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-extrabold text-[9px]">XUẤT</span>');
+                            const sign = isIn || isRet ? '+' : '-';
+                            const qtyCls = isRet ? 'text-amber-800' : (isIn ? 'text-emerald-700' : 'text-rose-700');
+                            const timeTxt = mv.createdAtText || fmtVNDate(normMvDate(mv.date));
+                            return `<div onclick="openArchiveDocument('${isIn || isRet ? 'KPN' : 'KPX'}', '${mv.id}')" class="flex items-center justify-between gap-2 bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-[10px] cursor-pointer hover:bg-indigo-50/70">
+                                <div class="min-w-0">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-mono font-extrabold text-indigo-700">${escapeHtml(mv.docCode || '---')}</span>
+                                        ${badge}
+                                        <span class="font-bold text-slate-800 truncate">${escapeHtml(mv.itemName || '')}</span>
+                                    </div>
+                                    <div class="text-[9px] text-slate-500 truncate">${escapeHtml(mv.note || '')} • ${escapeHtml(timeTxt)}</div>
+                                </div>
+                                <span class="font-extrabold ${qtyCls} whitespace-nowrap">${sign}${mv.qty || 0}${mv.unit ? ' ' + escapeHtml(mv.unit) : ''}</span>
+                            </div>`;
+                        }).join('') +
+                        `</div>`;
+                }
+            }
+
             const nxtCard = document.getElementById('nxtCardSummaryTxt');
-            if (nxtCard) nxtCard.innerText = `${rangeText} • Giá trị tồn: ${money(gVal)} • Chạm để mở bảng NXT`;
+            if (nxtCard) nxtCard.innerText = `${rangeText} • Giá trị tồn: ${money(gVal)}${anomalies.length ? ` • ⚠️ ${anomalies.length} cảnh báo lệch` : ''} • Chạm để mở bảng NXT`;
         }
 
         function renderInvTab() {
