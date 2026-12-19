@@ -3136,6 +3136,38 @@
 
 
 
+                <!-- Mục Tổng Kho: Tất cả hàng hóa (Tồn cuối / Xuất / Nhập bấm xem chi tiết) -->
+                <div class="bg-white rounded-2xl border-2 border-teal-300 shadow-xs overflow-hidden">
+                    <div class="p-3.5 flex items-center justify-between gap-2 bg-teal-50/60 border-b border-teal-100 flex-wrap">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-warehouse text-[11px]"></i></span>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm text-teal-950 uppercase">Tổng Kho (Tất Cả Hàng Hóa)</h4>
+                                <p id="tongKhoSummarySub" class="text-[10px] text-teal-800 truncate">Chạm vào số Tổng Nhập / Tổng Xuất để xem danh sách &amp; bảng chi tiết phiếu</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <input id="tongKhoSearchInp" type="text" oninput="renderTongKhoTable()" placeholder="Tìm mã / tên hàng..." class="border border-teal-300 rounded-xl px-2.5 py-1 text-[11px] bg-white w-36 sm:w-44 font-semibold">
+                            <button type="button" onclick="syncTongKhoData()" class="px-2.5 py-1 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-extrabold text-[10.5px]">🔄 Đồng bộ</button>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-[11px] border-collapse">
+                            <thead class="bg-teal-900 text-white uppercase text-[10px]">
+                                <tr>
+                                    <th class="p-2 text-center border-r border-teal-800 w-10">STT</th>
+                                    <th class="p-2 text-left border-r border-teal-800 whitespace-nowrap">Mã Hàng</th>
+                                    <th class="p-2 text-left border-r border-teal-800">Tên Sản Phẩm</th>
+                                    <th class="p-2 text-center border-r border-teal-800 whitespace-nowrap">Tổng Tồn Cuối</th>
+                                    <th class="p-2 text-center border-r border-teal-800 whitespace-nowrap">Tổng Xuất Hàng</th>
+                                    <th class="p-2 text-center whitespace-nowrap">Tổng Nhập Hàng</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tongKhoTbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
                 <!-- Mục 2: Bảng Kê Chi Tiết Mua Hàng & Tồn Kho (Mở Popup) -->
                 <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xs overflow-hidden">
                     <button type="button" onclick="openPurchaseLedgerPopupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/40 hover:bg-emerald-50 transition">
@@ -4244,35 +4276,48 @@
             if (!db || !isInternalSession || _forceSyncRunning) return;
             _forceSyncRunning = true;
             try {
-                const [bkSnap, fnbSnap, purSnap, mvSnap, logSnap, ledSnap, opSnap, invSnap, stSnap, grSnap, capSnap] = await Promise.all([
-                    getDocs(pubCol('bookings')),
-                    getDocs(pubCol('fnb_items')),
-                    getDocs(pubCol('fnb_purchases')),
-                    getDocs(pubCol('fnb_movements')),
-                    getDocs(pubCol('fnb_logs')),
-                    getDocs(pubCol('ledger')),
-                    getDocs(pubCol('operations')),
-                    getDocs(pubCol('invoices')),
-                    getDocs(pubCol('staff')),
-                    getDocs(pubCol('guest_registry')),
-                    getDocs(pubCol('capital_entries'))
-                ]);
-                bookingsList = bkSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                fnbList = fnbSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                fnbPurchasesList = purSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                fnbMovementsList = mvSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                fnbLogsList = logSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                ledgerList = ledSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                operationsList = opSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                invoicesList = invSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                staffList = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                guestRegistryList = grSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                capitalEntriesList = capSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                // Tải danh sách nhân sự trước (nhẹ, cần ngay để nhận diện đúng tài khoản)
+                try {
+                    const stFast = await getDocs(pubCol('staff'));
+                    staffList = stFast.docs.map(d => ({ id: d.id, ...d.data() }));
+                    if (typeof getCurrentStaffProfile === 'function') {
+                        const p = getCurrentStaffProfile();
+                        if (p && typeof saveCachedStaffProfile === 'function') saveCachedStaffProfile(p);
+                    }
+                    if (typeof renderInternalApp === 'function') renderInternalApp();
+                } catch (stErr) {
+                    console.warn('forceSync staff:', stErr?.code || stErr?.message);
+                }
+
+                // Các collection còn lại dùng Promise.allSettled để 1 bảng chậm/lỗi không làm treo cả hệ thống
+                const tasks = [
+                    ['bookings', snap => { bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['fnb_items', snap => { fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['fnb_purchases', snap => { fnbPurchasesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['fnb_movements', snap => { fnbMovementsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['fnb_logs', snap => { fnbLogsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['ledger', snap => { ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['operations', snap => { operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['invoices', snap => { invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['guest_registry', snap => { guestRegistryList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['capital_entries', snap => { capitalEntriesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }]
+                ];
+                const settled = await Promise.allSettled(tasks.map(([col]) => getDocs(pubCol(col))));
+                settled.forEach((res, idx) => {
+                    const [colName, applyFn] = tasks[idx];
+                    if (res.status === 'fulfilled') {
+                        applyFn(res.value);
+                    } else {
+                        console.warn(`forceSync ${colName}:`, res.reason?.code || res.reason?.message || res.reason);
+                    }
+                });
+                if (typeof updateCapitalEntrySubtitle === 'function') updateCapitalEntrySubtitle();
                 if (!document.getElementById('capitalManagementModal')?.classList.contains('hidden') && typeof renderCapitalManagement === 'function') renderCapitalManagement();
                 if (!document.getElementById('guestRegistryModal')?.classList.contains('hidden') && typeof renderGuestRegistryTable === 'function') renderGuestRegistryTable();
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
                 if (!document.getElementById('purchaseLedgerPopupModal')?.classList.contains('hidden') && typeof renderPurchaseLedgerTable === 'function') renderPurchaseLedgerTable();
                 if (!document.getElementById('nxtReportPopupModal')?.classList.contains('hidden') && typeof renderNxtReportTable === 'function') renderNxtReportTable();
+                if (typeof renderTongKhoTable === 'function') renderTongKhoTable();
                 renderInternalApp();
             } catch (err) {
                 console.warn('forceSyncInternalCollections:', err?.code || err?.message);
@@ -4621,9 +4666,19 @@
                         restartFirestoreListeners();
                     }
                     updatePublicAdminQuickTools();
-                    await forceSyncInternalCollections();
-                    await ensureLoggedStaffProfileExists();
+                    // Mở giao diện ngay bằng cache tài khoản (không chờ tải ảnh CCCD/chứng từ)
                     openInternalAppView();
+                    // Đồng bộ nhanh danh sách staff để nhận diện chính xác tên & quyền
+                    try {
+                        const stSnap = await getDocs(pubCol('staff'));
+                        staffList = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+                    } catch (e) {}
+                    await ensureLoggedStaffProfileExists();
+                    const curP = getCurrentStaffProfile();
+                    if (curP) saveCachedStaffProfile(curP);
+                    openInternalAppView();
+                    // Tải nền các dữ liệu còn lại
+                    forceSyncInternalCollections();
                 } else {
                     isInternalSession = false;
                     if (authChanged) {
@@ -4704,6 +4759,34 @@
             }
         }
 
+        const STAFF_PROFILE_CACHE_KEY = 'kdasar_last_staff_profile_v1';
+        function saveCachedStaffProfile(profile) {
+            if (!profile || !profile.email) return;
+            try {
+                localStorage.setItem(STAFF_PROFILE_CACHE_KEY, JSON.stringify({
+                    id: profile.id || '',
+                    staffCode: profile.staffCode || '',
+                    role: profile.role || '',
+                    directorTitle: profile.directorTitle || '',
+                    name: profile.name || '',
+                    email: String(profile.email || '').trim().toLowerCase(),
+                    perms: profile.perms || null
+                }));
+            } catch (e) {}
+        }
+        function loadCachedStaffProfile(emailLow) {
+            try {
+                const raw = localStorage.getItem(STAFF_PROFILE_CACHE_KEY);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (parsed && String(parsed.email || '').trim().toLowerCase() === emailLow) return parsed;
+            } catch (e) {}
+            return null;
+        }
+        function clearCachedStaffProfile() {
+            try { localStorage.removeItem(STAFF_PROFILE_CACHE_KEY); } catch (e) {}
+        }
+
         function getCurrentStaffProfile() {
             if (!firebaseUser || firebaseUser.isAnonymous) return null;
             const emailLow = (firebaseUser.email || '').trim().toLowerCase();
@@ -4711,17 +4794,24 @@
             const fullDirPerms = { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, staffView: true, webNotify: true, webAnalytics: true };
             const found = staffList.find(s => String(s.email || '').trim().toLowerCase() === emailLow);
             if (found) {
-                if (isDefaultDir) {
-                    return { ...found, role: 'director', directorTitle: getDefaultDirectorTitle(emailLow) || found.directorTitle || '', perms: { ...(found.perms || {}), ...fullDirPerms } };
-                }
-                return found;
+                const resolved = isDefaultDir
+                    ? { ...found, role: 'director', directorTitle: getDefaultDirectorTitle(emailLow) || found.directorTitle || '', perms: { ...(found.perms || {}), ...fullDirPerms } }
+                    : found;
+                saveCachedStaffProfile(resolved);
+                return resolved;
+            }
+            const cached = loadCachedStaffProfile(emailLow);
+            if (cached) {
+                return isDefaultDir
+                    ? { ...cached, role: 'director', directorTitle: getDefaultDirectorTitle(emailLow) || cached.directorTitle || '', perms: { ...(cached.perms || {}), ...fullDirPerms } }
+                    : cached;
             }
             return {
                 id: firebaseUser.uid,
                 staffCode: 'ADMIN',
                 role: isDefaultDir ? 'director' : 'reception',
                 ...(getDefaultDirectorTitle(emailLow) ? { directorTitle: getDefaultDirectorTitle(emailLow) } : {}),
-                name: firebaseUser.email || 'Quản trị viên',
+                name: firebaseUser.displayName || firebaseUser.email || 'Quản trị viên',
                 email: firebaseUser.email || '',
                 join: TODAY_STR,
                 days: 0,
@@ -4903,6 +4993,7 @@
 
         async function performFirebaseSignOutNow() {
             _lastListenerAuthUid = '';
+            clearCachedStaffProfile();
             detachFirestoreListeners();
             try {
                 if (auth) {
@@ -11637,26 +11728,67 @@
             renderNxtReportTable();
         }
 
+        function getUnifiedPurchaseRows() {
+            const list = [...(Array.isArray(fnbPurchasesList) ? fnbPurchasesList : [])];
+            const existingDocs = new Set(list.map(p => String(p.docCode || '').trim()).filter(Boolean));
+            const mvs = Array.isArray(fnbMovementsList) ? fnbMovementsList : [];
+            mvs.forEach(mv => {
+                if (String(mv.type || '').toUpperCase() !== 'IN') return;
+                const dCode = String(mv.docCode || '').trim();
+                if (dCode && existingDocs.has(dCode)) return;
+                const fObj = fnbList.find(f => f.id === mv.fnbId || (mv.itemCode && f.itemCode === mv.itemCode));
+                const qty = Number(mv.qty || 0);
+                const unitCost = Number(mv.unitCost || mv.unitPrice || fObj?.unitCost || 0);
+                const totalCost = Number(mv.totalAmt || mv.totalCost || (qty * unitCost));
+                const pDate = String(mv.date || mv.createdAt || '').slice(0, 10);
+                if (dCode) existingDocs.add(dCode);
+                list.push({
+                    id: `MV_${mv.id}`,
+                    mvId: mv.id,
+                    isFromMovement: true,
+                    docCode: dCode || 'KPN/---',
+                    fnbId: mv.fnbId || fObj?.id || '',
+                    itemCode: mv.itemCode || fObj?.itemCode || '---',
+                    acctCode: mv.acctCode || fObj?.acctCode || '',
+                    batchCode: mv.batchCode || '',
+                    itemName: mv.itemName || fObj?.name || 'Hàng hóa',
+                    unit: mv.unit || fObj?.unit || 'Cái',
+                    purchaseDate: pDate,
+                    qtyBought: qty,
+                    unitCost,
+                    totalCost,
+                    exp: mv.exp || fObj?.exp || '',
+                    supplier: mv.supplier || 'Đồng bộ từ NXT',
+                    by: mv.by || mv.staff || 'Hệ thống',
+                    createdAtText: mv.createdAtText || mv.time || '',
+                    proofImg: mv.proofImg || '',
+                    note: mv.note || ''
+                });
+            });
+            return list;
+        }
+
         function renderPurchaseLedgerTable() {
+            const unified = getUnifiedPurchaseRows();
             const filterSel = document.getElementById('purchaseFilterItem');
             const prevFilter = filterSel ? filterSel.value : 'ALL';
             if (filterSel) {
-                filterSel.innerHTML = `<option value="ALL">📦 Tất cả mặt hàng (${fnbPurchasesList.length} lô)</option>` +
+                filterSel.innerHTML = `<option value="ALL">📦 Tất cả mặt hàng (${unified.length} lô)</option>` +
                     fnbList.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
                 if (prevFilter === 'ALL' || fnbList.some(f => f.id === prevFilter)) filterSel.value = prevFilter;
             }
 
             const selectedItem = filterSel ? filterSel.value : 'ALL';
-            const rows = [...fnbPurchasesList]
+            const rows = unified
                 .filter(p => selectedItem === 'ALL' || p.fnbId === selectedItem)
                 .sort((a, b) => (b.purchaseDate || '').localeCompare(a.purchaseDate || ''));
 
             const totalSpent = rows.reduce((s, r) => s + Number(r.totalCost || 0), 0);
-            const allSpent = fnbPurchasesList.reduce((s, r) => s + Number(r.totalCost || 0), 0);
+            const allSpent = unified.reduce((s, r) => s + Number(r.totalCost || 0), 0);
             const badge = document.getElementById('purchaseSummaryBadge');
             if (badge) badge.innerText = `Tổng tiền mua: ${money(totalSpent)} (${rows.length} lô)`;
             const cardSummary = document.getElementById('purchaseCardSummaryTxt');
-            if (cardSummary) cardSummary.innerText = `${fnbPurchasesList.length} lô nhập • Tổng mua: ${money(allSpent)} • Chạm để mở bảng kê chi tiết`;
+            if (cardSummary) cardSummary.innerText = `${unified.length} lô nhập • Tổng mua: ${money(allSpent)} • Chạm để mở bảng kê chi tiết`;
 
             const tbody = document.getElementById('purchaseLedgerTbody');
             if (!tbody) return;
@@ -11693,7 +11825,7 @@
         }
 
         function openPurchaseDetailModal(purchaseId) {
-            const p = fnbPurchasesList.find(x => x.id === purchaseId);
+            const p = getUnifiedPurchaseRows().find(x => x.id === purchaseId);
             if (!p) return;
             const fObj = fnbList.find(f => f.id === p.fnbId);
             const itemCode = p.itemCode || fObj?.itemCode || '---';
@@ -24258,6 +24390,184 @@ ${detailText}`,
             printCapitalLedger,
             updateCapitalEntrySubtitle
         });
+    
+        // ================= TỔNG KHO (BẢNG TỔNG HỢP + DANH SÁCH NHẬP/XUẤT + CHI TIẾT) =================
+        let _tkCurrentMoves = [];
+
+        function _matchItemMovement(item, mv) {
+            if (!item || !mv) return false;
+            if (mv.fnbId && item.id && mv.fnbId === item.id) return true;
+            if (mv.itemCode && item.itemCode && String(mv.itemCode).trim().toUpperCase() === String(item.itemCode).trim().toUpperCase()) return true;
+            return false;
+        }
+
+        function renderTongKhoTable() {
+            const tbody = document.getElementById('tongKhoTbody');
+            if (!tbody) return;
+            const q = (document.getElementById('tongKhoSearchInp')?.value || '').trim().toLowerCase();
+            const allItems = [...(Array.isArray(fnbList) ? fnbList : [])]
+                .sort((a, b) => String(a.itemCode || '').localeCompare(String(b.itemCode || ''), undefined, { numeric: true }) || String(a.name || '').localeCompare(String(b.name || '')));
+            const mvs = Array.isArray(fnbMovementsList) ? fnbMovementsList : [];
+
+            const filtered = allItems.filter(it => {
+                if (!q) return true;
+                return String(it.itemCode || '').toLowerCase().includes(q) || String(it.name || '').toLowerCase().includes(q);
+            });
+
+            let sumInAll = 0, sumOutAll = 0, sumEndAll = 0;
+            const rowsHtml = filtered.map((item, idx) => {
+                const itemMvs = mvs.filter(mv => _matchItemMovement(item, mv));
+                const inQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'IN').reduce((s, m) => s + Number(m.qty || 0), 0);
+                const retQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'RETURN').reduce((s, m) => s + Number(m.qty || 0), 0);
+                const outQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'OUT').reduce((s, m) => s + Number(m.qty || 0), 0);
+                const totalIn = inQty + retQty;
+                const totalOut = outQty;
+                const endQty = (itemMvs.length > 0) ? (inQty + retQty - outQty) : Number(item.qty || 0);
+                sumInAll += totalIn;
+                sumOutAll += totalOut;
+                sumEndAll += endQty;
+
+                const code = item.itemCode || 'Chưa có mã';
+                const endColor = endQty > 0 ? 'text-emerald-800' : (endQty < 0 ? 'text-rose-700' : 'text-slate-500');
+                return `<tr class="hover:bg-teal-50/40 transition">
+                    <td class="p-2 text-center font-bold text-slate-500 border-r border-slate-100">${idx + 1}</td>
+                    <td class="p-2 font-mono font-extrabold text-indigo-800 whitespace-nowrap border-r border-slate-100">${escHtml(code)}</td>
+                    <td class="p-2 font-bold text-slate-900 border-r border-slate-100">
+                        ${escHtml(item.name || '')}
+                        <span class="block text-[9.5px] font-normal text-slate-500">${escHtml(item.unit || 'Cái')}${item.acctCode ? ` • ${escHtml(item.acctCode)}` : ''}</span>
+                    </td>
+                    <td class="p-2 text-center border-r border-slate-100 whitespace-nowrap">
+                        <span class="text-base sm:text-lg font-black ${endColor}">${endQty}</span>
+                    </td>
+                    <td class="p-2 text-center border-r border-slate-100 whitespace-nowrap">
+                        <button type="button" onclick="openTongKhoMoveList('${item.id}', 'OUT')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs transition">
+                            -${totalOut}
+                        </button>
+                    </td>
+                    <td class="p-2 text-center whitespace-nowrap">
+                        <button type="button" onclick="openTongKhoMoveList('${item.id}', 'IN')" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-extrabold text-xs transition">
+                            +${totalIn}
+                        </button>
+                    </td>
+                </tr>`;
+            }).join('');
+
+            tbody.innerHTML = rowsHtml || `<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">Chưa có mặt hàng nào trong kho.</td></tr>`;
+            const sub = document.getElementById('tongKhoSummarySub');
+            if (sub) sub.innerText = `${filtered.length} mặt hàng • Tổng nhập: +${sumInAll} • Tổng xuất: -${sumOutAll} • Tổng tồn cuối: ${sumEndAll} • Chạm số Nhập/Xuất để xem chi tiết`;
+        }
+
+        async function syncTongKhoData() {
+            if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
+            renderTongKhoTable();
+            if (typeof renderPurchaseLedgerTable === 'function') renderPurchaseLedgerTable();
+            if (typeof renderTongKhoTable === 'function') renderTongKhoTable();
+            toast('🔄 Đã đồng bộ Tổng Kho & Bảng kê mua hàng.');
+        }
+
+        function openTongKhoMoveList(fnbId, mode) {
+            const item = (fnbList || []).find(x => x.id === fnbId);
+            if (!item) return;
+            const mvs = (fnbMovementsList || []).filter(mv => {
+                if (!_matchItemMovement(item, mv)) return false;
+                const t = String(mv.type || '').toUpperCase();
+                return mode === 'IN' ? (t === 'IN' || t === 'RETURN') : (t === 'OUT');
+            }).sort((a, b) => String(b.date || b.createdAt || '').localeCompare(String(a.date || a.createdAt || '')) || (Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)));
+
+            _tkCurrentMoves = mvs.map(mv => ({ mv, item }));
+            const titleEl = document.getElementById('tkListTitle');
+            const subEl = document.getElementById('tkListSub');
+            if (titleEl) titleEl.innerText = mode === 'IN'
+                ? `📥 Danh Sách Nhập / Trả Kho — ${item.name}`
+                : `📤 Danh Sách Xuất Hàng — ${item.name}`;
+            if (subEl) subEl.innerText = `Mã: ${item.itemCode || '---'} • ${mvs.length} lượt • Chạm vào dòng để xem bảng chi tiết`;
+
+            const tbody = document.getElementById('tkListTbody');
+            if (tbody) {
+                if (!mvs.length) {
+                    tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center text-slate-400 italic">Chưa có giao dịch ${mode === 'IN' ? 'nhập/trả kho' : 'xuất hàng'} cho sản phẩm này.</td></tr>`;
+                } else {
+                    tbody.innerHTML = mvs.map((mv, i) => {
+                        const d = String(mv.date || mv.createdAt || '').slice(0, 10);
+                        const t = String(mv.type || '').toUpperCase();
+                        const badge = t === 'RETURN'
+                            ? `<span class="text-sky-700 font-extrabold">+${mv.qty} (Trả)</span>`
+                            : (t === 'IN'
+                                ? `<span class="text-emerald-700 font-extrabold">+${mv.qty}</span>`
+                                : `<span class="text-rose-700 font-extrabold">-${mv.qty}</span>`);
+                        const shortNote = String(mv.note || mv.reason || (t === 'IN' ? 'Nhập kho' : 'Xuất kho')).slice(0, 48);
+                        return `<tr onclick="openTongKhoMoveDetail(${i})" class="hover:bg-teal-50/70 cursor-pointer transition">
+                            <td class="p-2 whitespace-nowrap font-semibold text-slate-700">${d ? fmtVNDate(d) : '---'}</td>
+                            <td class="p-2 whitespace-nowrap font-mono font-bold text-indigo-700">${escHtml(mv.docCode || '---')}</td>
+                            <td class="p-2 text-center whitespace-nowrap">${badge}</td>
+                            <td class="p-2 text-slate-700">${escHtml(shortNote)}</td>
+                        </tr>`;
+                    }).join('');
+                }
+            }
+            document.getElementById('tongKhoMoveListModal')?.classList.remove('hidden');
+        }
+        function closeTongKhoMoveListModal() {
+            document.getElementById('tongKhoMoveListModal')?.classList.add('hidden');
+        }
+
+        function openTongKhoMoveDetail(idx) {
+            const entry = _tkCurrentMoves[idx];
+            if (!entry) return;
+            const { mv, item } = entry;
+            const t = String(mv.type || '').toUpperCase();
+            const typeLabel = t === 'IN' ? 'Nhập kho' : (t === 'RETURN' ? 'Trả hàng về kho' : 'Xuất kho / Bán hàng');
+            const pMatch = (fnbPurchasesList || []).find(p => mv.docCode && p.docCode === mv.docCode);
+            const unitCost = Number(mv.unitCost || mv.unitPrice || pMatch?.unitCost || item.unitCost || 0);
+            const totalAmt = Number(mv.totalAmt || mv.totalCost || pMatch?.totalCost || (Number(mv.qty || 0) * unitCost));
+            const proofImg = mv.proofImg || pMatch?.proofImg || '';
+            const dStr = String(mv.date || mv.createdAt || '').slice(0, 10);
+
+            const titleEl = document.getElementById('tkDetTitle');
+            const subEl = document.getElementById('tkDetSub');
+            if (titleEl) titleEl.innerText = `${typeLabel} • ${mv.docCode || '---'}`;
+            if (subEl) subEl.innerText = `${item.name} (${item.itemCode || '---'})`;
+
+            const body = document.getElementById('tkDetBody');
+            if (body) {
+                body.innerHTML = `
+                    <table class="w-full text-xs border-collapse border border-slate-200 rounded-xl overflow-hidden">
+                        <tbody>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600 w-36">Mã phiếu</th><td class="p-2 font-mono font-extrabold text-indigo-800">${escHtml(mv.docCode || '---')}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Loại nghiệp vụ</th><td class="p-2 font-bold">${typeLabel}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Ngày ghi nhận</th><td class="p-2 font-bold">${dStr ? fmtVNDate(dStr) : '---'}${mv.createdAtText ? ` (${escHtml(mv.createdAtText)})` : ''}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Mã hàng</th><td class="p-2 font-mono font-bold">${escHtml(mv.itemCode || item.itemCode || '---')}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Tên sản phẩm</th><td class="p-2 font-extrabold text-slate-900">${escHtml(mv.itemName || item.name || '')}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Số lô</th><td class="p-2 font-mono text-purple-800">${escHtml(mv.batchCode || pMatch?.batchCode || '---')}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Số lượng</th><td class="p-2 font-black text-sm ${t === 'OUT' ? 'text-rose-700' : 'text-emerald-700'}">${t === 'OUT' ? '-' : '+'}${mv.qty} ${escHtml(mv.unit || item.unit || '')}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Đơn giá</th><td class="p-2 font-semibold">${unitCost > 0 ? money(unitCost) : '---'}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Thành tiền</th><td class="p-2 font-extrabold text-indigo-900">${totalAmt > 0 ? money(totalAmt) : '---'}</td></tr>
+                            <tr class="border-b border-slate-200"><th class="p-2 text-left bg-slate-50 text-slate-600">Người thực hiện</th><td class="p-2 font-semibold">${escHtml(mv.by || mv.staff || pMatch?.by || 'Hệ thống')}</td></tr>
+                            <tr><th class="p-2 text-left bg-slate-50 text-slate-600">Ghi chú / Lý do</th><td class="p-2 text-slate-800">${escHtml(mv.note || mv.reason || '---')}</td></tr>
+                        </tbody>
+                    </table>
+                    ${proofImg ? `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase block">Ảnh chứng từ đính kèm</span>
+                        <img src="${proofImg}" alt="Chứng từ" onclick="openLightbox(this.src, 'Chứng từ ${escHtml(mv.docCode || '')}')" class="max-h-48 mx-auto rounded-lg border cursor-pointer">
+                    </div>` : ''}
+                `;
+            }
+            document.getElementById('tongKhoMoveDetailModal')?.classList.remove('hidden');
+        }
+        function closeTongKhoMoveDetailModal() {
+            document.getElementById('tongKhoMoveDetailModal')?.classList.add('hidden');
+        }
+
+        Object.assign(window, {
+            getUnifiedPurchaseRows,
+            renderTongKhoTable,
+            syncTongKhoData,
+            openTongKhoMoveList,
+            closeTongKhoMoveListModal,
+            openTongKhoMoveDetail,
+            closeTongKhoMoveDetailModal
+        });
+
     </script>
 
 <script>
@@ -24683,6 +24993,47 @@ ${detailText}`,
     </div>
 
 
+
+
+    <!-- ================= POPUP DANH SÁCH NHẬP / XUẤT CỦA 1 MẶT HÀNG (TỔNG KHO) ================= -->
+    <div id="tongKhoMoveListModal" class="fixed inset-0 bg-slate-950/85 z-[122] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl border-2 border-teal-300 my-auto max-h-[88vh] flex flex-col">
+            <div class="bg-teal-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 id="tkListTitle" class="font-extrabold text-sm uppercase">Danh Sách Nhập / Xuất Hàng</h3>
+                    <p id="tkListSub" class="text-[10.5px] text-teal-200">Chạm vào từng dòng để xem bảng chi tiết đầy đủ</p>
+                </div>
+                <button type="button" onclick="closeTongKhoMoveListModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-3 overflow-y-auto flex-1">
+                <table class="w-full text-[11px] border-collapse">
+                    <thead class="bg-slate-100 text-slate-700 uppercase text-[10px]">
+                        <tr>
+                            <th class="p-2 text-left border-b">Ngày</th>
+                            <th class="p-2 text-left border-b">Mã phiếu</th>
+                            <th class="p-2 text-center border-b">Số lượng</th>
+                            <th class="p-2 text-left border-b">Nội dung ngắn</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tkListTbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= POPUP BẢNG CHI TIẾT 1 PHIẾU NHẬP / XUẤT / TRẢ (TỔNG KHO) ================= -->
+    <div id="tongKhoMoveDetailModal" class="fixed inset-0 bg-slate-950/90 z-[132] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white w-full max-w-lg rounded-3xl overflow-hidden shadow-2xl border-2 border-indigo-300 my-auto max-h-[90vh] flex flex-col">
+            <div class="bg-indigo-900 text-white px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 id="tkDetTitle" class="font-extrabold text-sm uppercase">Chi Tiết Phiếu Kho</h3>
+                    <p id="tkDetSub" class="text-[10.5px] text-indigo-200">Thông tin đối soát nhập – xuất – trả kho</p>
+                </div>
+                <button type="button" onclick="closeTongKhoMoveDetailModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-black text-sm flex items-center justify-center">✕</button>
+            </div>
+            <div id="tkDetBody" class="p-4 overflow-y-auto flex-1 space-y-2.5 text-xs"></div>
+        </div>
+    </div>
 
 </body>
 </html>
