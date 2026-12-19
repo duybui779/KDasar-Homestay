@@ -17044,42 +17044,18 @@
                         </div>` : `<div class="p-2 rounded-xl bg-sky-50 border border-sky-200"><span class="text-[10px] font-extrabold text-sky-800 uppercase block">📅 Thời gian lập phiếu:</span><span class="font-extrabold text-sky-950 text-[11px]">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</span></div>`}
                     </div>
 
-                    ${(data.isOta && data.hideOtaDeductions) ? `
+                    ${data.isOta ? `
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng đã đặt (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B thêm:</span><span class="font-bold text-slate-900">${(data.fnbSum || 0) > 0 ? '+' + money(data.fnbSum) : '0đ'}</span></div>${ordersInlineHtml}` : ''}
+                        ${((data.fnbSum || 0) > 0 || (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)) ? `<div class="flex justify-between"><span class="font-bold text-slate-800">+ Dịch vụ / F&amp;B phát sinh:</span><span class="font-bold text-slate-900">${(data.fnbSum || 0) > 0 ? '+' + money(data.fnbSum) : '0đ'}</span></div>${ordersInlineHtml}` : `<div class="flex justify-between text-slate-500"><span>Dịch vụ phát sinh tại quầy:</span><span>0đ</span></div>`}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thanh toán trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
                         <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
-                            <span class="font-extrabold text-slate-900 uppercase text-[11px]">Số tiền phải thanh toán thêm:</span>
+                            <span class="font-extrabold text-slate-900 uppercase text-[11px]">Khách trả tại quầy:</span>
                             <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
                         </div>
                         ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
-                    </div>` : (data.isOta ? `
-                    <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 space-y-1 text-xs">
-                        <span class="text-[10px] font-extrabold text-purple-900 uppercase block">🌐 Đối soát sàn OTA (${escHtml(data.source || 'OTA')}${data.otaCode ? ` • #${escHtml(data.otaCode)}` : ''})</span>
-                        <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
-                        ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
-                        ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%):</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
-                        ${(data.otaDiscount || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><span class="font-bold">-${money(data.otaDiscount)}</span></div>` : ''}
-                        ${(data.otaCommission || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA trừ:</span><span class="font-bold">-${money(data.otaCommission)}</span></div>` : ''}
-                        ${(data.otaTax || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><span class="font-bold">-${money(data.otaTax)}</span></div>` : ''}
-                        ${(data.otaWithholdingTax || 0) > 0 ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu (Agoda/OTA):</span><span class="font-bold">-${money(data.otaWithholdingTax)}</span></div>` : ''}
-                        <div class="flex justify-between items-center pt-1.5 border-t border-purple-200">
-                            <span class="font-extrabold text-purple-950 text-[11px]">Thực nhận từ OTA (Ghi công nợ):</span>
-                            <span class="font-black text-sm text-purple-800">${money(data.otaNetRoom || 0)}</span>
-                        </div>
-                    </div>
-                    <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
-                        ${(data.fnbSum || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-600">Dịch vụ cộng thêm (Mì ly, than...):</span><span class="font-bold text-slate-900">${money(data.fnbSum)}</span></div>` : `<div class="flex justify-between text-slate-500"><span>Dịch vụ cộng thêm tại quầy:</span><span>0đ</span></div>`}
-                        ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between"><span class="text-sky-700">Đã thu trước:</span><span class="font-bold text-sky-700">-${money(data.prepaid)}</span></div>` : ''}
-                        <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
-                            <span class="font-extrabold text-slate-900 uppercase text-[11px]">Khách thanh toán tại quầy:</span>
-                            <span class="font-black text-base text-emerald-700">${money(data.paidNow || 0)}</span>
-                        </div>
-                        ${(data.paidNow || 0) > 0 ? `<p class="text-[10.5px] italic text-emerald-900 bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><b>Bằng chữ:</b> ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
-                    </div>` : `
+                    </div>` : (`
                     <div class="pt-2 border-t border-dashed border-slate-300 space-y-1 text-xs">
                         <div class="flex justify-between"><span class="font-bold text-slate-800">+ Tiền phòng (${data.nights || 1} đêm):</span><span class="font-bold text-slate-900">${money(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0))}</span></div>${roomCostInlineHtml}
                         ${(data.earlyCheckInFee || 0) > 0 ? `<div class="flex justify-between text-sky-800"><span>${escHtml(data.earlyCheckInLabel || 'Check-in sớm')} (${data.earlyCheckInPct || 0}%):</span><span class="font-bold">+${money(data.earlyCheckInFee)}</span></div>` : ''}
@@ -17620,18 +17596,14 @@
 
             let estH = 660 + qrBlockH + (timeLines.length - 1) * 26 + (noteLines.length ? 54 + (noteLines.length - 1) * 24 : 0) + (extraOrderRows ? 34 + extraOrderRows * 26 : 0);
             if (d.isOta) {
-                estH += 40;
-                if ((d.otaDiscount || 0) > 0) estH += 34;
-                if ((d.otaCommission || 0) > 0) estH += 34;
-                if ((d.otaTax || 0) > 0) estH += 34;
-                if ((d.otaWithholdingTax || 0) > 0) estH += 34;
+                estH -= 36;
             }
             if ((d.fnbSum || 0) > 0) estH += 34;
             if ((d.disc || 0) > 0) estH += 34;
             if ((d.dep || 0) > 0) estH += 34;
             if ((d.prepaid || 0) > 0) estH += 34;
             if ((d.remain || 0) > 0) estH += 36;
-            if (d.debtCode) estH += 36;
+            if (d.debtCode && !d.isOta) estH += 36;
 
             canvas.width = W;
             canvas.height = estH;
@@ -17685,17 +17657,17 @@
             ctx.fillText((d.title || 'BIÊN LAI THU TIỀN').toUpperCase(), W / 2, 130);
             ctx.fillStyle = '#64748b';
             ctx.font = '14px sans-serif';
-            ctx.fillText(`Ngày xuất: ${_nvIssuedDate}`, W / 2, 152);
+            ctx.fillText(`Ngày xuất: ${_nvIssuedDate}`, W / 2, 150);
 
             ctx.fillStyle = '#047857';
-            ctx.font = 'bold 20px monospace';
-            ctx.fillText(`SỐ BIÊN LAI: ${d.receiptNo || '-'}`, W / 2, 168);
+            ctx.font = 'bold 19px monospace';
+            ctx.fillText(`SỐ BIÊN LAI: ${d.receiptNo || '-'}`, W / 2, 174);
 
             ctx.strokeStyle = '#cbd5e1';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(48, 188);
-            ctx.lineTo(W - 48, 188);
+            ctx.moveTo(48, 192);
+            ctx.lineTo(W - 48, 192);
             ctx.stroke();
 
             ctx.textAlign = 'left';
@@ -17715,7 +17687,7 @@
             drawRow('Khách hàng:', [d.guestName || '-'], '#0f172a');
             if (d.phone) drawRow('Số điện thoại:', [d.phone]);
             drawRow('Phòng / Hạng:', [d.roomLabel || '-'], '#3730a3');
-            if (d.debtCode) drawRow('Số công nợ:', [d.debtCode], '#6b21a8');
+            if (d.debtCode && !d.isOta) drawRow('Số công nợ:', [d.debtCode], '#6b21a8');
             if (d.source) drawRow('Nguồn đặt:', [d.source]);
             drawRow('Thời gian đặt:', timeLines, '#0369a1');
 
@@ -17726,41 +17698,52 @@
             ctx.stroke();
             y += 18;
 
-            drawRow(`Tiền phòng (${d.nights || 1} đêm):`, [money(d.baseRoomCost !== undefined ? d.baseRoomCost : (d.roomCost || 0))]);
-            if ((d.earlyCheckInFee || 0) > 0) drawRow(`${d.earlyCheckInLabel || 'Check-in sớm'} (${d.earlyCheckInPct || 0}%):`, [`+${money(d.earlyCheckInFee)}`], '#0369a1');
-            if ((d.lateCheckOutFee || 0) > 0) drawRow(`${d.lateCheckOutLabel || 'Check-out trễ'} (${d.lateCheckOutPct || 0}%):`, [`+${money(d.lateCheckOutFee)}`], '#0369a1');
             if (d.isOta) {
-                if ((d.otaDiscount || 0) > 0) drawRow('Giảm giá OTA:', [`-${money(d.otaDiscount)}`], '#be123c');
-                if ((d.otaCommission || 0) > 0) drawRow('Hoa hồng OTA trừ:', [`-${money(d.otaCommission)}`], '#be123c');
-                if ((d.otaTax || 0) > 0) drawRow('Thuế OTA trừ:', [`-${money(d.otaTax)}`], '#be123c');
-                if ((d.otaWithholdingTax || 0) > 0) drawRow('Thuế khấu lưu:', [`-${money(d.otaWithholdingTax)}`], '#be123c');
-                drawRow('Thực nhận OTA:', [`${money(d.otaNetRoom || 0)} (Công nợ ${d.source || 'OTA'})`], '#6b21a8');
+                if ((d.earlyCheckInFee || 0) > 0) drawRow(`${d.earlyCheckInLabel || 'Check-in sớm'} (${d.earlyCheckInPct || 0}%):`, [`+${money(d.earlyCheckInFee)}`], '#0369a1');
+                if ((d.lateCheckOutFee || 0) > 0) drawRow(`${d.lateCheckOutLabel || 'Check-out trễ'} (${d.lateCheckOutPct || 0}%):`, [`+${money(d.lateCheckOutFee)}`], '#0369a1');
                 if ((d.fnbSum || 0) > 0) drawRow('DV cộng thêm:', [money(d.fnbSum)]);
+                if (extraOrderRows) {
+                    ctx.fillStyle = '#475569';
+                    ctx.font = 'bold 17px sans-serif';
+                    ctx.fillText('Chi tiết dịch vụ / F&B:', 52, y);
+                    y += 28;
+                    d.orders.forEach(o => {
+                        ctx.fillStyle = '#334155';
+                        ctx.font = '17px sans-serif';
+                        ctx.fillText(`• ${o.name} x${o.qty}`, 64, y);
+                        ctx.font = 'bold 17px sans-serif';
+                        ctx.fillText(money((o.price || 0) * (o.qty || 0)), 580, y);
+                        y += 26;
+                    });
+                    y += 8;
+                }
                 if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [`-${money(d.prepaid)}`], '#0369a1');
                 drawRow('Khách trả tại quầy:', [money(d.paidNow || 0)], '#047857');
             } else {
+                drawRow(`Tiền phòng (${d.nights || 1} đêm):`, [money(d.baseRoomCost !== undefined ? d.baseRoomCost : (d.roomCost || 0))]);
+                if ((d.earlyCheckInFee || 0) > 0) drawRow(`${d.earlyCheckInLabel || 'Check-in sớm'} (${d.earlyCheckInPct || 0}%):`, [`+${money(d.earlyCheckInFee)}`], '#0369a1');
+                if ((d.lateCheckOutFee || 0) > 0) drawRow(`${d.lateCheckOutLabel || 'Check-out trễ'} (${d.lateCheckOutPct || 0}%):`, [`+${money(d.lateCheckOutFee)}`], '#0369a1');
                 if ((d.fnbSum || 0) > 0) drawRow('Dịch vụ / F&B:', [money(d.fnbSum)]);
                 if ((d.disc || 0) > 0) drawRow('Giảm Voucher:', [`-${money(d.disc)}`], '#be123c');
                 if ((d.dep || 0) > 0) drawRow('Tiền đặt cọc:', [money(d.dep)], '#047857');
                 if ((d.prepaid || 0) > 0) drawRow('Đã thu trước:', [money(d.prepaid)], '#0369a1');
                 drawRow('Thu lần này:', [money(d.paidNow || 0)], '#047857');
                 if ((d.remain || 0) > 0) drawRow('Còn lại:', [money(d.remain)], '#be123c');
-            }
-
-            if (extraOrderRows) {
-                ctx.fillStyle = '#475569';
-                ctx.font = 'bold 17px sans-serif';
-                ctx.fillText('Chi tiết dịch vụ / F&B:', 52, y);
-                y += 28;
-                d.orders.forEach(o => {
-                    ctx.fillStyle = '#334155';
-                    ctx.font = '17px sans-serif';
-                    ctx.fillText(`• ${o.name} x${o.qty}`, 64, y);
+                if (extraOrderRows) {
+                    ctx.fillStyle = '#475569';
                     ctx.font = 'bold 17px sans-serif';
-                    ctx.fillText(money((o.price || 0) * (o.qty || 0)), 580, y);
-                    y += 26;
-                });
-                y += 8;
+                    ctx.fillText('Chi tiết dịch vụ / F&B:', 52, y);
+                    y += 28;
+                    d.orders.forEach(o => {
+                        ctx.fillStyle = '#334155';
+                        ctx.font = '17px sans-serif';
+                        ctx.fillText(`• ${o.name} x${o.qty}`, 64, y);
+                        ctx.font = 'bold 17px sans-serif';
+                        ctx.fillText(money((o.price || 0) * (o.qty || 0)), 580, y);
+                        y += 26;
+                    });
+                    y += 8;
+                }
             }
 
             if (noteLines.length) {
