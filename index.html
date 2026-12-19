@@ -3231,7 +3231,7 @@
                         <div class="flex items-center space-x-2.5">
                             <span class="w-6 h-6 rounded-lg bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0">6</span>
                             <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhật ký Nhập / Xuất / Trả Kho (Cấm xóa)</h4>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhật ký Nhập / Xuất / Trả Kho</h4>
                                 <p class="text-[10px] text-slate-500">Ghi nhận tài khoản, mốc thời gian nhập/xuất &amp; bấm xem chi tiết từng phiếu</p>
                             </div>
                         </div>
@@ -11700,12 +11700,8 @@
                     const cardCls = isIn ? 'bg-emerald-50/60 border-emerald-300 hover:border-emerald-500' : (isRet ? 'bg-rose-50/70 border-rose-300 hover:border-rose-500' : 'bg-indigo-50/50 border-indigo-200 hover:border-indigo-400');
                     const qtyPrefix = (isIn || isRet) ? '+' : '-';
                     const acctTag = lg.acctCode ? `<span class="font-mono text-[9.5px] font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300 px-1.5 py-0.2 rounded">${lg.acctCode}</span>` : '';
-                    const isDirLog = typeof isDirectorOnly === 'function' ? isDirectorOnly(getCurrentStaffProfile()) : false;
                     const proofBtn = lg.proofImg
                         ? `<button type="button" onclick="event.stopPropagation(); openFnbLogProofById('${lg.id}')" class="text-[9.5px] font-extrabold text-amber-900 bg-amber-100 hover:bg-amber-200 border border-amber-300 px-1.5 py-0.5 rounded shrink-0">📎 Xem ảnh</button>`
-                        : '';
-                    const delLogBtn = isDirLog
-                        ? `<button type="button" onclick="event.stopPropagation(); deleteFnbLogEntry('${lg.id}')" class="text-[9.5px] font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded shrink-0" title="Xóa dòng nhật ký dư thừa">🗑 Xóa</button>`
                         : '';
                     return `<div onclick="openFnbLogDetailModal('${lg.id}')" class="p-2.5 rounded-xl border cursor-pointer transition ${cardCls} space-y-1">
                         <div class="flex justify-between items-center gap-2 flex-wrap">
@@ -11717,7 +11713,6 @@
                             <div class="flex items-center gap-1 shrink-0">
                                 ${proofBtn}
                                 <span class="text-[9px] font-bold text-indigo-700 bg-white px-1.5 py-0.5 rounded border">Chi tiết &raquo;</span>
-                                ${delLogBtn}
                             </div>
                         </div>
                         <p class="text-[10px] text-slate-600">👤 Tài khoản: <b>${lg.staff || 'Nhân sự'}</b>${lg.staffEmail ? ` (${lg.staffEmail})` : ''}${lg.approvedByName ? ` • Duyệt: <b>${lg.approvedByName}</b>` : ''}</p>
@@ -11757,32 +11752,6 @@
             </div>`;
             setInvoiceAttachment(lg.proofImg || '', `Ảnh chứng từ ${lg.docCode || ''}`, `${lg.item || ''} • ${lg.time || ''}`);
             document.getElementById('invoiceModal').classList.remove('hidden');
-        }
-
-        function deleteFnbLogEntry(logId) {
-            if (!isDirectorOnly(getCurrentStaffProfile())) {
-                toast('⛔ Chỉ Giám đốc mới có quyền xóa dòng nhật ký dư thừa!');
-                return;
-            }
-            const lg = fnbLogsList.find(x => x.id === logId);
-            if (!lg) return;
-            const typeTxt = lg.type === 'IN' ? 'Nhập kho' : (lg.type === 'RETURN' ? 'Trả kho' : 'Xuất kho');
-            openYesNoConfirm(
-                '🗑 Xóa phiếu nhật ký dư thừa',
-                `Xóa dòng ${lg.docCode || ''} (${typeTxt} ${lg.qty || 0} ${lg.unit || ''} ${lg.item || ''} • ${lg.time || ''}) khỏi danh sách nhật ký? (Chỉ xóa dòng nhật ký hiển thị này, không tự sửa sổ NXT hay tồn thẻ kho.)`,
-                async () => {
-                    if (!db) return;
-                    try {
-                        await deleteDoc(pubDoc('fnb_logs', lg.id));
-                        fnbLogsList = fnbLogsList.filter(x => x.id !== lg.id);
-                        renderInvTab();
-                        toast(`✅ Đã xóa dòng nhật ký ${lg.docCode || ''} dư thừa!`);
-                    } catch (err) {
-                        console.error('deleteFnbLogEntry:', err);
-                        toast('⛔ Lỗi xóa dòng nhật ký: ' + (err.message || err.code || err));
-                    }
-                }
-            );
         }
 
         async function approveAssetItem(id) {
@@ -22410,7 +22379,6 @@ ${detailText}`,
             updateStockInBatchPreview,
             openPurchaseDetailModal,
             openFnbLogDetailModal,
-            deleteFnbLogEntry,
             addAssetItem,
             addLostFound,
             approveAssetItem,
