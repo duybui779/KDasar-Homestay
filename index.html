@@ -1052,12 +1052,8 @@
 
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
                                 <div class="col-span-2 space-y-1">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <label class="text-[10px] font-bold text-slate-500 uppercase">Phòng đã chọn</label>
-                                        <button type="button" id="btnAddExtraRoom" onclick="openExtraRoomsPickerModal()" class="text-[10px] font-extrabold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-300 px-2.5 py-1 rounded-lg transition">+ Thêm phòng</button>
-                                    </div>
-                                    <select id="bookRoomId" onchange="onPrimaryRoomChanged()" class="hidden"></select>
-                                    <div id="selectedRoomsSummaryBox" class="flex flex-wrap gap-1.5 min-h-[34px] p-1.5 rounded-xl bg-indigo-50/60 border border-indigo-200 items-center"></div>
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Chọn phòng</label>
+                                    <select id="bookRoomId" onchange="onPrimaryRoomChanged()" class="w-full border border-indigo-200 rounded-xl p-2 font-bold bg-indigo-50/50 text-indigo-950"></select>
                                 </div>
                                 <div>
                                     <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Từ ngày (Check-in)</label>
@@ -7758,7 +7754,7 @@
             if (!box) return;
             const primary = document.getElementById('bookRoomId')?.value || '';
             if (!primary) {
-                box.innerHTML = `<span class="text-[10.5px] text-slate-400 italic px-1">Bấm "+ Thêm phòng" để chọn phòng</span>`;
+                box.innerHTML = `<span class="text-[10.5px] text-slate-400 italic px-1">Chưa chọn phòng</span>`;
                 return;
             }
             if (primary === 'FULL') {
