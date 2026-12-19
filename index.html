@@ -8614,8 +8614,6 @@
                     } else {
                         if (bk.status === 'checked_in' && !bk.guestDeclared) {
                             actionHtml += `<button type="button" onclick="openBookingDeclareCccdModal('${bk.id}')" class="col-span-2 bg-teal-700 hover:bg-teal-800 text-white py-2.5 rounded-xl font-extrabold shadow-sm">🪪 Khai Báo Lưu Trú (Chụp / Gửi CCCD)</button>`;
-                        } else if (bk.guestDeclared) {
-                            actionHtml += `<div class="col-span-2 text-center text-[10.5px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl py-1.5">✅ Đã khai báo lưu trú${bk.guestDeclaredCount ? ` (${bk.guestDeclaredCount} CCCD)` : ''}</div>`;
                         }
                         actionHtml += `<button type="button" onclick="openRecordPrepaidModal('${bk.id}')" class="bg-sky-600 text-white py-2 rounded-xl font-extrabold">💵 Thu trước</button>`;
                         actionHtml += `<button type="button" onclick="openCheckoutModal('${bk.id}')" class="bg-emerald-600 text-white py-2 rounded-xl font-extrabold">✅ Trả phòng</button>`;
@@ -9927,7 +9925,7 @@
                             ? `<button type="button" onclick="openRefundCancelDepositModal('${activeBk.id}')" class="bg-amber-100 text-amber-950 border border-amber-300 py-2 rounded-xl font-bold text-[11px]">💸 Hủy &amp; Trả cọc</button>`
                             : `<button type="button" onclick="requestRefundFromStaff('${activeBk.id}')" class="bg-amber-100 text-amber-900 py-2 rounded-xl font-bold text-[11px]">Trình GĐ trả cọc</button>`
                         ) : ''}
-                        ${!isBeforeCheckInRoom && activeBk.status === 'checked_in' && !activeBk.guestDeclared ? `<button type="button" onclick="openBookingDeclareCccdModal('${activeBk.id}')" class="col-span-2 bg-teal-700 hover:bg-teal-800 text-white py-2 rounded-xl font-extrabold text-[11px] shadow-sm">🪪 Khai Báo Lưu Trú (Chụp / Gửi CCCD)</button>` : (activeBk.guestDeclared ? `<div class="col-span-2 text-center text-[10px] font-extrabold text-teal-800 bg-teal-50 border border-teal-200 rounded-xl py-1">✅ Đã khai báo lưu trú${activeBk.guestDeclaredCount ? ` (${activeBk.guestDeclaredCount} CCCD)` : ''}</div>` : '')}
+                        ${!isBeforeCheckInRoom && activeBk.status === 'checked_in' && !activeBk.guestDeclared ? `<button type="button" onclick="openBookingDeclareCccdModal('${activeBk.id}')" class="col-span-2 bg-teal-700 hover:bg-teal-800 text-white py-2 rounded-xl font-extrabold text-[11px] shadow-sm">🪪 Khai Báo Lưu Trú (Chụp / Gửi CCCD)</button>` : ''}
                         ${!isBeforeCheckInRoom ? `<button type="button" onclick="openRecordPrepaidModal('${activeBk.id}')" class="col-span-2 bg-sky-600 hover:bg-sky-700 text-white py-2 rounded-xl font-extrabold text-[11px]">💵 Ghi nhận thu trước (chưa ghi doanh thu)</button>` : ''}
                         ${!isBeforeCheckInRoom ? `<button type="button" onclick="openCheckoutModal('${activeBk.id}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">✅ Trả phòng &amp; Thanh toán chi tiết</button>` : ''}
                     </div>
