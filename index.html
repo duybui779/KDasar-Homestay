@@ -22527,27 +22527,125 @@ ${detailText}`,
             const st = document.getElementById('grQrStatusTxt'); if (st) st.innerText = '';
         }
 
-        async function _tryDecodeVietnameseCccdQr(file) {
-            if (!('BarcodeDetector' in window)) return null;
+        function _loadJsQrLib() {
+            if (typeof window.jsQR === 'function') return Promise.resolve(true);
+            return new Promise((resolve) => {
+                const s = document.createElement('script');
+                s.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+                s.async = true;
+                s.onload = () => resolve(typeof window.jsQR === 'function');
+                s.onerror = () => resolve(false);
+                document.head.appendChild(s);
+            });
+        }
+
+        function _parseVnCccdQrRaw(raw) {
+            const txt = String(raw || '').trim();
+            if (!txt) return null;
+            const parts = txt.split('|');
+            if (parts.length >= 6 && /^\d{9,12}$/.test(parts[0].trim())) {
+                return {
+                    cccd: parts[0].trim(),
+                    fullName: (parts[2] || '').trim(),
+                    address: (parts[5] || '').trim()
+                };
+            }
+            return null;
+        }
+
+        function _decodeCanvasWithJsQr(canvas) {
+            if (typeof window.jsQR !== 'function') return null;
             try {
-                const detector = new BarcodeDetector({ formats: ['qr_code'] });
-                const bmp = await createImageBitmap(file);
-                const codes = await detector.detect(bmp);
-                if (bmp.close) bmp.close();
-                for (const c of codes) {
-                    const raw = String(c.rawValue || '').trim();
-                    const parts = raw.split('|');
-                    if (parts.length >= 6 && /^\d{9,12}$/.test(parts[0].trim())) {
-                        return {
-                            cccd: parts[0].trim(),
-                            fullName: parts[2].trim(),
-                            address: parts[5].trim()
-                        };
+                const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                const code = window.jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'attemptBoth' });
+                if (code && code.data) return code.data;
+            } catch (e) {}
+            return null;
+        }
+
+        function _makeRegionCanvas(img, sx, sy, sw, sh, maxDim, highContrast = false) {
+            const scale = Math.min(2.0, maxDim / Math.max(sw, sh));
+            const cw = Math.max(1, Math.round(sw * scale));
+            const ch = Math.max(1, Math.round(sh * scale));
+            const cv = document.createElement('canvas');
+            cv.width = cw;
+            cv.height = ch;
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+            if (highContrast) {
+                const d = ctx.getImageData(0, 0, cw, ch);
+                const px = d.data;
+                for (let i = 0; i < px.length; i += 4) {
+                    const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+                    const v = lum > 135 ? 255 : (lum < 90 ? 0 : Math.min(255, Math.max(0, (lum - 112) * 3 + 128)));
+                    px[i] = px[i + 1] = px[i + 2] = v;
+                }
+                ctx.putImageData(d, 0, 0);
+            }
+            return cv;
+        }
+
+        async function _tryDecodeVietnameseCccdQr(file) {
+            let imgObj = null;
+            try {
+                imgObj = await createImageBitmap(file);
+            } catch (e) {
+                imgObj = await new Promise((resolve) => {
+                    const url = URL.createObjectURL(file);
+                    const im = new Image();
+                    im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
+                    im.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+                    im.src = url;
+                });
+            }
+            if (!imgObj) return null;
+
+            const w = imgObj.width || imgObj.naturalWidth || 0;
+            const h = imgObj.height || imgObj.naturalHeight || 0;
+            // Regions to scan: full image, top-right (VN CCCD chip QR location), top-left (in case rotated), center crop
+            const regions = [
+                { sx: 0, sy: 0, sw: w, sh: h, max: 1400 },
+                { sx: Math.round(w * 0.52), sy: 0, sw: Math.round(w * 0.48), sh: Math.round(h * 0.55), max: 1000 },
+                { sx: 0, sy: 0, sw: Math.round(w * 0.5), sh: Math.round(h * 0.5), max: 1000 },
+                { sx: Math.round(w * 0.45), sy: Math.round(h * 0.45), sw: Math.round(w * 0.55), sh: Math.round(h * 0.55), max: 1000 }
+            ];
+
+            // 1. Try native BarcodeDetector first if available
+            if ('BarcodeDetector' in window) {
+                try {
+                    const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                    const codesFull = await detector.detect(imgObj);
+                    for (const c of codesFull) {
+                        const p = _parseVnCccdQrRaw(c.rawValue);
+                        if (p) { if (imgObj.close) imgObj.close(); return { ...p, engine: 'BarcodeDetector' }; }
+                    }
+                    for (const r of regions.slice(1)) {
+                        const cv = _makeRegionCanvas(imgObj, r.sx, r.sy, r.sw, r.sh, r.max, false);
+                        const codes = await detector.detect(cv);
+                        for (const c of codes) {
+                            const p = _parseVnCccdQrRaw(c.rawValue);
+                            if (p) { if (imgObj.close) imgObj.close(); return { ...p, engine: 'BarcodeDetector-crop' }; }
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            // 2. Reliable cross-browser fallback: jsQR (full + crops + high contrast)
+            const loaded = await _loadJsQrLib();
+            if (loaded) {
+                for (const r of regions) {
+                    for (const hc of [false, true]) {
+                        const cv = _makeRegionCanvas(imgObj, r.sx, r.sy, r.sw, r.sh, r.max, hc);
+                        const raw = _decodeCanvasWithJsQr(cv);
+                        const p = _parseVnCccdQrRaw(raw);
+                        if (p) { if (imgObj.close) imgObj.close(); return { ...p, engine: hc ? 'jsQR-hc' : 'jsQR' }; }
                     }
                 }
-            } catch (e) {
-                console.warn('QR CCCD detect skipped:', e?.message || e);
             }
+
+            if (imgObj.close) imgObj.close();
             return null;
         }
 
@@ -22555,7 +22653,7 @@ ${detailText}`,
             const file = input?.files?.[0];
             if (!file) return;
             const statusEl = document.getElementById('grQrStatusTxt');
-            if (statusEl) statusEl.innerText = '⏳ Đang nén ảnh & quét mã QR CCCD...';
+            if (statusEl) statusEl.innerText = '⏳ Đang quét mã QR trên ảnh CCCD (cả góc phải & tăng nét)...';
             document.getElementById('grPhotoPreviewWrap')?.classList.remove('hidden');
 
             const parsed = await _tryDecodeVietnameseCccdQr(file);
@@ -22572,7 +22670,7 @@ ${detailText}`,
                 const img = document.getElementById('grPhotoPreviewImg');
                 if (img) img.src = _pendingGuestCccdImg;
                 if (!parsed && statusEl) {
-                    statusEl.innerText = 'Đã đính kèm ảnh CCCD (không đọc được mã QR — vui lòng kiểm tra/điền tay).';
+                    statusEl.innerHTML = `<span class="text-amber-700 font-bold">⚠️ Chưa đọc được mã QR trên ảnh này.</span> Hãy chụp thẳng, gần và đủ sáng hơn ở góc <b>mã QR trên cùng bên phải</b> mặt trước CCCD (hoặc điền tay).`;
                 }
             });
         }
