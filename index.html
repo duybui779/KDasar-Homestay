@@ -1106,7 +1106,12 @@
                             </div>
                             <div>
                                 <label class="text-[10px] font-extrabold text-emerald-800 uppercase block mb-1">Phân loại theo quản lý kế toán *</label>
-                                <select id="masterItemAcctCodeSel" class="w-full border border-emerald-300 rounded-xl p-2.5 bg-emerald-50/40 font-bold text-emerald-950 text-xs"></select>
+                                <select id="masterItemAcctCodeSel" onchange="onMasterItemAcctChange()" class="w-full border border-emerald-300 rounded-xl p-2.5 bg-emerald-50/40 font-bold text-emerald-950 text-xs"></select>
+                            </div>
+                            <div id="masterItemPriceWrap">
+                                <label class="text-[10px] font-extrabold text-indigo-800 uppercase block mb-1">Giá bán khách (Dành cho hàng bán lại)</label>
+                                <input id="masterItemPriceInp" type="text" inputmode="numeric" data-vnd="1" placeholder="VD: 15.000 (Để trống nếu chưa có giá)" class="w-full border border-indigo-300 rounded-xl p-2.5 bg-indigo-50/40 font-extrabold text-indigo-900 text-xs focus:outline-none focus:border-indigo-600">
+                                <p class="text-[9.5px] text-slate-500 mt-0.5">Hệ thống ưu tiên giá bán này hoặc giá mới nhất nhập trên Phiếu nhập kho.</p>
                             </div>
                             <p id="masterItemDupWarn" class="hidden text-[10.5px] font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-1.5"></p>
                         </div>
@@ -10789,11 +10794,17 @@
                                 <th class="p-2.5 w-24">Mã hàng</th>
                                 <th class="p-2.5">Tên hàng</th>
                                 <th class="p-2.5">Phân bổ mục kế toán</th>
+                                <th class="p-2.5 text-right whitespace-nowrap">Giá bán</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             ${fnbList.map(f => {
                                 const ac = f.acctCode || '';
+                                const isResale = ac.startsWith('HH');
+                                const pVal = Number(f.price || 0);
+                                const priceHtml = isResale
+                                    ? (pVal > 0 ? `<span class="font-extrabold text-indigo-700">${money(pVal)}</span>` : `<span class="text-[10px] font-bold text-amber-700">Chưa set</span>`)
+                                    : (pVal > 0 ? `<span class="font-bold text-slate-600">${money(pVal)}</span>` : `<span class="text-slate-300">—</span>`);
                                 const acHtml = ac
                                     ? `<span class="inline-block px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-extrabold text-[10px]">${ac}</span> <span class="text-[10.5px] text-slate-700 font-medium">${escapeHtml(getInvAcctCodeShort(ac))}</span>`
                                     : `<span class="inline-block px-2 py-0.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-[10px]">Chưa phân bổ</span>`;
@@ -10803,6 +10814,7 @@
                                     </td>
                                     <td class="p-2.5 align-middle font-extrabold text-slate-900">${f.name}${f.unit ? ` <span class="text-[10px] font-normal text-slate-500">(${f.unit})</span>` : ''}</td>
                                     <td class="p-2.5 align-middle">${acHtml}</td>
+                                    <td class="p-2.5 align-middle text-right whitespace-nowrap">${priceHtml}</td>
                                 </tr>`;
                             }).join('')}
                         </tbody>
@@ -11951,12 +11963,18 @@
         function normalizeItemNameKey(s) {
             return stripVietnameseAccents(String(s || '')).toLowerCase().replace(/\s+/g, ' ').trim();
         }
+        function onMasterItemAcctChange() {
+            const ac = document.getElementById('masterItemAcctCodeSel')?.value || '';
+            const wrap = document.getElementById('masterItemPriceWrap');
+            if (wrap) wrap.classList.toggle('hidden', !String(ac).startsWith('HH'));
+        }
         function openMasterItemModal(editId = '') {
             const idInp = document.getElementById('masterItemIdInp');
             const nameInp = document.getElementById('masterItemNameInp');
             const codeInp = document.getElementById('masterItemCodeInp');
             const unitInp = document.getElementById('masterItemUnitInp');
             const acctSel = document.getElementById('masterItemAcctCodeSel');
+            const priceInp = document.getElementById('masterItemPriceInp');
             const warnEl = document.getElementById('masterItemDupWarn');
             const titleEl = document.getElementById('masterItemModalTitle');
             const saveBtn = document.getElementById('masterItemSaveBtn');
@@ -11969,7 +11987,8 @@
                 if (codeInp) codeInp.value = existing.itemCode || generateItemCode(existing.name || 'HH');
                 if (unitInp) unitInp.value = existing.unit || 'Chai';
                 if (acctSel) acctSel.innerHTML = buildInventoryAcctCodeOptions(existing.acctCode || guessInventoryAcctCode(existing.name || ''));
-                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-amber-300"></i>Cập Nhật Phân Loại Hàng Hóa';
+                if (priceInp) priceInp.value = Number(existing.price || 0) > 0 ? formatVndDots(existing.price) : '';
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1.5 text-amber-300"></i>Cập Nhật Phân Loại &amp; Giá Bán';
                 if (saveBtn) saveBtn.innerText = '💾 Lưu thay đổi';
             } else {
                 if (idInp) idInp.value = '';
@@ -11977,9 +11996,11 @@
                 if (codeInp) codeInp.value = '';
                 if (unitInp) unitInp.value = 'Chai';
                 if (acctSel) acctSel.innerHTML = buildInventoryAcctCodeOptions('HH01');
+                if (priceInp) priceInp.value = '';
                 if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-box-archive mr-1.5 text-amber-300"></i>Thêm Hàng Hóa Vào Danh Mục';
                 if (saveBtn) saveBtn.innerText = '+ Lưu Hàng Hóa';
             }
+            onMasterItemAcctChange();
             document.getElementById('addMasterItemModal')?.classList.remove('hidden');
             setTimeout(() => nameInp?.focus(), 60);
         }
@@ -12008,6 +12029,7 @@
                 if (acctSel && name) {
                     const guessed = guessInventoryAcctCode(name);
                     if (acctSel.querySelector(`option[value="${guessed}"]`)) acctSel.value = guessed;
+                    onMasterItemAcctChange();
                 }
             }
         }
@@ -12017,6 +12039,8 @@
             const name = (document.getElementById('masterItemNameInp')?.value || '').trim();
             const unit = (document.getElementById('masterItemUnitInp')?.value || '').trim() || 'Cái';
             const acctCode = document.getElementById('masterItemAcctCodeSel')?.value || 'HH02';
+            const isResale = String(acctCode).startsWith('HH');
+            const inputPrice = parseVndNumber(document.getElementById('masterItemPriceInp')?.value || 0);
             if (!name) { toast('⚠️ Vui lòng nhập tên hàng hóa!'); return; }
             const key = normalizeItemNameKey(name);
             const dup = fnbList.find(f => f.id !== editId && normalizeItemNameKey(f.name) === key);
@@ -12028,14 +12052,16 @@
                 if (editId) {
                     const existing = fnbList.find(f => f.id === editId);
                     const fixedCode = existing?.itemCode || document.getElementById('masterItemCodeInp')?.value.trim().toUpperCase() || generateItemCode(name);
-                    await updateDoc(pubDoc('fnb_items', editId), {
+                    const patch = {
                         itemCode: fixedCode,
                         name,
                         unit,
                         acctCode
-                    });
+                    };
+                    if (isResale) patch.price = inputPrice;
+                    await updateDoc(pubDoc('fnb_items', editId), patch);
                     closeMasterItemModal();
-                    toast(`✅ Đã cập nhật [${fixedCode}] ${name} → ${acctCode}!`);
+                    toast(`✅ Đã cập nhật [${fixedCode}] ${name} → ${acctCode}${isResale && inputPrice > 0 ? ` • Giá bán: ${money(inputPrice)}` : ''}!`);
                 } else {
                     const itemCode = document.getElementById('masterItemCodeInp')?.value.trim().toUpperCase() || generateItemCode(name);
                     if (fnbList.some(f => String(f.itemCode || '').toUpperCase() === itemCode)) {
@@ -12049,7 +12075,7 @@
                         acctCode,
                         qty: 0,
                         unitCost: 0,
-                        price: 0,
+                        price: isResale ? inputPrice : 0,
                         exp: ''
                     });
                     closeMasterItemModal();
@@ -12104,7 +12130,7 @@
             let totalCost = parseVndNumber(document.getElementById('newFnbTotalCost')?.value || 0);
             if (unitCost <= 0 && totalCost > 0 && qty > 0) unitCost = Math.round(totalCost / qty);
             if (totalCost <= 0 && unitCost > 0 && qty > 0) totalCost = qty * unitCost;
-            const price = parseVndNumber(document.getElementById('newFnbPrice').value || 15000);
+            const price = parseVndNumber(document.getElementById('newFnbPrice').value || 0);
             const exp = document.getElementById('newFnbExp').value || addDaysISO(TODAY_STR, 90);
             const acctCode = document.getElementById('newFnbAcctCode')?.value || guessInventoryAcctCode(name);
             const proofImg = pendingStockInProofImg || '';
@@ -12128,7 +12154,7 @@
                     unit,
                     qty: Number(existing.qty || 0) + qty,
                     unitCost,
-                    price: price > 0 ? price : Number(existing.price || 15000),
+                    price: price > 0 ? price : Number(existing.price || 0),
                     exp
                 });
                 await addDoc(pubCol('fnb_purchases'), {
@@ -21125,6 +21151,7 @@ ${detailText}`,
             openRestockFnbModal,
             addFnbItem,
             openMasterItemModal,
+            onMasterItemAcctChange,
             closeMasterItemModal,
             onMasterItemNameInput,
             saveMasterItem,
