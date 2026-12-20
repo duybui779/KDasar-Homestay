@@ -4844,24 +4844,43 @@
 
         // ================= XÁC THỰC FIREBASE AUTHENTICATION =================
         async function initFirebaseAuthSession() {
-            if (db) attachFirestoreListeners();
-            if (!auth) return;
+            if (!auth) {
+                if (db) attachFirestoreListeners();
+                return;
+            }
+
+            // Chờ Firebase khôi phục phiên đăng nhập đã lưu (browserLocalPersistence) TRƯỚC khi kiểm tra auth.currentUser
+            // Tránh lỗi signInAnonymously() ghi đè lên tài khoản Giám đốc/Nhân sự đã tích "Ghi nhớ đăng nhập"
+            let authResolvedOnce = false;
+            try {
+                if (typeof auth.authStateReady === 'function') {
+                    await auth.authStateReady();
+                }
+            } catch (e) {
+                console.warn('authStateReady:', e?.code || e?.message);
+            }
+
+            try {
+                const remPref = localStorage.getItem('kdasar_remember_login');
+                if (remPref !== '0') {
+                    await setPersistence(auth, browserLocalPersistence);
+                }
+            } catch (e) {}
 
             onAuthStateChanged(auth, async (user) => {
+                authResolvedOnce = true;
                 const nextUid = user?.uid || '';
                 const authChanged = nextUid !== _lastListenerAuthUid;
                 firebaseUser = user;
                 if (user && !user.isAnonymous && user.email) {
                     isInternalSession = true;
                     document.getElementById('firebaseLoginModal')?.classList.add('hidden');
-                    if (authChanged) {
+                    if (authChanged || !listenersAttached) {
                         _lastListenerAuthUid = nextUid;
                         restartFirestoreListeners();
                     }
                     updatePublicAdminQuickTools();
-                    // Mở giao diện ngay bằng cache tài khoản (không chờ tải ảnh CCCD/chứng từ)
                     openInternalAppView();
-                    // Đồng bộ nền liên tục (KHÔNG chặn giao diện hay đăng nhập)
                     forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 }).then(async () => {
                         await ensureLoggedStaffProfileExists();
                         const curP = getCurrentStaffProfile();
@@ -4880,14 +4899,14 @@
                 }
             });
 
-            try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                try {
                     await signInWithCustomToken(auth, __initial_auth_token);
-                } else if (!auth.currentUser) {
-                    await signInAnonymously(auth);
+                } catch (err) {
+                    console.warn('Custom token:', err.code || err.message);
                 }
-            } catch (err) {
-                console.warn('Phiên khách công khai:', err.code || err.message);
+            } else if (!auth.currentUser && !authResolvedOnce) {
+                if (db && !listenersAttached) attachFirestoreListeners();
             }
         }
 

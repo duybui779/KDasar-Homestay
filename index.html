@@ -4828,10 +4828,30 @@
             } catch (outerErr) {}
         }
 
-        // ================= XÁC THỰC FIREBASE AUTHENTICATION =================
+                // ================= XÁC THỰC FIREBASE AUTHENTICATION =================
         async function initFirebaseAuthSession() {
-            if (db) attachFirestoreListeners();
-            if (!auth) return;
+            if (!auth) {
+                if (db) attachFirestoreListeners();
+                return;
+            }
+
+            // Chờ Firebase khôi phục phiên đăng nhập đã lưu TRƯỚC khi quyết định tạo phiên khách ẩn danh
+            try {
+                if (typeof auth.authStateReady === 'function') {
+                    await auth.authStateReady();
+                }
+            } catch (e) {
+                console.warn('authStateReady:', e?.code || e?.message);
+            }
+
+            try {
+                const remPref = localStorage.getItem('kdasar_remember_login');
+                if (remPref !== '0') {
+                    await setPersistence(auth, browserLocalPersistence);
+                }
+            } catch (e) {}
+
+            if (db && !listenersAttached) attachFirestoreListeners();
 
             onAuthStateChanged(auth, async (user) => {
                 const nextUid = user?.uid || '';
@@ -4839,21 +4859,22 @@
                 firebaseUser = user;
                 if (user && !user.isAnonymous && user.email) {
                     isInternalSession = true;
-                    if (authChanged) {
+                    document.getElementById('firebaseLoginModal')?.classList.add('hidden');
+                    if (authChanged || !listenersAttached) {
                         _lastListenerAuthUid = nextUid;
                         restartFirestoreListeners();
                     }
                     updatePublicAdminQuickTools();
-                    // Mở giao diện ngay bằng cache tài khoản (không chờ tải ảnh CCCD/chứng từ)
                     openInternalAppView();
-                    // Tải đồng bộ dữ liệu nội bộ (bao gồm staff) một lần duy nhất
-                    await forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 });
-                    await ensureLoggedStaffProfileExists();
-                    const curP = getCurrentStaffProfile();
-                    if (curP) saveCachedStaffProfile(curP);
-                    openInternalAppView();
+                    forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 }).then(async () => {
+                        await ensureLoggedStaffProfileExists();
+                        const curP = getCurrentStaffProfile();
+                        if (curP) saveCachedStaffProfile(curP);
+                        if (isInternalSession) scheduleInternalRender(20);
+                    }).catch(() => {});
                 } else {
                     isInternalSession = false;
+                    document.getElementById('internalAppView')?.classList.add('hidden');
                     if (authChanged) {
                         _lastListenerAuthUid = nextUid;
                         restartFirestoreListeners();
