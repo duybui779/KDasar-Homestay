@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar</title>
+    <link rel="manifest" href="./manifest.json">
+    <meta name="theme-color" content="#0e3326">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="K' Dasar Ops">
+    <link rel="apple-touch-icon" href="./icon.svg">
     <meta name="description" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
     <meta property="og:title" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar">
     <meta property="og:description" content="Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
@@ -25782,5 +25789,27 @@ ${detailText}`,
         </div>
     </div>
 
+
+    <script>
+        // Đăng ký PWA Service Worker (chỉ chạy trên HTTPS hoặc localhost)
+        (function () {
+            if (!('serviceWorker' in navigator)) return;
+            const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if (location.protocol !== 'https:' && !isLocal) return;
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./service-worker.js').then((reg) => {
+                    reg.addEventListener('updatefound', () => {
+                        const nw = reg.installing;
+                        if (!nw) return;
+                        nw.addEventListener('statechange', () => {
+                            if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                                console.info('[PWA] Đã có phiên bản mới của K\' Dasar Ops — tải lại trang để cập nhật.');
+                            }
+                        });
+                    });
+                }).catch((err) => console.warn('[PWA] Service Worker:', err?.message || err));
+            });
+        })();
+    </script>
 </body>
 </html>
