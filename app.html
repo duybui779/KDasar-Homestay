@@ -2060,6 +2060,11 @@
                     </div>
                 </div>
 
+                <label for="fbLoginRemember" class="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                    <input id="fbLoginRemember" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-pine-900 focus:ring-pine-800 accent-pine-900">
+                    <span class="text-[11px] font-semibold text-slate-700">Ghi nhớ đăng nhập trên thiết bị này</span>
+                </label>
+
                 <p id="fbLoginError" class="text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] font-bold hidden"></p>
 
                 <button type="submit" id="fbLoginSubmitBtn" class="w-full bg-pine-900 hover:bg-pine-800 active:scale-[0.99] text-white font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2">
@@ -3911,6 +3916,9 @@
             sendPasswordResetEmail,
             updatePassword,
             signOut,
+            setPersistence,
+            browserLocalPersistence,
+            browserSessionPersistence,
             onAuthStateChanged
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
@@ -4503,8 +4511,8 @@
             if (document.visibilityState === 'visible' && isInternalSession && db) {
                 if (!listenersAttached) attachFirestoreListeners();
                 const hiddenDuration = _lastTabHiddenAt ? (Date.now() - _lastTabHiddenAt) : 0;
-                if (hiddenDuration >= 60000) {
-                    forceSyncInternalCollections({ minIntervalMs: 60000 });
+                if (hiddenDuration >= 20000) {
+                    forceSyncInternalCollections({ minIntervalMs: 20000 });
                 }
             }
         });
@@ -4845,12 +4853,13 @@
                     updatePublicAdminQuickTools();
                     // Mở giao diện ngay bằng cache tài khoản (không chờ tải ảnh CCCD/chứng từ)
                     openInternalAppView();
-                    // Tải đồng bộ dữ liệu nội bộ (bao gồm staff) một lần duy nhất
-                    await forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 });
-                    await ensureLoggedStaffProfileExists();
-                    const curP = getCurrentStaffProfile();
-                    if (curP) saveCachedStaffProfile(curP);
-                    openInternalAppView();
+                    // Đồng bộ nền liên tục (KHÔNG chặn giao diện hay đăng nhập)
+                    forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 }).then(async () => {
+                        await ensureLoggedStaffProfileExists();
+                        const curP = getCurrentStaffProfile();
+                        if (curP) saveCachedStaffProfile(curP);
+                        if (isInternalSession) scheduleInternalRender(20);
+                    }).catch(() => {});
                 } else {
                     isInternalSession = false;
                     document.getElementById('internalAppView')?.classList.add('hidden');
@@ -5063,6 +5072,22 @@
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang đăng nhập...</span>';
 
             try {
+                const rememberEl = document.getElementById('fbLoginRemember');
+                const shouldRemember = rememberEl ? rememberEl.checked : true;
+                try {
+                    await setPersistence(auth, shouldRemember ? browserLocalPersistence : browserSessionPersistence);
+                } catch (pErr) {
+                    console.warn('Auth persistence:', pErr?.code || pErr?.message);
+                }
+                try {
+                    if (shouldRemember) {
+                        localStorage.setItem('kdasar_last_login_email', email);
+                        localStorage.setItem('kdasar_remember_login', '1');
+                    } else {
+                        localStorage.removeItem('kdasar_last_login_email');
+                        localStorage.setItem('kdasar_remember_login', '0');
+                    }
+                } catch (lsErr) {}
                 const cred = await signInWithEmailAndPassword(auth, email, pass);
                 const nextUser = cred?.user || auth.currentUser;
                 const nextUid = nextUser?.uid || '';
@@ -5074,10 +5099,15 @@
                 closeLoginModal();
                 document.getElementById('fbLoginPass').value = '';
                 updatePublicAdminQuickTools();
-                await forceSyncInternalCollections({ force: true });
-                await ensureLoggedStaffProfileExists();
                 openInternalAppView();
-                toast(`✅ Đăng nhập thành công (${email})!`);
+                toast(`✅ Đăng nhập thành công (${email})! Đang đồng bộ dữ liệu...`);
+                // Đồng bộ toàn bộ dữ liệu ở chế độ nền để đăng nhập vào app tức thì
+                forceSyncInternalCollections({ force: true }).then(async () => {
+                    await ensureLoggedStaffProfileExists();
+                    const curP = getCurrentStaffProfile();
+                    if (curP) saveCachedStaffProfile(curP);
+                    if (isInternalSession) scheduleInternalRender(20);
+                }).catch(() => {});
             } catch (err) {
                 let msg = '❌ Tên đăng nhập hoặc mật khẩu không đúng!';
                 if (err.code === 'auth/too-many-requests') {
@@ -24329,7 +24359,19 @@ ${detailText}`,
         });
 
         // ================= KHỞI ĐỘNG ỨNG DỤNG =================
+        function restoreLoginRememberState() {
+            try {
+                const rem = localStorage.getItem('kdasar_remember_login');
+                const remEl = document.getElementById('fbLoginRemember');
+                if (remEl && rem !== null) remEl.checked = (rem === '1');
+                const savedEmail = localStorage.getItem('kdasar_last_login_email') || '';
+                const emailEl = document.getElementById('fbLoginEmail');
+                if (emailEl && !emailEl.value && savedEmail) emailEl.value = savedEmail;
+            } catch (e) {}
+        }
+
         function bootstrapApp() {
+            restoreLoginRememberState();
             const today = TODAY_STR;
             const tomorrow = addDaysISO(TODAY_STR, 1);
             ['heroCheckIn', 'cntCheckIn', 'mdlCheckIn'].forEach(id => {
