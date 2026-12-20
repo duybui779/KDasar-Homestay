@@ -3462,9 +3462,9 @@
                     <div id="acc-fin-inbox" class="p-3.5 space-y-3 text-xs">
                         <div class="space-y-2">
                             <p class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-comments mr-1"></i>Trao đổi nội bộ</p>
-                            <div id="chatBox" class="h-32 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border space-y-1.5"></div>
+                            <div id="chatBox" class="h-60 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border space-y-1.5 scroll-smooth"></div>
                             <div class="flex gap-1.5">
-                                <input id="chatInp" type="text" placeholder="Nhập trao đổi nội bộ..." class="flex-1 border rounded-xl px-3 py-2">
+                                <input id="chatInp" type="text" placeholder="Nhập trao đổi nội bộ..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChatMsg();}" class="flex-1 border rounded-xl px-3 py-2">
                                 <button type="button" onclick="sendChatMsg()" class="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold">Gửi</button>
                             </div>
                         </div>
@@ -6536,40 +6536,106 @@
             renderInboxWebBookingsSection();
         }
 
-        function getChatSeenStorageKey() {
+        function getChatTimestampMs(c) {
+            const ms = Number(c?.createdAtMs || 0);
+            if (ms > 0) return ms;
+            if (c?.createdAt) {
+                const parsed = Date.parse(c.createdAt);
+                if (!isNaN(parsed) && parsed > 0) return parsed;
+            }
+            if (c?.date) {
+                const timePart = (typeof c.time === 'string' && /^\d{1,2}:\d{2}/.test(c.time.trim()))
+                    ? c.time.trim().slice(0, 5) : '00:00';
+                const parsed = Date.parse(`${c.date}T${timePart}:00`);
+                if (!isNaN(parsed) && parsed > 0) return parsed;
+            }
+            return 0;
+        }
+
+        function getChatDateKey(c) {
+            if (c?.date && /^\d{4}-\d{2}-\d{2}$/.test(String(c.date).trim())) {
+                return String(c.date).trim();
+            }
+            const ms = getChatTimestampMs(c);
+            if (ms > 0) {
+                const d = new Date(ms);
+                const y = d.getFullYear();
+                const mo = String(d.getMonth() + 1).padStart(2, '0');
+                const da = String(d.getDate()).padStart(2, '0');
+                return `${y}-${mo}-${da}`;
+            }
+            return '';
+        }
+
+        function formatChatDateVN(dateKey) {
+            const m = String(dateKey || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if (!m) return dateKey || '';
+            return `${m[3]}/${m[2]}/${m[1]}`;
+        }
+
+        function getChatUserIdentityKey() {
             const user = getCurrentStaffProfile();
-            return 'kd_last_seen_chat_' + (user?.email || user?.id || 'staff');
+            const raw = (user?.email || firebaseUser?.email || user?.id || 'staff');
+            return String(raw).trim().toLowerCase();
+        }
+
+        function getChatSeenStorageKey() {
+            return 'kd_last_seen_chat_' + getChatUserIdentityKey();
+        }
+
+        function getChatSeenIdsStorageKey() {
+            return 'kd_seen_chat_ids_' + getChatUserIdentityKey();
         }
 
         function getLastSeenChatMs() {
             try { return Number(localStorage.getItem(getChatSeenStorageKey()) || 0); } catch (e) { return 0; }
         }
 
-        function markInternalChatsSeen() {
+        function getSeenChatIdSet() {
             try {
-                const maxMs = operationsList
-                    .filter(o => o.kind === 'chat')
-                    .reduce((m, c) => Math.max(m, Number(c.createdAtMs || 0)), Date.now());
-                localStorage.setItem(getChatSeenStorageKey(), String(maxMs));
+                const raw = localStorage.getItem(getChatSeenIdsStorageKey());
+                const arr = raw ? JSON.parse(raw) : [];
+                return new Set(Array.isArray(arr) ? arr : []);
+            } catch (e) {
+                return new Set();
+            }
+        }
+
+        function markInternalChatsSeen(skipBarRefresh = false) {
+            try {
+                const chatDocs = operationsList.filter(o => o.kind === 'chat');
+                const maxMs = chatDocs.reduce((m, c) => Math.max(m, getChatTimestampMs(c)), Date.now());
+                const prevSeen = getLastSeenChatMs();
+                localStorage.setItem(getChatSeenStorageKey(), String(Math.max(prevSeen, maxMs)));
+                const seenIds = getSeenChatIdSet();
+                chatDocs.forEach(c => { if (c.id) seenIds.add(c.id); });
+                const trimmed = Array.from(seenIds).slice(-400);
+                localStorage.setItem(getChatSeenIdsStorageKey(), JSON.stringify(trimmed));
             } catch (e) {}
-            updateTopNotificationBar();
+            if (!skipBarRefresh && typeof updateTopNotificationBar === 'function') {
+                updateTopNotificationBar();
+            }
         }
 
         function getUnreadInternalChats() {
             const user = getCurrentStaffProfile();
-            const myEmail = (user?.email || '').trim().toLowerCase();
+            const myEmail = (user?.email || firebaseUser?.email || '').trim().toLowerCase();
             const myName = (user?.name || '').trim().toLowerCase();
             const lastSeen = getLastSeenChatMs();
-            return operationsList.filter(o => {
-                if (o.kind !== 'chat') return false;
-                const sEmail = (o.senderEmail || '').trim().toLowerCase();
-                const sName = (o.by || '').trim().toLowerCase();
-                if (myEmail && sEmail && sEmail === myEmail) return false;
-                if (!sEmail && myName && sName === myName) return false;
-                const ts = Number(o.createdAtMs || 0);
-                if (lastSeen > 0) return ts > lastSeen;
-                return ts > 0 ? (o.date === TODAY_STR) : false;
-            });
+            const seenIds = getSeenChatIdSet();
+            return operationsList
+                .filter(o => {
+                    if (o.kind !== 'chat') return false;
+                    if (o.id && seenIds.has(o.id)) return false;
+                    const sEmail = (o.senderEmail || '').trim().toLowerCase();
+                    const sName = (o.by || '').trim().toLowerCase();
+                    if (myEmail && sEmail && sEmail === myEmail) return false;
+                    if (!sEmail && myName && sName === myName) return false;
+                    const ts = getChatTimestampMs(o);
+                    if (lastSeen > 0) return ts > lastSeen;
+                    return ts > 0 ? (getChatDateKey(o) === TODAY_STR) : false;
+                })
+                .sort((a, b) => getChatTimestampMs(a) - getChatTimestampMs(b));
         }
 
         function getDirectorPriceAlerts() {
@@ -6963,13 +7029,16 @@
             }
 
             if (unreadChats.length) {
-                const chatCards = unreadChats.slice(-5).reverse().map(c => `<div class="p-2.5 bg-sky-50/70 rounded-xl border border-sky-300 space-y-1">
+                const chatCards = unreadChats.slice(-5).map(c => {
+                    const dTxt = formatChatDateVN(getChatDateKey(c));
+                    return `<div class="p-2.5 bg-emerald-50/60 rounded-xl border border-emerald-200 space-y-1">
                     <div class="flex justify-between items-center text-[10px]">
-                        <b class="text-sky-900">💬 ${c.by || 'Nhân sự'}</b>
-                        <span class="text-slate-500">${c.time || ''}</span>
+                        <b class="text-emerald-700 font-extrabold">💬 ${escHtml(c.by || 'Nhân sự')}</b>
+                        <span class="text-slate-500">${dTxt ? escHtml(dTxt) + ' • ' : ''}${escHtml(c.time || '')}</span>
                     </div>
-                    <p class="text-xs font-semibold text-slate-800">${c.msg}</p>
-                </div>`).join('');
+                    <p class="text-xs font-semibold text-slate-800 whitespace-pre-wrap">${escHtml(c.msg || '')}</p>
+                </div>`;
+                }).join('');
                 htmlParts.push(`<div class="space-y-1.5">
                     <div class="flex items-center justify-between">
                         <p class="text-[10px] font-extrabold text-sky-800 uppercase">Tin nhắn nội bộ mới (${unreadChats.length})</p>
@@ -14030,10 +14099,50 @@
                 </div>`;
             }).join('') : '';
 
-            const chats = operationsList.filter(o => o.kind === 'chat');
-            document.getElementById('chatBox').innerHTML = chats.length
-                ? chats.map(c => `<div class="p-2 bg-white rounded-lg border"><b class="text-indigo-700">${c.by} (${c.time}):</b> ${c.msg}</div>`).join('')
-                : `<p class="text-slate-400 italic text-center py-6">Chưa có tin nhắn nội bộ.</p>`;
+            const chats = operationsList
+                .filter(o => o.kind === 'chat')
+                .slice()
+                .sort((a, b) => {
+                    const diff = getChatTimestampMs(a) - getChatTimestampMs(b);
+                    if (diff !== 0) return diff;
+                    return String(a.id || '').localeCompare(String(b.id || ''));
+                });
+            const chatBoxEl = document.getElementById('chatBox');
+            if (chatBoxEl) {
+                if (chats.length) {
+                    let lastDateKey = '';
+                    const myEmailLow = (user?.email || firebaseUser?.email || '').trim().toLowerCase();
+                    const myNameLow = (user?.name || '').trim().toLowerCase();
+                    chatBoxEl.innerHTML = chats.map(c => {
+                        const dKey = getChatDateKey(c);
+                        let dateDivider = '';
+                        if (dKey && dKey !== lastDateKey) {
+                            lastDateKey = dKey;
+                            dateDivider = `<div class="flex items-center justify-center my-2">
+                                <span class="px-2.5 py-0.5 rounded-full bg-slate-200/90 text-slate-600 text-[10px] font-extrabold tracking-wide shadow-2xs">${escHtml(formatChatDateVN(dKey))}</span>
+                            </div>`;
+                        }
+                        const sEmail = (c.senderEmail || '').trim().toLowerCase();
+                        const sName = (c.by || '').trim().toLowerCase();
+                        const isMine = (myEmailLow && sEmail && sEmail === myEmailLow) || (!sEmail && myNameLow && sName === myNameLow);
+                        const bubbleCls = isMine
+                            ? 'bg-emerald-50 border-emerald-200 ml-4'
+                            : 'bg-white border-slate-200 mr-4';
+                        const timeTxt = c.time || (getChatTimestampMs(c) > 0 ? new Date(getChatTimestampMs(c)).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
+                        return `${dateDivider}<div class="p-2 rounded-xl border ${bubbleCls} text-xs leading-snug break-words">
+                            <b class="text-emerald-700 font-extrabold">${escHtml(c.by || 'NV')}</b>
+                            ${timeTxt ? `<span class="text-[10px] text-slate-400 font-semibold ml-1">${escHtml(timeTxt)}</span>` : ''}
+                            <div class="text-slate-800 mt-0.5 whitespace-pre-wrap">${escHtml(c.msg || '')}</div>
+                        </div>`;
+                    }).join('');
+                    chatBoxEl.scrollTop = chatBoxEl.scrollHeight;
+                } else {
+                    chatBoxEl.innerHTML = `<p class="text-slate-400 italic text-center py-6">Chưa có tin nhắn nội bộ.</p>`;
+                }
+            }
+            if (activeTab === 'inbox' && document.visibilityState === 'visible') {
+                markInternalChatsSeen(false);
+            }
 
             const advs = operationsList.filter(o => o.kind === 'advance');
             const advContainerEl = document.getElementById('advContainer');
@@ -15395,8 +15504,10 @@
                 msg: m,
                 time: new Date(nowMs).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
             });
-            markInternalChatsSeen();
             document.getElementById('chatInp').value = '';
+            markInternalChatsSeen();
+            const cb = document.getElementById('chatBox');
+            if (cb) cb.scrollTop = cb.scrollHeight;
         }
 
         async function sendUrgent() {
