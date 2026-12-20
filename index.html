@@ -23067,7 +23067,7 @@ ${detailText}`,
                     if (roomF !== 'ALL' && String(g.roomId || '') !== roomF) return false;
                     if (ym && String(g.checkIn || '').slice(0, 7) !== ym) return false;
                     if (q) {
-                        const hay = `${g.fullName || ''} ${g.cccd || ''} ${g.address || ''} ${g.phone || ''} ${g.roomId || ''}`.toLowerCase();
+                        const hay = `${g.fullName || ''} ${g.dob || ''} ${g.cccd || ''} ${g.address || ''} ${g.phone || ''} ${g.roomId || ''}`.toLowerCase();
                         if (!hay.includes(q)) return false;
                     }
                     return true;
@@ -23080,7 +23080,7 @@ ${detailText}`,
             if (sub) sub.innerText = `${guestRegistryList.length} lượt lưu trú đã khai báo • Chạm để mở sổ & chụp/lưu ảnh CCCD`;
 
             if (!rows.length) {
-                tbody.innerHTML = `<tr><td colspan="7" class="p-6 text-center text-slate-400 italic">Chưa có bản ghi lưu trú nào phù hợp. Bấm <b>+ Khai Báo</b> để thêm mới.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-400 italic">Chưa có bản ghi lưu trú nào phù hợp. Bấm <b>+ Khai Báo</b> để thêm mới.</td></tr>`;
                 return;
             }
 
@@ -23100,6 +23100,7 @@ ${detailText}`,
                 const editBtn = `<button type="button" onclick="openEditGuestRegistryModal('${g.id}')" class="px-2 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[10px] whitespace-nowrap">✏️ Sửa</button>`;
                 return `<tr class="hover:bg-teal-50/40">
                     <td class="p-2.5 whitespace-nowrap">${nameHtml}${g.note ? `<div class="text-[9.5px] font-normal text-slate-500">${escapeHtml(g.note)}</div>` : ''}</td>
+                    <td class="p-2.5 whitespace-nowrap font-semibold text-slate-700">${escapeHtml(g.dob || '—')}</td>
                     <td class="p-2.5 whitespace-nowrap">${cccdHtml}</td>
                     <td class="p-2.5 text-slate-700 min-w-[180px]">${escapeHtml(g.address || '—')}</td>
                     <td class="p-2.5 font-semibold text-slate-800 whitespace-nowrap">${escapeHtml(g.phone || '—')}</td>
@@ -23127,6 +23128,7 @@ ${detailText}`,
             if (saveBtn) saveBtn.innerText = '✓ Lưu Sổ Lưu Trú';
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
             set('grFullNameInp', '');
+            set('grDobInp', '');
             set('grCccdInp', '');
             set('grPhoneInp', '');
             set('grAddrInp', '');
@@ -23151,6 +23153,7 @@ ${detailText}`,
             if (saveBtn) saveBtn.innerText = '✓ Lưu Chỉnh Sửa';
             const set = (elId, v) => { const el = document.getElementById(elId); if (el) el.value = v || ''; };
             set('grFullNameInp', g.fullName);
+            set('grDobInp', g.dob);
             set('grCccdInp', g.cccd);
             set('grPhoneInp', g.phone);
             set('grAddrInp', g.address);
@@ -23302,9 +23305,12 @@ ${detailText}`,
             if (!txt) return null;
             const parts = txt.split('|');
             if (parts.length >= 6 && /^\d{9,12}$/.test(parts[0].trim())) {
+                const rawDob = (parts[3] || '').trim();
+                const dob = /^\d{8}$/.test(rawDob) ? `${rawDob.slice(0,2)}/${rawDob.slice(2,4)}/${rawDob.slice(4,8)}` : rawDob;
                 return {
                     cccd: parts[0].trim(),
                     fullName: (parts[2] || '').trim(),
+                    dob,
                     address: (parts[5] || '').trim()
                 };
             }
@@ -23425,8 +23431,9 @@ ${detailText}`,
             if (parsed) {
                 if (parsed.cccd) document.getElementById('grCccdInp').value = parsed.cccd;
                 if (parsed.fullName) document.getElementById('grFullNameInp').value = parsed.fullName;
+                if (parsed.dob && document.getElementById('grDobInp')) document.getElementById('grDobInp').value = parsed.dob;
                 if (parsed.address) document.getElementById('grAddrInp').value = parsed.address;
-                if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã tự đọc QR CCCD & điền Họ tên, Số CCCD, Địa chỉ!</span>`;
+                if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã tự đọc QR CCCD & điền Họ tên, Ngày sinh, Số CCCD, Địa chỉ!</span>`;
                 toast('✅ Đã quét QR CCCD và tự điền thông tin!');
             }
 
@@ -23443,6 +23450,7 @@ ${detailText}`,
         async function saveGuestRegistryEntry() {
             if (_isSavingGuestReg) return;
             const fullName = (document.getElementById('grFullNameInp')?.value || '').trim();
+            const dob = (document.getElementById('grDobInp')?.value || '').trim();
             const cccd = (document.getElementById('grCccdInp')?.value || '').trim();
             const phone = (document.getElementById('grPhoneInp')?.value || '').trim();
             const address = (document.getElementById('grAddrInp')?.value || '').trim();
@@ -23466,7 +23474,7 @@ ${detailText}`,
                 const nowMs = Date.now();
                 if (_editingGuestRegId) {
                     const patch = {
-                        fullName, cccd, phone, address, checkIn, checkOut, roomId, note,
+                        fullName, dob, cccd, phone, address, checkIn, checkOut, roomId, note,
                         cccdImg: _pendingGuestCccdImg || '',
                         updatedByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
                         updatedAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
@@ -23481,7 +23489,7 @@ ${detailText}`,
                     toast(`✅ Đã cập nhật thông tin lưu trú${fullName ? ': ' + fullName : ''}!`);
                 } else {
                     const payload = {
-                        fullName, cccd, phone, address, checkIn, checkOut, roomId, note,
+                        fullName, dob, cccd, phone, address, checkIn, checkOut, roomId, note,
                         ...( _pendingGuestCccdImg ? { cccdImg: _pendingGuestCccdImg } : {} ),
                         createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
                         createdByEmail: user?.email || '',
@@ -23510,6 +23518,7 @@ ${detailText}`,
             const trs = rows.map((g, i) => `<tr>
                 <td style="text-align:center">${i + 1}</td>
                 <td><b>${escapeHtml(g.fullName || '')}</b></td>
+                <td>${escapeHtml(g.dob || '')}</td>
                 <td>${escapeHtml(g.cccd || '')}</td>
                 <td>${escapeHtml(g.address || '')}</td>
                 <td>${escapeHtml(g.phone || '')}</td>
@@ -23519,7 +23528,7 @@ ${detailText}`,
             w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Sổ Lưu Trú - K' Dasar Homestay</title>
                 <style>body{font-family:Arial,sans-serif;padding:20px;color:#111}h2{margin:0 0 4px}p{margin:0 0 14px;font-size:12px;color:#555}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #999;padding:6px 8px;text-align:left}th{background:#f1f5f9}</style>
                 </head><body><h2>SỔ KHAI BÁO LƯU TRÚ — K' DASAR HOMESTAY</h2><p>In lúc: ${new Date().toLocaleString('vi-VN')} • Tổng cộng: ${rows.length} lượt khách</p>
-                <table><thead><tr><th style="width:36px">STT</th><th>Họ và tên</th><th>CCCD</th><th>Địa chỉ</th><th>Số điện thoại</th><th>Ngày lưu trú</th><th>Phòng</th></tr></thead><tbody>${trs}</tbody></table>
+                <table><thead><tr><th style="width:36px">STT</th><th>Họ và tên</th><th>Ngày sinh</th><th>CCCD</th><th>Địa chỉ</th><th>Số điện thoại</th><th>Ngày lưu trú</th><th>Phòng</th></tr></thead><tbody>${trs}</tbody></table>
                 <script>window.onload=()=>window.print();<\/script></body></html>`);
             w.document.close();
         }
@@ -23580,9 +23589,10 @@ ${detailText}`,
                     if (parsed) {
                         if (parsed.cccd) document.getElementById('grCccdInp').value = parsed.cccd;
                         if (parsed.fullName) document.getElementById('grFullNameInp').value = parsed.fullName;
+                        if (parsed.dob && document.getElementById('grDobInp')) document.getElementById('grDobInp').value = parsed.dob;
                         if (parsed.address) document.getElementById('grAddrInp').value = parsed.address;
                         const st = document.getElementById('grQrStatusTxt');
-                        if (st) st.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã quét QR Live & điền Họ tên, Số CCCD, Địa chỉ!</span>`;
+                        if (st) st.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã quét QR Live & điền Họ tên, Ngày sinh, Số CCCD, Địa chỉ!</span>`;
                         document.getElementById('grPhotoPreviewWrap')?.classList.remove('hidden');
                         try { navigator.vibrate?.(120); } catch (e) {}
                         toast('✅ Đã quét QR CCCD thành công!');
@@ -23870,6 +23880,7 @@ ${detailText}`,
                         const nowMs = Date.now() + idx;
                         const payload = {
                             fullName: parsed?.fullName || '',
+                            dob: parsed?.dob || '',
                             cccd: parsed?.cccd || '',
                             phone,
                             address: parsed?.address || '',
@@ -25323,6 +25334,7 @@ ${detailText}`,
                         <thead>
                             <tr class="bg-slate-900 text-white font-extrabold uppercase text-[10px] whitespace-nowrap">
                                 <th class="p-2.5">Họ và tên</th>
+                                <th class="p-2.5">Ngày sinh</th>
                                 <th class="p-2.5">CCCD</th>
                                 <th class="p-2.5">Địa Chỉ</th>
                                 <th class="p-2.5">Số điện thoại</th>
@@ -25380,9 +25392,13 @@ ${detailText}`,
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div class="sm:col-span-2">
+                    <div>
                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Họ và tên (có thể để trống nhập sau)</label>
                         <input id="grFullNameInp" type="text" placeholder="VD: Nguyễn Văn A" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold text-slate-900 bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày tháng năm sinh</label>
+                        <input id="grDobInp" type="text" placeholder="DD/MM/YYYY" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 font-bold text-slate-800 bg-slate-50">
                     </div>
                     <div>
                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số CCCD / Hộ chiếu (tùy chọn)</label>
