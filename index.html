@@ -1658,6 +1658,14 @@
                                         <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Tên đăng nhập (Email) *</label>
                                         <input id="newStfEmail" type="email" placeholder="email@domain.com" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
                                     </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số điện thoại</label>
+                                        <input id="newStfPhone" type="tel" inputmode="tel" placeholder="09xxxxxxxx" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Số điện thoại người thân</label>
+                                        <input id="newStfEmergencyPhone" type="tel" inputmode="tel" placeholder="SĐT liên hệ khẩn cấp..." class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/40 font-semibold">
+                                    </div>
                                 </div>
 
                                 <div class="bg-amber-50/50 p-2.5 rounded-xl border border-amber-200 space-y-2">
@@ -6841,7 +6849,7 @@
             const unreadWelfareNotices = getUnreadWelfareStatusNotices(user);
 
             const parts = [];
-            if (unreadWelfareNotices.length > 0) parts.push(`💼 ${unreadWelfareNotices.length} thông báo đơn chế độ`);
+            if (unreadWelfareNotices.length > 0) parts.push(`📬 ${unreadWelfareNotices.length} thông báo đơn/phiếu trình duyệt`);
             if (unreadStaffRejects.length > 0) parts.push(`❌ ${unreadStaffRejects.length} hồ sơ nhân sự không duyệt`);
             if (unreadPriceAlerts.length > 0) parts.push(`💰 ${unreadPriceAlerts.length} sửa giá phòng`);
             if (approvalCount > 0) parts.push(`📝 ${approvalCount} đơn trình duyệt`);
@@ -13364,6 +13372,20 @@
                 }
             }
 
+            if (item.isStaffSalaryApproval && item.staffId) {
+                try {
+                    await updateDoc(pubDoc('staff', item.staffId), {
+                        base: Number(item.newBase ?? 0),
+                        allowance: Number(item.newAllowance ?? 0),
+                        salaryApprovedByName: approverName,
+                        salaryApprovedByEmail: user?.email || '',
+                        salaryApprovedAtText: nowText
+                    });
+                } catch (e) {
+                    console.warn('Không thể cập nhật lương/phụ cấp đã duyệt:', e?.message || e);
+                }
+            }
+
             if (item.isStaffApproval && item.staffId) {
                 try {
                     await updateDoc(pubDoc('staff', item.staffId), {
@@ -13385,7 +13407,12 @@
                 approvedByEmail: user?.email || '',
                 approvedAtText: nowText
             });
-            toast(item.isStaffApproval ? '✅ Đã duyệt hoàn tất hồ sơ nhân sự!' : '✅ Đã duyệt yêu cầu & cập nhật Hộp thư!');
+            await notifyApprovalResult(item, 'approved', approverName, item.reason || '');
+            toast(
+                item.isStaffSalaryApproval ? '✅ Đã duyệt & cập nhật lương/phụ cấp mới, đã báo lại người gửi!'
+                : (item.isStaffApproval ? '✅ Đã duyệt hoàn tất hồ sơ nhân sự & báo lại cho Giám đốc đề xuất!'
+                : '✅ Đã duyệt yêu cầu & thông báo lại cho người gửi!')
+            );
         }
 
         async function rejectGeneralItem(id) {
@@ -13510,7 +13537,12 @@
                 approvedByEmail: user?.email || '',
                 approvedAtText: nowText
             });
-            toast(item.isStaffApproval ? '❌ Đã từ chối — Hồ sơ nhân sự đã bị xóa & thông báo cho Giám đốc đề xuất!' : '❌ Đã từ chối yêu cầu & cập nhật Hộp thư!');
+            await notifyApprovalResult(item, 'rejected', approverName, item.isStaffSalaryApproval ? 'Giữ nguyên mức lương/phụ cấp cũ' : (item.reason || ''));
+            toast(
+                item.isStaffSalaryApproval ? '❌ Đã từ chối đổi lương/phụ cấp — giữ nguyên mức cũ & đã báo người gửi!'
+                : (item.isStaffApproval ? '❌ Đã từ chối — Hồ sơ nhân sự đã bị xóa & thông báo cho Giám đốc đề xuất!'
+                : '❌ Đã từ chối yêu cầu & thông báo lại cho người gửi!')
+            );
         }
 
         function openRestockFnbModal(fnbId) {
@@ -14479,6 +14511,8 @@
             const days = Math.max(0, Math.min(31, Number(document.getElementById('newStfDays')?.value || defaultDays)));
             const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('newStfAgreedLeave')?.value || 0)));
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
+            const phone = document.getElementById('newStfPhone')?.value.trim() || '';
+            const emergencyPhone = document.getElementById('newStfEmergencyPhone')?.value.trim() || '';
             const cccd = document.getElementById('newStfCccd').value.trim();
             const cccdDate = document.getElementById('newStfCccdDate').value || '';
             const cccdPlace = document.getElementById('newStfCccdPlace').value.trim();
@@ -14496,7 +14530,7 @@
             const canStaffView = (role === 'director') || (document.getElementById('permNew_staffView')?.checked || false);
             const staffRef = await addDoc(pubCol('staff'), {
                 staffCode,
-                role, name, email, join, equip,
+                role, name, email, phone, emergencyPhone, join, equip,
                 workMode, days, agreedLeave,
                 status: "active",
                 approvalStatus: "pending",
@@ -14527,7 +14561,7 @@
                 isStaffApproval: true,
                 staffId: staffRef.id,
                 staffSnapshot: {
-                    staffCode, role, name, email, join, base, allowance,
+                    staffCode, role, name, email, phone, emergencyPhone, join, base, allowance,
                     workMode, days, agreedLeave, cccd, cccdDate, cccdPlace, equip
                 },
                 text: `👤 Duyệt hồ sơ nhân sự mới: ${name} (${ROLE_LABELS[role] || role})`,
@@ -14541,6 +14575,9 @@
                 status: 'pending'
             });
 
+            if (document.getElementById('newStfPhone')) document.getElementById('newStfPhone').value = '';
+            if (document.getElementById('newStfEmergencyPhone')) document.getElementById('newStfEmergencyPhone').value = '';
+            await notifyApprovalSubmitted(user, `📤 Đã trình duyệt hồ sơ nhân sự mới: ${name}`, `Chức vụ: ${ROLE_LABELS[role] || role} • Lương CB: ${money(base)} • Đang chờ Giám đốc còn lại duyệt.`);
             pendingStaffDocs = [];
             toast(`⏳ Đã ghi nhận hồ sơ "${name}" và gửi Giám đốc còn lại duyệt!`);
         }
@@ -14657,12 +14694,16 @@
             const email = document.getElementById('editStfEmail')?.value.trim().toLowerCase();
             if (!name || !email) { toast('⚠️ Họ tên và Email không được để trống!'); return; }
 
+            const phone = document.getElementById('editStfPhone')?.value.trim() || '';
+            const emergencyPhone = document.getElementById('editStfEmergencyPhone')?.value.trim() || '';
             const role = document.getElementById('editStfRole')?.value || s.role || 'housekeeper';
             const join = document.getElementById('editStfJoin')?.value || s.join || TODAY_STR;
             const cccd = document.getElementById('editStfCccd')?.value.trim() || '';
             const cccdDate = document.getElementById('editStfCccdDate')?.value || '';
             const cccdPlace = document.getElementById('editStfCccdPlace')?.value.trim() || '';
-            const base = parseVndNumber(document.getElementById('editStfSalary')?.value || s.base || 8500000);
+            const oldBase = Number(s.base ?? 8500000);
+            const oldAllowance = Number(s.allowance || 0);
+            const base = parseVndNumber(document.getElementById('editStfSalary')?.value || oldBase);
             const allowance = parseVndNumber(document.getElementById('editStfAllowance')?.value || 0);
             const workMode = document.getElementById('editStfWorkMode')?.value || '26';
             const stdDays = workMode === 'full_month' ? getDaysInMonth(CURRENT_YM) : 26;
@@ -14670,11 +14711,51 @@
             const agreedLeave = Math.max(0, Math.min(31, Number(document.getElementById('editStfAgreedLeave')?.value || 0)));
             const equip = document.getElementById('editStfEquip')?.value.trim() || 'Không';
 
-            await updateDoc(pubDoc('staff', staffId), {
-                name, email, role, join, cccd, cccdDate, cccdPlace,
-                base, allowance, workMode, days, agreedLeave, equip
-            });
-            toast(`✅ Đã lưu chỉnh sửa hồ sơ nhân sự ${name}!`);
+            const salaryChanged = (base !== oldBase) || (allowance !== oldAllowance);
+            const needDir2Approval = salaryChanged && requiresMultiExecApproval();
+
+            const basePayload = {
+                name, email, phone, emergencyPhone, role, join, cccd, cccdDate, cccdPlace,
+                workMode, days, agreedLeave, equip
+            };
+            if (!needDir2Approval) {
+                basePayload.base = base;
+                basePayload.allowance = allowance;
+            }
+            await updateDoc(pubDoc('staff', staffId), basePayload);
+
+            if (needDir2Approval) {
+                const requesterName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+                const changeParts = [];
+                if (base !== oldBase) changeParts.push(`Lương CB: ${money(oldBase)} → ${money(base)}`);
+                if (allowance !== oldAllowance) changeParts.push(`Phụ cấp: ${money(oldAllowance)} → ${money(allowance)}`);
+                const reasonText = changeParts.join(' • ');
+                await addDoc(pubCol('operations'), {
+                    kind: 'approval',
+                    isStaffSalaryApproval: true,
+                    staffId,
+                    staffName: name,
+                    staffEmail: email,
+                    oldBase,
+                    newBase: base,
+                    oldAllowance,
+                    newAllowance: allowance,
+                    text: `💵 Duyệt thay đổi lương / phụ cấp: ${name}`,
+                    reason: reasonText,
+                    by: requesterName,
+                    requestedById: user?.id || '',
+                    requestedByEmail: (user?.email || '').trim().toLowerCase(),
+                    requestedAtText: nowText,
+                    createdAtMs: Date.now(),
+                    done: false,
+                    status: 'pending'
+                });
+                await notifyApprovalSubmitted(user, `📤 Đã trình duyệt đổi lương / phụ cấp: ${name}`, `${reasonText} • Đang chờ Giám đốc còn lại phê duyệt.`);
+                toast(`⏳ Đã lưu hồ sơ & trình duyệt đổi lương/phụ cấp của ${name} cho Giám đốc còn lại!`);
+            } else {
+                toast(`✅ Đã lưu chỉnh sửa hồ sơ nhân sự ${name}!`);
+            }
             openStaffDetailModal(staffId, 'profile');
         }
 
@@ -14767,8 +14848,10 @@
                         ${isResigned ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-bold">🚪 Ngày thôi việc: ${s.resignDate ? fmtVNDate(s.resignDate) : '-'} • Lý do: ${s.resignReason || 'Thôi việc'}${s.resignedBy ? ` (Xác nhận: ${s.resignedBy})` : ''}</div>` : ''}
                         ${isPendingApproval ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-bold">⏳ Hồ sơ mới tạo bởi ${s.createdByName || 'Giám đốc'} — Đang chờ Giám đốc còn lại duyệt trong Hộp thư.</div>` : ''}
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
-                            <p>📧 Email: <b>${s.email}</b></p>
-                            <p>🪪 Mã NV: <b>${s.staffCode || '-'}</b></p>
+                            <p>📧 Email: <b>${escHtml(s.email || '')}</b></p>
+                            <p>🪪 Mã NV: <b>${escHtml(s.staffCode || '-')}</b></p>
+                            <p>📞 SĐT: <b>${escHtml(s.phone || 'Chưa nhập')}</b></p>
+                            <p>🆘 SĐT người thân: <b class="text-rose-700">${escHtml(s.emergencyPhone || 'Chưa nhập')}</b></p>
                             <p>📅 Ngày nhận việc: <b>${fmtVNDate(s.join)}</b></p>
                             <p>⏱️ Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
                             <p>💵 Lương cơ bản: <b>${money(s.base)}</b>${s.salaryRaiseDocNo ? ` <span class="text-[10px] font-mono font-extrabold text-violet-700 bg-violet-50 border border-violet-200 px-1.5 py-0.5 rounded-full">Số QĐ: ${escHtml(s.salaryRaiseDocNo)}${s.salaryRaiseFromDate ? ` (từ ${fmtVNDate(s.salaryRaiseFromDate)})` : ''}</span>` : ''}</p>
@@ -14808,6 +14891,14 @@
                             <div>
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Email đăng nhập *</label>
                                 <input id="editStfEmail" type="email" value="${(s.email || '').replace(/"/g, '&quot;')}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Số điện thoại</label>
+                                <input id="editStfPhone" type="tel" inputmode="tel" value="${(s.phone || '').replace(/"/g, '&quot;')}" placeholder="09xxxxxxxx" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Số điện thoại người thân</label>
+                                <input id="editStfEmergencyPhone" type="tel" inputmode="tel" value="${(s.emergencyPhone || '').replace(/"/g, '&quot;')}" placeholder="SĐT liên hệ khẩn cấp..." class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/40 font-semibold">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Chức vụ / Vị trí</label>
@@ -15974,6 +16065,52 @@
             renderWelfareFormModal(containerId || 'welfareModalBody');
         }
 
+        async function notifyApprovalSubmitted(user, title, detail = '') {
+            const targetEmail = (user?.email || firebaseUser?.email || '').trim().toLowerCase();
+            const targetId = user?.id || '';
+            if (!db || (!targetEmail && !targetId)) return;
+            try {
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    noticeType: 'submitted',
+                    targetEmail,
+                    targetId,
+                    title,
+                    detail,
+                    createdAtText: new Date().toLocaleString('vi-VN', { hour12: false }),
+                    createdAtMs: Date.now(),
+                    read: false
+                });
+            } catch (e) {
+                console.warn('notifyApprovalSubmitted:', e?.message || e);
+            }
+        }
+
+        async function notifyApprovalResult(item, action, approverName, extraDetail = '') {
+            const targetEmail = (item?.requestedByEmail || item?.senderEmail || '').trim().toLowerCase();
+            const targetId = item?.requestedById || '';
+            if (!db || (!targetEmail && !targetId)) return;
+            const isApproved = action === 'approved';
+            const prefix = isApproved ? '✅ Đã duyệt' : '❌ Không duyệt';
+            const baseTitle = item?.text || item?.docTypeName || item?.docType || 'Yêu cầu trình duyệt';
+            const detailText = `${isApproved ? 'Duyệt' : 'Từ chối'} bởi ${approverName}${extraDetail ? ' • ' + extraDetail : ''}`;
+            try {
+                await addDoc(pubCol('operations'), {
+                    kind: 'welfare_status_notice',
+                    noticeType: isApproved ? 'approved' : 'rejected',
+                    targetEmail,
+                    targetId,
+                    title: `${prefix}: ${baseTitle}`,
+                    detail: detailText,
+                    createdAtText: new Date().toLocaleString('vi-VN', { hour12: false }),
+                    createdAtMs: Date.now(),
+                    read: false
+                });
+            } catch (e) {
+                console.warn('notifyApprovalResult:', e?.message || e);
+            }
+        }
+
         function getUnreadWelfareStatusNotices(user) {
             if (!user) return [];
             const uEmail = (user.email || '').trim().toLowerCase();
@@ -16000,16 +16137,21 @@
                 return;
             }
             box.innerHTML = `<div class="p-2.5 rounded-2xl bg-indigo-50 border-2 border-indigo-300 space-y-2">
-                <span class="text-[10px] font-extrabold uppercase text-indigo-900">💼 Thông Báo Trạng Thái Đơn Chế Độ &amp; Phúc Lợi (${notices.length})</span>
-                <div class="space-y-1.5">${notices.map(n => `
-                    <div class="p-2.5 rounded-xl bg-white border border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase text-indigo-900">📬 Thông Báo Trạng Thái Đơn &amp; Phiếu Trình Duyệt (${notices.length})</span>
+                <div class="space-y-1.5">${notices.map(n => {
+                    const isSub = n.noticeType === 'submitted' || String(n.title || '').startsWith('📤');
+                    const isRej = n.noticeType === 'rejected' || String(n.title || '').startsWith('❌');
+                    const cardCls = isSub ? 'border-amber-300 bg-amber-50/40' : (isRej ? 'border-rose-300 bg-rose-50/40' : 'border-emerald-300 bg-emerald-50/40');
+                    const titleCls = isSub ? 'text-amber-950' : (isRej ? 'text-rose-900' : 'text-emerald-950');
+                    return `
+                    <div class="p-2.5 rounded-xl border ${cardCls} flex flex-wrap items-center justify-between gap-2">
                         <div class="space-y-0.5">
-                            <p class="font-extrabold text-xs text-indigo-950">${n.title || ''}</p>
-                            <p class="text-[10px] text-slate-600">${n.detail || ''} • ${n.createdAtText || ''}</p>
+                            <p class="font-extrabold text-xs ${titleCls}">${escHtml(n.title || '')}</p>
+                            <p class="text-[10px] text-slate-600">${escHtml(n.detail || '')}${n.createdAtText ? ' • ' + escHtml(n.createdAtText) : ''}</p>
                         </div>
                         <button type="button" onclick="markWelfareStatusNoticeRead('${n.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px]">✓ Đã xem</button>
-                    </div>
-                `).join('')}</div>
+                    </div>`;
+                }).join('')}</div>
             </div>`;
         }
 
@@ -21311,6 +21453,7 @@ ${detailText}`,
             }
 
             await addDoc(pubCol('operations'), payload);
+            await notifyApprovalSubmitted(user, `📤 Đã trình duyệt ${typeNames[type] || type} [${acctCode}]`, `${payload.text || summaryDesc} • Trình ${reqCnt} Giám đốc phê duyệt.`);
             closeManualDocModal();
             toast(`✅ Đã gửi yêu cầu ${typeNames[type] || type} [${acctCode}] trình ${reqCnt} Giám đốc phê duyệt!`);
             if (typeof renderInboxTab === 'function') renderInboxTab();
@@ -22601,7 +22744,7 @@ ${detailText}`,
                 ${(tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length) ? `
                 <div class="space-y-2.5 pt-2 border-t-2 border-dashed border-slate-300">
                     <h4 class="font-black text-[11px] uppercase text-slate-800 tracking-wide px-1">Phần II — Quỹ Tiền, Công Nợ, Đặt Cọc, Kho &amp; Nguồn Vốn (Không tính Lãi/Lỗ)</h4>
-                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng)', tmRows, '', 0, 'bg-sky-50 text-sky-950 border-sky-200')}
+                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng)', tmRows, 'Tổng biến động ròng quỹ (TM)', sumRows(tmRows), 'bg-sky-50 text-sky-950 border-sky-200')}
                     ${renderSection('Tiền khách đặt cọc / trả trước (DC)', dcRows, 'Tổng DC phát sinh', sumRows(dcRows), 'bg-purple-50 text-purple-950 border-purple-200')}
                     ${renderSection('Công nợ phải thu & Đặt cọc thuê nhà (PT)', ptRows, 'Tổng phải thu chưa thu', sumRows(ptRows), 'bg-indigo-50 text-indigo-950 border-indigo-200')}
                     ${renderSection('Công nợ phải trả (PP)', ppRows, 'Tổng phải trả chưa thanh toán', sumRows(ppRows), 'bg-orange-50 text-orange-950 border-orange-200')}
