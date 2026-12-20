@@ -4,12 +4,14 @@
  * - HTML chính dùng chiến lược Network-First: có mạng luôn lấy bản mới, mất mạng dùng cache dự phòng.
  * - Tài nguyên tĩnh nội bộ (manifest, icon) dùng Cache-First kèm làm mới nền.
  */
-const CACHE_NAME = 'kdasar-pwa-v1';
+const CACHE_NAME = 'kdasar-pwa-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './icon.svg'
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 const BYPASS_HOSTS = [
