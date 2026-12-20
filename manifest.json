@@ -1,10 +1,10 @@
 {
-  "id": "./",
+  "id": "./app.html",
   "name": "K' Dasar Homestay — Quản Lý Nội Bộ",
   "short_name": "K' Dasar Ops",
   "description": "Ứng dụng quản lý nội bộ K' Dasar Homestay: lịch phòng, kho F&B, thu chi kế toán, nguồn vốn và nhân sự.",
   "lang": "vi",
-  "start_url": "./index.html",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
