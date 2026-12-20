@@ -5973,7 +5973,7 @@
             const pools = [ledgerList, fnbPurchasesList, fnbMovementsList, fnbLogsList, invoicesList, operationsList, capPool];
             pools.forEach(arr => {
                 (arr || []).forEach(item => {
-                    [item?.docCode, item?.invCode, item?.ledgerDocCode, item?.interestDocCode].forEach(c => {
+                    [item?.docCode, item?.invCode, item?.ledgerDocCode, item?.interestDocCode, item?.issuedDocNo, item?.issuedDocCode].forEach(c => {
                         const code = String(c || '');
                         if (code.startsWith(prefix)) {
                             const n = parseInt(code.slice(prefix.length), 10);
@@ -5997,11 +5997,16 @@
             return prefix + String(maxNum + 1).padStart(_docPadLen(prefix), '0');
         }
 
+        window._allocatedDocSeqGuard = window._allocatedDocSeqGuard || {};
         async function allocateNextDocCode(prefix) {
             const key = prefix.replace(/[^A-Za-z0-9]/g, '');
             const padLen = _docPadLen(prefix);
-            const scannedMax = scanMaxDocNum(prefix);
-            if (!db) return prefix + String(scannedMax + 1).padStart(padLen, '0');
+            const scannedMax = Math.max(scanMaxDocNum(prefix), Number(window._allocatedDocSeqGuard[key] || 0));
+            if (!db) {
+                const fallbackNum = scannedMax + 1;
+                window._allocatedDocSeqGuard[key] = fallbackNum;
+                return prefix + String(fallbackNum).padStart(padLen, '0');
+            }
             try {
                 const counterRef = pubDoc('counters', 'doc_sequences');
                 const nextNum = await runTransaction(db, async (tx) => {
@@ -6012,10 +6017,13 @@
                     tx.set(counterRef, { [key]: next }, { merge: true });
                     return next;
                 });
+                window._allocatedDocSeqGuard[key] = Math.max(Number(window._allocatedDocSeqGuard[key] || 0), nextNum);
                 return prefix + String(nextNum).padStart(padLen, '0');
             } catch (e) {
                 console.warn('allocateNextDocCode fallback:', e?.message || e);
-                return prefix + String(scannedMax + 1).padStart(padLen, '0');
+                const fallbackNum = Math.max(scanMaxDocNum(prefix), Number(window._allocatedDocSeqGuard[key] || 0)) + 1;
+                window._allocatedDocSeqGuard[key] = fallbackNum;
+                return prefix + String(fallbackNum).padStart(padLen, '0');
             }
         }
 
@@ -6784,7 +6792,18 @@
             if (Number(a.amt || 0) > 0) rows.push(['Số tiền', `<b class="text-emerald-700">${money(a.amt)}</b>`]);
             if (a.reason) rows.push(['Ghi chú / Căn cứ', `<span class="whitespace-pre-wrap">${escHtml(a.reason)}</span>`]);
             if (a.extraInfo) rows.push(['Thông tin bổ sung', `<span class="whitespace-pre-wrap">${escHtml(a.extraInfo)}</span>`]);
-            rows.push(['Người thực hiện / duyệt', escHtml(a.by || 'Hệ thống')]);
+            if (a.requestedByName || a.requestedByEmail) {
+                const reqDisp = `${a.requestedByName || ''}${a.requestedByEmail ? ` (${a.requestedByEmail})` : ''}`.trim();
+                rows.push(['Người thực hiện / đề xuất', escHtml(reqDisp || a.by || 'Hệ thống')]);
+            } else {
+                rows.push(['Người thực hiện', escHtml(a.by || 'Hệ thống')]);
+            }
+            if (Array.isArray(a.approvedByList) && a.approvedByList.length) {
+                const apHtml = a.approvedByList.map((ap, i) => `<div>GĐ ${i + 1}: <b>${escHtml(ap.name || ap.email || 'Giám đốc')}</b>${ap.email ? ` (${escHtml(ap.email)})` : ''}${ap.atText ? ` • ${escHtml(ap.atText)}` : ''}</div>`).join('');
+                rows.push(['Tài khoản duyệt', apHtml]);
+            } else if (a.approvedByName) {
+                rows.push(['Tài khoản duyệt', escHtml(a.approvedByName)]);
+            }
             rows.push(['Thời gian ghi nhận', escHtml(a.createdAtText || '---')]);
             const readList = Array.isArray(a.readByEmails) ? a.readByEmails.filter(Boolean) : [];
             if (readList.length) rows.push(['Đã xem bởi', escHtml(readList.join(', '))]);
@@ -6868,7 +6887,10 @@
                         <p class="font-bold text-xs text-slate-900 leading-snug whitespace-pre-wrap">${escHtml(a.text || a.targetName || 'Đã cập nhật cấu hình (chạm để xem chi tiết)')}</p>
                         ${(a.reason || a.extraInfo) ? `<p class="text-[10px] text-slate-600">📌 ${escHtml(a.reason || a.extraInfo)}</p>` : ''}
                         <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
-                            <span class="text-[10px] text-slate-600">👤 Duyệt bởi: <b>${escHtml(a.by || 'Ban Giám đốc')}</b></span>
+                            <div class="text-[10px] text-slate-600 leading-tight">
+                                ${a.requestedByName ? `<div>👤 Đề xuất: <b>${escHtml(a.requestedByName)}</b>${a.requestedByEmail ? ` (${escHtml(a.requestedByEmail)})` : ''}</div>` : ''}
+                                <div>✅ Duyệt: <b>${escHtml(a.approvedByName || a.by || 'Giám đốc')}</b></div>
+                            </div>
                             <div class="flex items-center gap-1.5 shrink-0">
                                 ${detailBtnHtml}
                                 ${isUnread ? `<button type="button" onclick="event.stopPropagation();markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
@@ -12603,6 +12625,31 @@
         }
         window.renderInboxTab = renderInboxTab;
 
+        function getExpectedApprovalDocCode(a) {
+            if (!a) return '';
+            if (a.issuedDocNo) return a.issuedDocNo;
+            if (a.issuedDocCode) return a.issuedDocCode;
+            if (a.docCode) return a.docCode;
+            if (a.isCapitalDocReq) {
+                const pfx = (typeof _capTypeMeta === 'function' ? _capTypeMeta(a.entryType)?.docPrefix : '') || 'KGV/';
+                return `Sẽ cấp: ${pfx}XXXXX`;
+            }
+            if (a.isManualDocReq) {
+                return `Sẽ cấp: ${a.docType || 'KPC'}/XXXXX`;
+            }
+            if (a.isProposalReq) return `Sẽ cấp: KYC/XXXXX`;
+            if (a.isWelfareReq) {
+                const wt = a.welfareType || '';
+                if (wt === 'leave') return 'Sẽ cấp: KNP/XXXXX';
+                if (wt === 'advance') return 'Sẽ cấp: KTU/XXXXX';
+                if (wt === 'resign') return 'Sẽ cấp: KTV/XXXXX';
+                if (wt === 'payroll_settlement') return 'Sẽ cấp: KPC/XXXXX';
+                if (['checkin_policy_decision', 'holiday_price_policy', 'bank_change_decision', 'bonus_decision', 'salary_raise_decision'].includes(wt)) return 'Sẽ cấp: KQĐ/XXXXX';
+            }
+            if (a.isRefundReq) return a.decision === 'yes' ? 'Sẽ cấp: KPC/XXXXX' : 'Sẽ cấp: KPT/XXXXX';
+            return '';
+        }
+
         function openApprovalDetailModal(id) {
             const a = operationsList.find(o => o.id === id);
             if (!a) return;
@@ -12724,7 +12771,10 @@
                 const np = a.newPolicy || {};
                 const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
                 const reqCnt = requiresMultiExecApproval() ? 2 : 1;
-                const row = (lbl, oVal, nVal) => `<tr class="border-b border-slate-100"><td class="p-1.5 font-bold text-slate-700">${lbl}</td><td class="p-1.5 text-slate-500">${oVal}</td><td class="p-1.5 font-extrabold text-sky-900">${nVal}</td></tr>`;
+                const row = (lbl, oVal, nVal) => {
+                    const changed = String(oVal) !== String(nVal);
+                    return `<tr class="border-b border-slate-100 ${changed ? 'bg-amber-50' : ''}"><td class="p-1.5 font-bold text-slate-700">${lbl}${changed ? ' <span class="text-[9px] text-amber-700 font-extrabold">● Đổi</span>' : ''}</td><td class="p-1.5 text-slate-500">${oVal}</td><td class="p-1.5 font-extrabold ${changed ? 'text-rose-700' : 'text-sky-900'}">${nVal}</td></tr>`;
+                };
                 settlementDetailHtml = `
                     <div class="p-3.5 rounded-2xl bg-white border-2 border-sky-300 space-y-2.5 text-xs">
                         <div class="flex items-center justify-between border-b border-slate-100 pb-2">
@@ -12748,6 +12798,32 @@
                         </div>
                         <p class="text-[10px] text-slate-600">Ghi chú: <b>${escHtml(a.welfareReason || a.reason || '-')}</b></p>
                         <p class="text-[10px] text-sky-800 font-bold">💡 Áp dụng vào Doanh thu phòng (không tính phí dịch vụ) &amp; gửi thông báo toàn bộ nhân sự khi đủ ${reqCnt}/${reqCnt} GĐ duyệt.</p>
+                    </div>`;
+            } else if (a.welfareType === 'holiday_price_policy') {
+                const hp = a.policy || {};
+                const isInc = hp.direction !== 'decrease';
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const hpApproverHtml = approvers.length
+                    ? approvers.map((ap, i) => `<div class="flex justify-between text-[11px] bg-emerald-50 border border-emerald-200 rounded-lg px-2 py-1"><span class="font-bold text-emerald-900">✅ GĐ ${i + 1}: ${escHtml(ap.name || ap.email || 'Giám đốc')}</span><span class="text-emerald-700 font-mono text-[10px]">${escHtml(ap.atText || '')}</span></div>`).join('')
+                    : `<p class="text-[11px] text-amber-700 italic">Chưa có Giám đốc nào ký duyệt.</p>`;
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 border-rose-300 space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                            <span class="font-extrabold text-rose-900 uppercase">📈 Chính Sách Tăng / Giảm Giá Lễ - Tết</span>
+                            <span class="bg-rose-100 text-rose-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-[11px]">
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Loại điều chỉnh</span><b class="${isInc ? 'text-rose-700' : 'text-emerald-700'}">${isInc ? '📈 Tăng giá phòng' : '📉 Giảm giá phòng'}</b></div>
+                            <div class="p-2 rounded-xl ${isInc ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'} border"><span class="text-[9px] text-slate-500 uppercase block font-bold">Mức điều chỉnh</span><b class="text-sm ${isInc ? 'text-rose-700' : 'text-emerald-700'}">${isInc ? '+' : '-'}${hp.percent || 0}%</b></div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Từ giờ &amp; ngày</span><b>${fmtDateTimeVN(hp.startAt)}</b></div>
+                            <div class="p-2 rounded-xl bg-slate-50 border border-slate-200"><span class="text-[9px] text-slate-500 uppercase block font-bold">Đến giờ &amp; ngày</span><b>${fmtDateTimeVN(hp.endAt)}</b></div>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-amber-50/60 border border-amber-200 text-[11px]"><b>Nội dung / Lý do:</b> <span class="whitespace-pre-wrap">${escHtml(hp.content || a.welfareReason || a.reason || '-')}</span></div>
+                        <div class="space-y-1">
+                            <span class="text-[10px] font-extrabold text-slate-500 uppercase block">Tiến độ chữ ký Ban Giám đốc:</span>
+                            ${hpApproverHtml}
+                        </div>
                     </div>`;
             } else if (a.welfareType === 'bank_change_decision') {
                 const ob = a.oldBank || {};
@@ -12899,13 +12975,28 @@
                 `;
             }
 
+            const docCodeLabel = getExpectedApprovalDocCode(a);
+            const isIssuedCode = Boolean(a.issuedDocNo || a.issuedDocCode || a.docCode);
+            const reqEmailTxt = a.requestedByEmail ? ` (${escHtml(a.requestedByEmail)})` : '';
+            const reqRoleTxt = a.requestedByRole ? ` • ${escHtml(ROLE_LABELS[a.requestedByRole] || a.requestedByRole)}` : '';
+            const approverListMeta = (Array.isArray(a.approvedByList) && a.approvedByList.length)
+                ? a.approvedByList.map((ap, idx) => `<div class="text-[10px] text-emerald-800">• GĐ ${idx + 1}: <b>${escHtml(ap.name || ap.email || 'Giám đốc')}</b>${ap.email ? ` (${escHtml(ap.email)})` : ''}${ap.atText ? ` — ${escHtml(ap.atText)}` : ''}</div>`).join('')
+                : '';
             document.getElementById('appDetailBody').innerHTML = `
-                <div class="p-3.5 rounded-2xl bg-white border-2 ${isPending ? 'border-rose-300' : (isRejected ? 'border-slate-300' : 'border-emerald-300')} space-y-1.5">
-                    <p class="font-extrabold text-slate-900 text-xs sm:text-sm">${a.text}</p>
+                <div class="p-3.5 rounded-2xl bg-white border-2 ${isPending ? 'border-rose-300' : (isRejected ? 'border-slate-300' : 'border-emerald-300')} space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="font-extrabold text-slate-900 text-xs sm:text-sm">${escHtml(a.text || '')}</p>
+                        ${docCodeLabel ? `<span class="font-mono text-[10px] font-extrabold px-2 py-0.5 rounded-lg shrink-0 ${isIssuedCode ? 'bg-indigo-100 text-indigo-900 border border-indigo-200' : 'bg-amber-100 text-amber-900 border border-amber-300'}">${isIssuedCode ? 'Mã: ' : ''}${escHtml(docCodeLabel)}</span>` : ''}
+                    </div>
                     ${reqDecisionHtml}
-                    ${a.reason ? `<p class="text-[11px] text-slate-700">📌 <b>Lý do:</b> ${a.reason}</p>` : ''}
-                    <p class="text-[11px] text-slate-600">👤 <b>Người gửi yêu cầu:</b> ${a.by}${a.requestedAtText ? ` • <b>Lúc:</b> ${a.requestedAtText}` : ''}</p>
-                    ${!isPending ? `<p class="text-[11px] font-extrabold ${isRejected ? 'text-slate-700' : 'text-emerald-700'}">${isRejected ? '❌ Từ chối bởi' : '✅ Đã duyệt bởi'}: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>` : ''}
+                    ${a.reason ? `<p class="text-[11px] text-slate-700">📌 <b>Lý do:</b> ${escHtml(a.reason)}</p>` : ''}
+                    <div class="p-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1 text-[11px]">
+                        <p class="text-slate-700">👤 <b>Người đề nghị:</b> ${escHtml(a.requestedByName || a.by || 'Chưa rõ')}${reqEmailTxt}${reqRoleTxt}</p>
+                        <p class="text-slate-600">🕒 <b>Gửi lúc:</b> ${escHtml(a.requestedAtText || a.createdAtText || '---')}</p>
+                        ${docCodeLabel ? `<p class="text-indigo-900">🧾 <b>Mã phiếu / quyết định:</b> <span class="font-mono font-extrabold">${escHtml(docCodeLabel)}</span>${isIssuedCode ? ' (Đã cấp)' : ' (Dự kiến cấp khi đủ chữ ký)'}</p>` : ''}
+                    </div>
+                    ${approverListMeta ? `<div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-0.5"><span class="text-[10px] font-extrabold text-emerald-900 uppercase block">Chữ ký duyệt:</span>${approverListMeta}</div>` : ''}
+                    ${!isPending ? `<p class="text-[11px] font-extrabold ${isRejected ? 'text-slate-700' : 'text-emerald-700'}">${isRejected ? '❌ Từ chối bởi' : '✅ Đã duyệt hoàn tất bởi'}: ${escHtml(a.approvedByName || 'Giám đốc')}${a.approvedAtText ? ` • Lúc: ${escHtml(a.approvedAtText)}` : ''}</p>` : ''}
                 </div>
                 ${staffApprovalHtml}
                 ${settlementDetailHtml}
@@ -12927,7 +13018,20 @@
             document.getElementById('approvalDetailModal').classList.remove('hidden');
         }
 
+        window._approvingOpIds = window._approvingOpIds || new Set();
         async function approveGeneralItem(id) {
+            if (window._approvingOpIds.has(id)) {
+                toast('⏳ Yêu cầu này đang được xử lý duyệt, vui lòng chờ...');
+                return;
+            }
+            window._approvingOpIds.add(id);
+            try {
+                await _approveGeneralItemInner(id);
+            } finally {
+                window._approvingOpIds.delete(id);
+            }
+        }
+        async function _approveGeneralItemInner(id) {
             const user = getCurrentStaffProfile();
             if (!isExecutive(user)) {
                 toast('⛔ Chỉ Ban Giám Đốc mới có quyền duyệt yêu cầu này!');
@@ -12935,6 +13039,10 @@
             }
             const item = operationsList.find(o => o.id === id);
             if (!item) return;
+            if (item.done || item.status === 'approved' || item.status === 'rejected') {
+                toast('ℹ️ Yêu cầu này đã được xử lý trước đó rồi!');
+                return;
+            }
 
             const approverEmail = (user?.email || '').trim().toLowerCase();
             const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
@@ -13398,7 +13506,8 @@
                 }
 
                 if (item.welfareType === 'checkin_policy_decision') {
-                    issuedDocNo = await allocateNextDocCode('KQĐ/');
+                    const dupCi = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'checkin_policy' && o.sourceApprovalId === id);
+                    issuedDocNo = dupCi ? dupCi.docCode : await allocateNextDocCode('KQĐ/');
                     const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
                     await finalizeCheckinPolicyDecision(item, issuedDocNo, existingApprovers, bothDirNames, nowText);
                     toast(`✅ Đã duyệt 2/2 Giám đốc, áp dụng quy định Check-in/Check-out & phát hành ${issuedDocNo}!`);
@@ -13406,7 +13515,8 @@
                 }
 
                 if (item.welfareType === 'holiday_price_policy') {
-                    issuedDocNo = await allocateNextDocCode('KQĐ/');
+                    const dupHp = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'holiday_price_policy' && o.sourceApprovalId === id);
+                    issuedDocNo = dupHp ? dupHp.docCode : await allocateNextDocCode('KQĐ/');
                     const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
                     await finalizeHolidayPolicyDecision(item, issuedDocNo, existingApprovers, bothDirNames, nowText);
                     toast(`✅ Đã duyệt 2/2 Giám đốc, áp dụng chính sách giá Lễ - Tết & ban hành ${issuedDocNo}!`);
@@ -14154,13 +14264,27 @@
             renderWelfareSection('welfareContainer');
             renderInboxWebBookingsSection();
 
-            document.getElementById('pendingDeleteSection').innerHTML = operationsList.filter(o => o.kind === 'pending_delete').map(d => {
+            document.getElementById('pendingDeleteSection').innerHTML = operationsList.filter(o => o.kind === 'pending_delete').sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0)).map(d => {
                 const isPend = d.status === 'pending';
+                const isApp = d.status === 'approved';
+                const isRej = d.status === 'rejected';
                 const canApp = exec && isPend && user.id !== d.requestedById;
-                return `<div class="p-2.5 rounded-xl border-2 ${isPend ? 'bg-rose-50 border-rose-400' : 'bg-slate-50'} space-y-1">
-                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isPend ? 'bg-rose-600 text-white' : 'bg-slate-200'}">${isPend ? '🔒 LỆNH XÓA CHỜ DUYỆT' : 'ĐÃ XỬ LÝ'}</span>
-                    <p class="font-bold">${d.label}</p>
-                    ${canApp ? `<div class="flex gap-2 pt-1"><button type="button" onclick="approvePendingDelete('${d.id}', true)" class="flex-1 bg-rose-600 text-white py-1 rounded-lg font-bold">✓ Duyệt Xóa</button><button type="button" onclick="approvePendingDelete('${d.id}', false)" class="flex-1 bg-slate-800 text-white py-1 rounded-lg font-bold">✕ Từ chối</button></div>` : ''}
+                const targetKindLbl = d.targetType === 'room' ? 'Xóa phòng' : (d.targetType === 'staff' ? 'Xóa hồ sơ nhân sự' : 'Xóa dữ liệu');
+                const badgeCls = isPend ? 'bg-rose-600 text-white' : (isApp ? 'bg-emerald-600 text-white' : 'bg-slate-600 text-white');
+                const badgeTxt = isPend ? '🔒 LỆNH XÓA CHỜ DUYỆT' : (isApp ? '✅ ĐÃ DUYỆT XÓA' : '❌ ĐÃ TỪ CHỐI XÓA');
+                const cardCls = isPend ? 'bg-rose-50 border-rose-400' : (isApp ? 'bg-emerald-50/50 border-emerald-200' : 'bg-slate-50 border-slate-300');
+                return `<div onclick="openPendingDeleteDetailModal('${d.id}')" class="cursor-pointer p-2.5 rounded-xl border-2 ${cardCls} space-y-1 hover:shadow-sm transition">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${badgeCls}">${badgeTxt}</span>
+                        <span class="text-[10px] text-slate-400">${escHtml(d.createdAtText || '')}</span>
+                    </div>
+                    <p class="font-extrabold text-xs text-slate-900">${targetKindLbl}: ${escHtml(d.label || '-')}</p>
+                    <p class="text-[10px] text-slate-600">📌 Lý do: <b>${escHtml(d.reason || 'Không ghi')}</b> • 👤 Đề nghị: <b>${escHtml(d.requestedByName || 'Chưa rõ')}</b>${d.requestedByEmail ? ` (${escHtml(d.requestedByEmail)})` : ''}</p>
+                    ${!isPend ? `<p class="text-[10px] font-bold ${isApp ? 'text-emerald-800' : 'text-slate-700'}">${isApp ? '✅ Duyệt xóa' : '❌ Từ chối'} bởi: ${escHtml(d.approvedByName || 'Ban Giám đốc')}${d.approvedAtText ? ` • Lúc: ${escHtml(d.approvedAtText)}` : ''}</p>` : ''}
+                    <div class="flex items-center justify-end gap-1.5 pt-1" onclick="event.stopPropagation()">
+                        <button type="button" onclick="openPendingDeleteDetailModal('${d.id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">🔍 Chi tiết</button>
+                        ${canApp ? `<button type="button" onclick="approvePendingDelete('${d.id}', true)" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Duyệt Xóa</button><button type="button" onclick="approvePendingDelete('${d.id}', false)" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✕ Từ chối</button>` : ''}
+                    </div>
                 </div>`;
             }).join('');
 
@@ -14205,12 +14329,18 @@
                     }
                 }
 
+                const cardDocCode = getExpectedApprovalDocCode(a);
+                const cardHasIssued = Boolean(a.issuedDocNo || a.issuedDocCode || a.docCode);
+                const cardReqEmail = a.requestedByEmail ? ` (${escHtml(a.requestedByEmail)})` : '';
                 return `<div onclick="openApprovalDetailModal('${a.id}')" class="p-3 rounded-xl border-2 ${cardCls} space-y-1.5 cursor-pointer hover:shadow-md transition">
                     <div class="flex justify-between items-start gap-2">
-                        <p class="font-extrabold text-slate-900 text-xs">${a.text}</p>
+                        <p class="font-extrabold text-slate-900 text-xs">${escHtml(a.text || '')}</p>
                         ${badgeHtml}
                     </div>
-                    <p class="text-[10px] text-slate-600 font-semibold">👤 Người gửi: <b>${a.by}</b>${a.requestedAtText ? ` • Lúc: ${a.requestedAtText}` : ''}</p>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        ${cardDocCode ? `<span class="font-mono font-extrabold px-1.5 py-0.5 rounded ${cardHasIssued ? 'bg-indigo-100 text-indigo-900' : 'bg-amber-100 text-amber-900'}">${escHtml(cardDocCode)}</span>` : ''}
+                        <span class="text-slate-600 font-semibold">👤 Đề nghị: <b>${escHtml(a.requestedByName || a.by || 'Chưa rõ')}</b>${cardReqEmail}${a.requestedAtText ? ` • 🕒 ${escHtml(a.requestedAtText)}` : ''}</span>
+                    </div>
                     ${statusDetailHtml}
 
                     ${canApproveNow ? `<div class="flex gap-2 pt-1" onclick="event.stopPropagation()">
@@ -15197,10 +15327,12 @@
             if (!isExecutive(user)) return;
             if (requiresMultiExecApproval()) {
                 openActionModal('🔒 Đồng Duyệt Xóa Ban Lãnh Đạo', `Tạo lệnh xóa treo cho: ${labelDesc}`, `<input id="delReasonInp" type="text" placeholder="Lý do xóa..." class="w-full border rounded-xl p-2 bg-slate-50">`, async () => {
+                    const delNowText = new Date().toLocaleString('vi-VN', { hour12: false });
                     await addDoc(pubCol('operations'), {
                         kind: 'pending_delete', targetType, targetId, label: labelDesc,
                         reason: document.getElementById('delReasonInp').value.trim() || 'Điều chỉnh',
-                        requestedById: user.id, requestedByName: user.name, status: 'pending'
+                        requestedById: user.id, requestedByName: user.name, requestedByEmail: user.email || '',
+                        createdAtText: delNowText, createdAtMs: Date.now(), status: 'pending'
                     });
                     toast('⏳ Đã tạo lệnh xóa treo chờ lãnh đạo duyệt!');
                 });
@@ -15216,18 +15348,64 @@
             }
         }
 
+        function openPendingDeleteDetailModal(delId) {
+            const d = operationsList.find(o => o.id === delId);
+            if (!d) return;
+            const titleEl = document.getElementById('appDetailTitle');
+            const subEl = document.getElementById('appDetailSub');
+            const bodyEl = document.getElementById('appDetailBody');
+            const footEl = document.getElementById('appDetailFooter');
+            if (!titleEl || !bodyEl || !footEl) return;
+            const isPend = d.status === 'pending';
+            const isApp = d.status === 'approved';
+            const targetKindLbl = d.targetType === 'room' ? 'Xóa phòng' : (d.targetType === 'staff' ? 'Xóa hồ sơ nhân sự' : 'Xóa dữ liệu hệ thống');
+            titleEl.innerText = `Chi tiết lệnh xóa: ${targetKindLbl}`;
+            if (subEl) subEl.innerText = isPend ? '🔒 Đang chờ duyệt' : (isApp ? '✅ Đã duyệt xóa' : '❌ Đã từ chối xóa');
+            const rows = [
+                ['Loại lệnh', targetKindLbl],
+                ['Đối tượng', escHtml(d.label || '-')],
+                ['Trạng thái', isPend ? 'Chờ Giám đốc duyệt' : (isApp ? 'Đã duyệt xóa' : 'Đã từ chối xóa')],
+                ['Lý do xóa', escHtml(d.reason || 'Không ghi')],
+                ['Tài khoản đề nghị', escHtml(`${d.requestedByName || 'Chưa rõ'}${d.requestedByEmail ? ' (' + d.requestedByEmail + ')' : ''}`)],
+                ['Thời gian gửi', escHtml(d.createdAtText || '---')],
+            ];
+            if (!isPend) {
+                rows.push(['Người xử lý', escHtml(`${d.approvedByName || 'Ban Giám đốc'}${d.approvedByEmail ? ' (' + d.approvedByEmail + ')' : ''}`)]);
+                rows.push(['Thời gian xử lý', escHtml(d.approvedAtText || '---')]);
+            }
+            bodyEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-100 text-xs">
+                ${rows.map(([k, v]) => `<div class="p-2.5 flex flex-col sm:flex-row sm:justify-between gap-1"><span class="text-[10.5px] font-extrabold text-slate-500 uppercase shrink-0">${k}</span><div class="font-semibold text-slate-900 sm:text-right break-words">${v}</div></div>`).join('')}
+            </div>`;
+            footEl.innerHTML = `<button type="button" onclick="closeApprovalDetailModal()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-extrabold text-xs">Đóng</button>`;
+            document.getElementById('approvalDetailModal')?.classList.remove('hidden');
+        }
+        window.openPendingDeleteDetailModal = openPendingDeleteDetailModal;
+
         async function approvePendingDelete(delId, isApproved) {
             const item = operationsList.find(o => o.id === delId);
-            if (!item) return;
+            if (!item || item.status !== 'pending') return;
+            const user = getCurrentStaffProfile();
+            const approverName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
             if (isApproved) {
                 if (item.targetType === 'staff') await deleteDoc(pubDoc('staff', item.targetId));
                 if (item.targetType === 'room') {
                     configState.rooms = configState.rooms.filter(r => r.id !== item.targetId);
                     await saveConfigToCloud();
                 }
-                await updateDoc(pubDoc('operations', delId), { status: 'approved' });
+                await updateDoc(pubDoc('operations', delId), {
+                    status: 'approved',
+                    approvedByName: approverName,
+                    approvedByEmail: user?.email || '',
+                    approvedAtText: nowText
+                });
             } else {
-                await updateDoc(pubDoc('operations', delId), { status: 'rejected' });
+                await updateDoc(pubDoc('operations', delId), {
+                    status: 'rejected',
+                    approvedByName: approverName,
+                    approvedByEmail: user?.email || '',
+                    approvedAtText: nowText
+                });
             }
             toast(isApproved ? '✅ Đã duyệt xóa!' : '🛡️ Đã từ chối xóa!');
         }
@@ -16572,8 +16750,8 @@
 
         function openCheckinPolicyModal() {
             const user = getCurrentStaffProfile();
-            if (!isDirectorOnly(user) && !isExecutive(user)) {
-                toast('⛔ Chỉ Giám đốc mới có quyền cập nhật quy định Check-in / Check-out!');
+            if (!user) {
+                toast('⛔ Vui lòng đăng nhập để xem hoặc đề xuất quy định Check-in / Check-out!');
                 return;
             }
             renderCheckinPolicyModalBody();
@@ -16699,7 +16877,7 @@
                     </div>
 
                     <button type="button" onclick="submitCheckinPolicyChange()" class="w-full bg-sky-700 hover:bg-sky-800 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">
-                        📝 Trình Duyệt Thay Đổi Quy Định (2 Giám đốc)
+                        ✅ Xác nhận
                     </button>
                 </div>
 
@@ -16707,10 +16885,22 @@
             `;
         }
 
+        function _hasCheckinPolicyDiff(oldP, newP) {
+            const strKeys = ['standardCheckIn', 'standardCheckOut', 'early1From', 'early1To', 'early2From', 'early2To', 'early3From', 'early3To', 'late1From', 'late1To', 'late2From', 'late2To', 'late3From'];
+            const numKeys = ['early1Pct', 'early2Pct', 'early3Pct', 'late1Pct', 'late2Pct', 'late3Pct'];
+            for (const k of strKeys) {
+                if (String(oldP?.[k] || '').trim() !== String(newP?.[k] || '').trim()) return true;
+            }
+            for (const k of numKeys) {
+                if (Number(oldP?.[k] ?? 0) !== Number(newP?.[k] ?? 0)) return true;
+            }
+            return false;
+        }
+
         async function submitCheckinPolicyChange() {
             const user = getCurrentStaffProfile();
-            if (!isDirectorOnly(user) && !isExecutive(user)) {
-                toast('⛔ Chỉ Giám đốc mới có quyền trình duyệt quy định!');
+            if (!user) {
+                toast('⛔ Vui lòng đăng nhập để thực hiện thao tác này!');
                 return;
             }
             const oldPolicy = getActiveCheckinPolicy();
@@ -16736,38 +16926,59 @@
                 late3To: '23:59',
                 late3Pct: Math.max(0, Number(document.getElementById('cpL3Pct')?.value || 100))
             };
+            if (!_hasCheckinPolicyDiff(oldPolicy, newPolicy)) {
+                toast('ℹ️ Không có thay đổi nào so với quy định hiện tại — không gửi thông báo trình duyệt.');
+                return;
+            }
             const reason = (document.getElementById('cpReason')?.value || '').trim();
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
-            const actorName = user ? user.name : 'Giám đốc';
+            const actorRoleLabel = ROLE_LABELS[user.role] || '';
+            const actorName = `${actorRoleLabel} ${user.name}`.trim();
+            const isDir = isDirectorOnly(user) || isExecutive(user);
+            const initApprovers = isDir ? [{ id: user.id || '', email: (user.email || '').toLowerCase(), name: actorName, atText: nowText }] : [];
+            const initStatus = isDir ? 'pending_dir2' : 'pending';
+            const reqText = `Đề nghị cập nhật quy định phụ thu Check-in/Check-out (CI ${newPolicy.standardCheckIn} / CO ${newPolicy.standardCheckOut})`;
 
             await addDoc(pubCol('operations'), {
                 kind: 'approval',
                 isWelfareReq: true,
                 welfareType: 'checkin_policy_decision',
-                text: `Đề nghị cập nhật quy định phụ thu Check-in/Check-out (CI ${newPolicy.standardCheckIn} / CO ${newPolicy.standardCheckOut})`,
+                text: reqText,
                 oldPolicy,
                 newPolicy,
                 welfareReason: reason,
                 reason,
                 by: actorName,
+                requestedById: user.id || '',
                 requestedByName: actorName,
-                requestedByEmail: user?.email || '',
+                requestedByEmail: (user.email || '').toLowerCase(),
+                requestedByRole: user.role || '',
                 requestedAtText: nowText,
-                approvedByList: [],
+                approvedByList: initApprovers,
+                requiredApprovals: 2,
                 done: false,
-                status: 'pending',
+                status: initStatus,
                 createdAtMs: Date.now(),
                 createdAtText: nowText
             });
-            toast('✅ Đã gửi yêu cầu cập nhật quy định Check-in / Check-out chờ 2 Giám đốc duyệt!');
+            await notifyApprovalSubmitted(
+                user,
+                `📤 Đã gửi trình duyệt: ${reqText}`,
+                isDir ? 'Đã ghi nhận chữ ký Giám đốc 1 (1/2) — đang chờ Giám đốc còn lại duyệt. Mã dự kiến: KQĐ/...' : 'Đã gửi trình 2 Giám đốc duyệt (0/2). Mã dự kiến: KQĐ/...'
+            );
+            toast(isDir ? '✅ Đã ghi nhận chữ ký của bạn (1/2) & chuyển Giám đốc còn lại duyệt!' : '✅ Đã gửi yêu cầu cập nhật quy định Check-in/Check-out chờ 2 Giám đốc duyệt!');
             renderCheckinPolicyModalBody();
         }
 
         async function finalizeCheckinPolicyDecision(item, docCode, approvers, approverNames, nowText) {
             const np = item.newPolicy || DEFAULT_CHECKIN_POLICY;
+            if (item.id && (operationsList || []).some(o => o.kind === 'hr_decision' && o.decisionType === 'checkin_policy' && o.sourceApprovalId === item.id)) {
+                return;
+            }
             await addDoc(pubCol('operations'), {
                 kind: 'hr_decision',
                 docCode,
+                sourceApprovalId: item.id || '',
                 decisionType: 'checkin_policy',
                 targetStaffId: 'ALL',
                 targetStaffName: 'Toàn hệ thống',
@@ -16791,7 +17002,11 @@
                 alertType: 'checkin_policy_approved',
                 docCode,
                 text: `⏰ Quyết định ${docCode} cập nhật quy định phụ thu Check-in/Check-out đã duyệt 2/2 GĐ: ${summaryMsg}`,
-                reason: `Duyệt bởi: ${approverNames} lúc ${nowText}`,
+                reason: item.welfareReason || item.reason || `Duyệt bởi: ${approverNames} lúc ${nowText}`,
+                requestedByName: item.requestedByName || item.by || '',
+                requestedByEmail: item.requestedByEmail || '',
+                approvedByName: approverNames,
+                approvedByList: approvers,
                 by: approverNames,
                 createdAtMs: Date.now(),
                 createdAtText: nowText,
@@ -20373,7 +20588,7 @@ ${detailText}`,
                 });
             });
 
-            (operationsList || []).filter(o => o.kind === 'approval' && o.isWelfareReq).forEach(w => {
+            (operationsList || []).filter(o => o.kind === 'approval' && o.isWelfareReq && ['leave', 'advance', 'resign'].includes(o.welfareType || 'leave')).forEach(w => {
                 const wType = w.welfareType || 'leave';
                 const tabKey = wType === 'advance' ? 'KTU' : (wType === 'resign' ? 'KTV' : 'KNP');
                 const typeLabel = wType === 'advance' ? 'Đơn Tạm Ứng Lương' : (wType === 'resign' ? 'Đơn Xin Thôi Việc' : 'Đơn Nghỉ Phép');
@@ -20399,7 +20614,11 @@ ${detailText}`,
                 });
             });
 
-            (operationsList || []).filter(o => o.kind === 'hr_decision').forEach(o => {
+            const _seenHrDecKeys = new Set();
+            (operationsList || []).filter(o => o.kind === 'hr_decision').sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0)).forEach(o => {
+                const _sig = `${o.decisionType || ''}|${o.docCode || o.id}`;
+                if (_seenHrDecKeys.has(_sig)) return;
+                _seenHrDecKeys.add(_sig);
                 const isBank = o.decisionType === 'bank_change';
                 const isBonus = o.decisionType === 'bonus';
                 const isHoliday = o.decisionType === 'holiday_price_policy';
@@ -20729,6 +20948,86 @@ ${detailText}`,
             renderDocArchiveList();
         }
 
+        function findDuplicateDecisionRecords() {
+            const decs = (operationsList || [])
+                .filter(o => o.kind === 'hr_decision')
+                .slice()
+                .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
+            const seenPayload = new Set();
+            const kept = [];
+            const dupIds = [];
+            decs.forEach(d => {
+                let key = '';
+                if (d.decisionType === 'checkin_policy') {
+                    const np = d.newPolicy || {};
+                    key = `ci|${np.standardCheckIn}|${np.standardCheckOut}|${np.early1From}-${np.early1To}:${np.early1Pct}|${np.early2From}-${np.early2To}:${np.early2Pct}|${np.early3From}-${np.early3To}:${np.early3Pct}|${np.late1From}-${np.late1To}:${np.late1Pct}|${np.late2From}-${np.late2To}:${np.late2Pct}|${np.late3From}:${np.late3Pct}`;
+                } else if (d.decisionType === 'holiday_price_policy') {
+                    const p = d.policy || {};
+                    key = `hp|${p.direction}|${p.percent}|${p.startAt}|${p.endAt}|${String(p.content || '').trim()}`;
+                }
+                if (key && seenPayload.has(key)) {
+                    dupIds.push(d.id);
+                } else {
+                    if (key) seenPayload.add(key);
+                    kept.push(d);
+                }
+            });
+            const seenCodes = new Set();
+            const codeCollisions = [];
+            kept.forEach(d => {
+                const c = String(d.docCode || '').trim();
+                if (!c) return;
+                if (seenCodes.has(c)) codeCollisions.push(d.id);
+                else seenCodes.add(c);
+            });
+            return { dupIds, codeCollisions };
+        }
+        window.findDuplicateDecisionRecords = findDuplicateDecisionRecords;
+
+        async function cleanupDuplicateDecisions() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền dọn dẹp quyết định trùng!');
+                return;
+            }
+            const info = findDuplicateDecisionRecords();
+            if (!info.dupIds.length && !info.codeCollisions.length) {
+                toast('✅ Không có quyết định trùng lặp nào!');
+                return;
+            }
+            let removed = 0;
+            for (const did of info.dupIds) {
+                try {
+                    await deleteDoc(pubDoc('operations', did));
+                    removed++;
+                } catch (e) { console.warn('cleanup dup:', e); }
+            }
+            let renumbered = 0;
+            for (const cid of info.codeCollisions) {
+                try {
+                    const newCode = await allocateNextDocCode('KQĐ/');
+                    await updateDoc(pubDoc('operations', cid), { docCode: newCode });
+                    renumbered++;
+                } catch (e) { console.warn('renumber collision:', e); }
+            }
+            if (Array.isArray(configState.holidayPolicies) && configState.holidayPolicies.length > 1) {
+                const seenHp = new Set();
+                const cleanedHp = configState.holidayPolicies.filter(hp => {
+                    const k = `${hp.direction}|${hp.percent}|${hp.startAt}|${hp.endAt}|${String(hp.content || '').trim()}`;
+                    if (seenHp.has(k)) return false;
+                    seenHp.add(k);
+                    return true;
+                });
+                if (cleanedHp.length !== configState.holidayPolicies.length) {
+                    configState.holidayPolicies = cleanedHp;
+                    await saveConfigToCloud();
+                }
+            }
+            toast(`✅ Đã xóa ${removed} quyết định trùng & đánh lại mã ${renumbered} quyết định va chạm số!`);
+            renderDocArchiveList();
+        }
+        window.cleanupDuplicateDecisions = cleanupDuplicateDecisions;
+
         function renderDocArchiveList() {
             const tabsBar = document.getElementById('docArchiveTabsBar');
             const listBody = document.getElementById('docArchiveListBody');
@@ -20792,7 +21091,15 @@ ${detailText}`,
                     auditBar.innerHTML = `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold">⚠️ Phát hiện thiếu số trong chuỗi chứng từ: ${gaps.slice(0, 8).join(', ')}${gaps.length > 8 ? ` (+${gaps.length - 8} số)` : ''}</div>`;
                 } else {
                     auditBar.classList.remove('hidden');
-                    auditBar.innerHTML = `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Nhấp vào từng dòng để xem lại phiếu, lưu ảnh hoặc in.</div>`;
+                    const _dupInfo = typeof findDuplicateDecisionRecords === 'function' ? findDuplicateDecisionRecords() : { dupIds: [], codeCollisions: [] };
+                    const _hasDups = _dupInfo.dupIds.length > 0 || _dupInfo.codeCollisions.length > 0;
+                    const _canClean = isDirectorOnly(getCurrentStaffProfile());
+                    auditBar.innerHTML = _hasDups
+                        ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
+                            <span>⚠️ Phát hiện ${_dupInfo.dupIds.length} quyết định trùng nội dung${_dupInfo.codeCollisions.length ? ` &amp; ${_dupInfo.codeCollisions.length} mã KQĐ trùng nhau` : ''}!</span>
+                            ${_canClean ? `<button type="button" onclick="cleanupDuplicateDecisions()" class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🧹 Dọn &amp; đánh lại số</button>` : ''}
+                           </div>`
+                        : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Nhấp vào từng dòng để xem lại phiếu, lưu ảnh hoặc in.</div>`;
                 }
             }
 
@@ -23258,7 +23565,7 @@ ${detailText}`,
                         <textarea id="hpContent" rows="3" placeholder="VD: Tăng 20% giá phòng dịp Tết Nguyên Đán 2027, áp dụng toàn bộ phòng và gói nguyên căn..." class="w-full border border-slate-300 rounded-xl p-2 bg-white font-semibold text-xs"></textarea>
                     </div>
                     <button type="button" onclick="submitHolidayPolicyChange()" class="w-full bg-rose-700 hover:bg-rose-800 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-xs">
-                        📝 Trình Duyệt Chính Sách Giá Lễ - Tết (2 Giám đốc)
+                        ✅ Xác nhận
                     </button>
                 </div>
                 ${pendingHtml}
@@ -23268,8 +23575,8 @@ ${detailText}`,
 
         async function submitHolidayPolicyChange() {
             const user = getCurrentStaffProfile();
-            if (!isDirectorOnly(user) && !isExecutive(user)) {
-                toast('⛔ Chỉ Giám đốc mới có quyền trình duyệt chính sách giá Lễ - Tết!');
+            if (!user) {
+                toast('⛔ Vui lòng đăng nhập để thực hiện thao tác này!');
                 return;
             }
             const direction = document.getElementById('hpDirection')?.value === 'decrease' ? 'decrease' : 'increase';
@@ -23287,38 +23594,67 @@ ${detailText}`,
             }
             if (!content) { toast('⚠️ Vui lòng nhập nội dung / lý do tăng hoặc giảm giá!'); return; }
 
+            const dupActive = (typeof getApprovedHolidayPolicies === 'function' ? getApprovedHolidayPolicies() : []).some(hp =>
+                hp.direction === direction && Number(hp.percent) === percent && hp.startAt === startAt && hp.endAt === endAt && String(hp.content || '').trim() === content
+            );
+            const dupPending = (operationsList || []).some(o =>
+                o.kind === 'approval' && o.welfareType === 'holiday_price_policy' && !o.done && o.status !== 'rejected'
+                && o.policy?.direction === direction && Number(o.policy?.percent) === percent && o.policy?.startAt === startAt && o.policy?.endAt === endAt && String(o.policy?.content || '').trim() === content
+            );
+            if (dupActive || dupPending) {
+                toast('ℹ️ Chính sách này không có thay đổi mới (đã tồn tại hoặc đang chờ duyệt) — không gửi thông báo.');
+                return;
+            }
+
             const policy = { direction, percent, startAt, endAt, startMs: sMs, endMs: eMs, content };
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
-            const actorName = user ? user.name : 'Giám đốc';
+            const actorRoleLabel = ROLE_LABELS[user.role] || '';
+            const actorName = `${actorRoleLabel} ${user.name}`.trim();
+            const isDir = isDirectorOnly(user) || isExecutive(user);
+            const initApprovers = isDir ? [{ id: user.id || '', email: (user.email || '').toLowerCase(), name: actorName, atText: nowText }] : [];
+            const initStatus = isDir ? 'pending_dir2' : 'pending';
             const isInc = direction === 'increase';
+            const reqText = `Đề nghị ${isInc ? 'TĂNG' : 'GIẢM'} giá phòng ${isInc ? '+' : '-'}${percent}% (${fmtDateTimeVN(startAt)} → ${fmtDateTimeVN(endAt)}) • ${content}`;
 
             await addDoc(pubCol('operations'), {
                 kind: 'approval',
                 isWelfareReq: true,
                 welfareType: 'holiday_price_policy',
-                text: `Đề nghị ${isInc ? 'TĂNG' : 'GIẢM'} giá phòng ${isInc ? '+' : '-'}${percent}% (${fmtDateTimeVN(startAt)} → ${fmtDateTimeVN(endAt)}) • ${content}`,
+                text: reqText,
                 policy,
                 welfareReason: content,
                 reason: content,
                 by: actorName,
+                requestedById: user.id || '',
                 requestedByName: actorName,
-                requestedByEmail: user?.email || '',
+                requestedByEmail: (user.email || '').toLowerCase(),
+                requestedByRole: user.role || '',
                 requestedAtText: nowText,
-                approvedByList: [],
+                approvedByList: initApprovers,
+                requiredApprovals: 2,
                 done: false,
-                status: 'pending',
+                status: initStatus,
                 createdAtMs: Date.now(),
                 createdAtText: nowText
             });
-            toast('✅ Đã gửi chính sách giá Lễ - Tết vào Hộp thư chờ 2 Giám đốc duyệt!');
+            await notifyApprovalSubmitted(
+                user,
+                `📤 Đã gửi trình duyệt: ${reqText}`,
+                isDir ? 'Đã ghi nhận chữ ký Giám đốc 1 (1/2) — đang chờ Giám đốc còn lại duyệt. Mã dự kiến: KQĐ/...' : 'Đã gửi trình 2 Giám đốc duyệt (0/2). Mã dự kiến: KQĐ/...'
+            );
+            toast(isDir ? '✅ Đã ghi nhận chữ ký của bạn (1/2) & chuyển Giám đốc còn lại duyệt!' : '✅ Đã gửi chính sách giá Lễ - Tết chờ 2 Giám đốc duyệt!');
             renderHolidayPolicyModalBody();
         }
 
         async function finalizeHolidayPolicyDecision(item, docCode, approvers, approverNames, nowText) {
             const p = item.policy || {};
             const nowMs = Date.now();
+            if (item.id && (operationsList || []).some(o => o.kind === 'hr_decision' && o.decisionType === 'holiday_price_policy' && o.sourceApprovalId === item.id)) {
+                return;
+            }
             if (!Array.isArray(configState.holidayPolicies)) configState.holidayPolicies = [];
-            configState.holidayPolicies.push({
+            const alreadyInCfg = configState.holidayPolicies.some(hp => hp.docCode === docCode || (hp.direction === p.direction && Number(hp.percent) === Number(p.percent) && hp.startAt === p.startAt && hp.endAt === p.endAt && (hp.content || '') === (p.content || '')));
+            if (!alreadyInCfg) configState.holidayPolicies.push({
                 ...p,
                 docCode,
                 status: 'active',
@@ -23334,6 +23670,7 @@ ${detailText}`,
             await addDoc(pubCol('operations'), {
                 kind: 'hr_decision',
                 docCode,
+                sourceApprovalId: item.id || '',
                 decisionType: 'holiday_price_policy',
                 targetStaffId: 'ALL',
                 targetStaffName: 'Toàn hệ thống & Website',
