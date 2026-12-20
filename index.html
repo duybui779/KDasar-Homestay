@@ -4378,7 +4378,7 @@
         let _internalRenderTimer = null;
         let _publicRenderTimer = null;
         let _webCacheTimer = null;
-        function scheduleInternalRender(delay = 30) {
+        function scheduleInternalRender(delay = 80) {
             if (!isInternalSession) return;
             clearTimeout(_internalRenderTimer);
             _internalRenderTimer = setTimeout(() => {
@@ -4406,6 +4406,8 @@
         let _firestoreUnsubs = [];
         let _lastListenerAuthUid = '';
         let _forceSyncRunning = false;
+        let _lastForceSyncAt = 0;
+        let _lastTabHiddenAt = 0;
 
         function detachFirestoreListeners() {
             while (_firestoreUnsubs.length) {
@@ -4420,8 +4422,14 @@
             attachFirestoreListeners();
         }
 
-        async function forceSyncInternalCollections() {
+        async function forceSyncInternalCollections(opts = {}) {
             if (!db || !isInternalSession || _forceSyncRunning) return;
+            const force = !!(opts && opts.force);
+            const minIntervalMs = (opts && typeof opts.minIntervalMs === 'number') ? opts.minIntervalMs : 25000;
+            const now = Date.now();
+            if (!force && _lastForceSyncAt > 0 && (now - _lastForceSyncAt) < minIntervalMs) {
+                return;
+            }
             _forceSyncRunning = true;
             try {
                 // Tải danh sách nhân sự trước (nhẹ, cần ngay để nhận diện đúng tài khoản)
@@ -4432,7 +4440,6 @@
                         const p = getCurrentStaffProfile();
                         if (p && typeof saveCachedStaffProfile === 'function') saveCachedStaffProfile(p);
                     }
-                    if (typeof renderInternalApp === 'function') renderInternalApp();
                 } catch (stErr) {
                     console.warn('forceSync staff:', stErr?.code || stErr?.message);
                 }
@@ -4459,6 +4466,7 @@
                         console.warn(`forceSync ${colName}:`, res.reason?.code || res.reason?.message || res.reason);
                     }
                 });
+                _lastForceSyncAt = Date.now();
                 if (typeof updateCapitalEntrySubtitle === 'function') updateCapitalEntrySubtitle();
                 if (!document.getElementById('capitalManagementModal')?.classList.contains('hidden') && typeof renderCapitalManagement === 'function') renderCapitalManagement();
                 if (!document.getElementById('guestRegistryModal')?.classList.contains('hidden') && typeof renderGuestRegistryTable === 'function') renderGuestRegistryTable();
@@ -4466,7 +4474,7 @@
                 if (!document.getElementById('purchaseLedgerPopupModal')?.classList.contains('hidden') && typeof renderPurchaseLedgerTable === 'function') renderPurchaseLedgerTable();
                 if (!document.getElementById('nxtReportPopupModal')?.classList.contains('hidden') && typeof renderNxtReportTable === 'function') renderNxtReportTable();
                 if (typeof renderTongKhoTable === 'function') renderTongKhoTable();
-                renderInternalApp();
+                if (typeof renderInternalApp === 'function') renderInternalApp();
             } catch (err) {
                 console.warn('forceSyncInternalCollections:', err?.code || err?.message);
             } finally {
@@ -4475,15 +4483,22 @@
         }
 
         document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') {
+                _lastTabHiddenAt = Date.now();
+                return;
+            }
             if (document.visibilityState === 'visible' && isInternalSession && db) {
-                restartFirestoreListeners();
-                forceSyncInternalCollections();
+                if (!listenersAttached) attachFirestoreListeners();
+                const hiddenDuration = _lastTabHiddenAt ? (Date.now() - _lastTabHiddenAt) : 0;
+                if (hiddenDuration >= 60000) {
+                    forceSyncInternalCollections({ minIntervalMs: 60000 });
+                }
             }
         });
         window.addEventListener('online', () => {
             if (isInternalSession && db) {
-                restartFirestoreListeners();
-                forceSyncInternalCollections();
+                if (!listenersAttached) attachFirestoreListeners();
+                forceSyncInternalCollections({ force: true });
             }
         });
 
@@ -4816,17 +4831,12 @@
                     updatePublicAdminQuickTools();
                     // Mở giao diện ngay bằng cache tài khoản (không chờ tải ảnh CCCD/chứng từ)
                     openInternalAppView();
-                    // Đồng bộ nhanh danh sách staff để nhận diện chính xác tên & quyền
-                    try {
-                        const stSnap = await getDocs(pubCol('staff'));
-                        staffList = stSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-                    } catch (e) {}
+                    // Tải đồng bộ dữ liệu nội bộ (bao gồm staff) một lần duy nhất
+                    await forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 });
                     await ensureLoggedStaffProfileExists();
                     const curP = getCurrentStaffProfile();
                     if (curP) saveCachedStaffProfile(curP);
                     openInternalAppView();
-                    // Tải nền các dữ liệu còn lại
-                    forceSyncInternalCollections();
                 } else {
                     isInternalSession = false;
                     if (authChanged) {
@@ -5037,14 +5047,17 @@
 
             try {
                 const cred = await signInWithEmailAndPassword(auth, email, pass);
-                firebaseUser = cred?.user || auth.currentUser;
-                _lastListenerAuthUid = firebaseUser?.uid || '';
+                const nextUser = cred?.user || auth.currentUser;
+                const nextUid = nextUser?.uid || '';
+                const authChanged = nextUid !== _lastListenerAuthUid;
+                firebaseUser = nextUser;
+                _lastListenerAuthUid = nextUid;
                 isInternalSession = true;
-                restartFirestoreListeners();
+                if (authChanged || !listenersAttached) restartFirestoreListeners();
                 closeLoginModal();
                 document.getElementById('fbLoginPass').value = '';
                 updatePublicAdminQuickTools();
-                await forceSyncInternalCollections();
+                await forceSyncInternalCollections({ force: true });
                 await ensureLoggedStaffProfileExists();
                 openInternalAppView();
                 toast(`✅ Đăng nhập thành công (${email})!`);
@@ -11496,7 +11509,7 @@
                             <span class="text-[10px] text-slate-500 font-semibold">${escHtml(r.photoTime || `${r.time || ''}${r.date ? ' • ' + fmtVNDate(r.date) : ''}`)}</span>
                         </div>
                         <p class="text-slate-800 whitespace-pre-wrap leading-relaxed">${escHtml(r.text || '')}</p>
-                        ${r.photo ? `<img src="${r.photo}" alt="Ảnh báo cáo ngày" class="w-full max-h-56 object-contain rounded-lg border border-slate-300 bg-black cursor-pointer" onclick="const w=window.open();if(w){w.document.write('<img src=\''+this.src+'\' style=\'max-width:100%;height:auto;display:block;margin:0 auto;background:#000\'>');}">` : ''}
+                        ${r.photo ? `<img src="${r.photo}" alt="Ảnh báo cáo ngày" class="w-full max-h-56 object-contain rounded-lg border border-slate-300 bg-black cursor-pointer" onclick="openProofImageLightbox(this.src, 'Ảnh báo cáo ngày', '')">` : ''}
                     </div>`).join('')
                 : `<p class="text-slate-400 italic text-center py-3">Chưa có báo cáo ngày nào.</p>`;
         }
@@ -11657,14 +11670,7 @@
             if (el) el.innerText = money(q * uc);
         }
 
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        }
+        function escapeHtml(str) { return escHtml(str); }
         let pendingStockInProofImg = '';
         let currentInvoiceAttachData = null;
         let fnbLogFilterMode = 'ALL';
@@ -11869,10 +11875,9 @@
         function openNxtReportPopupModal() {
             renderNxtReportTable();
             document.getElementById('nxtReportPopupModal')?.classList.remove('hidden');
+            autoReconcileFnbCardStockSilently();
             if (typeof forceSyncInternalCollections === 'function') {
-                forceSyncInternalCollections().then(() => autoReconcileFnbCardStockSilently());
-            } else {
-                autoReconcileFnbCardStockSilently();
+                forceSyncInternalCollections({ minIntervalMs: 30000 }).then(() => autoReconcileFnbCardStockSilently());
             }
         }
         function closeNxtReportPopupModal() {
@@ -12372,6 +12377,19 @@
             await updateDoc(pubDoc('operations', id), { returned: true });
             toast('✅ Đã xác nhận trả đồ khách quên!');
         }
+        function closeApprovalDetailModal() {
+            document.getElementById('approvalDetailModal')?.classList.add('hidden');
+        }
+        window.closeApprovalDetailModal = closeApprovalDetailModal;
+
+        function renderInboxTab() {
+            if (typeof renderDirectorPriceAlertsSection === 'function') renderDirectorPriceAlertsSection();
+            if (typeof renderInboxWebBookingsSection === 'function') renderInboxWebBookingsSection();
+            if (typeof renderWebPendingRequests === 'function') renderWebPendingRequests();
+            if (typeof scheduleInternalRender === 'function') scheduleInternalRender(20);
+        }
+        window.renderInboxTab = renderInboxTab;
+
         function openApprovalDetailModal(id) {
             const a = operationsList.find(o => o.id === id);
             if (!a) return;
@@ -18576,7 +18594,6 @@
                 if (typeof renderCalendarMatrix === 'function' && activeTab === 'calendar') renderCalendarMatrix();
                 if (typeof renderRoomsTab === 'function' && activeTab === 'rooms') renderRoomsTab();
                 scheduleInternalRender(0);
-                setTimeout(() => { if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections(); }, 150);
             } catch (err) {
                 currentPaymentReceiptConfirmCb = cb;
                 console.error('confirmAndSavePaymentReceipt error:', err);
@@ -22519,7 +22536,7 @@ ${detailText}`,
             const prefix = getGroupPrefixForCat(groupName);
             let maxNum = 0;
             getAllFinCategories().forEach(c => {
-                const m = String(c.code || '').match(new RegExp('^' + prefix + '(\d+)$'));
+                const m = String(c.code || '').match(new RegExp('^' + prefix + '(\\d+)$'));
                 if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
             });
             const inp = document.getElementById('newFinCatCodeInp');
@@ -24411,7 +24428,7 @@ ${detailText}`,
             ];
             configState = { ...(configState || {}), capitalMembers: next };
             try {
-                await setDoc(pubDoc('config', 'main'), { capitalMembers: next }, { merge: true });
+                await setDoc(cfgDocRef(), { capitalMembers: next }, { merge: true });
                 toast('✅ Đã cập nhật tên 2 thành viên góp vốn.');
             } catch (err) {
                 toast('⚠️ Chưa lưu được lên máy chủ: ' + (err.message || err.code || 'thử lại'));
@@ -24566,7 +24583,7 @@ ${detailText}`,
         function openCapitalProofImg(id) {
             const e = (capitalEntriesList || []).find(x => x.id === id);
             if (!e || !e.proofImg) { toast('Không tìm thấy ảnh chứng từ.'); return; }
-            openLightbox(e.proofImg, `Chứng từ ${e.ledgerDocCode || ''} — ${e.memberName || ''} (${money(e.amt)})`);
+            openProofImageLightbox(e.proofImg, `Chứng từ ${e.ledgerDocCode || ''} — ${e.memberName || ''} (${money(e.amt)})`);
         }
 
         function openCapitalEntryFormModal(defaultType = 'capital_add') {
@@ -25200,7 +25217,7 @@ ${detailText}`,
                     </table>
                     ${proofImg ? `<div class="p-2 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
                         <span class="text-[10px] font-bold text-slate-500 uppercase block">Ảnh chứng từ đính kèm</span>
-                        <img src="${proofImg}" alt="Chứng từ" onclick="openLightbox(this.src, 'Chứng từ ${escHtml(mv.docCode || '')}')" class="max-h-48 mx-auto rounded-lg border cursor-pointer">
+                        <img src="${proofImg}" alt="Chứng từ" onclick="openProofImageLightbox(this.src, 'Chứng từ ${escHtml(mv.docCode || '')}')" class="max-h-48 mx-auto rounded-lg border cursor-pointer">
                     </div>` : ''}
                 `;
             }
@@ -25639,7 +25656,7 @@ ${detailText}`,
                         </label>
                     </div>
                     <div id="capProofPreviewBox" class="hidden flex items-center gap-2.5 p-2 rounded-xl bg-fuchsia-50 border border-fuchsia-200">
-                        <img id="capProofPreviewImg" src="" alt="Chứng từ" class="w-16 h-16 rounded-lg object-cover border border-fuchsia-300 cursor-pointer" onclick="openLightbox(this.src, 'Ảnh chứng từ nguồn vốn')">
+                        <img id="capProofPreviewImg" src="" alt="Chứng từ" class="w-16 h-16 rounded-lg object-cover border border-fuchsia-300 cursor-pointer" onclick="openProofImageLightbox(this.src, 'Ảnh chứng từ nguồn vốn')">
                         <div class="flex-1 min-w-0">
                             <p id="capProofFileName" class="text-[11px] font-bold text-slate-800 truncate"></p>
                             <p class="text-[10px] text-emerald-700 font-semibold">✅ Đã đính kèm chứng từ</p>
