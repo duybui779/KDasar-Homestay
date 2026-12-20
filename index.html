@@ -3276,14 +3276,14 @@
             <!-- ================= TAB 4: KHO F&B, BẢNG KÊ MUA HÀNG, NXT & TÀI SẢN ================= -->
             <section id="tab-inv" class="tab-content hidden space-y-3">
 
-                <!-- Mục 1: Nhập Kho & Tồn Kho Hiện Tại -->
+                <!-- Mục 1: Danh Mục Tồn Kho -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="p-3.5 flex items-center justify-between gap-2 bg-indigo-50/40 border-b border-slate-100">
                         <div class="flex items-center space-x-2.5 min-w-0">
                             <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
                             <div class="min-w-0">
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Danh Mục Hàng Hóa</h4>
-                                <p class="text-[10px] text-slate-500 truncate">Mã hàng cố định • Tên hàng • Phân loại kế toán (dùng chung nhập &amp; xuất kho)</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Danh Mục Tồn Kho</h4>
+                                <p class="text-[10px] text-slate-500 truncate">Mã hàng cố định • Tên hàng • Đầu mục kế toán (dùng chung nhập, xuất bán &amp; trả kho)</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -3301,19 +3301,26 @@
                     </div>
                 </div>
 
-
-
-                <!-- Mục Tổng Kho: Tất cả hàng hóa (Tồn cuối / Xuất / Nhập bấm xem chi tiết) -->
+                <!-- Mục 2: Tổng Kho Hàng Hóa (Phân theo đầu mục, hiển thị cả giá trị 0) -->
                 <div class="bg-white rounded-2xl border-2 border-teal-300 shadow-xs overflow-hidden">
                     <div class="p-3.5 flex items-center justify-between gap-2 bg-teal-50/60 border-b border-teal-100 flex-wrap">
                         <div class="flex items-center space-x-2.5 min-w-0">
-                            <span class="w-6 h-6 rounded-lg bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-warehouse text-[11px]"></i></span>
+                            <span class="w-6 h-6 rounded-lg bg-teal-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
                             <div class="min-w-0">
-                                <h4 class="font-extrabold text-xs sm:text-sm text-teal-950 uppercase">Tổng Kho (Tất Cả Hàng Hóa)</h4>
-                                <p id="tongKhoSummarySub" class="text-[10px] text-teal-800 truncate">Chạm vào số Tổng Nhập / Tổng Xuất để xem danh sách &amp; bảng chi tiết phiếu</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-teal-950 uppercase">Tổng Kho Hàng Hóa (Phân Theo Đầu Mục)</h4>
+                                <p id="tongKhoSummarySub" class="text-[10px] text-teal-800 truncate">Phân nhóm bán lại, trang trí, vật tư, công cụ &amp; tài sản • Hiển thị cả giá trị 0 • Chạm số xem chi tiết</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
+                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+                            <select id="tongKhoGroupFilter" onchange="renderTongKhoTable()" class="border border-teal-300 rounded-xl px-2 py-1 text-[11px] bg-white font-bold text-teal-950">
+                                <option value="ALL">Tất cả đầu mục</option>
+                                <option value="HH">Hàng hóa bán lại (HH)</option>
+                                <option value="DECOR">Hàng hóa trang trí (VT07)</option>
+                                <option value="VT">Vật tư vận hành (VT)</option>
+                                <option value="CC">Công cụ dụng cụ (CC)</option>
+                                <option value="TS">Tài sản cố định (TS)</option>
+                                <option value="OTHER">Khác / Chưa phân nhóm</option>
+                            </select>
                             <input id="tongKhoSearchInp" type="text" oninput="renderTongKhoTable()" placeholder="Tìm mã / tên hàng..." class="border border-teal-300 rounded-xl px-2.5 py-1 text-[11px] bg-white w-36 sm:w-44 font-semibold">
                         </div>
                     </div>
@@ -3334,39 +3341,66 @@
                     </div>
                 </div>
 
-                <!-- Mục 2: Bảng Kê Chi Tiết Mua Hàng & Tồn Kho (Mở Popup) -->
+                <!-- Mục 3: Bảng Kê Chi Tiết Mua Hàng (Lấy từ Phiếu Nhập Kho) -->
                 <div class="bg-white rounded-2xl border-2 border-emerald-200 shadow-xs overflow-hidden">
                     <button type="button" onclick="openPurchaseLedgerPopupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/40 hover:bg-emerald-50 transition">
                         <div class="flex items-center space-x-2.5 min-w-0">
-                            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+                            <span class="w-6 h-6 rounded-lg bg-emerald-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
                             <div class="min-w-0">
-                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Bảng Kê Chi Tiết Mua Hàng &amp; Tồn Kho</h4>
-                                <p id="purchaseCardSummaryTxt" class="text-[10px] text-emerald-700 truncate">Kiểm soát đầu vào, số lô hàng, đơn giá &amp; ảnh chứng từ • Chạm để xem</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Bảng Kê Chi Tiết Mua Hàng (Từ Phiếu Nhập Kho)</h4>
+                                <p id="purchaseCardSummaryTxt" class="text-[10px] text-emerald-700 truncate">Tự động lấy từ Phiếu Nhập Kho (KPN/) • Mã phiếu liên kết, số lô, đơn giá &amp; chứng từ • Chạm để xem</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-emerald-600 text-xs shrink-0"></i>
                     </button>
                 </div>
 
-                <!-- Mục 3: Bảng Nhập - Xuất - Tồn (Mở Popup) -->
+                <!-- Mục 4: Bảng Nhập - Xuất - Tồn (Toàn Hệ Thống) -->
                 <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-xs overflow-hidden">
                     <button type="button" onclick="openNxtReportPopupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 hover:bg-indigo-50 transition">
                         <div class="flex items-center space-x-2.5 min-w-0">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">3</span>
+                            <span class="w-6 h-6 rounded-lg bg-indigo-700 text-white font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
                             <div class="min-w-0">
-                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Bảng Nhập – Xuất – Tồn (Ngày / Tuần / Tháng)</h4>
-                                <p id="nxtCardSummaryTxt" class="text-[10px] text-indigo-700 truncate">Kiểm soát tồn kho (Tồn đầu + Nhập − Xuất ròng = Tồn cuối) • Chạm để xem</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Bảng Nhập – Xuất – Tồn (Toàn Hệ Thống)</h4>
+                                <p id="nxtCardSummaryTxt" class="text-[10px] text-indigo-700 truncate">Ghi nhận tất cả số lượng nhập &amp; xuất trên hệ thống (Đầu + Nhập + Trả − Xuất = Cuối) • Chạm để xem</p>
                             </div>
                         </div>
                         <i class="fa-solid fa-chevron-right text-indigo-600 text-xs shrink-0"></i>
                     </button>
                 </div>
 
-                <!-- Mục 4: Tài sản & Thiết bị cố định -->
+                <!-- Mục 5: Nhật Ký Nhập, Xuất, Trả Kho (Toàn Hệ Thống) -->
+                <div class="bg-white rounded-2xl border-2 border-slate-300 shadow-xs overflow-hidden">
+                    <button type="button" onclick="toggleAccordion('acc-inv-logs')" class="w-full p-3.5 flex items-center justify-between text-left bg-slate-50/60 hover:bg-slate-50 transition">
+                        <div class="flex items-center space-x-2.5">
+                            <span class="w-6 h-6 rounded-lg bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+                            <div>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhật Ký Nhập, Xuất, Trả Kho (Toàn Hệ Thống)</h4>
+                                <p class="text-[10px] text-slate-500">Ghi nhận toàn bộ nhập kho, xuất bán &amp; trả kho kèm tài khoản, thời gian &amp; chi tiết phiếu</p>
+                            </div>
+                        </div>
+                        <i id="icon-acc-inv-logs" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
+                    </button>
+
+                    <div id="acc-inv-logs" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap gap-1">
+                                <button type="button" id="fnbLogFilter_ALL" onclick="setFnbLogFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-800 text-white">Tất cả</button>
+                                <button type="button" id="fnbLogFilter_IN" onclick="setFnbLogFilter('IN')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">📥 Nhập kho</button>
+                                <button type="button" id="fnbLogFilter_OUT" onclick="setFnbLogFilter('OUT')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">📤 Xuất bán / Xuất kho</button>
+                                <button type="button" id="fnbLogFilter_RETURN" onclick="setFnbLogFilter('RETURN')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">↩️ Trả kho</button>
+                            </div>
+                            <span id="fnbLogCountBadge" class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg">0 dòng</span>
+                        </div>
+                        <div id="fnbLogContainer" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Mục 6: Tài sản & Thiết bị cố định -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <button type="button" onclick="toggleAccordion('acc-inv-asset')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
                         <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-purple-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">4</span>
+                            <span class="w-6 h-6 rounded-lg bg-purple-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">6</span>
                             <div>
                                 <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Tài sản &amp; Thiết bị (Bàn giao vs Mua mới)</h4>
                                 <p class="text-[10px] text-slate-500">Chụp ảnh Timestamp &amp; duyệt nghiệm thu</p>
@@ -3393,11 +3427,11 @@
                     </div>
                 </div>
 
-                <!-- Mục 5: Đồ Khách Quên -->
+                <!-- Mục 7: Đồ Khách Quên -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <button type="button" onclick="toggleAccordion('acc-inv-lost')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
                         <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">5</span>
+                            <span class="w-6 h-6 rounded-lg bg-amber-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">7</span>
                             <div>
                                 <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Đồ Khách Quên (Lost &amp; Found - Timestamp)</h4>
                                 <p class="text-[10px] text-slate-500">Lưu ảnh lúc nhặt được &amp; xác nhận trả khách</p>
@@ -3416,33 +3450,6 @@
                         </div>
                         <button type="button" onclick="addLostFound()" class="w-full bg-amber-600 text-white py-2 rounded-xl font-bold">+ Lưu Đồ Khách Quên</button>
                         <div id="lostContainer" class="space-y-2"></div>
-                    </div>
-                </div>
-
-                <!-- Mục 6: Nhật ký Xuất / Trả Kho F&B -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-inv-logs')" class="w-full p-3.5 flex items-center justify-between text-left bg-white transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-slate-800 text-white font-extrabold text-xs flex items-center justify-center shrink-0">6</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Nhật ký Nhập / Xuất / Trả Kho</h4>
-                                <p class="text-[10px] text-slate-500">Ghi nhận tài khoản, mốc thời gian nhập/xuất &amp; bấm xem chi tiết từng phiếu</p>
-                            </div>
-                        </div>
-                        <i id="icon-acc-inv-logs" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200"></i>
-                    </button>
-
-                    <div id="acc-inv-logs" class="hidden px-3.5 pb-3.5 pt-3 border-t border-slate-100 space-y-2 text-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <div class="flex flex-wrap gap-1">
-                                <button type="button" id="fnbLogFilter_ALL" onclick="setFnbLogFilter('ALL')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-slate-800 text-white">Tất cả</button>
-                                <button type="button" id="fnbLogFilter_IN" onclick="setFnbLogFilter('IN')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">📥 Nhập kho</button>
-                                <button type="button" id="fnbLogFilter_OUT" onclick="setFnbLogFilter('OUT')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">📤 Xuất kho</button>
-                                <button type="button" id="fnbLogFilter_RETURN" onclick="setFnbLogFilter('RETURN')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">↩️ Trả kho</button>
-                            </div>
-                            <span id="fnbLogCountBadge" class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-lg">0 dòng</span>
-                        </div>
-                        <div id="fnbLogContainer" class="space-y-1.5 max-h-80 overflow-y-auto"></div>
                     </div>
                 </div>
             </section>
@@ -24799,60 +24806,118 @@ ${detailText}`,
             return false;
         }
 
+        function _getTongKhoGroupKey(item) {
+            const ac = String(item?.acctCode || '').trim().toUpperCase();
+            if (ac === 'VT07') return 'DECOR';
+            if (ac.startsWith('HH')) return 'HH';
+            if (ac.startsWith('VT')) return 'VT';
+            if (ac.startsWith('CC')) return 'CC';
+            if (ac.startsWith('TS')) return 'TS';
+            const nm = String(item?.name || '').toLowerCase();
+            if (/trang trí|tết|đèn lồng|cây|hoa|bình hoa|decor|lì xì/.test(nm)) return 'DECOR';
+            return 'OTHER';
+        }
+
         function renderTongKhoTable() {
             const tbody = document.getElementById('tongKhoTbody');
             if (!tbody) return;
             const q = (document.getElementById('tongKhoSearchInp')?.value || '').trim().toLowerCase();
+            const gFilter = document.getElementById('tongKhoGroupFilter')?.value || 'ALL';
             const allItems = [...(Array.isArray(fnbList) ? fnbList : [])]
                 .sort((a, b) => String(a.itemCode || '').localeCompare(String(b.itemCode || ''), undefined, { numeric: true }) || String(a.name || '').localeCompare(String(b.name || '')));
             const mvs = Array.isArray(fnbMovementsList) ? fnbMovementsList : [];
 
-            const filtered = allItems.filter(it => {
-                if (!q) return true;
-                return String(it.itemCode || '').toLowerCase().includes(q) || String(it.name || '').toLowerCase().includes(q);
+            const groupDefs = [
+                { key: 'HH', title: '🛒 Hàng hóa bán lại (HH01–HH06)', bg: 'bg-emerald-50/90 text-emerald-950 border-emerald-200' },
+                { key: 'DECOR', title: '🎀 Hàng hóa / Vật tư trang trí (VT07)', bg: 'bg-fuchsia-50/90 text-fuchsia-950 border-fuchsia-200' },
+                { key: 'VT', title: '🧴 Vật tư vận hành tồn kho (VT)', bg: 'bg-sky-50/90 text-sky-950 border-sky-200' },
+                { key: 'CC', title: '🧰 Công cụ, dụng cụ (CC01–CC05)', bg: 'bg-amber-50/90 text-amber-950 border-amber-200' },
+                { key: 'TS', title: '🏷️ Tài sản cố định (TS01–TS04)', bg: 'bg-purple-50/90 text-purple-950 border-purple-200' },
+                { key: 'OTHER', title: '📦 Khác / Chưa phân đầu mục', bg: 'bg-slate-100 text-slate-800 border-slate-200' }
+            ];
+
+            const activeGroups = gFilter === 'ALL' ? groupDefs : groupDefs.filter(g => g.key === gFilter);
+            let sumInAll = 0, sumOutAll = 0, sumEndAll = 0, totalCount = 0;
+            let html = '';
+
+            activeGroups.forEach(grp => {
+                const grpItems = allItems.filter(it => {
+                    if (_getTongKhoGroupKey(it) !== grp.key) return false;
+                    if (!q) return true;
+                    return String(it.itemCode || '').toLowerCase().includes(q)
+                        || String(it.name || '').toLowerCase().includes(q)
+                        || String(it.acctCode || '').toLowerCase().includes(q);
+                });
+
+                let grpIn = 0, grpOut = 0, grpEnd = 0;
+                const grpRows = grpItems.map((item, idx) => {
+                    const itemMvs = mvs.filter(mv => _matchItemMovement(item, mv));
+                    const inQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'IN').reduce((s, m) => s + Number(m.qty || 0), 0);
+                    const retQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'RETURN').reduce((s, m) => s + Number(m.qty || 0), 0);
+                    const outQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'OUT').reduce((s, m) => s + Number(m.qty || 0), 0);
+                    const totalIn = inQty + retQty;
+                    const totalOut = outQty;
+                    const endQty = (itemMvs.length > 0) ? (inQty + retQty - outQty) : Number(item.qty || 0);
+                    grpIn += totalIn; grpOut += totalOut; grpEnd += endQty;
+                    sumInAll += totalIn; sumOutAll += totalOut; sumEndAll += endQty;
+                    totalCount++;
+
+                    const code = item.itemCode || 'Chưa có mã';
+                    const endColor = endQty > 0 ? 'text-emerald-800' : (endQty < 0 ? 'text-rose-700' : 'text-slate-500');
+                    return `<tr class="hover:bg-teal-50/40 transition">
+                        <td class="p-2 text-center font-bold text-slate-500 border-r border-slate-100">${idx + 1}</td>
+                        <td class="p-2 font-mono font-extrabold text-indigo-800 whitespace-nowrap border-r border-slate-100">${escHtml(code)}</td>
+                        <td class="p-2 font-bold text-slate-900 border-r border-slate-100">
+                            ${escHtml(item.name || '')}
+                            <span class="block text-[9.5px] font-normal text-slate-500">${escHtml(item.unit || 'Cái')}${item.acctCode ? ` • ${escHtml(item.acctCode)}` : ' • Chưa gán mã KT'}</span>
+                        </td>
+                        <td class="p-2 text-center border-r border-slate-100 whitespace-nowrap">
+                            <span class="text-base sm:text-lg font-black ${endColor}">${endQty}</span>
+                        </td>
+                        <td class="p-2 text-center border-r border-slate-100 whitespace-nowrap">
+                            <button type="button" onclick="openTongKhoMoveList('${item.id}', 'OUT')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs transition">
+                                ${totalOut > 0 ? '-' + totalOut : '0'}
+                            </button>
+                        </td>
+                        <td class="p-2 text-center whitespace-nowrap">
+                            <button type="button" onclick="openTongKhoMoveList('${item.id}', 'IN')" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-extrabold text-xs transition">
+                                ${totalIn > 0 ? '+' + totalIn : '0'}
+                            </button>
+                        </td>
+                    </tr>`;
+                }).join('');
+
+                // Always render the category header (and 0-value row if empty)
+                html += `<tr class="${grp.bg} border-y font-extrabold text-[10.5px]">
+                    <td colspan="3" class="px-2.5 py-1.5">${grp.title} <span class="font-semibold opacity-75">(${grpItems.length} mặt hàng)</span></td>
+                    <td class="px-2 py-1.5 text-center text-xs whitespace-nowrap">${grpEnd}</td>
+                    <td class="px-2 py-1.5 text-center text-rose-700 whitespace-nowrap">${grpOut > 0 ? '-' + grpOut : '0'}</td>
+                    <td class="px-2 py-1.5 text-center text-emerald-700 whitespace-nowrap">${grpIn > 0 ? '+' + grpIn : '0'}</td>
+                </tr>`;
+                if (grpRows) {
+                    html += grpRows;
+                } else {
+                    html += `<tr class="text-slate-400 italic text-[10.5px]">
+                        <td class="p-1.5 text-center border-r border-slate-100">-</td>
+                        <td class="p-1.5 border-r border-slate-100">---</td>
+                        <td class="p-1.5 border-r border-slate-100">Chưa có mặt hàng trong đầu mục này</td>
+                        <td class="p-1.5 text-center border-r border-slate-100 font-bold text-slate-400">0</td>
+                        <td class="p-1.5 text-center border-r border-slate-100 font-bold text-slate-400">0</td>
+                        <td class="p-1.5 text-center font-bold text-slate-400">0</td>
+                    </tr>`;
+                }
             });
 
-            let sumInAll = 0, sumOutAll = 0, sumEndAll = 0;
-            const rowsHtml = filtered.map((item, idx) => {
-                const itemMvs = mvs.filter(mv => _matchItemMovement(item, mv));
-                const inQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'IN').reduce((s, m) => s + Number(m.qty || 0), 0);
-                const retQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'RETURN').reduce((s, m) => s + Number(m.qty || 0), 0);
-                const outQty = itemMvs.filter(m => String(m.type || '').toUpperCase() === 'OUT').reduce((s, m) => s + Number(m.qty || 0), 0);
-                const totalIn = inQty + retQty;
-                const totalOut = outQty;
-                const endQty = (itemMvs.length > 0) ? (inQty + retQty - outQty) : Number(item.qty || 0);
-                sumInAll += totalIn;
-                sumOutAll += totalOut;
-                sumEndAll += endQty;
+            html += `<tr class="bg-teal-900 text-white font-extrabold text-[11px]">
+                <td colspan="3" class="p-2 text-right uppercase">Tổng cộng toàn kho (${totalCount} mặt hàng)</td>
+                <td class="p-2 text-center text-sm">${sumEndAll}</td>
+                <td class="p-2 text-center text-rose-200">${sumOutAll > 0 ? '-' + sumOutAll : '0'}</td>
+                <td class="p-2 text-center text-emerald-200">${sumInAll > 0 ? '+' + sumInAll : '0'}</td>
+            </tr>`;
 
-                const code = item.itemCode || 'Chưa có mã';
-                const endColor = endQty > 0 ? 'text-emerald-800' : (endQty < 0 ? 'text-rose-700' : 'text-slate-500');
-                return `<tr class="hover:bg-teal-50/40 transition">
-                    <td class="p-2 text-center font-bold text-slate-500 border-r border-slate-100">${idx + 1}</td>
-                    <td class="p-2 font-mono font-extrabold text-indigo-800 whitespace-nowrap border-r border-slate-100">${escHtml(code)}</td>
-                    <td class="p-2 font-bold text-slate-900 border-r border-slate-100">
-                        ${escHtml(item.name || '')}
-                        <span class="block text-[9.5px] font-normal text-slate-500">${escHtml(item.unit || 'Cái')}${item.acctCode ? ` • ${escHtml(item.acctCode)}` : ''}</span>
-                    </td>
-                    <td class="p-2 text-center border-r border-slate-100 whitespace-nowrap">
-                        <span class="text-base sm:text-lg font-black ${endColor}">${endQty}</span>
-                    </td>
-                    <td class="p-2 text-center border-r border-slate-100 whitespace-nowrap">
-                        <button type="button" onclick="openTongKhoMoveList('${item.id}', 'OUT')" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-extrabold text-xs transition">
-                            -${totalOut}
-                        </button>
-                    </td>
-                    <td class="p-2 text-center whitespace-nowrap">
-                        <button type="button" onclick="openTongKhoMoveList('${item.id}', 'IN')" class="px-2.5 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-extrabold text-xs transition">
-                            +${totalIn}
-                        </button>
-                    </td>
-                </tr>`;
-            }).join('');
-
-            tbody.innerHTML = rowsHtml || `<tr><td colspan="6" class="p-6 text-center text-slate-400 italic">Chưa có mặt hàng nào trong kho.</td></tr>`;
+            tbody.innerHTML = html;
             const sub = document.getElementById('tongKhoSummarySub');
-            if (sub) sub.innerText = `${filtered.length} mặt hàng • Tổng nhập: +${sumInAll} • Tổng xuất: -${sumOutAll} • Tổng tồn cuối: ${sumEndAll} • Chạm số Nhập/Xuất để xem chi tiết`;
+            if (sub) sub.innerText = `${totalCount} mặt hàng (${activeGroups.length} đầu mục) • Tổng nhập: +${sumInAll} • Tổng xuất: -${sumOutAll} • Tổng tồn cuối: ${sumEndAll} • Hiển thị cả giá trị 0`;
         }
 
         async function syncTongKhoData() {
