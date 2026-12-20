@@ -6753,6 +6753,58 @@
             openBookingDetail(bkId);
         }
 
+        function openPriceAlertDetailModal(alertId) {
+            const a = operationsList.find(o => o.id === alertId);
+            if (!a) return;
+            const user = getCurrentStaffProfile();
+            const isUnread = isPriceAlertUnreadForUser(a, user);
+            const titleEl = document.getElementById('appDetailTitle');
+            const subEl = document.getElementById('appDetailSub');
+            const bodyEl = document.getElementById('appDetailBody');
+            const footEl = document.getElementById('appDetailFooter');
+            if (!titleEl || !bodyEl || !footEl) return;
+
+            const typeLabel = a.alertType === 'debt_paid' ? 'Thu tiền công nợ'
+                : (a.alertType === 'checkin_policy_approved' ? 'Quyết định phụ thu Check-in / Check-out'
+                : (a.alertType === 'bank_change_approved' ? 'Quyết định đổi tài khoản ngân hàng'
+                : (a.scope || 'Thông báo sửa giá / nghiệp vụ')));
+            titleEl.innerText = typeLabel;
+            if (subEl) subEl.innerText = `${a.docCode ? 'Mã: ' + a.docCode + ' • ' : ''}${a.createdAtText || ''}`;
+
+            const rows = [];
+            if (a.docCode) rows.push(['Mã quyết định / phiếu', escHtml(a.docCode)]);
+            if (a.targetName) rows.push(['Đối tượng / Hạng mục', escHtml(a.targetName)]);
+            if (a.text) rows.push(['Nội dung chi tiết', `<span class="whitespace-pre-wrap">${escHtml(a.text)}</span>`]);
+            if (Number(a.oldPrice || 0) !== 0 || Number(a.newPrice || 0) !== 0) {
+                const d = Number(a.newPrice || 0) - Number(a.oldPrice || 0);
+                rows.push(['Giá cũ', money(a.oldPrice || 0)]);
+                rows.push(['Giá mới', `<b>${money(a.newPrice || 0)}</b>`]);
+                rows.push(['Chênh lệch', `<b class="${d >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${d >= 0 ? '+' : '-'}${money(Math.abs(d))}</b>`]);
+            }
+            if (Number(a.amt || 0) > 0) rows.push(['Số tiền', `<b class="text-emerald-700">${money(a.amt)}</b>`]);
+            if (a.reason) rows.push(['Ghi chú / Căn cứ', `<span class="whitespace-pre-wrap">${escHtml(a.reason)}</span>`]);
+            if (a.extraInfo) rows.push(['Thông tin bổ sung', `<span class="whitespace-pre-wrap">${escHtml(a.extraInfo)}</span>`]);
+            rows.push(['Người thực hiện / duyệt', escHtml(a.by || 'Hệ thống')]);
+            rows.push(['Thời gian ghi nhận', escHtml(a.createdAtText || '---')]);
+            const readList = Array.isArray(a.readByEmails) ? a.readByEmails.filter(Boolean) : [];
+            if (readList.length) rows.push(['Đã xem bởi', escHtml(readList.join(', '))]);
+
+            bodyEl.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden divide-y divide-slate-100 text-xs">
+                ${rows.map(([k, v]) => `<div class="p-2.5 flex flex-col sm:flex-row sm:justify-between gap-1">
+                    <span class="text-[10.5px] font-extrabold text-slate-500 uppercase shrink-0">${k}</span>
+                    <div class="font-semibold text-slate-900 sm:text-right break-words">${v}</div>
+                </div>`).join('')}
+            </div>`;
+
+            footEl.innerHTML = `<div class="flex gap-2 w-full">
+                ${a.bkId ? `<button type="button" onclick="closeApprovalDetailModal();openBookingFromPriceAlert('${a.bkId}', '${a.id}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs">👁️ Mở đơn đặt phòng</button>` : ''}
+                ${isUnread ? `<button type="button" onclick="markPriceAlertRead('${a.id}');closeApprovalDetailModal();" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✓ Đánh dấu đã xem</button>` : ''}
+                <button type="button" onclick="closeApprovalDetailModal()" class="${(a.bkId || isUnread) ? 'w-1/3' : 'w-full'} bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-extrabold text-xs">Đóng</button>
+            </div>`;
+            document.getElementById('approvalDetailModal')?.classList.remove('hidden');
+        }
+        window.openPriceAlertDetailModal = openPriceAlertDetailModal;
+
         function renderDirectorPriceAlertsSection() {
             if (typeof renderMissingProofCard === 'function') renderMissingProofCard();
             const box = document.getElementById('directorPriceAlertsSection');
@@ -6770,11 +6822,16 @@
             const unread = getUnreadDirectorPriceAlerts(user);
             const cardsHtml = alerts.slice(0, 30).map(a => {
                 const isUnread = isPriceAlertUnreadForUser(a, user);
+                const badgeHtml = isUnread
+                    ? '<span class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">🔔 MỚI</span>'
+                    : '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-full">✓ Đã xem</span>';
+                const detailBtnHtml = `<button type="button" onclick="event.stopPropagation();openPriceAlertDetailModal('${a.id}')" class="bg-slate-700 hover:bg-slate-800 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">🔍 Chi tiết</button>`;
+
                 if (a.alertType === 'debt_paid') {
-                    return `<div class="p-2.5 rounded-xl border-2 ${isUnread ? 'bg-emerald-50/90 border-emerald-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
+                    return `<div onclick="openPriceAlertDetailModal('${a.id}')" class="cursor-pointer p-2.5 rounded-xl border-2 ${isUnread ? 'bg-emerald-50/90 border-emerald-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="flex items-center gap-1.5 flex-wrap">
-                                ${isUnread ? '<span class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">🔔 MỚI</span>' : '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-full">✓ Đã xem</span>'}
+                                ${badgeHtml}
                                 <span class="text-[10px] font-extrabold text-emerald-900 uppercase">💰 ${escHtml(a.scope || 'Thu tiền công nợ')}</span>
                             </div>
                             <span class="text-[10px] text-slate-400 shrink-0">${escHtml(a.createdAtText || '')}</span>
@@ -6787,41 +6844,73 @@
                         ${a.extraInfo ? `<p class="text-[10px] text-slate-600">📌 ${escHtml(a.extraInfo)}</p>` : ''}
                         <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
                             <span class="text-[10px] text-slate-600">👤 Người xác nhận: <b>${escHtml(a.by || 'Hệ thống')}</b></span>
-                            ${isUnread ? `<button type="button" onclick="markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${detailBtnHtml}
+                                ${isUnread ? `<button type="button" onclick="event.stopPropagation();markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
+                            </div>
                         </div>
                     </div>`;
                 }
+
+                if (a.alertType === 'checkin_policy_approved' || a.alertType === 'bank_change_approved') {
+                    const isBank = a.alertType === 'bank_change_approved';
+                    const titleTxt = isBank ? '🏦 Quyết định đổi tài khoản ngân hàng' : '⏰ Quyết định phụ thu Check-in / Check-out';
+                    const cardTone = isUnread ? 'bg-indigo-50/90 border-indigo-400 shadow-2xs' : 'bg-white border-slate-200';
+                    const headTone = isBank ? 'text-indigo-900' : 'text-amber-900';
+                    return `<div onclick="openPriceAlertDetailModal('${a.id}')" class="cursor-pointer p-2.5 rounded-xl border-2 ${cardTone} space-y-1.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${badgeHtml}
+                                <span class="text-[10px] font-extrabold ${headTone} uppercase">${titleTxt}${a.docCode ? ' (' + escHtml(a.docCode) + ')' : ''}</span>
+                            </div>
+                            <span class="text-[10px] text-slate-400 shrink-0">${escHtml(a.createdAtText || '')}</span>
+                        </div>
+                        <p class="font-bold text-xs text-slate-900 leading-snug whitespace-pre-wrap">${escHtml(a.text || a.targetName || 'Đã cập nhật cấu hình (chạm để xem chi tiết)')}</p>
+                        ${(a.reason || a.extraInfo) ? `<p class="text-[10px] text-slate-600">📌 ${escHtml(a.reason || a.extraInfo)}</p>` : ''}
+                        <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+                            <span class="text-[10px] text-slate-600">👤 Duyệt bởi: <b>${escHtml(a.by || 'Ban Giám đốc')}</b></span>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                ${detailBtnHtml}
+                                ${isUnread ? `<button type="button" onclick="event.stopPropagation();markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                const hasPriceNumbers = (Number(a.oldPrice || 0) !== 0 || Number(a.newPrice || 0) !== 0);
                 const diff = Number(a.newPrice || 0) - Number(a.oldPrice || 0);
                 const diffStr = diff >= 0 ? `+${money(diff)}` : `-${money(Math.abs(diff))}`;
                 const diffCls = diff >= 0 ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
-                const priceBodyHtml = (a.alertType === 'group_price_diff')
-                    ? `<div class="p-2 rounded-lg bg-white/90 border border-amber-200 space-y-1 text-[11px]">
-                        <div class="flex justify-between gap-2"><span class="text-slate-600 font-semibold">Giá gốc:</span><b class="text-slate-800">${money(a.oldPrice)}</b></div>
-                        <div class="flex justify-between gap-2"><span class="text-slate-600 font-semibold">Giá đàm phán:</span><b class="text-indigo-800">${money(a.newPrice)}</b></div>
-                        <div class="flex justify-between gap-2 pt-1 border-t border-dashed border-slate-200"><span class="text-slate-700 font-bold">Chênh lệch:</span><span class="font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span></div>
-                       </div>`
-                    : `<div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span class="line-through text-slate-400 font-semibold">${money(a.oldPrice)}</span>
-                        <span class="text-slate-500">➔</span>
-                        <b class="text-indigo-800 text-xs">${money(a.newPrice)}/đêm</b>
-                        <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span>
-                    </div>`;
-                return `<div class="p-2.5 rounded-xl border-2 ${isUnread ? 'bg-amber-50/90 border-amber-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
+                const priceBodyHtml = !hasPriceNumbers
+                    ? (a.text ? `<p class="text-xs font-semibold text-slate-800 whitespace-pre-wrap">${escHtml(a.text)}</p>` : `<p class="text-[11px] text-slate-500 italic">Chạm nút Chi tiết để xem đầy đủ nội dung thông báo.</p>`)
+                    : ((a.alertType === 'group_price_diff')
+                        ? `<div class="p-2 rounded-lg bg-white/90 border border-amber-200 space-y-1 text-[11px]">
+                            <div class="flex justify-between gap-2"><span class="text-slate-600 font-semibold">Giá gốc:</span><b class="text-slate-800">${money(a.oldPrice)}</b></div>
+                            <div class="flex justify-between gap-2"><span class="text-slate-600 font-semibold">Giá đàm phán:</span><b class="text-indigo-800">${money(a.newPrice)}</b></div>
+                            <div class="flex justify-between gap-2 pt-1 border-t border-dashed border-slate-200"><span class="text-slate-700 font-bold">Chênh lệch:</span><span class="font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span></div>
+                           </div>`
+                        : `<div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span class="line-through text-slate-400 font-semibold">${money(a.oldPrice)}</span>
+                            <span class="text-slate-500">➔</span>
+                            <b class="text-indigo-800 text-xs">${money(a.newPrice)}/đêm</b>
+                            <span class="text-[10px] font-extrabold px-1.5 py-0.2 rounded border ${diffCls}">${diffStr}</span>
+                        </div>`);
+                return `<div onclick="openPriceAlertDetailModal('${a.id}')" class="cursor-pointer p-2.5 rounded-xl border-2 ${isUnread ? 'bg-amber-50/90 border-amber-400 shadow-2xs' : 'bg-white border-slate-200'} space-y-1.5">
                     <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            ${isUnread ? '<span class="bg-rose-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full">🔔 MỚI</span>' : '<span class="bg-slate-200 text-slate-600 text-[9px] font-bold px-1.5 py-0.5 rounded-full">✓ Đã xem</span>'}
-                            <span class="text-[10px] font-extrabold text-indigo-900 uppercase">${a.scope || 'Sửa giá phòng'}</span>
+                            ${badgeHtml}
+                            <span class="text-[10px] font-extrabold text-indigo-900 uppercase">${escHtml(a.scope || 'Thông báo hệ thống')}</span>
                         </div>
-                        <span class="text-[10px] text-slate-400 shrink-0">${a.createdAtText || ''}</span>
+                        <span class="text-[10px] text-slate-400 shrink-0">${escHtml(a.createdAtText || '')}</span>
                     </div>
-                    <p class="font-extrabold text-xs text-slate-900">${a.targetName || ''}</p>
+                    ${a.targetName ? `<p class="font-extrabold text-xs text-slate-900">${escHtml(a.targetName)}</p>` : ''}
                     ${priceBodyHtml}
-                    ${a.extraInfo ? `<p class="text-[10px] text-slate-600">📌 ${a.extraInfo}</p>` : ''}
+                    ${(a.extraInfo || a.reason) ? `<p class="text-[10px] text-slate-600">📌 ${escHtml(a.extraInfo || a.reason)}</p>` : ''}
                     <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
-                        <span class="text-[10px] text-slate-600">👤 Người sửa: <b>${a.by || 'Hệ thống'}</b></span>
-                        <div class="flex items-center gap-1.5">
-                            ${a.bkId ? `<button type="button" onclick="openBookingFromPriceAlert('${a.bkId}', '${a.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">👁️ Xem đơn</button>` : ''}
-                            ${isUnread ? `<button type="button" onclick="markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
+                        <span class="text-[10px] text-slate-600">👤 Người sửa: <b>${escHtml(a.by || 'Hệ thống')}</b></span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${a.bkId ? `<button type="button" onclick="event.stopPropagation();openBookingFromPriceAlert('${a.bkId}', '${a.id}')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">👁️ Xem đơn</button>` : detailBtnHtml}
+                            ${isUnread ? `<button type="button" onclick="event.stopPropagation();markPriceAlertRead('${a.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">✓ Đã xem</button>` : ''}
                         </div>
                     </div>
                 </div>`;
