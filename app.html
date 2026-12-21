@@ -2987,13 +2987,17 @@
 
         <!-- MODAL CHI TIẾT ĐẶT PHÒNG -->
         <div id="bookingDetailModal" class="fixed inset-0 bg-slate-950/80 z-[60] hidden flex items-center justify-center p-2.5 sm:p-4 no-print">
-            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-xs">
-                <div class="flex justify-between items-center border-b px-4 py-3 bg-white shrink-0">
-                    <h3 class="font-extrabold text-sm text-rose-700 uppercase"><i class="fa-solid fa-calendar-check mr-1"></i>Chi tiết Lịch Đặt Phòng</h3>
-                    <button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-base font-bold flex items-center justify-center shrink-0">✕</button>
+            <div class="bg-slate-50 rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-xs">
+                <div class="relative flex items-center justify-between border-b border-slate-200 px-3.5 py-2.5 bg-white shrink-0">
+                    <div class="w-8 h-8 shrink-0"></div>
+                    <div class="text-center leading-tight">
+                        <h3 class="font-extrabold text-[15px] text-slate-900 tracking-tight">Chi tiết lịch đặt phòng</h3>
+                        <p class="text-[10px] font-bold text-slate-500 tracking-wide mt-0.5"><i class="fa-solid fa-location-dot text-[9px] mr-1"></i>K'DASAR HOMESTAY</p>
+                    </div>
+                    <button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full hover:bg-slate-100 text-slate-500 text-lg font-bold flex items-center justify-center shrink-0" aria-label="Đóng">✕</button>
                 </div>
-                <div id="bookingDetailBody" class="space-y-1.5 px-4 py-3 overflow-y-auto flex-1 min-h-0"></div>
-                <div id="bookingDetailActions" class="space-y-2 px-4 py-3 border-t bg-slate-50 shrink-0 max-h-[42vh] overflow-y-auto"></div>
+                <div id="bookingDetailBody" class="space-y-2.5 px-3 py-3 overflow-y-auto flex-1 min-h-0"></div>
+                <div id="bookingDetailActions" class="space-y-2 px-3 py-2.5 border-t border-slate-200 bg-white shrink-0 max-h-[42vh] overflow-y-auto"></div>
             </div>
         </div>
 
@@ -6874,7 +6878,8 @@
                 return `
                     <tr onclick="openAllBookingsKidDetail('${escHtml(r.key)}')" class="${rowBg} cursor-pointer transition align-top">
                         <td class="px-2.5 py-2.5 whitespace-nowrap">
-                            <span class="font-mono font-extrabold text-[11px] ${kidColor}">${escHtml(r.kid)}</span>
+                            <div class="font-mono font-extrabold text-[11px] ${kidColor}">${escHtml(r.kid)}</div>
+                            <button type="button" onclick="event.stopPropagation(); openBookingInternalAuditModal('${escHtml(r.key)}')" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-amber-50 border border-slate-300 hover:border-amber-300 text-slate-700 hover:text-amber-900 font-bold text-[9px] leading-tight whitespace-nowrap">🔒 Truy vết nội bộ</button>
                         </td>
                         <td class="px-2.5 py-2.5">
                             <div class="font-extrabold text-slate-900 leading-tight">${escHtml(r.guest)}</div>
@@ -6956,6 +6961,34 @@
             document.getElementById('allBookingsKidDetailModal')?.classList.remove('hidden');
         }
         window.openAllBookingsKidDetail = openAllBookingsKidDetail;
+
+        function openBookingInternalAuditModal(groupKey) {
+            const recs = _buildBookingKidRecords();
+            const r = recs.find(x => x.key === groupKey);
+            if (!r) return;
+            const titleEl = document.getElementById('allKidDetailTitle');
+            const subEl = document.getElementById('allKidDetailSub');
+            const bodyEl = document.getElementById('allKidDetailBody');
+            const footEl = document.getElementById('allKidDetailFooter');
+
+            if (titleEl) titleEl.innerHTML = `🔒 Truy vết nội bộ — <span class="font-mono">${escHtml(r.kid)}</span>`;
+            if (subEl) subEl.innerText = `${r.guest} • ${r.roomLabel} • Chỉ xem nội bộ (Không in gửi khách)`;
+
+            if (bodyEl) {
+                const auditHtml = (typeof buildInternalAuditTrailHtml === 'function')
+                    ? buildInternalAuditTrailHtml(r.primary)
+                    : '<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs">Chưa có dữ liệu truy vết nội bộ.</div>';
+                bodyEl.innerHTML = auditHtml;
+            }
+            if (footEl) {
+                footEl.innerHTML = `
+                    <button type="button" onclick="openAllBookingsKidDetail('${escHtml(r.key)}')" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs">Xem chi tiết ID</button>
+                    <button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button>
+                `;
+            }
+            document.getElementById('allBookingsKidDetailModal')?.classList.remove('hidden');
+        }
+        window.openBookingInternalAuditModal = openBookingInternalAuditModal;
         // ==================== END MÃ ID ĐẶT PHÒNG (KID) ====================
 
         function normalizeOtaCode(raw) {
@@ -10460,31 +10493,116 @@
                 ..._draftKbls.map(dk => `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-[10px] text-sky-950 flex items-center justify-between gap-2"><span>📝 Biên lai đặt cọc nháp <b class="font-mono">${escHtml(dk.docCode)}</b> (${money(dk.amt || 0)})</span><button type="button" onclick="confirmDraftKblReceipt('${dk.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-extrabold shrink-0">✅ Xác nhận &amp; Xuất KPT/</button></div>`)
             ].filter(Boolean).join('');
 
+            const _fmtWeekdayVN = (isoStr) => {
+                if (!isoStr) return '';
+                const parts = String(isoStr).split('-');
+                if (parts.length !== 3) return fmtVNDate(isoStr);
+                const dObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+                if (isNaN(dObj.getTime())) return fmtVNDate(isoStr);
+                const days = ['CN', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+                return `${days[dObj.getDay()]}, ${fmtVNDate(isoStr)}`;
+            };
+            const _kidVal = (typeof getBookingKid === 'function' && getBookingKid(bk)) ? getBookingKid(bk) : '';
+            const _statusDot = bk.status === 'checked_out' ? '⚪' : (bk.status === 'checked_in' ? '🟢' : '🔴');
+            const _statusLabel = bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng');
+            const _statusCls = bk.status === 'checked_out'
+                ? 'bg-slate-100 border-slate-300 text-slate-700'
+                : (bk.status === 'checked_in'
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-rose-50/70 border-slate-200 text-slate-800');
+            const _remainVal = isOta ? Math.max(0, fnbSum - prepaid) : remain;
+            const _canEditPrice = isDir && !isOta && bk.status !== 'checked_out' && bk.status !== 'cancelled';
+
             document.getElementById('bookingDetailBody').innerHTML = `
                 ${_draftWorkflowHtml}
-                ${typeof buildInternalAuditTrailHtml === 'function' ? buildInternalAuditTrailHtml(bk) : ''}
                 ${_detGroupHtml}
-                <p>Phòng: <b class="text-rose-700">${roomLabel}</b> • Nguồn: <b>${bk.source}</b>${bk.otaCode ? ` • Mã OTA: <b class="text-purple-700">${bk.otaCode}</b>` : ''}</p>
-                <p>Khách (Che họ đệm): <b>${mask(bk.guest)} ${bk.year ? `(${bk.year})` : ''}</b></p>
-                <p>Từ: <b>${activePol.standardCheckIn} ${fmtVNDate(bk.checkIn)}</b> ➔ Trả: <b>${activePol.standardCheckOut} ${fmtVNDate(bk.checkOut)}</b> (${nights} đêm)</p>
-                <p>Trạng thái: <b class="text-rose-600">🔴 ${bk.status === 'checked_out' ? 'Đã trả phòng' : (bk.status === 'checked_in' ? 'Đang ở tại homestay' : 'Đã đặt cọc giữ phòng')}</b></p>
-                <p>Giá phòng/đêm: <b class="text-indigo-800">${money(unitPrice)}</b>${unitPrice !== defPrice ? ` <span class="text-[10px] text-amber-700 font-bold">(Đã điều chỉnh từ ${money(defPrice)})</span>` : ''}</p>
-                ${roomSurchargeTotal > 0 ? `<p class="text-[11px] text-sky-900 bg-sky-50 border border-sky-200 rounded-lg px-2 py-1">⏰ <b>Phụ thu giờ (Doanh thu phòng):</b> ${earlyCheckInFee > 0 ? `${escHtml(earlyCheckInLabel)} (${earlyCheckInPct}%): <b>+${money(earlyCheckInFee)}</b>` : ''}${(earlyCheckInFee > 0 && lateCheckOutFee > 0) ? ' • ' : ''}${lateCheckOutFee > 0 ? `${escHtml(lateCheckOutLabel)} (${lateCheckOutPct}%): <b>+${money(lateCheckOutFee)}</b>` : ''}</p>` : ''}
-                <p>Tổng tiền: <b>${money(grandTotal)}</b> ${fnbSum > 0 ? `<span class="text-[10px] text-indigo-700">(gồm Phí DV +${money(fnbSum)})</span>` : ''} • Đã cọc: <b class="text-emerald-600">${money(dep)}</b>${prepaid > 0 ? ` • Thu trước (chưa ghi DT): <b class="text-sky-700">${money(prepaid)}</b>` : ''} • Còn lại: <b class="text-rose-600">${money(isOta ? Math.max(0, fnbSum - prepaid) : remain)}</b></p>
-                ${bk.checkedInAtText ? `<p class="text-[10px] text-emerald-800 font-bold">🔑 Nhận phòng: ${escHtml(bk.checkedInByName || 'Nhân sự')} lúc ${escHtml(bk.checkedInAtText)}</p>` : ''}
-                <div class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-2 space-y-0.5 text-[11px]">
-                    <p>👤 <b>Nhân sự bấm đặt:</b> ${bk.createdByName || (bk.source === 'Website Khách' ? 'Khách đặt qua Website' : 'Chưa ghi nhận')}${bk.createdByEmail ? ` <span class="text-slate-500">(${bk.createdByEmail})</span>` : ''}</p>
-                    <p>🕒 <b>Thời gian ghi nhận:</b> ${bk.createdAtText || (bk.createdAt ? new Date(bk.createdAt).toLocaleString('vi-VN') : (bk.submittedAtText || 'Chưa ghi nhận'))}</p>
-                    ${bk.approvedByName ? `<p>✅ <b>Duyệt xếp phòng:</b> ${bk.approvedByName}${bk.approvedByEmail ? ` (${bk.approvedByEmail})` : ''} lúc <b>${bk.approvedAtText || ''}</b></p>` : ''}
+
+                <!-- Card 1: Phòng / ID / Nguồn / Trạng thái / Khách -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-2">
+                    <div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+                        <span class="font-extrabold text-slate-900">Phòng</span>
+                        <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white font-extrabold text-[12px] leading-snug">${escHtml(roomLabel)}</span>
+                        ${_kidVal ? `<button type="button" onclick="openAllBookingsKidDetail('${escHtml(bk.groupBookingId || bk.id)}')" class="px-2 py-0.5 rounded-md bg-white hover:bg-indigo-50 border border-slate-300 text-slate-800 font-mono font-extrabold text-[11px] leading-snug shrink-0">ID: ${escHtml(_kidVal)}</button>` : ''}
+                        <span class="text-slate-600 text-[11px] ml-0.5">Nguồn: <b class="text-slate-900">${escHtml(bk.source || '')}</b>${bk.otaCode ? ` • Mã OTA: <b class="text-purple-700">${escHtml(bk.otaCode)}</b>` : ''}</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${_statusCls}">${_statusDot} ${_statusLabel}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[12px] text-slate-700 pt-0.5">
+                        <i class="fa-solid fa-user-group text-slate-500 text-[11px]"></i>
+                        <span>Khách hàng: <b class="text-slate-900">${escHtml(mask(bk.guest))} ${bk.year ? `(${escHtml(String(bk.year))})` : ''}</b></span>
+                    </div>
                 </div>
+
+                <!-- Card 2: Thời gian lưu trú -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-2">
+                    <div class="flex items-center gap-1.5 font-extrabold text-[12px] text-slate-900">
+                        <i class="fa-regular fa-calendar text-slate-500"></i>
+                        <span>Thời gian lưu trú (${nights} đêm)</span>
+                    </div>
+                    <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-0.5">
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Check-in</p>
+                            <p class="text-[17px] font-extrabold text-slate-900 leading-tight mt-0.5">${escHtml(activePol.standardCheckIn)}</p>
+                            <p class="text-[11px] font-medium text-slate-600 mt-0.5">${_fmtWeekdayVN(bk.checkIn)}</p>
+                        </div>
+                        <div class="text-slate-400 text-base font-bold px-1">→</div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Check-out</p>
+                            <p class="text-[17px] font-extrabold text-slate-900 leading-tight mt-0.5">${escHtml(activePol.standardCheckOut)}</p>
+                            <p class="text-[11px] font-medium text-slate-600 mt-0.5">${_fmtWeekdayVN(bk.checkOut)}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Tài chính 2x2 -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 shadow-sm space-y-2">
+                    <div class="grid grid-cols-2 gap-x-4 gap-y-2.5">
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Giá phòng / đêm</p>
+                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                <span class="text-[14px] font-extrabold text-slate-900">${money(unitPrice)}</span>
+                                ${_canEditPrice ? `<span id="editBkPriceViewBox"><button type="button" onclick="toggleEditBkPriceMode(true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-indigo-100 border border-slate-300 text-slate-700 font-bold text-[10px] leading-tight">✏️ Sửa giá</button></span>` : ''}
+                            </div>
+                            ${unitPrice !== defPrice ? `<p class="text-[9px] text-amber-700 font-bold mt-0.5">Điều chỉnh từ ${money(defPrice)}</p>` : ''}
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">${fnbSum > 0 ? 'Tổng tiền (gồm DV)' : 'Tổng tiền phòng'}</p>
+                            <p class="text-[14px] font-extrabold text-slate-900 mt-0.5">${money(grandTotal)}</p>
+                            ${fnbSum > 0 ? `<p class="text-[9px] text-indigo-700 font-bold mt-0.5">Gồm Phí DV +${money(fnbSum)}</p>` : ''}
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Đã đặt cọc</p>
+                            <p class="text-[14px] font-extrabold text-emerald-600 mt-0.5">${money(dep)}</p>
+                            ${prepaid > 0 ? `<p class="text-[9px] text-sky-700 font-bold mt-0.5">Thu trước: ${money(prepaid)}</p>` : ''}
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-semibold text-slate-500">Còn lại cần thu</p>
+                            <p class="text-[14px] font-extrabold text-rose-600 mt-0.5">${money(_remainVal)}</p>
+                        </div>
+                    </div>
+                    ${_canEditPrice ? `
+                    <div id="editBkPriceEditBox" class="hidden pt-2 border-t border-slate-200 space-y-1">
+                        <label class="text-[10px] font-bold text-indigo-700 uppercase block">Nhập giá phòng/đêm mới:</label>
+                        <div class="flex gap-1.5">
+                            <input id="editBkPriceInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(unitPrice)}" placeholder="Nhập giá mới..." class="flex-1 border-2 border-indigo-400 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-950 bg-white">
+                            <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
+                            <button type="button" onclick="toggleEditBkPriceMode(false)" class="bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl font-bold text-[11px]">Hủy</button>
+                        </div>
+                    </div>` : ''}
+                </div>
+
+                ${roomSurchargeTotal > 0 ? `<p class="text-[11px] text-sky-900 bg-sky-50 border border-sky-200 rounded-xl px-3 py-2">⏰ <b>Phụ thu giờ (Doanh thu phòng):</b> ${earlyCheckInFee > 0 ? `${escHtml(earlyCheckInLabel)} (${earlyCheckInPct}%): <b>+${money(earlyCheckInFee)}</b>` : ''}${(earlyCheckInFee > 0 && lateCheckOutFee > 0) ? ' • ' : ''}${lateCheckOutFee > 0 ? `${escHtml(lateCheckOutLabel)} (${lateCheckOutPct}%): <b>+${money(lateCheckOutFee)}</b>` : ''}</p>` : ''}
+
                 ${isOta ? `
-                <div class="bg-purple-50/80 border border-purple-200 rounded-xl p-2 text-[11px] space-y-0.5">
-                    <p class="font-extrabold text-purple-900">🌐 Đơn sàn OTA (${bk.source}${bk.otaCode ? ` • Mã: ${bk.otaCode}` : ''})</p>
+                <div class="bg-purple-50/80 border border-purple-200 rounded-2xl p-2.5 text-[11px] space-y-0.5">
+                    <p class="font-extrabold text-purple-900">🌐 Đơn sàn OTA (${escHtml(bk.source || '')}${bk.otaCode ? ` • Mã: ${escHtml(bk.otaCode)}` : ''})</p>
                     <p>Giá phòng: <b>${money(roomCost)}</b> • Giảm OTA: <b>-${money(otaDiscount)}</b> • HH OTA: <b>-${money(otaCommission)}</b> • Thuế: <b>-${money(otaTax)}</b>${otaWithholdingTax > 0 ? ` • Thuế khấu lưu: <b>-${money(otaWithholdingTax)}</b>` : ''}</p>
                     <p>💰 Thực nhận từ OTA (Chuyển Công nợ phải thu khi trả phòng): <b class="text-purple-800">${money(otaNetRoom)}</b></p>
                 </div>` : ''}
+
                 ${bk.status === 'checked_in' ? `
-                <div class="bg-amber-50/70 p-2.5 rounded-xl border border-amber-200 space-y-1.5">
+                <div class="bg-amber-50/70 p-2.5 rounded-2xl border border-amber-200 space-y-1.5">
                     <div class="flex justify-between items-center">
                         <span class="font-extrabold text-[10px] text-amber-900 uppercase">🧾 Phí dịch vụ (Mì ly, Nước suối, Than...):</span>
                         <span class="font-extrabold text-[11px] text-amber-900">+${money(fnbSum)}</span>
@@ -10492,27 +10610,11 @@
                     <div>${renderFnbQuickOrderHtml(bk, 'det')}</div>
                     ${ordersListHtml ? `<div class="space-y-1 pt-1 border-t border-amber-200">${ordersListHtml}</div>` : ''}
                 </div>` : ''}
-                ${bk.img ? `<img src="${bk.img}" class="w-full h-24 object-cover rounded-xl border mt-1">` : ''}
-                ${isDir && !isOta && bk.status !== 'checked_out' && bk.status !== 'cancelled' ? `
-                <div class="pt-1.5 border-t space-y-1.5">
-                    <div id="editBkPriceViewBox" class="flex items-center justify-between bg-indigo-50/70 border border-indigo-200 rounded-xl px-3 py-2">
-                        <div>
-                            <span class="text-[10px] font-bold text-indigo-700 uppercase block">👑 Giá phòng/đêm hiện tại</span>
-                            <b class="text-sm font-extrabold text-indigo-950">${money(unitPrice)}</b>
-                        </div>
-                        <button type="button" onclick="toggleEditBkPriceMode(true)" class="bg-white border border-indigo-300 text-indigo-800 px-3 py-1.5 rounded-lg font-extrabold text-[11px] hover:bg-indigo-100">✏️ Sửa giá</button>
-                    </div>
-                    <div id="editBkPriceEditBox" class="hidden space-y-1">
-                        <label class="text-[10px] font-bold text-indigo-700 uppercase block">Nhập giá phòng/đêm mới:</label>
-                        <div class="flex gap-1.5">
-                            <input id="editBkPriceInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(unitPrice)}" placeholder="Nhập giá mới..." class="flex-1 border-2 border-indigo-400 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-indigo-950 bg-white">
-                            <button type="button" onclick="saveBookingCustomPrice('${bk.id}')" class="bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu giá</button>
-                            <button type="button" onclick="toggleEditBkPriceMode(false)" class="bg-slate-200 text-slate-700 px-2.5 py-1.5 rounded-xl font-bold text-[11px]">Hủy</button>
-                        </div>
-                    </div>
-                </div>` : ''}
+
+                ${bk.img ? `<img src="${bk.img}" class="w-full h-24 object-cover rounded-xl border border-slate-200">` : ''}
+
                 ${(bk.roomHistory && bk.roomHistory.length) ? `
-                <div class="bg-purple-50/70 border border-purple-200 rounded-xl p-2 space-y-1 text-[10px]">
+                <div class="bg-purple-50/70 border border-purple-200 rounded-2xl p-2.5 space-y-1 text-[10px]">
                     <span class="font-extrabold text-purple-900 uppercase block">📜 Lưu vết Ở thêm / Chuyển phòng:</span>
                     ${bk.roomHistory.map(h => `
                         <div class="bg-white/90 px-2 py-1 rounded-lg border border-purple-100">
@@ -10520,13 +10622,16 @@
                             <p class="text-slate-600">Lý do: ${h.reason || 'Không'} • <b>${h.by}</b> (${h.at})</p>
                         </div>`).join('')}
                 </div>` : ''}
-                <div class="pt-1.5 border-t space-y-1">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase block">Ghi chú đặt phòng:</label>
+
+                <!-- Ghi chú đặt phòng -->
+                <div class="space-y-1 pt-0.5">
+                    <label class="text-[10px] font-extrabold text-slate-600 uppercase tracking-wide block">GHI CHÚ ĐẶT PHÒNG</label>
                     <div class="flex gap-1.5">
-                        <input id="editBkNoteInp" type="text" value="${(bk.note || '').replace(/"/g, '&quot;')}" class="flex-1 border rounded-xl px-2.5 py-1.5 text-xs bg-slate-50">
-                        <button type="button" onclick="saveBookingNote('${bk.id}')" class="bg-slate-800 text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Lưu</button>
+                        <input id="editBkNoteInp" type="text" value="${(bk.note || '').replace(/"/g, '&quot;')}" placeholder="Nhập ghi chú đặt phòng tại đây..." class="flex-1 border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white placeholder:text-slate-400">
+                        <button type="button" onclick="saveBookingNote('${bk.id}')" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-xl font-bold text-[11px] shrink-0">Lưu</button>
                     </div>
                 </div>
+
             `;
 
             let actionHtml = '';
