@@ -12322,11 +12322,25 @@
 
             const tbody = document.getElementById('purchaseLedgerTbody');
             if (!tbody) return;
+            const _buyRangeMatch = (code) => {
+                const mm = String(code || '').match(/^(?:KPN|PNK)\/(\d+)$/i);
+                return mm && Number(mm[1]) >= 3 && Number(mm[1]) <= 16;
+            };
+            const _buyRangeCnt = (fnbPurchasesList || []).filter(p => _buyRangeMatch(p.docCode)).length
+                + (fnbMovementsList || []).filter(m => _buyRangeMatch(m.docCode)).length;
+            const _buyCleanRowHtml = (isDirectorOnly(getCurrentStaffProfile()) && _buyRangeCnt > 0)
+                ? `<tr class="bg-rose-50 border-b border-rose-300"><td colspan="12" class="p-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap text-[10px] font-bold text-rose-900">
+                        <span>⚠️ Phát hiện ${_buyRangeCnt} dòng/phiếu nhập kho lỗi (KPN/00003–00016).</span>
+                        <button type="button" onclick="deleteKpnRange003to015()" class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🗑️ Xóa KPN/00003–00016</button>
+                    </div>
+                   </td></tr>`
+                : '';
             if (!rows.length) {
                 tbody.innerHTML = `<tr><td colspan="12" class="p-4 text-center text-slate-400 italic">Chưa có dữ liệu mua hàng nhập kho.</td></tr>`;
                 return;
             }
-            tbody.innerHTML = rows.map(p => {
+            tbody.innerHTML = _buyCleanRowHtml + rows.map(p => {
                 const fObj = fnbList.find(f => f.id === p.fnbId);
                 const itemCode = p.itemCode || fObj?.itemCode || '---';
                 const batchCode = p.batchCode || (itemCode !== '---' ? buildBatchCode(itemCode, p.purchaseDate) : '---');
@@ -21758,7 +21772,8 @@ ${detailText}`,
                         const num = Number(mm[1]);
                         return num >= 3 && num <= 16;
                     };
-                    const _kpnDupCount = (fnbMovementsList || []).filter(m => _isKpnRange3to16(m.docCode)).length
+                    const _kpnDupCount = (fnbPurchasesList || []).filter(p => _isKpnRange3to16(p.docCode)).length
+                        + (fnbMovementsList || []).filter(m => _isKpnRange3to16(m.docCode)).length
                         + (fnbLogsList || []).filter(lg => _isKpnRange3to16(lg.docCode)).length;
                     const _kpnCleanHtml = (_canClean && _kpnDupCount > 0)
                         ? `<div class="p-2 mt-1.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
@@ -21847,21 +21862,26 @@ ${detailText}`,
             };
             const movTargets = (fnbMovementsList || []).filter(m => matchCode(m.docCode));
             const logTargets = (fnbLogsList || []).filter(lg => matchCode(lg.docCode));
-            const total = movTargets.length + logTargets.length;
-            if (!total) { toast('✅ Không còn phiếu/nhật ký KPN/PNK 00003–00016 nào!'); return; }
+            const buyTargets = (fnbPurchasesList || []).filter(p => matchCode(p.docCode));
+            const total = movTargets.length + logTargets.length + buyTargets.length;
+            if (!total) { toast('✅ Không còn phiếu/mua hàng/nhật ký KPN/PNK 00003–00016 nào!'); return; }
             openYesNoConfirm(
-                `🗑️ Xóa ${total} phiếu & nhật ký nhập kho lỗi`,
-                `Xác nhận xóa ${movTargets.length} phiếu nhập kho (fnb_movements) và ${logTargets.length} dòng nhật ký (fnb_logs) từ 00003 đến 00016?`,
+                `🗑️ Xóa ${total} bản ghi nhập kho lỗi`,
+                `Xác nhận xóa ${buyTargets.length} dòng mua hàng (fnb_purchases), ${movTargets.length} phiếu nhập kho (fnb_movements) và ${logTargets.length} dòng nhật ký (fnb_logs) từ 00003 đến 00016?`,
                 async () => {
-                    let delMov = 0, delLog = 0;
+                    let delBuy = 0, delMov = 0, delLog = 0;
+                    for (const b of buyTargets) {
+                        try { await deleteDoc(pubDoc('fnb_purchases', b.id)); delBuy++; } catch (e) { console.warn('delBuy:', e); }
+                    }
                     for (const t of movTargets) {
                         try { await deleteDoc(pubDoc('fnb_movements', t.id)); delMov++; } catch (e) { console.warn('delMov:', e); }
                     }
                     for (const lg of logTargets) {
                         try { await deleteDoc(pubDoc('fnb_logs', lg.id)); delLog++; } catch (e) { console.warn('delLog:', e); }
                     }
-                    toast(`✅ Đã xóa ${delMov} phiếu nhập kho & ${delLog} dòng nhật ký (00003–00016)!`);
+                    toast(`✅ Đã xóa ${delBuy} dòng mua hàng, ${delMov} phiếu nhập & ${delLog} dòng nhật ký (00003–00016)!`);
                     if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                    if (typeof renderPurchaseLedgerTable === 'function') renderPurchaseLedgerTable();
                     if (typeof renderInv === 'function') renderInv();
                 }
             );
