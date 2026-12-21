@@ -15315,6 +15315,18 @@
             await updateDoc(pubDoc('staff', staffId), basePayload);
 
             if (needDir2Approval) {
+                const hasPendingSal = (operationsList || []).some(o =>
+                    o.kind === 'approval'
+                    && (o.welfareType === 'staff_salary_change' || o.isStaffSalaryApproval)
+                    && (o.staffId === staffId || o.targetStaffId === staffId)
+                    && !o.done
+                    && o.status !== 'rejected'
+                );
+                if (hasPendingSal) {
+                    toast(`⏳ ${name} đang có yêu cầu đổi lương/phụ cấp chờ duyệt — vui lòng xử lý phiếu cũ trước, không gửi trùng!`);
+                    openStaffDetailModal(staffId, 'profile');
+                    return;
+                }
                 const requesterName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
                 const requesterEmail = (user?.email || '').trim().toLowerCase();
                 const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
@@ -15488,7 +15500,10 @@
                                         <p class="font-extrabold text-[11px] text-amber-950 truncate">${escHtml(dtLabel)}</p>
                                         <p class="text-[10px] text-slate-600">Mã: <b class="font-mono text-indigo-800">${escHtml(d.docCode || 'KQĐ/')}</b> • Hiệu lực: ${escHtml(d.effectiveDate ? fmtVNDate(d.effectiveDate) : (d.createdAtText || '-'))}</p>
                                     </div>
-                                    <span class="shrink-0 text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg">Xem QĐ ›</span>
+                                    <div class="flex items-center gap-1 shrink-0">
+                                        <span class="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg">Xem QĐ ›</span>
+                                        ${isDir ? `<button type="button" onclick="event.stopPropagation(); deleteHrDecisionRecord('${d.id}', '${s.id}')" title="Xóa quyết định trùng" class="text-[10px] font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 px-1.5 py-1 rounded-lg">🗑️</button>` : ''}
+                                    </div>
                                 </div>`;
                             }).join('')
                             : `<p class="text-[11px] text-slate-400 italic">Chưa có quyết định nào đính kèm cho nhân sự này.</p>`;
@@ -21470,6 +21485,10 @@ ${detailText}`,
                 } else if (d.decisionType === 'holiday_price_policy') {
                     const p = d.policy || {};
                     key = `hp|${p.direction}|${p.percent}|${p.startAt}|${p.endAt}|${String(p.content || '').trim()}`;
+                } else if (d.decisionType === 'salary_change') {
+                    key = `sc|${d.targetStaffId || ''}|${Number(d.oldBase || 0)}|${Number(d.newBase || 0)}|${Number(d.oldAllowance || 0)}|${Number(d.newAllowance || 0)}|${d.effectiveDate || ''}`;
+                } else if (d.decisionType === 'new_hire') {
+                    key = `nh|${d.targetStaffId || ''}`;
                 }
                 if (key && seenPayload.has(key)) {
                     dupIds.push(d.id);
@@ -21489,6 +21508,8 @@ ${detailText}`,
             return { dupIds, codeCollisions };
         }
         window.findDuplicateDecisionRecords = findDuplicateDecisionRecords;
+        window.submitNewHireDecisionFromProfile = submitNewHireDecisionFromProfile;
+        window.deleteHrDecisionRecord = deleteHrDecisionRecord;
 
         async function cleanupDuplicateDecisions() {
             const user = getCurrentStaffProfile();
@@ -21944,11 +21965,30 @@ ${detailText}`,
             );
         }
 
+        const _inFlightHireDec = new Set();
         async function submitNewHireDecisionFromProfile(staffId) {
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền phát hành Quyết định tuyển dụng!'); return; }
             const s = (staffList || []).find(x => x.id === staffId);
             if (!s) return;
+            if (_inFlightHireDec.has(staffId)) {
+                toast('⏳ Đang xử lý trình duyệt QĐ Tuyển dụng, vui lòng đợi...');
+                return;
+            }
+            const alreadyIssued = (operationsList || []).some(o => o.kind === 'hr_decision' && o.decisionType === 'new_hire' && (o.targetStaffId === s.id || (s.staffCode && o.targetStaffCode === s.staffCode)));
+            if (alreadyIssued) {
+                toast(`✅ ${s.name} đã có QĐ Tuyển dụng rồi!`);
+                openStaffDetailModal(staffId, 'profile');
+                return;
+            }
+            const alreadyPending = (operationsList || []).some(o => o.kind === 'approval' && o.welfareType === 'new_hire_decision' && o.targetStaffId === s.id && !o.done && o.status !== 'rejected');
+            if (alreadyPending) {
+                toast(`⏳ ${s.name} đã có QĐ Tuyển dụng đang chờ Giám đốc thứ 2 duyệt!`);
+                openStaffDetailModal(staffId, 'profile');
+                return;
+            }
+            _inFlightHireDec.add(staffId);
+            try {
             const requesterName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
             const requesterEmail = (user?.email || '').trim().toLowerCase();
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
@@ -22009,6 +22049,26 @@ ${detailText}`,
             await notifyApprovalSubmitted(user, `📤 Đã trình duyệt QĐ Tuyển dụng (1/2 GĐ): ${s.name}`, `Ngày nhận việc: ${fmtVNDate(s.join || TODAY_STR)} • Lương CB: ${money(s.base ?? 0)} • Chờ Giám đốc thứ 2 duyệt.`);
             toast(`⏳ Đã tự ký 1/2 & trình Giám đốc thứ 2 duyệt phát hành QĐ Tuyển dụng cho ${s.name}!`);
             openStaffDetailModal(staffId, 'profile');
+            } finally {
+                _inFlightHireDec.delete(staffId);
+            }
+        }
+
+        async function deleteHrDecisionRecord(opId, staffId) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền xóa quyết định trùng!'); return; }
+            const d = (operationsList || []).find(x => x.id === opId);
+            if (!d) return;
+            openYesNoConfirm(
+                '🗑️ Xóa quyết định trùng',
+                `Xác nhận xóa tờ ${d.docCode || 'KQĐ/'} (${d.decisionType || ''}) khỏi hồ sơ và quản lý chứng từ?`,
+                async () => {
+                    await deleteDoc(pubDoc('operations', opId));
+                    toast(`🗑️ Đã xóa quyết định ${d.docCode || ''}!`);
+                    if (staffId) openStaffDetailModal(staffId, 'profile');
+                    if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                }
+            );
         }
 
         async function submitManualDecision() {
@@ -22019,6 +22079,18 @@ ${detailText}`,
             const reason = (document.getElementById('manDecReason')?.value || '').trim();
             if (!title) { toast('⚠️ Vui lòng nhập tiêu đề quyết định!'); return false; }
             if (!content) { toast('⚠️ Vui lòng nhập nội dung quyết định!'); return false; }
+            const dupPendingMan = (operationsList || []).some(o =>
+                o.kind === 'approval'
+                && o.welfareType === 'manual_decision'
+                && !o.done && o.status !== 'rejected'
+                && (o.targetStaffId || 'ALL') === targetId
+                && String(o.decisionTitle || '').trim().toLowerCase() === title.toLowerCase()
+                && String(o.decisionContent || '').trim() === content
+            );
+            if (dupPendingMan) {
+                toast('⏳ Quyết định y hệt này đang chờ duyệt — không gửi trùng!');
+                return false;
+            }
             const user = getCurrentStaffProfile();
             const requesterName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
             const requesterEmail = (user?.email || '').trim().toLowerCase();
