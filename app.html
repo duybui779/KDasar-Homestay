@@ -2884,6 +2884,77 @@
             </div>
         </div>
 
+        <!-- MODAL DANH SÁCH ĐẶT PHÒNG TẤT CẢ CÁC THÁNG (MÃ KID) -->
+        <div id="allBookingsKidModal" class="fixed inset-0 bg-slate-950/85 z-[62] hidden flex items-center justify-center p-2 sm:p-4 no-print">
+            <div class="bg-white rounded-3xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-indigo-300 overflow-hidden">
+                <div class="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 text-white flex items-center justify-between shrink-0 gap-2">
+                    <div class="min-w-0">
+                        <h3 class="font-extrabold text-sm sm:text-base uppercase tracking-wide flex items-center gap-1.5">
+                            <i class="fa-solid fa-id-badge text-amber-300"></i>
+                            Danh Sách Đặt Phòng — Tất Cả Các Tháng
+                        </h3>
+                        <p class="text-[10px] sm:text-[11px] text-indigo-100 mt-0.5">Mã KID theo thứ tự đặt phòng • Xanh lá: Hoàn tất • Đỏ: Chưa hoàn tất (kể cả OTA chưa về tiền)</p>
+                    </div>
+                    <button type="button" onclick="closeAllBookingsKidModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+                </div>
+                <div class="p-2.5 sm:p-3 bg-white border-b border-slate-200 shrink-0 space-y-2 text-xs">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[180px]">
+                            <i class="fa-solid fa-magnifying-glass text-slate-400 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="allKidSearchInp" type="text" oninput="renderAllBookingsKidTable()" placeholder="Tìm KID, tên khách, SĐT, phòng, mã OTA, KBL/KPT/KCN..." class="w-full pl-8 pr-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-400">
+                        </div>
+                        <select id="allKidMonthSel" onchange="renderAllBookingsKidTable()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800">
+                            <option value="all">Tất cả các tháng</option>
+                        </select>
+                        <select id="allKidSortSel" onchange="renderAllBookingsKidTable()" class="px-2.5 py-1.5 rounded-xl border border-slate-300 bg-slate-50 text-xs font-bold text-slate-800">
+                            <option value="asc">ID tăng dần (Cũ → Mới)</option>
+                            <option value="desc">ID giảm dần (Mới → Cũ)</option>
+                        </select>
+                        <button type="button" id="btnSyncLegacyKids" onclick="syncLegacyBookingKidsToFirestore(false)" class="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold whitespace-nowrap shadow-xs transition">🔄 Đồng bộ KID cũ</button>
+                    </div>
+                    <div id="allKidStatusPills" class="flex flex-wrap gap-1.5"></div>
+                    <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[10px]"></div>
+                </div>
+                <div class="flex-1 overflow-auto bg-slate-50 p-2 sm:p-3">
+                    <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
+                        <table class="w-full text-[11px] text-left border-collapse min-w-[1020px]">
+                            <thead class="bg-slate-900 text-white text-[10px] uppercase tracking-wider sticky top-0 z-10">
+                                <tr>
+                                    <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap">ID</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Tên Khách</th>
+                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">Ngày Đặt</th>
+                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">Nhận Phòng</th>
+                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">Trả Phòng</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Tiền Cọc / Thu Trước</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[145px]">Trả Phòng (TT)</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Công Nợ</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Hoàn Tất</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allKidTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                    <div id="allKidEmptyNote" class="hidden text-center py-10 text-slate-500 text-xs font-semibold">Không có đơn đặt phòng phù hợp bộ lọc.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MODAL CHI TIẾT 1 ĐƠN KID (ĐẶC BIỆT OTA & ĐỐI CHIẾU CHỨNG TỪ) -->
+        <div id="allBookingsKidDetailModal" class="fixed inset-0 bg-slate-950/85 z-[66] hidden flex items-center justify-center p-3 sm:p-4 no-print">
+            <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] flex flex-col shadow-2xl border border-indigo-200 overflow-hidden">
+                <div class="p-3.5 bg-indigo-900 text-white flex items-center justify-between shrink-0">
+                    <div>
+                        <h4 id="allKidDetailTitle" class="font-extrabold text-sm uppercase">Chi Tiết Đơn Đặt Phòng</h4>
+                        <p id="allKidDetailSub" class="text-[11px] text-indigo-100 mt-0.5"></p>
+                    </div>
+                    <button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
+                </div>
+                <div id="allKidDetailBody" class="p-3.5 overflow-y-auto space-y-2.5 text-xs flex-1 bg-slate-50"></div>
+                <div id="allKidDetailFooter" class="p-3 bg-white border-t border-slate-200 flex flex-wrap gap-2 justify-end shrink-0"></div>
+            </div>
+        </div>
+
+
         <!-- MODAL / TAB CHI TIẾT TRẢ PHÒNG ĐẦY ĐỦ -->
         <div id="checkoutDetailModal" class="fixed inset-0 bg-slate-950/85 z-[64] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
             <div class="bg-white rounded-3xl max-w-xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-500 overflow-hidden my-auto">
@@ -3081,6 +3152,30 @@
                                 <div class="mt-1 flex items-baseline justify-between">
                                     <span id="calTotalDepositReceived" class="text-base sm:text-lg font-extrabold text-emerald-700">0đ</span>
                                     <i class="fa-solid fa-hand-holding-dollar text-emerald-600 text-sm"></i>
+                                </div>
+                            </button>
+                        
+                            <button type="button" onclick="openAllBookingsKidModal()" class="sm:col-span-2 p-3 rounded-xl bg-gradient-to-r from-indigo-50 via-white to-sky-50 hover:from-indigo-100 hover:to-sky-100 border-2 border-indigo-300 text-left transition shadow-xs">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-[11px] font-extrabold text-indigo-950 uppercase tracking-wide flex items-center gap-1.5">
+                                        <i class="fa-solid fa-list-check text-indigo-700"></i>
+                                        Danh Sách Đặt Phòng (Tất Cả Các Tháng)
+                                    </span>
+                                    <span class="text-[10px] font-extrabold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200 shrink-0">Mở bảng KID &raquo;</span>
+                                </div>
+                                <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px]">
+                                    <div class="bg-white rounded-lg px-2 py-1 border border-slate-200 flex items-center justify-between">
+                                        <span class="font-bold text-slate-500">Tổng:</span>
+                                        <b id="calKidTotalCount" class="text-slate-900">0</b>
+                                    </div>
+                                    <div class="bg-emerald-50 rounded-lg px-2 py-1 border border-emerald-200 flex items-center justify-between">
+                                        <span class="font-bold text-emerald-700">Hoàn tất:</span>
+                                        <b id="calKidDoneCount" class="text-emerald-700">0</b>
+                                    </div>
+                                    <div class="bg-rose-50 rounded-lg px-2 py-1 border border-rose-200 flex items-center justify-between">
+                                        <span class="font-bold text-rose-700">Chưa xong:</span>
+                                        <b id="calKidPendingCount" class="text-rose-700">0</b>
+                                    </div>
                                 </div>
                             </button>
                         </div>
@@ -6107,6 +6202,761 @@
             }
         }
 
+
+        // ==================== HỆ THỐNG MÃ ID ĐẶT PHÒNG (KID + MM + DD + STT) ====================
+        window._allocatedBookingKidSeqGuard = window._allocatedBookingKidSeqGuard || 0;
+        let _allKidStatusFilter = 'all';
+
+        function _extractKidSeqNum(kid) {
+            const m = String(kid || '').trim().toUpperCase().match(/^KID\d{4}(\d+)$/);
+            return m ? Number(m[1]) : 0;
+        }
+
+        function _getBookingDatePartMMDD(dateStr) {
+            const s = String(dateStr || '').trim();
+            const mIso = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+            if (mIso) return `${mIso[2]}${mIso[3]}`;
+            const mVn = s.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+            if (mVn) return `${mVn[2]}${mVn[1]}`;
+            const now = new Date();
+            return `${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function _parseBookingCreatedDateStr(bk) {
+            if (!bk) return '';
+            const cIso = String(bk.createdAt || '').trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(cIso)) return cIso.slice(0, 10);
+            const cTxt = String(bk.createdAtText || '').trim();
+            const mVn = cTxt.match(/(\d{2})\/(\d{2})\/(\d{4})/);
+            if (mVn) return `${mVn[3]}-${mVn[2]}-${mVn[1]}`;
+            return String(bk.checkIn || TODAY_STR || '').slice(0, 10);
+        }
+
+        function _parseBookingCreatedMs(bk) {
+            if (!bk) return 0;
+            if (bk.createdAt) {
+                const t = Date.parse(bk.createdAt);
+                if (!Number.isNaN(t)) return t;
+            }
+            const cTxt = String(bk.createdAtText || '').trim();
+            const m = cTxt.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (m) {
+                return new Date(Number(m[6]), Number(m[5]) - 1, Number(m[4]), Number(m[1]), Number(m[2]), Number(m[3] || 0)).getTime();
+            }
+            const m2 = cTxt.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+            if (m2) return new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1])).getTime();
+            if (bk.checkIn) {
+                const t = Date.parse(bk.checkIn);
+                if (!Number.isNaN(t)) return t;
+            }
+            return 0;
+        }
+
+        function _buildDeterministicKidMap() {
+            const map = {};
+            const all = Array.isArray(bookingsList) ? bookingsList : [];
+            // Deduplicate groups by primary key (groupBookingId || id)
+            const units = [];
+            const seen = new Set();
+            let maxExplicit = Number(window._allocatedBookingKidSeqGuard || 0);
+            for (const b of all) {
+                if (!b || b.status === 'cancelled' || b.status === 'web_pending') continue;
+                const exp = _extractKidSeqNum(b.bookingKid);
+                if (exp > maxExplicit) maxExplicit = exp;
+                const key = b.groupBookingId || b.id;
+                if (seen.has(key)) {
+                    if (b.bookingKid && !map[key]) map[key] = b.bookingKid;
+                    continue;
+                }
+                seen.add(key);
+                units.push({ key, bk: b, ms: _parseBookingCreatedMs(b) });
+            }
+            // First assign explicit KIDs
+            for (const u of units) {
+                if (u.bk.bookingKid) map[u.key] = String(u.bk.bookingKid).trim().toUpperCase();
+            }
+            // Backfill missing KIDs chronologically by creation order
+            const missing = units.filter(u => !map[u.key]).sort((a, b) => (a.ms - b.ms) || String(a.key).localeCompare(String(b.key)));
+            let seq = 0;
+            const usedSeqs = new Set(Object.values(map).map(_extractKidSeqNum).filter(n => n > 0));
+            for (const u of missing) {
+                seq++;
+                while (usedSeqs.has(seq)) seq++;
+                usedSeqs.add(seq);
+                const mmdd = _getBookingDatePartMMDD(_parseBookingCreatedDateStr(u.bk));
+                map[u.key] = `KID${mmdd}${String(seq).padStart(2, '0')}`;
+            }
+            return map;
+        }
+
+        function getBookingKid(bk) {
+            if (!bk) return '';
+            if (bk.bookingKid) return String(bk.bookingKid).trim().toUpperCase();
+            const map = _buildDeterministicKidMap();
+            const key = bk.groupBookingId || bk.id;
+            return map[key] || '';
+        }
+        window.getBookingKid = getBookingKid;
+
+        function resolveBookingKidById(bkId) {
+            if (!bkId) return '';
+            const bk = (Array.isArray(bookingsList) ? bookingsList : []).find(b => b.id === bkId || b.groupBookingId === bkId);
+            return bk ? getBookingKid(bk) : '';
+        }
+        window.resolveBookingKidById = resolveBookingKidById;
+
+        function _scanMaxBookingKidSeq() {
+            let max = Number(window._allocatedBookingKidSeqGuard || 0);
+            const all = Array.isArray(bookingsList) ? bookingsList : [];
+            for (const b of all) {
+                const n = _extractKidSeqNum(b.bookingKid);
+                if (n > max) max = n;
+            }
+            // Also count existing distinct active units without bookingKid so new KID stays after existing ones
+            const seen = new Set();
+            let totalUnits = 0;
+            for (const b of all) {
+                if (!b || b.status === 'cancelled' || b.status === 'web_pending') continue;
+                const k = b.groupBookingId || b.id;
+                if (!seen.has(k)) { seen.add(k); totalUnits++; }
+            }
+            return Math.max(max, totalUnits);
+        }
+
+        async function allocateNextBookingKid(dateStr) {
+            const mmdd = _getBookingDatePartMMDD(dateStr || TODAY_STR);
+            const scannedMax = _scanMaxBookingKidSeq();
+            if (!db) {
+                const next = scannedMax + 1;
+                window._allocatedBookingKidSeqGuard = next;
+                return `KID${mmdd}${String(next).padStart(2, '0')}`;
+            }
+            try {
+                const ref = pubDoc('counters', 'booking_kid_seq');
+                const nextNum = await runTransaction(db, async (tx) => {
+                    const snap = await tx.get(ref);
+                    const cur = snap.exists() ? Number((snap.data() || {}).seq || 0) : 0;
+                    const next = Math.max(cur, scannedMax) + 1;
+                    tx.set(ref, { seq: next, updatedAt: new Date().toISOString() }, { merge: true });
+                    return next;
+                });
+                window._allocatedBookingKidSeqGuard = Math.max(Number(window._allocatedBookingKidSeqGuard || 0), nextNum);
+                return `KID${mmdd}${String(nextNum).padStart(2, '0')}`;
+            } catch (e) {
+                console.warn('allocateNextBookingKid fallback:', e?.message || e);
+                const next = scannedMax + 1;
+                window._allocatedBookingKidSeqGuard = next;
+                return `KID${mmdd}${String(next).padStart(2, '0')}`;
+            }
+        }
+        window.allocateNextBookingKid = allocateNextBookingKid;
+
+        function _isBookingOtaSource(bk) {
+            if (!bk) return false;
+            if (bk.isOta) return true;
+            const s = String(bk.source || '').toLowerCase();
+            return s.includes('agoda') || s.includes('booking') || s.includes('traveloka') || s.includes('airbnb') || s.includes('expedia') || s.includes('ota') || s.includes('trip.com');
+        }
+
+        function _buildBookingKidRecords() {
+            const allBks = Array.isArray(bookingsList) ? bookingsList : [];
+            const allOps = Array.isArray(operationsList) ? operationsList : [];
+            const allLed = Array.isArray(ledgerList) ? ledgerList : [];
+            const kidMap = _buildDeterministicKidMap();
+
+            // Group bookings by groupBookingId || id
+            const groupMap = new Map();
+            for (const b of allBks) {
+                if (!b || b.status === 'cancelled' || b.status === 'web_pending') continue;
+                const key = b.groupBookingId || b.id;
+                if (!groupMap.has(key)) groupMap.set(key, []);
+                groupMap.get(key).push(b);
+            }
+
+            const records = [];
+            for (const [key, bks] of groupMap.entries()) {
+                bks.sort((a, b) => (a.id === key ? -1 : b.id === key ? 1 : String(a.roomId || '').localeCompare(String(b.roomId || ''), undefined, { numeric: true })));
+                const primary = bks[0];
+                const kid = kidMap[key] || getBookingKid(primary);
+                const kidSeq = _extractKidSeqNum(kid);
+                const bkIds = new Set(bks.map(x => x.id));
+                const roomNames = bks.map(x => x.roomId === 'FULL' ? (configState.fullHomeName || 'Full Home') : getRoomDisplayName(x.roomId, false));
+                const roomLabel = bks.length > 1 ? `Nhóm ${roomNames.join(', ')}` : roomNames[0];
+                const isOta = bks.some(_isBookingOtaSource);
+                const nights = calcNights(primary.checkIn, primary.checkOut);
+                const bookDate = _parseBookingCreatedDateStr(primary);
+
+                // Compute room/service totals
+                let baseRoomCost = 0;
+                let otaDiscount = 0, otaCommission = 0, otaTax = 0, otaWithholdingTax = 0;
+                let depRaw = 0, prepaidRaw = 0, discRaw = 0, fnbRaw = 0;
+                for (const b of bks) {
+                    const unit = Number(b.customPrice || b.defaultPrice || getDefaultRoomUnitPrice(b.roomId, b.isFullHome));
+                    baseRoomCost += unit * calcNights(b.checkIn, b.checkOut);
+                    otaDiscount += Number(b.otaDiscount || 0);
+                    otaCommission += Number(b.otaCommission || 0);
+                    otaTax += Number(b.otaTax || 0);
+                    otaWithholdingTax += Number(b.otaWithholdingTax || 0);
+                    depRaw += Number(b.dep || 0);
+                    prepaidRaw += Number(b.prepaid || 0);
+                    discRaw += Number(b.disc || 0);
+                    if (Array.isArray(b.orders)) {
+                        fnbRaw += b.orders.reduce((s, o) => s + (Number(o.price || 0) * Number(o.qty || 1)), 0);
+                    }
+                }
+                const otaNetExpected = isOta ? Math.max(0, baseRoomCost - otaDiscount - otaCommission - otaTax - otaWithholdingTax) : 0;
+
+                const normGuest = (s) => stripVietnameseAccents(String(s || '').toLowerCase()).replace(/[^a-z0-9]/g, '');
+                const pGuestNorm = normGuest(primary.guest);
+                const depRefCodes = new Set(bks.map(b => String(b.depositReceiptCode || '').trim()).filter(Boolean));
+                const otaCodesSet = new Set(bks.map(b => String(b.otaCode || '').trim()).filter(Boolean));
+
+                // Gather linked KBL receipts (exact bkId/bookingKid + legacy depositReceiptCode or guestName+checkIn)
+                const kblDocs = allOps.filter(o => {
+                    if (!o || o.kind !== 'receipt_kbl') return false;
+                    if (o.bkId && bkIds.has(o.bkId)) return true;
+                    if (kid && o.bookingKid && String(o.bookingKid).toUpperCase() === kid) return true;
+                    if (o.docCode && depRefCodes.has(String(o.docCode).trim())) return true;
+                    if (!o.bkId && pGuestNorm && primary.checkIn && o.checkIn === primary.checkIn && normGuest(o.guestName) === pGuestNorm) return true;
+                    return false;
+                });
+                const kblCodesSet = new Set([...depRefCodes, ...kblDocs.map(k => String(k.docCode || '').trim()).filter(Boolean)]);
+                const kblLinkedKptCodes = new Set(kblDocs.map(k => String(k.linkedKptCode || '').trim()).filter(Boolean));
+                const depKbls = kblDocs.filter(o => o.receiptType === 'deposit' || o.receiptType === 'prepaid' || depRefCodes.has(String(o.docCode || '').trim()));
+                const coKbls = kblDocs.filter(o => (o.receiptType === 'checkout' || o.receiptType === 'checkout_ota' || o.receiptType === 'payment') && !depRefCodes.has(String(o.docCode || '').trim()));
+
+                // Gather linked debt (KCN) records (exact bkId/bookingKid + legacy otaCode or guestName+checkIn)
+                const debtDocs = allOps.filter(o => {
+                    if (!o || o.kind !== 'debt' || o.debtType === 'supplier') return false;
+                    if (o.bkId && bkIds.has(o.bkId)) return true;
+                    if (kid && o.bookingKid && String(o.bookingKid).toUpperCase() === kid) return true;
+                    if (o.otaCode && otaCodesSet.has(String(o.otaCode).trim())) return true;
+                    if (!o.bkId && pGuestNorm && primary.checkIn && o.checkIn === primary.checkIn && normGuest(o.guestName || o.guest) === pGuestNorm) return true;
+                    return false;
+                });
+                const debtIds = new Set(debtDocs.map(d => d.id));
+                const debtCodesSet = new Set(debtDocs.map(d => String(d.docCode || '').trim()).filter(Boolean));
+
+                // Gather linked ledger KPT entries (exact refs + legacy refReceiptCode/refDebtCode/desc match)
+                const kptDocs = allLed.filter(l => {
+                    if (!l || l.type !== 'IN') return false;
+                    if (l.refType === 'booking' && bkIds.has(l.refId)) return true;
+                    if (l.refType === 'debt' && debtIds.has(l.refId)) return true;
+                    if (kid && l.bookingKid && String(l.bookingKid).toUpperCase() === kid) return true;
+                    if (l.docCode && kblLinkedKptCodes.has(String(l.docCode).trim())) return true;
+                    if (l.refReceiptCode && kblCodesSet.has(String(l.refReceiptCode).trim())) return true;
+                    if (l.refDebtCode && debtCodesSet.has(String(l.refDebtCode).trim())) return true;
+                    const descStr = String(l.desc || '');
+                    for (const kc of kblCodesSet) { if (kc && descStr.includes(kc)) return true; }
+                    for (const dc of debtCodesSet) { if (dc && descStr.includes(dc)) return true; }
+                    return false;
+                });
+
+                const depKpts = kptDocs.filter(l => {
+                    const c = String(l.cat || '').toLowerCase();
+                    return c.includes('cọc') || c.includes('thu trước') || c.includes('nhận phòng') || depKbls.some(k => k.linkedKptCode === l.docCode);
+                });
+                const coKpts = kptDocs.filter(l => {
+                    const c = String(l.cat || '').toLowerCase();
+                    return (c.includes('trả phòng') && !c.includes('thu trước')) || c.includes('dịch vụ tại quầy') || coKbls.some(k => k.linkedKptCode === l.docCode);
+                });
+                const debtKpts = kptDocs.filter(l => l.refType === 'debt' && debtIds.has(l.refId));
+
+                // Also pull depositReceiptCode if KBL doc isn't synced yet
+                const depCodesArr = [];
+                for (const k of depKbls) depCodesArr.push({ code: k.docCode, type: 'kbl', id: k.id });
+                for (const b of bks) {
+                    if (b.depositReceiptCode && !depKbls.some(k => k.docCode === b.depositReceiptCode)) {
+                        const foundKbl = allOps.find(o => o && o.kind === 'receipt_kbl' && o.docCode === b.depositReceiptCode);
+                        depCodesArr.push({ code: b.depositReceiptCode, type: 'kbl', id: foundKbl?.id || '' });
+                    }
+                }
+                for (const l of depKpts) depCodesArr.push({ code: l.docCode, type: 'kpt', id: l.id });
+                const depAttachments = _uniqueDocAttachments(depCodesArr);
+
+                const coCodesSet = [];
+                for (const k of coKbls) coCodesSet.push({ code: k.docCode, type: 'kbl', id: k.id });
+                for (const l of coKpts) coCodesSet.push({ code: l.docCode, type: 'kpt', id: l.id });
+                const coAttachments = _uniqueDocAttachments(coCodesSet);
+
+                // Compute displayed amounts
+                const depositTotalDirect = depRaw + prepaidRaw;
+                const depositTotalFromKbl = depKbls.reduce((s, k) => s + Number(k.amt || 0), 0);
+                const depositDisplayAmt = isOta
+                    ? (depositTotalDirect > 0 ? depositTotalDirect : 0)
+                    : Math.max(depositTotalDirect, depositTotalFromKbl);
+
+                const checkoutAmtFromKbl = coKbls.reduce((s, k) => s + Number(k.amt || 0), 0);
+                const checkoutAmtFromKpt = coKpts.reduce((s, l) => s + Number(l.amt || 0), 0);
+                const checkoutPaidAmt = Math.max(checkoutAmtFromKbl, checkoutAmtFromKpt);
+
+                const totalDebtAmt = debtDocs.reduce((s, d) => s + Number(d.amt || 0), 0);
+                const unpaidDebtAmt = debtDocs.filter(d => !d.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
+                const hasUnpaidDebt = unpaidDebtAmt > 0;
+                const allDebtsPaid = debtDocs.length > 0 && debtDocs.every(d => !!d.paid);
+                const isCheckedOut = bks.every(b => b.status === 'checked_out');
+
+                // For OTA bookings not yet checked out, show expected OTA net as ghi nợ (unless already paid)
+                const effectiveDebtAmt = debtDocs.length > 0 ? totalDebtAmt : (isOta ? otaNetExpected : 0);
+                const debtIsPaid = debtDocs.length > 0 ? allDebtsPaid : false;
+
+                // Determine Hoàn tất:
+                // - Direct: checked out AND no unpaid debt
+                // - OTA: checked out AND (if expected net > 0 -> must have paid OTA debt record!)
+                let isComplete = false;
+                if (isCheckedOut) {
+                    if (hasUnpaidDebt) {
+                        isComplete = false;
+                    } else if (isOta && otaNetExpected > 0) {
+                        isComplete = debtDocs.some(d => d.debtType === 'ota' && d.paid);
+                    } else {
+                        isComplete = true;
+                    }
+                }
+
+                records.push({
+                    key,
+                    kid,
+                    kidSeq,
+                    primary,
+                    bks,
+                    roomLabel,
+                    guest: primary.guest || 'Khách',
+                    phone: primary.phone || '',
+                    source: primary.source || 'Trực tiếp',
+                    otaCode: primary.otaCode || '',
+                    isOta,
+                    bookDate,
+                    checkIn: primary.checkIn || '',
+                    checkOut: primary.checkOut || '',
+                    nights,
+                    status: isCheckedOut ? 'checked_out' : (bks.some(b => b.status === 'checked_in') ? 'checked_in' : 'booked'),
+                    baseRoomCost,
+                    otaDiscount,
+                    otaCommission,
+                    otaTax,
+                    otaWithholdingTax,
+                    otaNetExpected,
+                    depRaw,
+                    prepaidRaw,
+                    discRaw,
+                    fnbRaw,
+                    depositDisplayAmt,
+                    depAttachments,
+                    checkoutPaidAmt,
+                    coAttachments,
+                    debtDocs,
+                    debtKpts,
+                    effectiveDebtAmt,
+                    hasUnpaidDebt,
+                    debtIsPaid,
+                    unpaidDebtAmt,
+                    isComplete
+                });
+            }
+            return records;
+        }
+
+        function _uniqueDocAttachments(arr) {
+            const seen = new Set();
+            const out = [];
+            for (const item of arr) {
+                if (!item || !item.code) continue;
+                const k = `${item.type}:${item.code}`;
+                if (seen.has(k)) continue;
+                seen.add(k);
+                out.push(item);
+            }
+            return out;
+        }
+
+        function _renderDocChipHtml(att) {
+            if (!att || !att.code) return '';
+            const safeCode = escHtml(att.code);
+            if (att.type === 'kbl' && att.id) {
+                return `<button type="button" onclick="event.stopPropagation();openArchiveDocument('KBL', '${att.id}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-800 font-mono text-[9px] font-bold">${safeCode}</button>`;
+            }
+            if (att.type === 'kcn' && att.id) {
+                return `<button type="button" onclick="event.stopPropagation();openDebtInvoiceModal('${att.id}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 font-mono text-[9px] font-bold">${safeCode}</button>`;
+            }
+            if (att.type === 'kpt' && att.id) {
+                return `<button type="button" onclick="event.stopPropagation();openArchiveDocument('KPT', '${att.id}')" class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-mono text-[9px] font-bold">${safeCode}</button>`;
+            }
+            return `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[9px] font-bold">${safeCode}</span>`;
+        }
+
+        function updateCalendarKidCardStats() {
+            const totEl = document.getElementById('calKidTotalCount');
+            const doneEl = document.getElementById('calKidDoneCount');
+            const pendEl = document.getElementById('calKidPendingCount');
+            if (!totEl && !doneEl && !pendEl) return;
+            const recs = _buildBookingKidRecords();
+            const done = recs.filter(r => r.isComplete).length;
+            const pend = recs.length - done;
+            if (totEl) totEl.innerText = recs.length;
+            if (doneEl) doneEl.innerText = done;
+            if (pendEl) pendEl.innerText = pend;
+        }
+        window.updateCalendarKidCardStats = updateCalendarKidCardStats;
+
+        let _isSyncingLegacyKids = false;
+        let _didAutoSyncLegacyKids = false;
+        async function syncLegacyBookingKidsToFirestore(silent = false) {
+            if (!db || _isSyncingLegacyKids) return;
+            _isSyncingLegacyKids = true;
+            const btn = document.getElementById('btnSyncLegacyKids');
+            const origText = btn ? btn.innerText : '';
+            if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang đồng bộ...'; }
+            try {
+                const kidMap = _buildDeterministicKidMap();
+                const allBks = Array.isArray(bookingsList) ? bookingsList : [];
+                let bkUpdated = 0, opsUpdated = 0, ledUpdated = 0;
+                let maxSeq = 0;
+
+                // 1. Update bookings missing bookingKid
+                for (const b of allBks) {
+                    if (!b || b.status === 'cancelled' || b.status === 'web_pending') continue;
+                    const key = b.groupBookingId || b.id;
+                    const targetKid = String(b.bookingKid || kidMap[key] || '').trim().toUpperCase();
+                    if (!targetKid) continue;
+                    const seqN = _extractKidSeqNum(targetKid);
+                    if (seqN > maxSeq) maxSeq = seqN;
+                    if (!b.bookingKid || String(b.bookingKid).toUpperCase() !== targetKid) {
+                        await updateDoc(pubDoc('bookings', b.id), { bookingKid: targetKid });
+                        b.bookingKid = targetKid;
+                        bkUpdated++;
+                    }
+                }
+
+                // 2. Sync counter so future bookings keep monotonic sequence
+                if (maxSeq > 0) {
+                    const cRef = pubDoc('counters', 'booking_kid_seq');
+                    await runTransaction(db, async (tx) => {
+                        const snap = await tx.get(cRef);
+                        const cur = snap.exists() ? Number((snap.data() || {}).seq || 0) : 0;
+                        if (maxSeq > cur) {
+                            tx.set(cRef, { seq: maxSeq, updatedAt: new Date().toISOString() }, { merge: true });
+                        }
+                    });
+                    window._allocatedBookingKidSeqGuard = Math.max(Number(window._allocatedBookingKidSeqGuard || 0), maxSeq);
+                }
+
+                // 3. Build records with smart legacy matching to propagate KID onto existing KBL / KCN / KPT docs
+                const recs = _buildBookingKidRecords();
+                const updatedOpIds = new Set();
+                const updatedLedIds = new Set();
+                for (const r of recs) {
+                    if (!r.kid) continue;
+                    // KBL receipts
+                    const kblIdsToSync = new Set(r.depAttachments.filter(a => a.type === 'kbl' && a.id).map(a => a.id));
+                    for (const a of r.coAttachments) { if (a.type === 'kbl' && a.id) kblIdsToSync.add(a.id); }
+                    for (const oid of kblIdsToSync) {
+                        if (updatedOpIds.has(oid)) continue;
+                        const o = operationsList.find(x => x && x.id === oid);
+                        if (o && !o.bookingKid) {
+                            await updateDoc(pubDoc('operations', oid), { bookingKid: r.kid });
+                            o.bookingKid = r.kid;
+                            updatedOpIds.add(oid);
+                            opsUpdated++;
+                        }
+                    }
+                    // Debt (KCN) docs
+                    for (const d of r.debtDocs) {
+                        if (!d || updatedOpIds.has(d.id)) continue;
+                        if (!d.bookingKid) {
+                            await updateDoc(pubDoc('operations', d.id), { bookingKid: r.kid });
+                            d.bookingKid = r.kid;
+                            updatedOpIds.add(d.id);
+                            opsUpdated++;
+                        }
+                    }
+                    // Ledger (KPT) docs
+                    const ledIdsToSync = new Set([
+                        ...r.depAttachments.filter(a => a.type === 'kpt' && a.id).map(a => a.id),
+                        ...r.coAttachments.filter(a => a.type === 'kpt' && a.id).map(a => a.id),
+                        ...r.debtKpts.map(k => k.id).filter(Boolean)
+                    ]);
+                    for (const lid of ledIdsToSync) {
+                        if (updatedLedIds.has(lid)) continue;
+                        const l = ledgerList.find(x => x && x.id === lid);
+                        if (l && !l.bookingKid) {
+                            await updateDoc(pubDoc('ledger', lid), { bookingKid: r.kid });
+                            l.bookingKid = r.kid;
+                            updatedLedIds.add(lid);
+                            ledUpdated++;
+                        }
+                    }
+                }
+
+                updateCalendarKidCardStats();
+                renderAllBookingsKidTable();
+                if (!silent) {
+                    if (bkUpdated + opsUpdated + ledUpdated === 0) {
+                        toast('✅ Tất cả đơn cũ, biên lai và công nợ đều đã được đồng bộ mã KID!');
+                    } else {
+                        toast(`✅ Đã đồng bộ KID: ${bkUpdated} đơn phòng, ${opsUpdated} biên lai/công nợ, ${ledUpdated} phiếu thu!`);
+                    }
+                }
+            } catch (e) {
+                console.warn('syncLegacyBookingKidsToFirestore error:', e);
+                if (!silent) toast('⚠️ Lỗi đồng bộ KID dữ liệu cũ: ' + (e?.message || e));
+            } finally {
+                _isSyncingLegacyKids = false;
+                if (btn) { btn.disabled = false; btn.innerText = origText || '🔄 Đồng bộ KID cũ'; }
+            }
+        }
+        window.syncLegacyBookingKidsToFirestore = syncLegacyBookingKidsToFirestore;
+
+        function openAllBookingsKidModal() {
+            _allKidStatusFilter = 'all';
+            if (!_didAutoSyncLegacyKids && db) {
+                const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
+                const needsSync = (Array.isArray(bookingsList) ? bookingsList : []).some(b => b && b.status !== 'cancelled' && b.status !== 'web_pending' && !b.bookingKid);
+                if (needsSync && (!user || isDirectorOnly(user))) {
+                    _didAutoSyncLegacyKids = true;
+                    setTimeout(() => { syncLegacyBookingKidsToFirestore(true); }, 300);
+                }
+            }
+            const sel = document.getElementById('allKidMonthSel');
+            if (sel) {
+                const recs = _buildBookingKidRecords();
+                const months = new Set();
+                for (const r of recs) {
+                    if (r.checkIn && r.checkIn.length >= 7) months.add(r.checkIn.slice(0, 7));
+                }
+                const sorted = Array.from(months).sort().reverse();
+                sel.innerHTML = `<option value="all">Tất cả các tháng (${recs.length})</option>` +
+                    sorted.map(ym => {
+                        const [y, m] = ym.split('-');
+                        const cnt = recs.filter(r => r.checkIn && r.checkIn.startsWith(ym)).length;
+                        return `<option value="${ym}">Tháng ${m}/${y} (${cnt})</option>`;
+                    }).join('');
+            }
+            renderAllBookingsKidTable();
+            document.getElementById('allBookingsKidModal')?.classList.remove('hidden');
+        }
+        window.openAllBookingsKidModal = openAllBookingsKidModal;
+
+        function closeAllBookingsKidModal() {
+            document.getElementById('allBookingsKidModal')?.classList.add('hidden');
+        }
+        window.closeAllBookingsKidModal = closeAllBookingsKidModal;
+
+        function setAllKidStatusFilter(f) {
+            _allKidStatusFilter = f;
+            renderAllBookingsKidTable();
+        }
+        window.setAllKidStatusFilter = setAllKidStatusFilter;
+
+        function renderAllBookingsKidTable() {
+            const recs = _buildBookingKidRecords();
+            const q = String(document.getElementById('allKidSearchInp')?.value || '').trim().toLowerCase();
+            const ymFilter = document.getElementById('allKidMonthSel')?.value || 'all';
+            const sortDir = document.getElementById('allKidSortSel')?.value || 'asc';
+
+            const byMonth = ymFilter === 'all' ? recs : recs.filter(r => (r.checkIn && r.checkIn.startsWith(ymFilter)) || (r.checkOut && r.checkOut.startsWith(ymFilter)));
+            const cntAll = byMonth.length;
+            const cntDone = byMonth.filter(r => r.isComplete).length;
+            const cntPend = cntAll - cntDone;
+            const cntOta = byMonth.filter(r => r.isOta).length;
+            const cntDebt = byMonth.filter(r => r.hasUnpaidDebt || (r.isOta && r.effectiveDebtAmt > 0 && !r.debtIsPaid)).length;
+
+            const pillsEl = document.getElementById('allKidStatusPills');
+            if (pillsEl) {
+                const mk = (key, label, activeCls) => {
+                    const act = _allKidStatusFilter === key;
+                    return `<button type="button" onclick="setAllKidStatusFilter('${key}')" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border transition ${act ? activeCls : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${label}</button>`;
+                };
+                pillsEl.innerHTML = [
+                    mk('all', `Tất cả (${cntAll})`, 'bg-slate-900 text-white border-slate-900'),
+                    mk('done', `🟢 Hoàn tất (${cntDone})`, 'bg-emerald-600 text-white border-emerald-600'),
+                    mk('pending', `🔴 Chưa hoàn tất (${cntPend})`, 'bg-rose-600 text-white border-rose-600'),
+                    mk('ota', `🌐 OTA (${cntOta})`, 'bg-purple-600 text-white border-purple-600'),
+                    mk('debt', `⚠️ Chưa thu công nợ (${cntDebt})`, 'bg-amber-600 text-white border-amber-600')
+                ].join('');
+            }
+
+            let list = byMonth.filter(r => {
+                if (_allKidStatusFilter === 'done' && !r.isComplete) return false;
+                if (_allKidStatusFilter === 'pending' && r.isComplete) return false;
+                if (_allKidStatusFilter === 'ota' && !r.isOta) return false;
+                if (_allKidStatusFilter === 'debt' && !(r.hasUnpaidDebt || (r.isOta && r.effectiveDebtAmt > 0 && !r.debtIsPaid))) return false;
+                if (q) {
+                    const docCodes = [
+                        ...r.depAttachments.map(a => a.code),
+                        ...r.coAttachments.map(a => a.code),
+                        ...r.debtDocs.map(d => d.docCode || ''),
+                        ...r.debtKpts.map(k => k.docCode || '')
+                    ].join(' ');
+                    const hay = `${r.kid} ${r.guest} ${r.phone} ${r.roomLabel} ${r.source} ${r.otaCode} ${docCodes}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            list.sort((a, b) => sortDir === 'desc' ? (b.kidSeq - a.kidSeq) : (a.kidSeq - b.kidSeq));
+
+            // KPI strip
+            const sumDep = list.reduce((s, r) => s + r.depositDisplayAmt, 0);
+            const sumCo = list.reduce((s, r) => s + r.checkoutPaidAmt, 0);
+            const sumDebtUnpaid = list.reduce((s, r) => s + (r.debtIsPaid ? 0 : (r.hasUnpaidDebt ? r.unpaidDebtAmt : (r.isOta ? r.effectiveDebtAmt : 0))), 0);
+            const kpiEl = document.getElementById('allKidKpiStrip');
+            if (kpiEl) {
+                kpiEl.innerHTML = `
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5"><span class="text-slate-500 block">Hiển thị</span><b class="text-slate-900">${list.length} đơn</b></div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5"><span class="text-emerald-700 block">Cọc / Thu trước</span><b class="text-emerald-800">${money(sumDep)}</b></div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-xl px-2 py-1.5"><span class="text-sky-700 block">Thu trả phòng</span><b class="text-sky-800">${money(sumCo)}</b></div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-xl px-2 py-1.5"><span class="text-rose-700 block">Công nợ chưa thu</span><b class="text-rose-800">${money(sumDebtUnpaid)}</b></div>
+                    <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-2 py-1.5"><span class="text-indigo-700 block">Hoàn tất</span><b class="text-emerald-700">${list.filter(x => x.isComplete).length}</b> / <b class="text-rose-700">${list.filter(x => !x.isComplete).length} chưa xong</b></div>
+                `;
+            }
+
+            const tbody = document.getElementById('allKidTableBody');
+            const emptyEl = document.getElementById('allKidEmptyNote');
+            if (!tbody) return;
+            if (!list.length) {
+                tbody.innerHTML = '';
+                emptyEl?.classList.remove('hidden');
+                return;
+            }
+            emptyEl?.classList.add('hidden');
+
+            tbody.innerHTML = list.map(r => {
+                const kidColor = r.isComplete ? 'text-emerald-700' : 'text-rose-700';
+                const rowBg = r.isComplete ? 'bg-emerald-50/25 hover:bg-emerald-50/60' : 'bg-white hover:bg-rose-50/40';
+
+                // Tiền cọc cell
+                let depHtml = '';
+                if (r.isOta) {
+                    const realGot = r.depositDisplayAmt;
+                    depHtml = `
+                        <div class="font-extrabold ${realGot > 0 ? 'text-emerald-700' : 'text-rose-700'}">${realGot > 0 ? money(realGot) : '0đ'} ${realGot === 0 && !r.debtIsPaid ? '<span class="text-[9px] font-extrabold text-amber-700">(Ghi nợ)</span>' : ''}</div>
+                        <div class="text-[9px] text-purple-700 font-semibold">Phiếu OTA: ${money(r.otaNetExpected || r.baseRoomCost)}</div>
+                    `;
+                } else {
+                    depHtml = `<div class="font-extrabold text-slate-900">${r.depositDisplayAmt > 0 ? money(r.depositDisplayAmt) : '0đ'}</div>`;
+                }
+                if (r.depAttachments.length) {
+                    depHtml += `<div class="flex flex-wrap gap-1 mt-1">${r.depAttachments.map(_renderDocChipHtml).join('')}</div>`;
+                }
+
+                // Trả phòng cell
+                let coHtml = `<div class="font-extrabold ${r.checkoutPaidAmt > 0 ? 'text-sky-800' : 'text-slate-500'}">${r.checkoutPaidAmt > 0 ? money(r.checkoutPaidAmt) : '0đ'}</div>`;
+                if (r.isOta && r.checkoutPaidAmt > 0) {
+                    coHtml += `<div class="text-[9px] text-sky-700">Thu dịch vụ/nước tại quầy</div>`;
+                }
+                if (r.coAttachments.length) {
+                    coHtml += `<div class="flex flex-wrap gap-1 mt-1">${r.coAttachments.map(_renderDocChipHtml).join('')}</div>`;
+                }
+
+                // Công nợ cell
+                let debtHtml = `<span class="text-slate-400">0đ</span>`;
+                if (r.effectiveDebtAmt > 0) {
+                    if (r.debtIsPaid) {
+                        debtHtml = `<div class="font-extrabold text-emerald-700">${money(r.effectiveDebtAmt)}</div><div class="text-[9px] font-bold text-emerald-700">Đã thu về</div>`;
+                    } else {
+                        debtHtml = `<div class="font-extrabold text-rose-700">${money(r.effectiveDebtAmt)} <span class="text-[9px] font-extrabold">(Ghi nợ)</span></div>`;
+                        if (r.isOta) debtHtml += `<div class="text-[9px] text-purple-700">Thực nhận ${escHtml(r.source)}</div>`;
+                    }
+                    const dChips = [
+                        ...r.debtDocs.map(d => ({ code: d.docCode || 'KCN', type: 'kcn', id: d.id })),
+                        ...r.debtKpts.map(k => ({ code: k.docCode, type: 'kpt', id: k.id }))
+                    ];
+                    if (dChips.length) {
+                        debtHtml += `<div class="flex flex-wrap gap-1 mt-1">${_uniqueDocAttachments(dChips).map(_renderDocChipHtml).join('')}</div>`;
+                    }
+                }
+
+                const statusBadge = r.isComplete
+                    ? `<span class="inline-block px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] whitespace-nowrap">Hoàn tất</span>`
+                    : `<span class="inline-block px-2 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px] whitespace-nowrap">Chưa hoàn tất</span>`;
+
+                return `
+                    <tr onclick="openAllBookingsKidDetail('${escHtml(r.key)}')" class="${rowBg} cursor-pointer transition align-top">
+                        <td class="px-2.5 py-2.5 whitespace-nowrap">
+                            <span class="font-mono font-extrabold text-[11px] ${kidColor}">${escHtml(r.kid)}</span>
+                        </td>
+                        <td class="px-2.5 py-2.5">
+                            <div class="font-extrabold text-slate-900 leading-tight">${escHtml(r.guest)}</div>
+                            <div class="text-[10px] text-slate-600 mt-0.5">${escHtml(r.roomLabel)}</div>
+                            <div class="flex flex-wrap items-center gap-1 mt-0.5">
+                                <span class="px-1.5 py-0.2 rounded text-[9px] font-bold ${r.isOta ? 'bg-purple-100 text-purple-800 border border-purple-200' : 'bg-slate-100 text-slate-700'}">${escHtml(r.source)}</span>
+                                ${r.otaCode ? `<span class="text-[9px] font-mono text-purple-700">#${escHtml(r.otaCode)}</span>` : ''}
+                            </div>
+                        </td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap text-slate-700">${r.bookDate ? fmtVNDate(r.bookDate) : '-'}</td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap font-bold text-slate-800">${r.checkIn ? fmtVNDate(r.checkIn) : '-'}</td>
+                        <td class="px-2 py-2.5 text-center whitespace-nowrap font-bold text-slate-800">${r.checkOut ? fmtVNDate(r.checkOut) : '-'}</td>
+                        <td class="px-2.5 py-2.5">${depHtml}</td>
+                        <td class="px-2.5 py-2.5">${coHtml}</td>
+                        <td class="px-2.5 py-2.5">${debtHtml}</td>
+                        <td class="px-2.5 py-2.5 text-center">${statusBadge}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        window.renderAllBookingsKidTable = renderAllBookingsKidTable;
+
+        function openAllBookingsKidDetail(groupKey) {
+            const recs = _buildBookingKidRecords();
+            const r = recs.find(x => x.key === groupKey);
+            if (!r) return;
+            const titleEl = document.getElementById('allKidDetailTitle');
+            const subEl = document.getElementById('allKidDetailSub');
+            const bodyEl = document.getElementById('allKidDetailBody');
+            const footEl = document.getElementById('allKidDetailFooter');
+
+            if (titleEl) titleEl.innerHTML = `<span class="font-mono">${escHtml(r.kid)}</span> — ${escHtml(r.guest)}`;
+            if (subEl) subEl.innerText = `${r.roomLabel} • ${r.source}${r.otaCode ? ' #' + r.otaCode : ''} • ${r.isComplete ? 'Hoàn tất' : 'Chưa hoàn tất'}`;
+
+            const statusCls = r.isComplete ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : 'text-rose-700 bg-rose-50 border-rose-200';
+            if (bodyEl) {
+                bodyEl.innerHTML = `
+                    <div class="p-2.5 rounded-xl border ${statusCls} flex items-center justify-between font-extrabold">
+                        <span>Trạng thái đơn (${escHtml(r.kid)}):</span>
+                        <span>${r.isComplete ? '🟢 Hoàn tất' : '🔴 Chưa hoàn tất'}</span>
+                    </div>
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                        <p><b>Khách hàng:</b> ${escHtml(r.guest)}${r.phone ? ` • ${escHtml(r.phone)}` : ''}</p>
+                        <p><b>Phòng:</b> ${escHtml(r.roomLabel)} (${r.nights} đêm)</p>
+                        <p><b>Ngày đặt:</b> ${r.bookDate ? fmtVNDate(r.bookDate) : '-'} • <b>Nhận:</b> ${fmtVNDate(r.checkIn)} • <b>Trả:</b> ${fmtVNDate(r.checkOut)}</p>
+                        <p><b>Nguồn:</b> ${escHtml(r.source)}${r.otaCode ? ` (#${escHtml(r.otaCode)})` : ''}</p>
+                    </div>
+                    ${r.isOta ? `
+                    <div class="p-3 rounded-xl bg-purple-50 border border-purple-200 space-y-1">
+                        <p class="font-extrabold text-purple-900 uppercase text-[10px]">Chi tiết phiếu đặt OTA (${escHtml(r.source)})</p>
+                        <div class="flex justify-between"><span>Giá phòng gốc:</span><b>${money(r.baseRoomCost)}</b></div>
+                        ${r.otaDiscount ? `<div class="flex justify-between text-rose-700"><span>Giảm giá OTA:</span><b>-${money(r.otaDiscount)}</b></div>` : ''}
+                        ${r.otaCommission ? `<div class="flex justify-between text-rose-700"><span>Hoa hồng OTA:</span><b>-${money(r.otaCommission)}</b></div>` : ''}
+                        ${r.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA:</span><b>-${money(r.otaTax)}</b></div>` : ''}
+                        ${r.otaWithholdingTax ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu:</span><b>-${money(r.otaWithholdingTax)}</b></div>` : ''}
+                        <div class="flex justify-between pt-1 border-t border-purple-200 font-extrabold text-purple-950"><span>Thực nhận dự kiến từ OTA:</span><b>${money(r.otaNetExpected)}</b></div>
+                    </div>` : ''}
+                    <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+                        <p class="font-extrabold text-slate-800 uppercase text-[10px]">Tổng hợp tiền &amp; Chứng từ đính kèm</p>
+                        <div class="flex justify-between"><span>Tiền cọc + Thu trước:</span><b class="text-emerald-700">${money(r.depositDisplayAmt)}</b></div>
+                        ${r.depAttachments.length ? `<div class="flex flex-wrap gap-1">${r.depAttachments.map(_renderDocChipHtml).join('')}</div>` : '<p class="text-[10px] text-slate-400">Chưa có biên lai cọc/thu trước.</p>'}
+                        <div class="flex justify-between pt-1 border-t border-slate-100"><span>Thanh toán khi trả phòng:</span><b class="text-sky-800">${money(r.checkoutPaidAmt)}</b></div>
+                        ${r.coAttachments.length ? `<div class="flex flex-wrap gap-1">${r.coAttachments.map(_renderDocChipHtml).join('')}</div>` : '<p class="text-[10px] text-slate-400">Chưa có biên lai trả phòng / dịch vụ tại quầy.</p>'}
+                        <div class="flex justify-between pt-1 border-t border-slate-100"><span>Công nợ:</span><b class="${r.debtIsPaid ? 'text-emerald-700' : (r.effectiveDebtAmt > 0 ? 'text-rose-700' : 'text-slate-500')}">${money(r.effectiveDebtAmt)} ${r.effectiveDebtAmt > 0 ? (r.debtIsPaid ? '(Đã thu về)' : '(Ghi nợ)') : ''}</b></div>
+                        ${(r.debtDocs.length || r.debtKpts.length) ? `<div class="flex flex-wrap gap-1">${_uniqueDocAttachments([...r.debtDocs.map(d => ({ code: d.docCode || 'KCN', type: 'kcn', id: d.id })), ...r.debtKpts.map(k => ({ code: k.docCode, type: 'kpt', id: k.id }))]).map(_renderDocChipHtml).join('')}</div>` : ''}
+                    </div>
+                `;
+            }
+
+            if (footEl) {
+                const unpaidDebt = r.debtDocs.find(d => !d.paid);
+                footEl.innerHTML = `
+                    ${unpaidDebt ? `<button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden');openDebtDetailModal('${unpaidDebt.id}')" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs">Đối chiếu / Thu công nợ</button>` : ''}
+                    <button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden');closeAllBookingsKidModal();openBookingDetail('${r.primary.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs">Mở đơn phòng</button>
+                    <button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button>
+                `;
+            }
+            document.getElementById('allBookingsKidDetailModal')?.classList.remove('hidden');
+        }
+        window.openAllBookingsKidDetail = openAllBookingsKidDetail;
+        // ==================== END MÃ ID ĐẶT PHÒNG (KID) ====================
+
         function stripVietnameseAccents(str) {
             return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
         }
@@ -6191,6 +7041,7 @@
                 createdAt: now.toISOString(),
                 createdAtText: now.toLocaleString('vi-VN', { hour12: false }),
                 createdAtMs: now.getTime(),
+                bookingKid: extraFields.bookingKid || (refType === 'booking' && refId ? resolveBookingKidById(refId) : ''),
                 ...extraFields
             });
             return docCode;
@@ -7584,6 +8435,7 @@
             });
             const headEl = document.getElementById('calMatrixHeading');
             if (headEl) headEl.innerText = `Lịch Đặt Phòng Tháng ${String(calViewMonth).padStart(2, '0')}/${calViewYear}`;
+            if (typeof updateCalendarKidCardStats === 'function') updateCalendarKidCardStats();
             const mCheckedOut = monthBookings.filter(b => b.status === 'checked_out').length;
             const mCheckedIn = monthBookings.filter(b => b.status === 'checked_in').length;
             const mReserved = monthBookings.filter(b => b.status !== 'checked_out' && b.status !== 'checked_in').length;
@@ -7759,6 +8611,7 @@
             document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-purple-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
                 ${buildUnifiedDocHeaderHtml(debtNo, fmtVNDate(d.date || TODAY_STR), d.createdAtText || fmtLedgerDateTime(d), 'HÓA ĐƠN CÔNG NỢ CẦN THU', 'text-purple-800')}
                 <div class="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200 space-y-1 text-[11px]">
+                    ${(d.bookingKid || resolveBookingKidById(d.bkId)) ? `<p><b>Mã ID đơn phòng:</b> <span class="font-mono font-extrabold text-indigo-800">${escHtml(d.bookingKid || resolveBookingKidById(d.bkId))}</span></p>` : ''}
                     <p><b>Khách hàng:</b> ${escHtml(d.guestName || d.guest || '-')}</p>
                     ${d.phone ? `<p><b>SĐT:</b> ${escHtml(d.phone)}</p>` : ''}
                     <p><b>Nguồn đặt phòng:</b> ${escHtml(srcName)}${d.otaCode ? ` <span class="font-mono font-bold text-purple-800">(#${escHtml(d.otaCode)})</span>` : ''}</p>
@@ -8672,8 +9525,10 @@
                     const firstRid = rids[0];
                     const firstDef = getDefaultRoomUnitPrice(firstRid, false);
                     const firstPrice = Number(_grpSelectedRooms[firstRid] || firstDef);
+                    const newBookingKid = await allocateNextBookingKid(TODAY_STR);
                     const firstRef = await addDoc(pubCol('bookings'), {
                         roomId: firstRid,
+                        bookingKid: newBookingKid,
                         isFullHome: false,
                         checkIn: ci,
                         checkOut: co,
@@ -8699,6 +9554,7 @@
                         const xPrice = Number(_grpSelectedRooms[xRid] || xDef);
                         await addDoc(pubCol('bookings'), {
                             roomId: xRid,
+                            bookingKid: newBookingKid,
                             isFullHome: false,
                             groupBookingId: groupId,
                             checkIn: ci,
@@ -8728,12 +9584,13 @@
                             'booking',
                             groupId,
                             TODAY_STR,
-                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'DC01' }
+                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'DC01', bookingKid: newBookingKid }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: kblCode,
                             receiptType: 'deposit',
                             bkId: groupId,
+                            bookingKid: newBookingKid,
                             guestName: guest,
                             phone,
                             roomLabel: `Nhóm ${roomLabel}`,
@@ -8957,8 +9814,10 @@
                     if (matchedVoucherId) {
                         await updateDoc(pubDoc('operations', matchedVoucherId), { used: true });
                     }
+                    const newBookingKid = await allocateNextBookingKid(TODAY_STR);
                     const docRef = await addDoc(pubCol('bookings'), {
                         roomId: rid,
+                        bookingKid: newBookingKid,
                         isFullHome: (rid === 'FULL'),
                         checkIn: ci,
                         checkOut: co,
@@ -8997,6 +9856,7 @@
                             const xDefPrice = getDefaultRoomUnitPrice(xRid, false);
                             await addDoc(pubCol('bookings'), {
                                 roomId: xRid,
+                                bookingKid: newBookingKid,
                                 isFullHome: false,
                                 groupBookingId: docRef.id,
                                 checkIn: ci,
@@ -9029,13 +9889,14 @@
                             'booking',
                             docRef.id,
                             TODAY_STR,
-                            { refReceiptCode: kblCode || '', accountCode: depAccCode, acctCode: 'DC01' }
+                            { refReceiptCode: kblCode || '', accountCode: depAccCode, acctCode: 'DC01', bookingKid: newBookingKid }
                         );
                         if (kblCode) {
                             await saveKblReceiptRecord({
                                 receiptCode: kblCode,
                                 receiptType: 'deposit',
                                 bkId: docRef.id,
+                                bookingKid: newBookingKid,
                                 guestName: finalGuest,
                                 phone,
                                 roomLabel,
@@ -9610,13 +10471,14 @@
                             'booking',
                             bk.id,
                             TODAY_STR,
-                            { refReceiptCode: realKblCode, accountCode: preAccCode, acctCode: 'DC02' }
+                            { refReceiptCode: realKblCode, accountCode: preAccCode, acctCode: 'DC02', bookingKid: getBookingKid(bk) }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: realKblCode,
                             receiptType: 'prepaid',
                             accountCode: preAccCode,
                             bkId: bk.id,
+                            bookingKid: getBookingKid(bk),
                             guestName: bk.guest || '',
                             phone: bk.phone || '',
                             roomLabel,
@@ -9937,7 +10799,7 @@
                                 'booking',
                                 primaryCiBk.id,
                                 TODAY_STR,
-                                { refReceiptCode: realKblCode, accountCode: ciAccCode, acctCode: 'DC02' }
+                                { refReceiptCode: realKblCode, accountCode: ciAccCode, acctCode: 'DC02', bookingKid: getBookingKid(primaryCiBk) }
                             );
                         }
                         await saveKblReceiptRecord({
@@ -10926,7 +11788,7 @@
                 const invCode = await allocateNextDocCode('KHD/');
                 const nowObj = new Date();
                 if (prepaid > 0) {
-                    await recordLedgerEntry('IN', 'Thu trả phòng (Thu trước)', `Ghi nhận doanh thu khoản thu trước ${roomLabel} - ${mask(bk.guest)} (${invCode})`, prepaid, 'invoice', invCode, TODAY_STR);
+                    await recordLedgerEntry('IN', 'Thu trả phòng (Thu trước)', `Ghi nhận doanh thu khoản thu trước ${roomLabel} - ${mask(bk.guest)} (${invCode})`, prepaid, 'invoice', invCode, TODAY_STR, { bookingKid: getBookingKid(bk) });
                 }
                 if (isOtaReceivable) {
                     if (otaNetRoom > 0) {
@@ -10938,6 +11800,7 @@
                             source: bk.source || 'OTA',
                             otaCode: bk.otaCode || '',
                             bkId: bk.id,
+                            bookingKid: getBookingKid(bk),
                             room: roomLabel,
                             guest: `${bk.guest || ''} (${roomLabel})`,
                             guestName: bk.guest || '',
@@ -10969,12 +11832,13 @@
                             'invoice',
                             invCode,
                             TODAY_STR,
-                            { refReceiptCode: coKblCode, accountCode: coAccountCode, acctCode: 'DT06', isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom }
+                            { refReceiptCode: coKblCode, accountCode: coAccountCode, acctCode: 'DT06', isOta: true, baseRoomCost, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom, bookingKid: getBookingKid(bk) }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: coKblCode,
                             receiptType: 'checkout_ota',
                             bkId: bk.id,
+                            bookingKid: getBookingKid(bk),
                             guestName: bk.guest || '',
                             phone: bk.phone || '',
                             roomLabel,
@@ -11016,6 +11880,7 @@
                         debtType: 'direct',
                         source: bk.source || 'Trực tiếp',
                         bkId: bk.id,
+                        bookingKid: getBookingKid(bk),
                         room: roomLabel,
                         guest: `${bk.guest || ''} (${roomLabel})`,
                         guestName: bk.guest || '',
@@ -11043,12 +11908,13 @@
                             'invoice',
                             invCode,
                             TODAY_STR,
-                            { refReceiptCode: coKblCode, accountCode: coAccountCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom }
+                            { refReceiptCode: coKblCode, accountCode: coAccountCode, isOta, baseRoomCost, otaDiscount, otaCommission, otaTax, otaWithholdingTax, otaNetRoom, bookingKid: getBookingKid(bk) }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: coKblCode,
                             receiptType: 'checkout',
                             bkId: bk.id,
+                            bookingKid: getBookingKid(bk),
                             guestName: bk.guest || '',
                             phone: bk.phone || '',
                             roomLabel,
@@ -16355,6 +17221,7 @@
                 voucherMode: 'income',
                 title: isOtaDebt ? `PHIẾU THU TIỀN ${String(d.source || 'OTA').toUpperCase()}` : 'PHIẾU THU HỒI CÔNG NỢ KHÁCH',
                 receiptNo: previewNo,
+                bookingKid: d.bookingKid || resolveBookingKidById(d.bkId),
                 refDebtCode: debtCode,
                 category: isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu nợ khách',
                 subjectName: d.guest || '-',
@@ -16380,7 +17247,7 @@
                     'debt',
                     debtId,
                     TODAY_STR,
-                    { refDebtCode: debtCode, bankRefCode, photo: receiptImg }
+                    { refDebtCode: debtCode, bankRefCode, photo: receiptImg, bookingKid: d.bookingKid || resolveBookingKidById(d.bkId) }
                 );
                 await notifyDirectorDebtPaid({
                     debtCode,
@@ -19542,6 +20409,7 @@
                 docCode: receiptCode,
                 receiptType: meta.receiptType || 'payment',
                 bkId: meta.bkId || '',
+                bookingKid: meta.bookingKid || resolveBookingKidById(meta.bkId),
                 guestName: meta.guestName || '',
                 phone: meta.phone || '',
                 roomLabel: meta.roomLabel || '',
@@ -19808,7 +20676,10 @@
                             data.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false }),
                             data.title || 'PHIẾU THU',
                             isExpense ? 'text-rose-800' : (isAdvance ? 'text-indigo-800' : 'text-slate-900'),
-                            data.debtCode ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[10px]">Phiếu công nợ: ${escHtml(data.debtCode)}</span>` : ''
+                            [
+                                (data.bookingKid || resolveBookingKidById(data.bkId)) ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-mono font-extrabold text-[10px] mr-1">Mã KID: ${escHtml(data.bookingKid || resolveBookingKidById(data.bkId))}</span>` : '',
+                                data.debtCode ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[10px]">Phiếu công nợ: ${escHtml(data.debtCode)}</span>` : ''
+                            ].filter(Boolean).join(' ')
                         )}
                         ${detailsHtml}
                         ${!isVoucher ? (() => {
