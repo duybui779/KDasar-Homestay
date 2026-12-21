@@ -25102,6 +25102,12 @@ ${detailText}`,
                 if (!Number.isFinite(amt) || amt <= 0) return;
                 txCount++;
                 let code = l.acctCode || '';
+                const _lcCat = String(l.cat || '').toLowerCase();
+                const _lcDesc = String(l.desc || '').toLowerCase();
+                // Chuẩn hóa lại các phiếu cũ bị gắn nhầm GT03 cho Trả cọc khách hủy -> DC01
+                if (l.type === 'OUT' && code === 'GT03' && (_lcCat.includes('trả cọc') || _lcDesc.includes('trả lại cọc'))) {
+                    code = 'DC01';
+                }
                 if (!code || /^TM0\d$/i.test(code)) {
                     code = typeof inferAcctCodeFromLedger === 'function'
                         ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, { ...l, acctCode: '' })
