@@ -7143,7 +7143,7 @@
                 <tr class="border-b border-slate-200">
                     <td class="px-1.5 py-2 text-center text-slate-700 font-semibold">${stt++}</td>
                     <td class="px-2 py-2 text-slate-900">
-                        <div class="font-bold">Tiền phòng ${escHtml(d.roomLabel || '-')}</div>
+                        <div class="font-bold">Tiền phòng ${escHtml(formatRoomLabelWithType(d.roomLabel || '-'))}</div>
                         ${stayText ? `<div class="text-[9.5px] italic text-slate-500">(${escHtml(stayText)})</div>` : ''}
                     </td>
                     <td class="px-1.5 py-2 text-center text-slate-700">Đêm</td>
@@ -7267,7 +7267,7 @@
                         <div class="text-center relative space-y-0.5 pb-1">
                             <div class="flex items-center justify-between text-[9.5px] font-bold text-slate-600 mb-1">
                                 <span>${statusBadge}</span>
-                                <span>Mã ID phòng: <b class="text-slate-900">${escHtml(data.roomLabel || '-')}</b></span>
+                                <span>Mã ID phòng: <b class="text-slate-900">${escHtml(formatRoomLabelWithType(data.roomLabel || '-'))}</b></span>
                             </div>
                             <h3 class="text-base font-black text-slate-900 tracking-wide uppercase">${escHtml(brandName)}</h3>
                             <p class="text-[9.5px] text-slate-600">Địa chỉ: ${escHtml(brandAddr)} • Điện thoại: <b>${escHtml(brandPhone)}</b></p>
@@ -7291,7 +7291,7 @@
                                     <div class="px-2 py-1.5">Khách hàng: <b class="text-slate-900">${escHtml(data.guestName || '-')}</b></div>
                                     <div class="px-2 py-1.5">Điện thoại: <b class="text-slate-900">${escHtml(data.phone || '-')}</b></div>
                                 </div>
-                                <div class="px-2 py-1.5 border-b border-slate-300">Phòng / Room: <b class="text-slate-900">${escHtml(data.roomLabel || '-')}</b> ${escHtml(stayRange)}</div>
+                                <div class="px-2 py-1.5 border-b border-slate-300">Phòng / Room: <b class="text-slate-900">${escHtml(formatRoomLabelWithType(data.roomLabel || '-'))}</b> ${escHtml(stayRange)}</div>
                                 <div class="grid grid-cols-2 divide-x divide-slate-300">
                                     <div class="px-2 py-1.5">Nguồn: <b class="text-slate-900">${escHtml(data.source || 'Trực tiếp / Website')}</b></div>
                                     <div class="px-2 py-1.5">Hình thức: <b class="text-slate-900">${data.accountCode === 'TM01' ? 'Tiền mặt (TM01)' : 'Chuyển khoản (VietQR)'}</b></div>
@@ -8042,6 +8042,26 @@
             if (isFullHome || roomId === 'FULL') return 'Nguyên căn';
             const clean = String(roomId || '').replace(/^P\./i, '').trim();
             return clean || String(roomId || '');
+        }
+
+        function formatRoomLabelWithType(roomLabel, isFullHome) {
+            if (isFullHome) return (typeof configState !== 'undefined' && configState?.fullHomeName) ? configState.fullHomeName : 'Nguyên căn';
+            const raw = String(roomLabel || '').trim();
+            if (!raw || raw === '-' || /nguyên căn/i.test(raw) || raw === 'FULL') return raw || '-';
+            if (raw.includes('(')) return raw;
+            const rooms = (typeof configState !== 'undefined' && Array.isArray(configState?.rooms)) ? configState.rooms : [];
+            const parts = raw.split(',').map(s => s.trim()).filter(Boolean);
+            return parts.map(part => {
+                const norm = part.replace(/^P\./i, '').replace(/^Phòng\s+/i, '').trim();
+                const rm = rooms.find(r => {
+                    const rid = String(r.id || '').replace(/^P\./i, '').trim();
+                    return rid === norm || String(r.id || '').trim() === part;
+                });
+                if (!rm || !rm.name) return norm || part;
+                const cleanType = String(rm.name).replace(/\s*\(\d+\)\s*$/, '').trim();
+                if (!cleanType || cleanType.toLowerCase() === (norm || part).toLowerCase()) return norm || part;
+                return `${norm || part} (${cleanType})`;
+            }).join(', ');
         }
 
         // ================= CẢNH BÁO ĐẶT PHÒNG MỚI THU GỌN (NHẤP VÀO MỚI MỞ CHI TIẾT) =================
@@ -21459,7 +21479,7 @@
                     <div class="rounded-xl bg-slate-50 border border-slate-200/80 divide-y divide-slate-200/70 text-[11px] overflow-hidden">
                         <div class="px-3 py-1.5 flex justify-between gap-2"><span class="text-slate-500">Khách hàng / Customer</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.guestName || '-')}</span></div>
                         ${data.phone ? `<div class="px-3 py-1.5 flex justify-between gap-2"><span class="text-slate-500">Số điện thoại / Phone</span><span class="font-bold text-slate-900">${escHtml(data.phone)}</span></div>` : ''}
-                        <div class="px-3 py-1.5 flex justify-between gap-2"><span class="text-slate-500">Phòng / Room</span><span class="font-extrabold text-slate-900 text-right">${escHtml(data.roomLabel || '-')}</span></div>
+                        <div class="px-3 py-1.5 flex justify-between gap-2"><span class="text-slate-500">Phòng / Room</span><span class="font-extrabold text-slate-900 text-right">${escHtml(formatRoomLabelWithType(data.roomLabel || '-'))}</span></div>
                         ${data.source ? `<div class="px-3 py-1.5 flex justify-between gap-2"><span class="text-slate-500">Nguồn đặt / Booking source</span><span class="font-bold text-slate-800">${escHtml(data.source)}</span></div>` : ''}
                         ${data.accountCode ? `<div class="px-3 py-1.5 flex justify-between gap-2"><span class="text-slate-500">Hình thức / Payment method</span><span class="font-bold text-emerald-800">${data.accountCode === 'TM01' ? 'Tiền mặt (TM01)' : (data.accountCode === 'TM03' ? 'Ví điện tử (TM03)' : 'Chuyển khoản (TM02)')}</span></div>` : ''}
                     </div>
@@ -21492,6 +21512,21 @@
                         ${(data.lateCheckOutFee || 0) > 0 ? `<div class="flex justify-between px-1 text-sky-800"><span>${escHtml(data.lateCheckOutLabel || 'Check-out trễ')} (${data.lateCheckOutPct || 0}%)</span><span class="font-bold">+${money(data.lateCheckOutFee)}</span></div>` : ''}
                         ${hasServiceCharges ? `<div class="flex justify-between px-1"><span class="text-slate-700 font-semibold">Dịch vụ / F&amp;B</span><span class="font-bold text-slate-900">${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.disc || 0) > 0 ? `<div class="flex justify-between px-1"><span class="text-rose-600">Giảm Voucher</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
+                        ${isDepositReceipt ? `
+                        <div class="flex justify-between px-1 pt-0.5"><span class="text-emerald-700 font-extrabold">Tiền đặt cọc</span><span class="font-black text-emerald-700">${money(Number(data.dep || data.paidNow || 0))}</span></div>
+                        ${(() => {
+                            const _depAmt = Number(data.dep || data.paidNow || 0);
+                            const _baseTotal = Number(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0)) + Number(data.earlyCheckInFee || 0) + Number(data.lateCheckOutFee || 0) - Number(data.disc || 0) - Number(data.prepaid || 0);
+                            const _remainCi = (Number(data.remain || 0) > 0) ? Number(data.remain) : Math.max(0, _baseTotal - _depAmt);
+                            return `<div class="mt-2 p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span class="font-extrabold text-slate-900 text-[10.5px] uppercase">CÒN LẠI LÚC NHẬN PHÒNG</span>
+                                    <span class="font-black text-lg text-rose-700 whitespace-nowrap">${money(_remainCi)}</span>
+                                </div>
+                                ${_remainCi > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(_remainCi)}</p>` : ''}
+                            </div>`;
+                        })()}
+                        ` : `
                         ${(data.dep || 0) > 0 ? `<div class="flex justify-between px-1"><span class="text-emerald-700 font-semibold">Tiền đặt cọc</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
                         ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between px-1"><span class="text-sky-700 font-semibold">Đã thu trước</span><span class="font-bold text-sky-700">${money(data.prepaid)}</span></div>` : ''}
                         <div class="mt-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
@@ -21502,6 +21537,7 @@
                             ${(data.paidNow || 0) > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
                         </div>
                         ${(data.remain || 0) > 0 ? `<div class="flex justify-between items-center px-1 pt-0.5"><span class="font-bold text-rose-700 text-[10.5px]">Còn phải thanh toán</span><span class="font-extrabold text-rose-700">${money(data.remain)}</span></div>` : ''}
+                        `}
                     </div>`}
                     ${noteHtml}
                 `;
