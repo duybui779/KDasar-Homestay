@@ -3316,29 +3316,18 @@
             <!-- ================= TAB 4: KHO F&B, BẢNG KÊ MUA HÀNG, NXT & TÀI SẢN ================= -->
             <section id="tab-inv" class="tab-content hidden space-y-3">
 
-                <!-- Mục 1: Danh Mục Tồn Kho -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="p-3.5 flex items-center justify-between gap-2 bg-indigo-50/40 border-b border-slate-100">
+                <!-- Mục 1: Danh Mục Tồn Kho (Mở Popup) -->
+                <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-xs overflow-hidden">
+                    <button type="button" onclick="openDanhMucTonKhoPopupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/50 hover:bg-indigo-50 active:bg-indigo-100/70 transition cursor-pointer">
                         <div class="flex items-center space-x-2.5 min-w-0">
                             <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
                             <div class="min-w-0">
-                                <h4 class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Danh Mục Tồn Kho</h4>
-                                <p class="text-[10px] text-slate-500 truncate">Mã hàng cố định • Tên hàng • Đầu mục kế toán (dùng chung nhập, xuất bán &amp; trả kho)</p>
+                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Danh Mục Tồn Kho</h4>
+                                <p id="invCatalogCardSummaryTxt" class="text-[10px] text-indigo-800 truncate">Mã hàng cố định • Thêm hàng • Nhập kho • Chạm để mở</p>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-                            <button type="button" onclick="openMasterItemModal('')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs">
-                                + Thêm hàng
-                            </button>
-                            <button type="button" onclick="openCreateStockInModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs">
-                                + Nhập Kho
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="acc-inv-fnb" class="p-3.5 space-y-2.5 text-xs">
-                        <div id="fnbContainer" class="space-y-2"></div>
-                    </div>
+                        <i class="fa-solid fa-chevron-right text-indigo-700 text-xs shrink-0"></i>
+                    </button>
                 </div>
 
                 <!-- Mục 2: Tổng Kho Hàng Hóa (Mở Popup) -->
@@ -5322,6 +5311,19 @@
             toastTimer = setTimeout(() => box.classList.add('hidden'), 3800);
         }
         function hideToast() { document.getElementById('toastBox').classList.add('hidden'); }
+
+        const _globalInFlightMap = new Map();
+        function tryAcquireSubmitLock(key) {
+            const cur = _globalInFlightMap.get(key);
+            if (cur && (Date.now() - cur < 30000)) return false;
+            _globalInFlightMap.set(key, Date.now());
+            return true;
+        }
+        function releaseSubmitLock(key) {
+            _globalInFlightMap.delete(key);
+        }
+        window.tryAcquireSubmitLock = tryAcquireSubmitLock;
+        window.releaseSubmitLock = releaseSubmitLock;
 
         function openActionModal(title, desc, fieldsHtml, onConfirm, confirmLabel) {
             document.getElementById('actModalTitle').innerText = title;
@@ -10779,6 +10781,9 @@
         }
 
         async function executeCheckoutTransaction(bk, payMode, collectorName, onDone, targetBkIds, coAccountCode = 'TM02') {
+            const _coLockKey = 'checkout_' + (bk?.id || '');
+            if (!tryAcquireSubmitLock(_coLockKey)) { toast('⏳ Đang xử lý trả phòng, vui lòng đợi...'); return; }
+            setTimeout(() => releaseSubmitLock(_coLockKey), 8000);
             const coBks = (Array.isArray(targetBkIds) && targetBkIds.length)
                 ? targetBkIds.map(id => bookingsList.find(x => x.id === id)).filter(Boolean)
                 : [bk];
@@ -15299,6 +15304,9 @@
             if (!s || !db) return;
             const user = getCurrentStaffProfile();
             if (!canManageStaffList(user)) { toast('⛔ Bạn không có quyền chỉnh sửa hồ sơ!'); return; }
+            const _stfLockKey = 'staff_edit_' + staffId;
+            if (!tryAcquireSubmitLock(_stfLockKey)) { toast('⏳ Đang lưu hồ sơ nhân sự, vui lòng đợi...'); return; }
+            setTimeout(() => releaseSubmitLock(_stfLockKey), 6000);
 
             const name = document.getElementById('editStfName')?.value.trim();
             const email = document.getElementById('editStfEmail')?.value.trim().toLowerCase();
@@ -18071,6 +18079,8 @@
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user) && !isExecutive(user)) return;
             const staffLabel = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+            if (!tryAcquireSubmitLock('hr_decision_submit')) { toast('⏳ Đang gửi quyết định, vui lòng đợi...'); return; }
+            setTimeout(() => releaseSubmitLock('hr_decision_submit'), 6000);
             const staffEmail = (user?.email || '').trim().toLowerCase();
             const now = new Date();
             const nowText = now.toLocaleString('vi-VN', { hour12: false });
@@ -22726,6 +22736,13 @@ ${detailText}`,
                 toast(`⛔ ${payload.docTypeName || type} cùng nội dung này đã được gửi duyệt rồi — không gửi trùng!`);
                 return;
             }
+            if (!tryAcquireSubmitLock('manual_doc_submit')) {
+                toast('⏳ Đang gửi phiếu lên hệ thống, vui lòng đợi — không bấm lặp lại!');
+                return;
+            }
+            closeManualDocModal();
+            toast(`⏳ Đang lưu ${payload.docTypeName || type} lên hệ thống...`);
+            try {
             // KPT (Phiếu Thu) & KPN (Phiếu Nhập Kho): Nếu Giám đốc nhập thì cập nhật hệ thống luôn & chỉ gửi thông báo qua Hộp thư.
             // KPC (Phiếu Chi) vẫn bắt buộc duyệt 2 Giám đốc!
             if ((type === 'KPT' || type === 'KPN') && isDirectorOnly(user)) {
@@ -22857,10 +22874,12 @@ ${detailText}`,
             }
 
             await addDoc(pubCol('operations'), payload);
-            await notifyApprovalSubmitted(user, `📤 Đã trình duyệt ${typeNames[type] || type} [${acctCode}]`, `${payload.text || summaryDesc} • Trình ${reqCnt} Giám đốc phê duyệt.`);
-            closeManualDocModal();
+            notifyApprovalSubmitted(user, `📤 Đã trình duyệt ${typeNames[type] || type} [${acctCode}]`, `${payload.text || summaryDesc} • Trình ${reqCnt} Giám đốc phê duyệt.`).catch(() => {});
             toast(`✅ Đã gửi yêu cầu ${typeNames[type] || type} [${acctCode}] trình ${reqCnt} Giám đốc phê duyệt!`);
             if (typeof renderInboxTab === 'function') renderInboxTab();
+            } finally {
+                releaseSubmitLock('manual_doc_submit');
+            }
         }
         window.setManualDocPurpose = setManualDocPurpose;
         window.onManualDocCatChanged = onManualDocCatChanged;
@@ -22903,6 +22922,13 @@ ${detailText}`,
                 && Number(o.estAmt || 0) === (Number.isFinite(estAmt) ? estAmt : 0)
             );
             if (dupProp) { toast('⛔ Phiếu yêu cầu - đề xuất cùng nội dung này đã được gửi duyệt rồi!'); return; }
+            if (!tryAcquireSubmitLock('proposal_req_submit')) {
+                toast('⏳ Đang gửi phiếu đề xuất, vui lòng đợi!');
+                return;
+            }
+            closeProposalReqModal();
+            toast('⏳ Đang gửi Phiếu yêu cầu - đề xuất...');
+            try {
             const docCode = await allocateNextDocCode('KYC/');
             const now = new Date();
             const roleLbl = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
@@ -22933,9 +22959,11 @@ ${detailText}`,
                 createdAt: now.toISOString(),
                 createdAtMs: now.getTime()
             });
-            closeProposalReqModal();
             toast(`✅ Đã gửi ${docCode} trình ${reqCnt} Giám đốc!`);
             renderDocArchiveList();
+            } finally {
+                releaseSubmitLock('proposal_req_submit');
+            }
         }
 
 
@@ -26669,6 +26697,18 @@ ${detailText}`,
             if (typeof renderMissingProofCard === 'function') renderMissingProofCard();
         }
 
+        function openDanhMucTonKhoPopupModal() {
+            if (typeof renderInv === 'function') renderInv();
+            const sumEl = document.getElementById('invCatalogCardSummaryTxt');
+            if (sumEl) sumEl.innerText = `${(fnbList || []).length} mặt hàng • Thêm hàng • Nhập kho • Chạm để mở`;
+            document.getElementById('danhMucTonKhoModal')?.classList.remove('hidden');
+        }
+        function closeDanhMucTonKhoPopupModal() {
+            document.getElementById('danhMucTonKhoModal')?.classList.add('hidden');
+        }
+        window.openDanhMucTonKhoPopupModal = openDanhMucTonKhoPopupModal;
+        window.closeDanhMucTonKhoPopupModal = closeDanhMucTonKhoPopupModal;
+
         function openTongKhoPopupModal() {
             renderTongKhoTable();
             document.getElementById('tongKhoModal')?.classList.remove('hidden');
@@ -27407,6 +27447,25 @@ ${detailText}`,
 
     <!-- ================= POPUP DANH SÁCH NHẬP / XUẤT CỦA 1 MẶT HÀNG (TỔNG KHO) ================= -->
     <!-- POPUP TỔNG KHO HÀNG HÓA (PHÂN THEO ĐẦU MỤC) -->
+    <div id="danhMucTonKhoModal" class="fixed inset-0 bg-slate-950/80 z-[108] hidden flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-indigo-200">
+            <div class="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-900 to-indigo-700 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase truncate">📦 Danh Mục Tồn Kho</h3>
+                    <p class="text-[10px] text-indigo-100 truncate">Mã hàng cố định • Tên hàng • Đầu mục kế toán</p>
+                </div>
+                <button type="button" onclick="closeDanhMucTonKhoPopupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-sm shrink-0">✕</button>
+            </div>
+            <div class="p-2.5 sm:p-3 bg-indigo-50/70 border-b border-indigo-100 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="openMasterItemModal('')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs">+ Thêm hàng</button>
+                <button type="button" onclick="openCreateStockInModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shadow-xs">+ Nhập Kho</button>
+            </div>
+            <div id="acc-inv-fnb" class="p-3 sm:p-4 overflow-y-auto space-y-2.5 text-xs flex-1">
+                <div id="fnbContainer" class="space-y-2"></div>
+            </div>
+        </div>
+    </div>
+
     <div id="tongKhoModal" class="fixed inset-0 bg-slate-950/80 z-[115] hidden flex items-center justify-center p-2 sm:p-4 no-print" onclick="if(event.target===this)closeTongKhoPopupModal()">
         <div class="bg-white rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border-2 border-teal-400 overflow-hidden">
             <div class="p-3.5 sm:p-4 bg-teal-800 text-white flex items-center justify-between gap-2 shrink-0">
