@@ -6919,6 +6919,55 @@
         window.openAllBookingsKidDetail = openAllBookingsKidDetail;
         // ==================== END MÃ ID ĐẶT PHÒNG (KID) ====================
 
+        function normalizeOtaCode(raw) {
+            return String(raw || '').trim().toUpperCase().replace(/^#+/, '').replace(/[\s\-_]+/g, '');
+        }
+        window.normalizeOtaCode = normalizeOtaCode;
+
+        function findDuplicateOtaBooking(rawCode, excludeIds = []) {
+            const norm = normalizeOtaCode(rawCode);
+            if (!norm) return null;
+            const excl = new Set((excludeIds || []).filter(Boolean));
+            const bkMatch = (Array.isArray(bookingsList) ? bookingsList : []).find(b =>
+                b && b.status !== 'cancelled' && !excl.has(b.id) && normalizeOtaCode(b.otaCode) === norm
+            );
+            if (bkMatch) {
+                return {
+                    type: 'booking',
+                    kid: typeof getBookingKid === 'function' ? getBookingKid(bkMatch) : '',
+                    guest: bkMatch.guest || 'Khách',
+                    room: bkMatch.isFullHome ? (configState.fullHomeName || 'Nguyên căn') : getRoomDisplayName(bkMatch.roomId, false),
+                    checkIn: bkMatch.checkIn || '',
+                    checkOut: bkMatch.checkOut || '',
+                    otaCode: bkMatch.otaCode || norm
+                };
+            }
+            const debtMatch = (Array.isArray(operationsList) ? operationsList : []).find(o =>
+                o && o.kind === 'debt' && o.debtType === 'ota' && normalizeOtaCode(o.otaCode) === norm
+            );
+            if (debtMatch) {
+                return {
+                    type: 'debt',
+                    kid: debtMatch.bookingKid || (typeof resolveBookingKidById === 'function' ? resolveBookingKidById(debtMatch.bkId) : ''),
+                    guest: debtMatch.guestName || debtMatch.guest || 'Khách',
+                    room: debtMatch.room || '-',
+                    checkIn: debtMatch.checkIn || '',
+                    checkOut: debtMatch.checkOut || '',
+                    docCode: debtMatch.docCode || '',
+                    otaCode: debtMatch.otaCode || norm
+                };
+            }
+            return null;
+        }
+        window.findDuplicateOtaBooking = findDuplicateOtaBooking;
+
+        function formatDupOtaMessage(normCode, dup) {
+            const kidTag = dup.kid ? ` • Mã ${dup.kid}` : '';
+            const docTag = dup.docCode ? ` • ${dup.docCode}` : '';
+            const dateTag = (dup.checkIn && dup.checkOut) ? ` • ${fmtVNDate(dup.checkIn)} → ${fmtVNDate(dup.checkOut)}` : '';
+            return `⛔ Mã đơn OTA "${normCode}" đã tồn tại trên hệ thống (${dup.guest} • ${dup.room}${kidTag}${docTag}${dateTag}). Không thể tạo trùng lần 2, lần 3!`;
+        }
+
         function stripVietnameseAccents(str) {
             return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
         }
@@ -6954,20 +7003,24 @@
             const c = String(cat || '').toLowerCase();
             const d = String(desc || '').toLowerCase();
             if (type === 'IN') {
-                if (c.includes('cọc') || d.includes('đặt cọc')) return 'DC01';
-                if (c.includes('thu trước') || d.includes('thu trước')) return 'DC02';
-                if (c.includes('giữ cọc')) return 'DT08';
-                if (c.includes('dịch vụ tại quầy') || c.includes('f&b') || d.includes('f&b')) return 'DT06';
-                if (c.includes('phụ thu')) return 'DT07';
+                if (c.includes('giữ cọc') || d.includes('giữ tiền cọc')) return 'DT08';
+                if (c.includes('thu tiền agoda') || (c.includes('thu tiền') && d.includes('agoda'))) return 'DT02';
+                if (c.includes('thu tiền booking') || (c.includes('thu tiền') && d.includes('booking'))) return 'DT03';
+                if (c.includes('thu tiền ota') || (c.includes('thu tiền') && (d.includes('ota') || d.includes('traveloka') || d.includes('airbnb')))) return 'DT04';
+                if (c.includes('thu nợ khách')) return 'DT01';
                 if (c.includes('trả phòng')) {
                     if (d.includes('agoda')) return 'DT02';
                     if (d.includes('booking')) return 'DT03';
                     if (extraFields.isOta || d.includes('ota') || d.includes('traveloka')) return 'DT04';
                     return 'DT01';
                 }
+                if (c.includes('dịch vụ tại quầy') || c.includes('f&b') || d.includes('f&b')) return 'DT06';
+                if (c.includes('phụ thu')) return 'DT07';
+                if (c.includes('cọc') || d.includes('đặt cọc')) return 'DC01';
+                if (c.includes('thu trước') || d.includes('thu trước')) return 'DC02';
                 return 'DT08';
             } else {
-                if (c.includes('trả cọc')) return 'GT03';
+                if (c.includes('trả cọc')) return 'DC01';
                 if (c.includes('lương')) return 'CP04';
                 if (c.includes('hoa hồng')) {
                     if (d.includes('agoda')) return 'CP31';
@@ -9745,11 +9798,13 @@
                 : ((isDirectorOnly(staffUser) && rawCustomPrice !== '' && parseVndNumber(rawCustomPrice) >= 0)
                     ? parseVndNumber(rawCustomPrice)
                     : defaultUnitPrice);
-            const otaCode = isOta ? (document.getElementById('bookOtaCode')?.value.trim().toUpperCase() || '') : '';
+            const otaCode = isOta ? normalizeOtaCode(document.getElementById('bookOtaCode')?.value || '') : '';
             if (isOta && otaCode) {
-                const dupOta = (bookingsList || []).find(b => b.status !== 'cancelled' && String(b.otaCode || '').trim().toUpperCase() === otaCode);
+                const dupOta = findDuplicateOtaBooking(otaCode);
                 if (dupOta) {
-                    toast(`⛔ Mã OTA "${otaCode}" đã đặt trên hệ thống rồi (${dupOta.guest || 'Khách'} • ${dupOta.isFullHome ? configState.fullHomeName : dupOta.roomId} • ${fmtVNDate(dupOta.checkIn)} → ${fmtVNDate(dupOta.checkOut)}). Không thể trùng lịch lần 2!`);
+                    const msg = formatDupOtaMessage(otaCode, dupOta);
+                    toast(msg);
+                    if (typeof alert === 'function') alert(msg);
                     return;
                 }
             }
@@ -9773,6 +9828,15 @@
                     if (_isSavingBooking) return;
                     _isSavingBooking = true;
                     try {
+                    if (isOta && otaCode) {
+                        const dupAgain = findDuplicateOtaBooking(otaCode);
+                        if (dupAgain) {
+                            const msg = formatDupOtaMessage(otaCode, dupAgain);
+                            toast(msg);
+                            if (typeof alert === 'function') alert(msg);
+                            return;
+                        }
+                    }
                     if (matchedVoucherId) {
                         await updateDoc(pubDoc('operations', matchedVoucherId), { used: true });
                     }
@@ -10136,7 +10200,7 @@
                     note: (bk.note ? bk.note + ' | ' : '') + `[ĐÃ HỦY & TRẢ LẠI CỌC ${money(refundAmt)}: ${reason}${auditTag}]`
                 });
                 if (refundAmt > 0) {
-                    await recordLedgerEntry('OUT', 'Trả cọc khách hủy', `Trả lại cọc khách hủy: ${mask(bk.guest)} (${roomLabel}) - ${reason}`, refundAmt, 'booking', bk.id, todayNow);
+                    await recordLedgerEntry('OUT', 'Trả cọc khách hủy', `Trả lại cọc khách hủy: ${mask(bk.guest)} (${roomLabel}) - ${reason}`, refundAmt, 'booking', bk.id, todayNow, { acctCode: 'DC01', accountCode: 'TM02', bookingKid: getBookingKid(bk) });
                 }
                 toast(`✅ Đã hủy phòng & ghi CHI trả lại cọc ${money(refundAmt)} (không tính vào doanh thu)!`);
             } else {
@@ -11749,9 +11813,7 @@
             }, async () => {
                 const invCode = await allocateNextDocCode('KHD/');
                 const nowObj = new Date();
-                if (prepaid > 0) {
-                    await recordLedgerEntry('IN', 'Thu trả phòng (Thu trước)', `Ghi nhận doanh thu khoản thu trước ${roomLabel} - ${mask(bk.guest)} (${invCode})`, prepaid, 'invoice', invCode, TODAY_STR, { bookingKid: getBookingKid(bk) });
-                }
+                // Không ghi thêm phiếu IN thứ 2 vào sổ cái vì khoản thu trước (prepaid) đã được ghi thu tiền thực tế lúc nhận phòng/thu trước (tránh nhân đôi Tổng Thu & Tồn quỹ lũy kế).
                 if (isOtaReceivable) {
                     if (otaNetRoom > 0) {
                         const debtCode = await allocateNextDocCode('KCN/');
@@ -14472,6 +14534,7 @@
                     await recordLedgerEntry('OUT', 'Lương nhân sự', `${descText} (${noteText})`, amt, 'payroll_settlement', item.targetStaffId || '', TODAY_STR, {
                         docCode: issuedDocNo,
                         acctCode: 'CP04',
+                        accountCode: 'TM02',
                         refSettlementKey: `${ymStr}_${item.targetStaffId}`,
                         targetStaffId: item.targetStaffId,
                         by: bothDirNames,
@@ -19578,6 +19641,8 @@
                         const docCode = await allocateNextDocCode('KPC/');
                         await recordLedgerEntry('OUT', 'Lương nhân sự', `${descText} (${noteText})`, det.netPay, 'payroll_settlement', st.id || '', TODAY_STR, {
                             docCode,
+                            acctCode: 'CP04',
+                            accountCode: 'TM02',
                             refSettlementKey: `${ymStr}_${st.id}`,
                             targetStaffId: st.id,
                             by: staffLabel,
@@ -24987,8 +25052,13 @@ ${detailText}`,
                 cashFlowByAccount[c] = (cashFlowByAccount[c] || 0) + v;
             };
 
+            const ledgerKpnCodes = new Set();
             let txCount = 0;
             (ledgerList || []).forEach(l => {
+                if (l && l.type === 'OUT' && String(l.cat || '').toLowerCase().includes('mua hàng')) {
+                    const mKpn = String(l.desc || '').match(/KPN\/\d+/i);
+                    if (mKpn) ledgerKpnCodes.add(mKpn[0].toUpperCase());
+                }
                 if (!_matchFinReportDate(l.date || l.createdAt, _finReportFilter, selectedYm)) return;
                 const amt = Number(l.amt || 0);
                 if (!Number.isFinite(amt) || amt <= 0) return;
@@ -24999,16 +25069,23 @@ ${detailText}`,
                         ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, { ...l, acctCode: '' })
                         : (l.type === 'IN' ? 'DT08' : 'CP46');
                 }
-                addAmt(code, amt);
-                if (l.accountCode) {
-                    addCash(l.accountCode, l.type === 'IN' ? amt : -amt);
+                // Phiếu CHI thuộc nhóm DC (ví dụ Trả cọc khách hủy DC01/DC02) phải TRỪ khỏi số dư đặt cọc thay vì cộng dồn
+                if (/^DC0\d$/i.test(code) && l.type === 'OUT') {
+                    addAmt(code, -amt);
+                } else {
+                    addAmt(code, amt);
                 }
+                // Đồng bộ biến động quỹ TM kể cả với phiếu cũ thiếu trường accountCode (mặc định TM01 nếu ghi tiền mặt, ngược lại TM02)
+                const cashAcc = l.accountCode || (String(l.desc || '').toLowerCase().includes('tiền mặt') ? 'TM01' : 'TM02');
+                addCash(cashAcc, l.type === 'IN' ? amt : -amt);
             });
 
             (fnbMovementsList || []).forEach(m => {
                 if (!_matchFinReportDate(m.date || m.createdAt, _finReportFilter, selectedYm)) return;
                 const val = Number(m.totalAmt || (Number(m.unitPrice || 0) * Number(m.qty || 0)) || 0);
-                if (val > 0 && m.acctCode) {
+                const mCode = String(m.docCode || '').toUpperCase();
+                // Tránh cộng trùng HH/VT nếu phiếu nhập kho KPN đã có dòng tương ứng trong ledger
+                if (val > 0 && m.acctCode && !(m.type === 'IN' && mCode && ledgerKpnCodes.has(mCode))) {
                     txCount++;
                     addAmt(m.acctCode, val);
                 }
