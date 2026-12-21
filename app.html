@@ -25050,6 +25050,67 @@ ${detailText}`,
             renderFinReportContent();
         }
 
+
+        function openFinReportDetailModal(code, detailName, isCash) {
+            const store = window._lastFinReportDetails || {};
+            const items = (isCash ? (store.cashDetails || {}) : (store.bucketDetails || {}))[code] || [];
+            const titleEl = document.getElementById('finDetailTitle');
+            const subEl = document.getElementById('finDetailSub');
+            const sumEl = document.getElementById('finDetailSummary');
+            const bodyEl = document.getElementById('finDetailBody');
+            if (titleEl) titleEl.innerText = `${code} — ${detailName || ''}`;
+            if (subEl) subEl.innerText = `${store.periodLabel || ''} • ${items.length} khoản phát sinh • Bấm mã phiếu để xem gốc`;
+
+            const sorted = [...items].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ms - b.ms));
+            const sumIn = sorted.filter(x => x.signedAmt > 0).reduce((s, x) => s + x.signedAmt, 0);
+            const sumOut = sorted.filter(x => x.signedAmt < 0).reduce((s, x) => s + Math.abs(x.signedAmt), 0);
+            const net = sumIn - sumOut;
+
+            if (sumEl) {
+                sumEl.innerHTML = `
+                    <div class="bg-white rounded-xl border border-emerald-200 px-2 py-1.5"><span class="text-emerald-700 block font-bold">Tổng cộng (+)</span><b class="text-emerald-700 font-mono">+${money(sumIn)}</b></div>
+                    <div class="bg-white rounded-xl border border-rose-200 px-2 py-1.5"><span class="text-rose-700 block font-bold">Tổng trừ (−)</span><b class="text-rose-700 font-mono">−${money(sumOut)}</b></div>
+                    <div class="bg-indigo-900 text-white rounded-xl px-2 py-1.5"><span class="text-indigo-200 block font-bold">Tổng ròng</span><b class="font-mono">${net >= 0 ? '' : '−'}${money(Math.abs(net))}</b></div>
+                `;
+            }
+            if (bodyEl) {
+                if (!sorted.length) {
+                    bodyEl.innerHTML = `<div class="p-6 text-center text-slate-400 font-bold">Không có khoản phát sinh chi tiết.</div>`;
+                } else {
+                    let running = 0;
+                    bodyEl.innerHTML = sorted.map(it => {
+                        running += it.signedAmt;
+                        const isPos = it.signedAmt >= 0;
+                        const docBtn = (it.rawId && it.tabKey === 'KCN')
+                            ? `<button type="button" onclick="openDebtInvoiceModal('${it.rawId}')" class="px-1.5 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-900 font-mono text-[9px] font-extrabold">${escHtml(it.docCode)}</button>`
+                            : ((it.rawId && it.tabKey)
+                                ? `<button type="button" onclick="openArchiveDocument('${it.tabKey}', '${it.rawId}')" class="px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-mono text-[9px] font-extrabold">${escHtml(it.docCode)}</button>`
+                                : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[9px] font-bold">${escHtml(it.docCode || '-')}</span>`);
+                        return `
+                            <div class="bg-white rounded-2xl border border-slate-200 p-2.5 shadow-xs space-y-1">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex flex-wrap items-center gap-1 mb-0.5">
+                                            ${docBtn}
+                                            ${it.bookingKid ? `<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 font-mono text-[9px] font-bold">${escHtml(it.bookingKid)}</span>` : ''}
+                                            <span class="text-[9px] text-slate-500 font-semibold">${it.date ? fmtVNDate(it.date) : '-'}</span>
+                                        </div>
+                                        <p class="font-bold text-slate-800 text-[11px] leading-snug">${escHtml(it.cat || '')}</p>
+                                        <p class="text-[10px] text-slate-600 leading-snug break-words">${escHtml(it.desc || '-')}</p>
+                                    </div>
+                                    <div class="text-right shrink-0">
+                                        <div class="font-mono font-extrabold text-xs ${isPos ? 'text-emerald-700' : 'text-rose-700'}">${isPos ? '+' : '−'}${money(Math.abs(it.signedAmt))}</div>
+                                        <div class="text-[9px] font-bold text-slate-500 mt-0.5">Lũy kế: <span class="font-mono text-slate-800">${running >= 0 ? '' : '−'}${money(Math.abs(running))}</span></div>
+                                    </div>
+                                </div>
+                            </div>`;
+                    }).join('');
+                }
+            }
+            document.getElementById('finReportDetailModal')?.classList.remove('hidden');
+        }
+        window.openFinReportDetailModal = openFinReportDetailModal;
+
         function _matchFinReportDate(dateStr, filterMode, selectedYm) {
             if (filterMode === 'ALL') return true;
             const d = String(dateStr || '').slice(0, 10);
@@ -25077,17 +25138,27 @@ ${detailText}`,
 
             const bucket = {};
             const cashFlowByAccount = {};
-            const addAmt = (code, amt) => {
+            const bucketDetails = {};
+            const cashDetails = {};
+            const addAmt = (code, amt, itemMeta = null) => {
                 const c = String(code || '').trim().toUpperCase();
                 const v = Number(amt || 0);
                 if (!c || !Number.isFinite(v) || v === 0) return;
                 bucket[c] = (bucket[c] || 0) + v;
+                if (itemMeta) {
+                    if (!bucketDetails[c]) bucketDetails[c] = [];
+                    bucketDetails[c].push({ ...itemMeta, signedAmt: v });
+                }
             };
-            const addCash = (accCode, signedAmt) => {
+            const addCash = (accCode, signedAmt, itemMeta = null) => {
                 const c = String(accCode || 'TM02').trim().toUpperCase();
                 const v = Number(signedAmt || 0);
                 if (!Number.isFinite(v) || v === 0) return;
                 cashFlowByAccount[c] = (cashFlowByAccount[c] || 0) + v;
+                if (itemMeta) {
+                    if (!cashDetails[c]) cashDetails[c] = [];
+                    cashDetails[c].push({ ...itemMeta, signedAmt: v });
+                }
             };
 
             const ledgerKpnCodes = new Set();
@@ -25113,15 +25184,25 @@ ${detailText}`,
                         ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, { ...l, acctCode: '' })
                         : (l.type === 'IN' ? 'DT08' : 'CP46');
                 }
+                const _ledMeta = {
+                    date: String(l.date || l.createdAt || '').slice(0, 10),
+                    ms: Number(l.createdAtMs || Date.parse(l.createdAt || l.date || '') || 0),
+                    docCode: l.docCode || (l.type === 'IN' ? 'KPT' : 'KPC'),
+                    tabKey: l.type === 'IN' ? 'KPT' : 'KPC',
+                    rawId: l.id || '',
+                    bookingKid: l.bookingKid || '',
+                    cat: l.cat || (l.type === 'IN' ? 'Thu' : 'Chi'),
+                    desc: l.desc || '-'
+                };
                 // Phiếu CHI thuộc nhóm DC (ví dụ Trả cọc khách hủy DC01/DC02) phải TRỪ khỏi số dư đặt cọc thay vì cộng dồn
                 if (/^DC0\d$/i.test(code) && l.type === 'OUT') {
-                    addAmt(code, -amt);
+                    addAmt(code, -amt, _ledMeta);
                 } else {
-                    addAmt(code, amt);
+                    addAmt(code, amt, _ledMeta);
                 }
                 // Đồng bộ biến động quỹ TM kể cả với phiếu cũ thiếu trường accountCode (mặc định TM01 nếu ghi tiền mặt, ngược lại TM02)
                 const cashAcc = l.accountCode || (String(l.desc || '').toLowerCase().includes('tiền mặt') ? 'TM01' : 'TM02');
-                addCash(cashAcc, l.type === 'IN' ? amt : -amt);
+                addCash(cashAcc, l.type === 'IN' ? amt : -amt, _ledMeta);
             });
 
             (fnbMovementsList || []).forEach(m => {
@@ -25129,12 +25210,22 @@ ${detailText}`,
                 const val = Number(m.totalAmt || (Number(m.unitPrice || 0) * Number(m.qty || 0)) || 0);
                 const mCode = String(m.docCode || '').toUpperCase();
                 // Tránh cộng trùng HH/VT nếu phiếu nhập kho KPN đã có dòng tương ứng trong ledger
+                const _mvMeta = {
+                    date: String(m.date || m.createdAt || '').slice(0, 10),
+                    ms: Number(m.createdAtMs || Date.parse(m.createdAt || m.date || '') || 0),
+                    docCode: m.docCode || (m.type === 'IN' ? 'KPN' : 'KPX'),
+                    tabKey: m.type === 'IN' ? 'KPN' : 'KPX',
+                    rawId: m.id || '',
+                    bookingKid: '',
+                    cat: m.type === 'IN' ? 'Nhập kho' : 'Xuất kho',
+                    desc: `${m.itemName || 'Hàng hóa'} (${m.qty || 0} ${m.unit || ''})${m.note ? ' — ' + m.note : ''}`
+                };
                 if (val > 0 && m.acctCode && !(m.type === 'IN' && mCode && ledgerKpnCodes.has(mCode))) {
                     txCount++;
-                    addAmt(m.acctCode, val);
+                    addAmt(m.acctCode, val, _mvMeta);
                 }
                 if (m.type === 'OUT' && m.mappedExpenseCode && val > 0) {
-                    addAmt(m.mappedExpenseCode, val);
+                    addAmt(m.mappedExpenseCode, val, _mvMeta);
                 }
             });
 
@@ -25155,7 +25246,16 @@ ${detailText}`,
                     }
                 }
                 txCount++;
-                addAmt(dCode, amt);
+                addAmt(dCode, amt, {
+                    date: String(o.issuedDate || o.createdAt || '').slice(0, 10),
+                    ms: Number(o.createdAtMs || Date.parse(o.createdAt || o.issuedDate || '') || 0),
+                    docCode: o.docCode || 'KCN',
+                    tabKey: 'KCN',
+                    rawId: o.id || '',
+                    bookingKid: o.bookingKid || (typeof resolveBookingKidById === 'function' ? resolveBookingKidById(o.bkId) : ''),
+                    cat: o.debtType === 'ota' ? `Công nợ ${o.source || 'OTA'}` : (o.debtType === 'supplier' ? 'Phải trả NCC' : 'Công nợ khách'),
+                    desc: `${o.guestName || o.guest || '-'}${o.room ? ' • ' + o.room : ''}${o.otaCode ? ' #' + o.otaCode : ''}`
+                });
             });
 
             const collectRows = (prefixes, exactCodes) => {
@@ -25196,7 +25296,8 @@ ${detailText}`,
             const totalCp = sumRows(cpRows);
             const netProfit = netDt - totalCp;
 
-            const renderSection = (title, rows, totalLabel, totalVal, accentCls, signPrefix = '') => {
+            window._lastFinReportDetails = { bucketDetails, cashDetails, periodLabel };
+            const renderSection = (title, rows, totalLabel, totalVal, accentCls, signPrefix = '', isCashSection = false) => {
                 if (!rows.length) return '';
                 return `
                     <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
@@ -25206,13 +25307,16 @@ ${detailText}`,
                         </div>
                         <div class="divide-y divide-slate-100">
                             ${rows.map(r => `
-                                <div class="px-3 py-2 flex items-center justify-between gap-2 hover:bg-slate-50">
+                                <button type="button" onclick="openFinReportDetailModal('${escHtml(r.code)}', '${escHtml(r.detail)}', ${isCashSection ? 'true' : 'false'})" class="w-full text-left px-3 py-2 flex items-center justify-between gap-2 hover:bg-indigo-50/70 active:bg-indigo-100 transition cursor-pointer">
                                     <div class="min-w-0 flex items-center gap-2">
                                         <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono font-extrabold text-[10px] text-slate-700 shrink-0">${escHtml(r.code)}</span>
                                         <span class="font-semibold text-slate-800 truncate">${escHtml(r.detail)}</span>
                                     </div>
-                                    <span class="font-extrabold text-slate-900 whitespace-nowrap font-mono">${signPrefix}${money(r.amt)}</span>
-                                </div>`).join('')}
+                                    <span class="flex items-center gap-1 shrink-0">
+                                        <span class="font-extrabold text-slate-900 whitespace-nowrap font-mono">${signPrefix}${money(r.amt)}</span>
+                                        <i class="fa-solid fa-chevron-right text-[9px] text-slate-400"></i>
+                                    </span>
+                                </button>`).join('')}
                         </div>
                         ${totalLabel ? `<div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex justify-between items-center font-extrabold text-slate-900"><span>${escHtml(totalLabel)}</span><span class="font-mono">${signPrefix}${money(totalVal)}</span></div>` : ''}
                     </div>`;
@@ -25262,7 +25366,7 @@ ${detailText}`,
                 ${(tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length) ? `
                 <div class="space-y-2.5 pt-2 border-t-2 border-dashed border-slate-300">
                     <h4 class="font-black text-[11px] uppercase text-slate-800 tracking-wide px-1">Phần II — Quỹ Tiền, Công Nợ, Đặt Cọc, Kho &amp; Nguồn Vốn (Không tính Lãi/Lỗ)</h4>
-                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng)', tmRows, 'Tổng biến động ròng quỹ (TM)', sumRows(tmRows), 'bg-sky-50 text-sky-950 border-sky-200')}
+                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng)', tmRows, 'Tổng biến động ròng quỹ (TM)', sumRows(tmRows), 'bg-sky-50 text-sky-950 border-sky-200', '', true)}
                     ${renderSection('Tiền khách đặt cọc / trả trước (DC)', dcRows, 'Tổng DC phát sinh', sumRows(dcRows), 'bg-purple-50 text-purple-950 border-purple-200')}
                     ${renderSection('Công nợ phải thu & Đặt cọc thuê nhà (PT)', ptRows, 'Tổng phải thu chưa thu', sumRows(ptRows), 'bg-indigo-50 text-indigo-950 border-indigo-200')}
                     ${renderSection('Công nợ phải trả (PP)', ppRows, 'Tổng phải trả chưa thanh toán', sumRows(ppRows), 'bg-orange-50 text-orange-950 border-orange-200')}
@@ -28689,5 +28793,24 @@ ${detailText}`,
             });
         })();
     </script>
+
+    <!-- MODAL CHI TIẾT DÒNG BÁO CÁO TÀI CHÍNH -->
+    <div id="finReportDetailModal" class="fixed inset-0 bg-slate-950/80 z-[95] hidden flex items-center justify-center p-2.5 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl max-w-xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-indigo-300 overflow-hidden">
+            <div class="p-3.5 bg-gradient-to-r from-indigo-900 to-slate-900 text-white flex items-center justify-between shrink-0 gap-2">
+                <div class="min-w-0">
+                    <h4 id="finDetailTitle" class="font-extrabold text-sm uppercase tracking-wide truncate">Chi Tiết Khoản Mục</h4>
+                    <p id="finDetailSub" class="text-[10px] text-indigo-100 mt-0.5 truncate"></p>
+                </div>
+                <button type="button" onclick="document.getElementById('finReportDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="finDetailSummary" class="p-3 bg-indigo-50/60 border-b border-indigo-100 grid grid-cols-3 gap-2 text-[10px] shrink-0"></div>
+            <div id="finDetailBody" class="p-3 overflow-y-auto space-y-2 text-xs flex-1 bg-slate-50"></div>
+            <div class="p-2.5 bg-white border-t border-slate-200 flex justify-end shrink-0">
+                <button type="button" onclick="document.getElementById('finReportDetailModal').classList.add('hidden')" class="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
 </body>
 </html>
