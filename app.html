@@ -2986,14 +2986,14 @@
         </div>
 
         <!-- MODAL CHI TIẾT ĐẶT PHÒNG -->
-        <div id="bookingDetailModal" class="fixed inset-0 bg-slate-950/80 z-[60] hidden flex items-center justify-center p-4 no-print">
-            <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 text-xs">
-                <div class="flex justify-between items-center border-b pb-2">
+        <div id="bookingDetailModal" class="fixed inset-0 bg-slate-950/80 z-[60] hidden flex items-center justify-center p-2.5 sm:p-4 no-print">
+            <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden text-xs">
+                <div class="flex justify-between items-center border-b px-4 py-3 bg-white shrink-0">
                     <h3 class="font-extrabold text-sm text-rose-700 uppercase"><i class="fa-solid fa-calendar-check mr-1"></i>Chi tiết Lịch Đặt Phòng</h3>
-                    <button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden')" class="text-slate-400 text-base font-bold">✕</button>
+                    <button type="button" onclick="document.getElementById('bookingDetailModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-base font-bold flex items-center justify-center shrink-0">✕</button>
                 </div>
-                <div id="bookingDetailBody" class="space-y-1.5"></div>
-                <div id="bookingDetailActions" class="space-y-2 pt-2 border-t"></div>
+                <div id="bookingDetailBody" class="space-y-1.5 px-4 py-3 overflow-y-auto flex-1 min-h-0"></div>
+                <div id="bookingDetailActions" class="space-y-2 px-4 py-3 border-t bg-slate-50 shrink-0 max-h-[42vh] overflow-y-auto"></div>
             </div>
         </div>
 
