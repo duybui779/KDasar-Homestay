@@ -21515,6 +21515,73 @@ ${detailText}`,
             toast(`✅ Đã xóa ${removed} quyết định trùng & đánh lại mã ${renumbered} quyết định va chạm số!`);
             renderDocArchiveList();
         }
+
+        async function renumberAllDecisionsSequentially() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền đánh lại số quyết định!');
+                return;
+            }
+            const decs = (operationsList || [])
+                .filter(o => o.kind === 'hr_decision')
+                .slice()
+                .sort((a, b) => Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0));
+            const padLen = _docPadLen('KQĐ/');
+            const codeMap = {};
+            let idx = 0;
+            let changed = 0;
+            for (const d of decs) {
+                idx++;
+                const oldCode = String(d.docCode || '').trim();
+                const newCode = 'KQĐ/' + String(idx).padStart(padLen, '0');
+                if (oldCode && oldCode !== newCode) codeMap[oldCode] = newCode;
+                if (oldCode !== newCode) {
+                    await updateDoc(pubDoc('operations', d.id), { docCode: newCode });
+                    changed++;
+                }
+                if (d.sourceApprovalId) {
+                    const srcOp = (operationsList || []).find(o => o.id === d.sourceApprovalId);
+                    if (srcOp && srcOp.issuedDocNo !== newCode) {
+                        try { await updateDoc(pubDoc('operations', srcOp.id), { issuedDocNo: newCode }); } catch (e) {}
+                    }
+                }
+                if (d.targetStaffId && d.targetStaffId !== 'ALL') {
+                    const st = (staffList || []).find(x => x.id === d.targetStaffId);
+                    if (st) {
+                        const patch = {};
+                        if (d.decisionType === 'new_hire' && st.hireDecisionCode !== newCode) patch.hireDecisionCode = newCode;
+                        if ((d.decisionType === 'salary_change' || d.decisionType === 'salary_raise') && st.salaryRaiseDocNo === oldCode && oldCode !== newCode) patch.salaryRaiseDocNo = newCode;
+                        if (d.decisionType === 'bonus' && st.lastBonusDocNo === oldCode && oldCode !== newCode) patch.lastBonusDocNo = newCode;
+                        if (Object.keys(patch).length) {
+                            try { await updateDoc(pubDoc('staff', st.id), patch); } catch (e) {}
+                        }
+                    }
+                }
+            }
+            if (Array.isArray(configState.holidayPolicies) && Object.keys(codeMap).length) {
+                let hpChanged = false;
+                configState.holidayPolicies = configState.holidayPolicies.map(hp => {
+                    if (hp.docCode && codeMap[hp.docCode]) {
+                        hpChanged = true;
+                        return { ...hp, docCode: codeMap[hp.docCode] };
+                    }
+                    return hp;
+                });
+                if (hpChanged) {
+                    try { await saveConfigToCloud(); } catch (e) {}
+                }
+            }
+            const kqKey = 'KQĐ/'.replace(/[^A-Za-z0-9]/g, '');
+            if (window._allocatedDocSeqGuard) window._allocatedDocSeqGuard[kqKey] = idx;
+            if (db) {
+                try {
+                    await setDoc(pubDoc('counters', 'doc_sequences'), { [kqKey]: idx }, { merge: true });
+                } catch (e) { console.warn('reset KQĐ counter:', e); }
+            }
+            toast(`✅ Đã đánh lại số liên tục KQĐ/00001 → KQĐ/${String(idx).padStart(padLen, '0')} (${changed} tờ cập nhật)!`);
+            renderDocArchiveList();
+        }
+        window.renumberAllDecisionsSequentially = renumberAllDecisionsSequentially;
         window.cleanupDuplicateDecisions = cleanupDuplicateDecisions;
 
         function renderDocArchiveList() {
@@ -21594,12 +21661,26 @@ ${detailText}`,
                     const _dupMsgs = [];
                     if (_dupInfo.dupIds.length) _dupMsgs.push(`${_dupInfo.dupIds.length} QĐ trùng nội dung`);
                     if (_dupAllCodes.length) _dupMsgs.push(`mã phiếu trùng: ${[...new Set(_dupAllCodes)].slice(0, 5).join(', ')}`);
+                    const _kqdNums = (operationsList || [])
+                        .filter(o => o.kind === 'hr_decision')
+                        .map(o => {
+                            const m = String(o.docCode || '').match(/^KQĐ\/(\d+)$/);
+                            return m ? Number(m[1]) : 0;
+                        })
+                        .filter(n => n > 0)
+                        .sort((a, b) => a - b);
+                    const _hasKqdGap = _kqdNums.some((n, i) => n !== i + 1);
                     auditBar.innerHTML = _hasDups
                         ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
                             <span>⚠️ Phát hiện ${_dupMsgs.join(' • ')}!</span>
                             ${_canClean ? `<button type="button" onclick="cleanupDuplicateDecisions()" class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🧹 Dọn &amp; đánh lại số</button>` : ''}
                            </div>`
-                        : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp.</div>`;
+                        : (_hasKqdGap
+                            ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
+                                <span>⚠️ Số Quyết định KQĐ/ đang bị nhảy (${_kqdNums.map(n => `KQĐ/${String(n).padStart(5, '0')}`).join(', ')}).</span>
+                                ${_canClean ? `<button type="button" onclick="renumberAllDecisionsSequentially()" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🔢 Đánh lại số liên tục</button>` : ''}
+                               </div>`
+                            : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp.</div>`);
                 }
             }
 
