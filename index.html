@@ -21344,6 +21344,7 @@
             const isStockIn = (data.voucherMode === 'stock_in');
             const isStockOut = (data.voucherMode === 'stock_out');
             const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income' || isStockIn || isStockOut);
+            const isIncome = (data.voucherMode === 'income');
             const isExpense = (data.voucherMode === 'expense');
             const isAdvance = (data.voucherMode === 'advance');
             const accentBorder = isExpense ? 'border-rose-400' : (isAdvance ? 'border-indigo-400' : 'border-emerald-400');
@@ -21755,6 +21756,158 @@
                                 <span class="font-mono font-black text-emerald-700 text-[15px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
                             </div>
                             <p class="italic text-[10px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
+                        </div>
+                        ${noteHtml}
+                    </div>
+                    ${actionBtnsHtml}
+                `;
+            } else if (body && isIncome) {
+                const tot = Number(data.paidNow || 0);
+                const hasBookingDetail = Boolean(data.roomLabel || data.guestName || Number(data.baseRoomCost || 0) > 0);
+                const nights = Math.max(1, Number(data.nights || 1));
+                const roomLine = Number(data.baseRoomCost || 0);
+                const uPrice = Number(data.unitPrice || (roomLine > 0 ? Math.round(roomLine / nights) : 0));
+                const earlyFee = Number(data.earlyCheckInFee || 0);
+                const lateFee = Number(data.lateCheckOutFee || 0);
+                const orders = Array.isArray(data.orders) ? data.orders.filter(o => o && Number(o.qty || 0) > 0) : [];
+                const fnbSum = orders.reduce((s, o) => s + Number(o.price || 0) * Number(o.qty || 0), 0);
+                const subtotal = roomLine + earlyFee + lateFee + fnbSum;
+                const stayRange = (data.checkIn && data.checkOut) ? `(${nights} đêm, từ ${fmtVNDate(data.checkIn)} đến ${fmtVNDate(data.checkOut)})` : '';
+                const stayShort = (data.checkIn && data.checkOut) ? `Từ ${fmtVNDate(data.checkIn)} đến ${fmtVNDate(data.checkOut)}` : '';
+                const _kptRows = [];
+                let _stt = 1;
+                if (roomLine > 0) {
+                    _kptRows.push(`<tr class="border-b border-slate-200">
+                        <td class="px-1.5 py-2 text-center font-semibold">${_stt++}</td>
+                        <td class="px-2 py-2"><div class="font-bold text-slate-900">Tiền phòng ${escHtml(data.roomLabel || '-')}</div>${stayShort ? `<div class="text-[9.5px] italic text-slate-500">(${escHtml(stayShort)})</div>` : ''}</td>
+                        <td class="px-1.5 py-2 text-center">Đêm</td>
+                        <td class="px-1.5 py-2 text-center">${nights}</td>
+                        <td class="px-1.5 py-2 text-right font-mono whitespace-nowrap">${formatVndDots(uPrice)}</td>
+                        <td class="px-2 py-2 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(roomLine)}</td>
+                    </tr>`);
+                }
+                if (earlyFee > 0) {
+                    _kptRows.push(`<tr class="border-b border-slate-200">
+                        <td class="px-1.5 py-1.5 text-center font-semibold">${_stt++}</td>
+                        <td class="px-2 py-1.5 text-slate-800">Phụ thu nhận sớm (${escHtml(data.earlyCheckInLabel || '')})</td>
+                        <td class="px-1.5 py-1.5 text-center">Lần</td>
+                        <td class="px-1.5 py-1.5 text-center">1</td>
+                        <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(earlyFee)}</td>
+                        <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(earlyFee)}</td>
+                    </tr>`);
+                }
+                if (lateFee > 0) {
+                    _kptRows.push(`<tr class="border-b border-slate-200">
+                        <td class="px-1.5 py-1.5 text-center font-semibold">${_stt++}</td>
+                        <td class="px-2 py-1.5 text-slate-800">Phụ thu ở quá giờ (${escHtml(data.lateCheckOutLabel || '')})</td>
+                        <td class="px-1.5 py-1.5 text-center">Lần</td>
+                        <td class="px-1.5 py-1.5 text-center">1</td>
+                        <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(lateFee)}</td>
+                        <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(lateFee)}</td>
+                    </tr>`);
+                }
+                orders.forEach(o => {
+                    const q = Number(o.qty || 1);
+                    const p = Number(o.price || 0);
+                    _kptRows.push(`<tr class="border-b border-slate-200">
+                        <td class="px-1.5 py-1.5 text-center font-semibold">${_stt++}</td>
+                        <td class="px-2 py-1.5"><div class="font-semibold text-slate-900">Dịch vụ phụ thu F&amp;B:</div><div class="text-[9.5px] text-slate-700">${escHtml(o.name || 'Dịch vụ')} × ${q}</div></td>
+                        <td class="px-1.5 py-1.5 text-center">${escHtml(o.unit || 'Món')}</td>
+                        <td class="px-1.5 py-1.5 text-center">${q}</td>
+                        <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(p)}</td>
+                        <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(p * q)}</td>
+                    </tr>`);
+                });
+                const _balDue = _kptRows.length ? Math.max(0, subtotal - Number(data.disc || 0) - tot - Number(data.dep || 0) - Number(data.prepaid || 0)) : 0;
+                const _linkMeta = [
+                    data.linkedKhdCode ? `Liên kết Hóa đơn: <b class="font-mono text-slate-800">${escHtml(data.linkedKhdCode)}</b>` : '',
+                    data.bookingKid ? `Mã giao dịch: <b class="font-mono text-slate-800">${escHtml(data.bookingKid)}</b>` : '',
+                    data.refDebtCode ? `Công nợ: <b class="font-mono text-purple-800">${escHtml(data.refDebtCode)}</b>` : ''
+                ].filter(Boolean).join(' • ');
+
+                body.innerHTML = `
+                    ${confirmNotice}
+                    <div class="bg-white rounded-2xl border-2 border-dashed border-emerald-500 p-3.5 space-y-2.5 shadow-sm">
+                        ${_renderBrandTop(`<p>Số: <b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></p><p>Ngày xuất: <b>${escHtml(data.periodText || _dateOnlyStr)}</b></p><p>Giờ: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
+                        <div class="text-center space-y-0.5 pt-0.5">
+                            <h3 class="text-[16px] font-black text-slate-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU THU TIỀN')}</h3>
+                            <p class="text-[10px] font-bold text-slate-500 tracking-widest">PAYMENT RECEIPT</p>
+                            ${_linkMeta ? `<p class="text-[9.5px] text-slate-600 pt-0.5">${_linkMeta}</p>` : ''}
+                        </div>
+
+                        ${hasBookingDetail ? `
+                        <div class="space-y-1">
+                            <p class="font-extrabold text-slate-900 text-[10.5px] uppercase tracking-wide">THÔNG TIN KHÁCH HÀNG &amp; ĐẶT PHÒNG</p>
+                            <div class="border border-slate-200 rounded-lg overflow-hidden text-[10px] bg-slate-50/40">
+                                <div class="grid grid-cols-2 divide-x divide-slate-200 border-b border-slate-200">
+                                    <div class="px-2 py-1.5">Khách hàng: <b class="text-slate-900">${escHtml(data.guestName || '-')}</b></div>
+                                    <div class="px-2 py-1.5">Điện thoại: <b class="text-slate-900">${escHtml(data.phone || '-')}</b></div>
+                                </div>
+                                <div class="px-2 py-1.5 border-b border-slate-200">Phòng / Room: <b class="text-slate-900">${escHtml(data.roomLabel || '-')}</b> ${escHtml(stayRange)}</div>
+                                <div class="grid grid-cols-2 divide-x divide-slate-200">
+                                    <div class="px-2 py-1.5">Nguồn đặt: <b class="text-slate-900">${escHtml(data.source || 'Trực tiếp / Website')}</b></div>
+                                    <div class="px-2 py-1.5">Hình thức thanh toán: <b class="text-slate-900">${escHtml(data.accountCode === 'TM01' ? 'Tiền mặt (TM01)' : 'Chuyển khoản (VietQR)')}</b></div>
+                                </div>
+                            </div>
+                        </div>` : `
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1 text-[10.5px]">
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Hạng mục:</span><b class="text-slate-900 text-right">${escHtml(data.category || 'Thu nhập')}</b></div>
+                            ${data.subjectName ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Đối tượng:</span><b class="text-slate-900 text-right">${escHtml(data.subjectName)}</b></div>` : ''}
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Hình thức:</span><b class="text-slate-900">${escHtml(_payMethodStr)}</b></div>
+                        </div>`}
+
+                        ${_kptRows.length ? `
+                        <div class="space-y-1">
+                            <p class="font-extrabold text-slate-900 text-[10.5px] uppercase tracking-wide">BẢNG KÊ CHI TIẾT THANH TOÁN</p>
+                            <div class="overflow-x-auto rounded-lg border border-slate-300">
+                                <table class="w-full border-collapse text-[10px]">
+                                    <thead>
+                                        <tr class="bg-slate-800 text-white">
+                                            <th class="px-1.5 py-2 text-center font-bold w-8">STT</th>
+                                            <th class="px-2 py-2 text-left font-bold">Nội dung / Chi tiết dịch vụ<br><span class="font-normal text-[8.5px] text-slate-300">(Description)</span></th>
+                                            <th class="px-1.5 py-2 text-center font-bold w-10">ĐVT</th>
+                                            <th class="px-1.5 py-2 text-center font-bold w-8">SL</th>
+                                            <th class="px-1.5 py-2 text-right font-bold whitespace-nowrap">Đơn giá<br><span class="font-normal text-[8.5px] text-slate-300">(VND)</span></th>
+                                            <th class="px-2 py-2 text-right font-bold whitespace-nowrap">Thành tiền<br><span class="font-normal text-[8.5px] text-slate-300">(VND)</span></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white">
+                                        ${_kptRows.join('')}
+                                        <tr class="border-b border-slate-200 bg-slate-50 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Tổng cộng tiền dịch vụ (Subtotal)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(subtotal)} đ</td></tr>
+                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Đã thanh toán (Amount Paid)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(tot)} đ</td></tr>
+                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Số tiền còn lại cần thanh toán (Balance Due)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(_balDue)} đ${_balDue === 0 ? ' (Đã thanh toán đủ)' : ''}</td></tr>
+                                        <tr class="bg-white"><td colspan="6" class="px-2 py-1.5 italic text-slate-600 text-[9.5px]">Bằng chữ: ${escHtml(readMoneyVND(tot))}</td></tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>` : ''}
+
+                        <div class="pt-1 space-y-1">
+                            <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
+                                <span class="font-black text-slate-900 text-[12px] uppercase">SỐ TIỀN THU:</span>
+                                <span class="font-mono font-black text-emerald-600 text-[16px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
+                            </div>
+                            ${!_kptRows.length ? `<p class="italic text-[9.5px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>` : ''}
+                            <p class="text-[10px] text-slate-700">Nội dung thu: <b class="text-slate-900">${escHtml(data.description || '-')}</b></p>
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[9.5px] text-slate-600">
+                                <span>Người lập: <b class="text-slate-900">${escHtml(data.staffName || 'Nhân sự')}</b></span>
+                                <span>Thời gian lập: <b class="text-slate-900">${escHtml(_createdFullStr)}</b></span>
+                            </div>
+                        </div>
+
+                        <div class="pt-2 grid grid-cols-2 gap-3 text-center text-[9.5px] text-slate-700 relative">
+                            <div>
+                                <p class="font-extrabold text-slate-900">Khách hàng</p>
+                                <p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p>
+                                <div class="h-8"></div>
+                            </div>
+                            <div class="relative">
+                                <p class="font-extrabold text-slate-900">Thủ quỹ / Người lập phiếu</p>
+                                <p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p>
+                                <div class="h-8 flex items-center justify-center">
+                                    <span class="inline-block -rotate-6 border-2 border-rose-500 text-rose-600 font-black px-2 py-0.5 rounded text-[9px] tracking-wider bg-rose-50/70">✓ ĐÃ THANH TOÁN</span>
+                                </div>
+                            </div>
                         </div>
                         ${noteHtml}
                     </div>
@@ -24121,7 +24274,13 @@ ${detailText}`,
                 const l = ledgerList.find(x => x.id === rawId);
                 if (!l) return;
                 const isIn = l.type === 'IN';
-                const linkedBk = l.bkId ? (bookingsList || []).find(b => b.id === l.bkId) : null;
+                const _descKhdMatch = String(l.desc || '').match(/KHD\/\d+/i)?.[0] || '';
+                const linkedKhd = (typeof operationsList !== 'undefined' && Array.isArray(operationsList))
+                    ? (operationsList.find(o => o.kind === 'invoice_ktd' && ((l.docCode && o.linkedKptCode === l.docCode) || (_descKhdMatch && o.docCode === _descKhdMatch) || (l.refId && o.bkId === l.refId && o.status === 'paid'))))
+                    : null;
+                const linkedBk = (l.bkId ? (bookingsList || []).find(b => b.id === l.bkId) : null)
+                    || (l.refId ? (bookingsList || []).find(b => b.id === l.refId) : null)
+                    || (linkedKhd?.bkId ? (bookingsList || []).find(b => b.id === linkedKhd.bkId) : null);
                 const approversTxt = Array.isArray(l.approvedByList) && l.approvedByList.length
                     ? l.approvedByList.map(x => `${x.name}${x.atText ? ` (${x.atText})` : ''}`).join(' & ')
                     : (l.approvedByName || '');
@@ -24136,17 +24295,37 @@ ${detailText}`,
                 if (l.by) flowParts.push(`Lập: ${l.by}`);
                 if (approversTxt) flowParts.push(`Duyệt: ${approversTxt}`);
                 const _payeeGuess = l.payeeName || l.recipient || (linkedBk ? `${mask(linkedBk.guest || '')}${linkedBk.roomId ? ` (Phòng ${getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome)})` : ''}` : (l.subjectName || ''));
+                const _billObj = (linkedBk && typeof calcBookingBilling === 'function') ? calcBookingBilling(linkedBk) : null;
+                const _typedRoom = linkedKhd?.roomLabel
+                    ? formatRoomLabelWithType(linkedKhd.roomLabel, Boolean(linkedBk?.isFullHome))
+                    : (linkedBk ? formatRoomLabelWithType(getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome), Boolean(linkedBk.isFullHome)) : '');
                 openPaymentReceiptModal({
                     voucherMode: isIn ? 'income' : 'expense',
                     title: isIn ? 'PHIẾU THU TIỀN' : 'PHIẾU CHI TIỀN',
                     receiptNo: l.docCode || `${tabKey}/#${String(l.id || '').slice(-5).toUpperCase()}`,
                     refDebtCode: l.refDebtCode || '',
+                    linkedKhdCode: linkedKhd?.docCode || _descKhdMatch || '',
+                    bookingKid: l.bookingKid || linkedKhd?.bookingKid || (linkedBk && typeof getBookingKid === 'function' ? getBookingKid(linkedBk) : ''),
+                    guestName: linkedKhd?.guestName || (linkedBk ? mask(linkedBk.guest || '') : ''),
+                    phone: linkedKhd?.phone || linkedBk?.phone || '',
+                    roomLabel: _typedRoom,
+                    nights: Number(linkedKhd?.nights || _billObj?.nights || 1),
+                    unitPrice: Number(linkedKhd?.unitPrice || _billObj?.unitPrice || 0),
+                    baseRoomCost: Number(linkedKhd?.baseRoomCost ?? _billObj?.baseRoomCost ?? 0),
+                    earlyCheckInFee: Number(linkedKhd?.earlyCheckInFee ?? _billObj?.earlyCheckInFee ?? 0),
+                    earlyCheckInLabel: linkedKhd?.earlyCheckInLabel || _billObj?.earlyCheckInLabel || '',
+                    lateCheckOutFee: Number(linkedKhd?.lateCheckOutFee ?? _billObj?.lateCheckOutFee ?? 0),
+                    lateCheckOutLabel: linkedKhd?.lateCheckOutLabel || _billObj?.lateCheckOutLabel || '',
+                    orders: Array.isArray(linkedKhd?.orders) ? linkedKhd.orders : (Array.isArray(linkedBk?.orders) ? linkedBk.orders : []),
+                    disc: Number(linkedKhd?.disc || 0),
+                    dep: Number(linkedKhd?.dep || 0),
+                    prepaid: Number(linkedKhd?.prepaid || 0),
                     category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
                     payeeName: _payeeGuess,
                     accountCode: l.accountCode || 'TM02',
-                    checkIn: linkedBk?.checkIn || l.checkIn || '',
-                    checkOut: linkedBk?.checkOut || l.checkOut || '',
-                    source: linkedBk?.source || l.source || '',
+                    checkIn: linkedKhd?.checkIn || linkedBk?.checkIn || l.checkIn || '',
+                    checkOut: linkedKhd?.checkOut || linkedBk?.checkOut || l.checkOut || '',
+                    source: linkedKhd?.source || linkedBk?.source || l.source || '',
                     approvedByName: approversTxt,
                     flowText: flowParts.join(' → '),
                     description: l.desc || '-',
