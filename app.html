@@ -13648,6 +13648,85 @@
                     if (typeof renderHrDecisionModalBody === 'function') renderHrDecisionModalBody();
                 }
 
+                if (item.welfareType === 'staff_salary_change' && item.staffId) {
+                    const dupSal = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'salary_change' && o.sourceApprovalId === id);
+                    issuedDocNo = dupSal ? dupSal.docCode : await allocateNextDocCode('KQĐ/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    const stRef = staffList.find(x => x.id === item.staffId) || {};
+                    const effDate = item.effectiveDate || TODAY_STR;
+                    if (!dupSal) {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'hr_decision',
+                            docCode: issuedDocNo,
+                            sourceApprovalId: id,
+                            decisionType: 'salary_change',
+                            targetStaffId: item.staffId,
+                            targetStaffCode: stRef.staffCode || '',
+                            targetStaffName: item.staffName || stRef.name || '',
+                            oldBase: Number(item.oldBase ?? stRef.base ?? 0),
+                            newBase: Number(item.newBase ?? 0),
+                            oldAllowance: Number(item.oldAllowance ?? stRef.allowance ?? 0),
+                            newAllowance: Number(item.newAllowance ?? 0),
+                            effectiveDate: effDate,
+                            reason: item.reason || 'Điều chỉnh lương / phụ cấp theo phê duyệt Ban Giám đốc',
+                            by: item.by || '',
+                            requestedByName: item.by || '',
+                            requestedByEmail: item.requestedByEmail || '',
+                            requestedAtText: item.requestedAtText || nowText,
+                            approvedByList: existingApprovers,
+                            approvedByName: bothDirNames,
+                            createdAtMs: Date.now(),
+                            createdAtText: nowText
+                        });
+                    }
+                    try {
+                        await updateDoc(pubDoc('staff', item.staffId), {
+                            base: Number(item.newBase ?? 0),
+                            allowance: Number(item.newAllowance ?? 0),
+                            salaryRaiseDocNo: issuedDocNo,
+                            salaryRaiseFromDate: effDate,
+                            salaryEffectiveText: nowText,
+                            salaryApprovedByName: bothDirNames,
+                            salaryApprovedByEmail: approverEmail,
+                            salaryApprovedAtText: nowText,
+                            lastSalaryChangeStatus: 'approved'
+                        });
+                    } catch (e) {
+                        console.warn('Không thể cập nhật lương/phụ cấp đã duyệt:', e?.message || e);
+                    }
+                    toast(`✅ Đã duyệt 2/2 Giám đốc, cập nhật lương mới & phát hành ${issuedDocNo}!`);
+                }
+
+                if (item.welfareType === 'manual_decision') {
+                    const dupMan = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'manual_decision' && o.sourceApprovalId === id);
+                    issuedDocNo = dupMan ? dupMan.docCode : await allocateNextDocCode('KQĐ/');
+                    const bothDirNames = existingApprovers.map(x => x.name).join(' & ');
+                    if (!dupMan) {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'hr_decision',
+                            docCode: issuedDocNo,
+                            sourceApprovalId: id,
+                            decisionType: 'manual_decision',
+                            decisionTitle: item.decisionTitle || item.text || 'QUYẾT ĐỊNH',
+                            decisionContent: item.decisionContent || item.reason || '',
+                            targetStaffId: item.targetStaffId || 'ALL',
+                            targetStaffCode: item.targetStaffCode || '',
+                            targetStaffName: item.targetStaffName || 'Toàn hệ thống / Nhân sự',
+                            effectiveDate: item.effectiveDate || TODAY_STR,
+                            reason: item.reason || '',
+                            by: item.by || '',
+                            requestedByName: item.by || '',
+                            requestedByEmail: item.requestedByEmail || '',
+                            requestedAtText: item.requestedAtText || nowText,
+                            approvedByList: existingApprovers,
+                            approvedByName: bothDirNames,
+                            createdAtMs: Date.now(),
+                            createdAtText: nowText
+                        });
+                    }
+                    toast(`✅ Đã duyệt 2/2 Giám đốc & phát hành Quyết định ${issuedDocNo}!`);
+                }
+
                 await updateDoc(pubDoc('operations', id), {
                     done: true,
                     status: 'approved',
@@ -13719,14 +13798,47 @@
                 }
             }
 
+            let issuedStaffDocNo = '';
             if (item.isStaffSalaryApproval && item.staffId) {
+                const dupSalL = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'salary_change' && o.sourceApprovalId === id);
+                issuedStaffDocNo = dupSalL ? dupSalL.docCode : await allocateNextDocCode('KQĐ/');
+                const stRef = staffList.find(x => x.id === item.staffId) || {};
+                const bothNames = [item.by, approverName].filter(Boolean).join(' & ');
+                if (!dupSalL) {
+                    await addDoc(pubCol('operations'), {
+                        kind: 'hr_decision',
+                        docCode: issuedStaffDocNo,
+                        sourceApprovalId: id,
+                        decisionType: 'salary_change',
+                        targetStaffId: item.staffId,
+                        targetStaffCode: stRef.staffCode || '',
+                        targetStaffName: item.staffName || stRef.name || '',
+                        oldBase: Number(item.oldBase ?? stRef.base ?? 0),
+                        newBase: Number(item.newBase ?? 0),
+                        oldAllowance: Number(item.oldAllowance ?? stRef.allowance ?? 0),
+                        newAllowance: Number(item.newAllowance ?? 0),
+                        effectiveDate: item.effectiveDate || TODAY_STR,
+                        reason: item.reason || 'Điều chỉnh lương / phụ cấp theo phê duyệt Ban Giám đốc',
+                        by: item.by || '',
+                        requestedByName: item.by || '',
+                        requestedByEmail: item.requestedByEmail || '',
+                        requestedAtText: item.requestedAtText || nowText,
+                        approvedByName: bothNames,
+                        createdAtMs: Date.now(),
+                        createdAtText: nowText
+                    });
+                }
                 try {
                     await updateDoc(pubDoc('staff', item.staffId), {
                         base: Number(item.newBase ?? 0),
                         allowance: Number(item.newAllowance ?? 0),
-                        salaryApprovedByName: approverName,
+                        salaryRaiseDocNo: issuedStaffDocNo,
+                        salaryRaiseFromDate: item.effectiveDate || TODAY_STR,
+                        salaryEffectiveText: nowText,
+                        salaryApprovedByName: bothNames,
                         salaryApprovedByEmail: user?.email || '',
-                        salaryApprovedAtText: nowText
+                        salaryApprovedAtText: nowText,
+                        lastSalaryChangeStatus: 'approved'
                     });
                 } catch (e) {
                     console.warn('Không thể cập nhật lương/phụ cấp đã duyệt:', e?.message || e);
@@ -13734,11 +13846,39 @@
             }
 
             if (item.isStaffApproval && item.staffId) {
+                const dupHire = (operationsList || []).find(o => o.kind === 'hr_decision' && o.decisionType === 'new_hire' && o.sourceApprovalId === id);
+                issuedStaffDocNo = dupHire ? dupHire.docCode : await allocateNextDocCode('KQĐ/');
+                const stSnap = item.staffSnapshot || staffList.find(x => x.id === item.staffId) || {};
+                const bothNames = [item.by, approverName].filter(Boolean).join(' & ');
+                if (!dupHire) {
+                    await addDoc(pubCol('operations'), {
+                        kind: 'hr_decision',
+                        docCode: issuedStaffDocNo,
+                        sourceApprovalId: id,
+                        decisionType: 'new_hire',
+                        targetStaffId: item.staffId,
+                        targetStaffCode: stSnap.staffCode || '',
+                        targetStaffName: stSnap.name || item.staffName || '',
+                        role: stSnap.role || '',
+                        base: Number(stSnap.base ?? 0),
+                        allowance: Number(stSnap.allowance ?? 0),
+                        effectiveDate: stSnap.join || TODAY_STR,
+                        reason: `Tiếp nhận nhân sự mới: ${stSnap.name || ''} (${ROLE_LABELS[stSnap.role] || stSnap.role || 'Nhân sự'})`,
+                        by: item.by || '',
+                        requestedByName: item.by || '',
+                        requestedByEmail: item.requestedByEmail || '',
+                        requestedAtText: item.requestedAtText || nowText,
+                        approvedByName: bothNames,
+                        createdAtMs: Date.now(),
+                        createdAtText: nowText
+                    });
+                }
                 try {
                     await updateDoc(pubDoc('staff', item.staffId), {
                         approvalStatus: 'approved',
                         status: 'active',
-                        approvedByName: approverName,
+                        hireDecisionCode: issuedStaffDocNo,
+                        approvedByName: bothNames,
                         approvedByEmail: user?.email || '',
                         approvedAtText: nowText
                     });
@@ -13750,6 +13890,7 @@
             await updateDoc(pubDoc('operations', id), {
                 done: true,
                 status: 'approved',
+                ...(issuedStaffDocNo ? { issuedDocNo: issuedStaffDocNo } : {}),
                 approvedByName: approverName,
                 approvedByEmail: user?.email || '',
                 approvedAtText: nowText
@@ -13837,22 +13978,42 @@
                 await updateDoc(pubDoc('operations', id), {
                     done: true,
                     status: 'rejected',
+                    approvedByList: [],
+                    issuedDocNo: '',
                     approvedByName: approverName,
                     approvedByEmail: user?.email || '',
                     approvedAtText: nowText
                 });
+                if (item.welfareType === 'staff_salary_change' && item.staffId) {
+                    try {
+                        await updateDoc(pubDoc('staff', item.staffId), {
+                            lastSalaryChangeStatus: 'rejected',
+                            lastRejectedSalaryChange: {
+                                oldBase: Number(item.oldBase ?? 0),
+                                newBase: Number(item.newBase ?? 0),
+                                oldAllowance: Number(item.oldAllowance ?? 0),
+                                newAllowance: Number(item.newAllowance ?? 0),
+                                rejectedByName: approverName,
+                                rejectedAtText: nowText,
+                                note: 'Đã từ chối — hủy duyệt trước & KHÔNG cấp số quyết định'
+                            }
+                        });
+                    } catch (e) {
+                        console.warn('Không thể ghi nhận từ chối đổi lương:', e?.message || e);
+                    }
+                }
                 await addDoc(pubCol('operations'), {
                     kind: 'welfare_status_notice',
                     targetEmail: (item.requestedByEmail || '').toLowerCase(),
                     targetId: item.requestedById || '',
                     staffEmail: (item.targetStaffEmail || '').toLowerCase(),
                     title: `❌ Đơn KHÔNG được duyệt: ${item.text}`,
-                    detail: `Từ chối bởi: ${approverName}`,
+                    detail: `Từ chối bởi: ${approverName} • Đã hủy phần duyệt trước & KHÔNG cấp số quyết định`,
                     createdAtText: nowText,
                     createdAtMs: Date.now(),
                     read: false
                 });
-                toast('❌ Đã từ chối đơn & thông báo cho người gửi!');
+                toast('❌ Đã từ chối, hủy phần duyệt trước & không cấp số quyết định!');
                 return;
             }
             if (item.isStaffApproval && item.staffId) {
@@ -13877,14 +14038,32 @@
                     } catch (e) {}
                 }
             }
+            if (item.isStaffSalaryApproval && item.staffId) {
+                try {
+                    await updateDoc(pubDoc('staff', item.staffId), {
+                        lastSalaryChangeStatus: 'rejected',
+                        lastRejectedSalaryChange: {
+                            oldBase: Number(item.oldBase ?? 0),
+                            newBase: Number(item.newBase ?? 0),
+                            oldAllowance: Number(item.oldAllowance ?? 0),
+                            newAllowance: Number(item.newAllowance ?? 0),
+                            rejectedByName: approverName,
+                            rejectedAtText: nowText,
+                            note: 'Đã từ chối — KHÔNG cấp số quyết định'
+                        }
+                    });
+                } catch (e) {}
+            }
             await updateDoc(pubDoc('operations', id), {
                 done: true,
                 status: 'rejected',
+                approvedByList: [],
+                issuedDocNo: '',
                 approvedByName: approverName,
                 approvedByEmail: user?.email || '',
                 approvedAtText: nowText
             });
-            await notifyApprovalResult(item, 'rejected', approverName, item.isStaffSalaryApproval ? 'Giữ nguyên mức lương/phụ cấp cũ' : (item.reason || ''));
+            await notifyApprovalResult(item, 'rejected', approverName, item.isStaffSalaryApproval ? 'Giữ nguyên mức lương/phụ cấp cũ (không cấp số QĐ)' : (item.reason || ''));
             toast(
                 item.isStaffSalaryApproval ? '❌ Đã từ chối đổi lương/phụ cấp — giữ nguyên mức cũ & đã báo người gửi!'
                 : (item.isStaffApproval ? '❌ Đã từ chối — Hồ sơ nhân sự đã bị xóa & thông báo cho Giám đốc đề xuất!'
@@ -15079,6 +15258,10 @@
             const equip = document.getElementById('editStfEquip')?.value.trim() || 'Không';
 
             const salaryChanged = (base !== oldBase) || (allowance !== oldAllowance);
+            if (salaryChanged && !isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền thay đổi lương và phụ cấp!');
+                return;
+            }
             const needDir2Approval = salaryChanged && requiresMultiExecApproval();
 
             const basePayload = {
@@ -15093,6 +15276,7 @@
 
             if (needDir2Approval) {
                 const requesterName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc';
+                const requesterEmail = (user?.email || '').trim().toLowerCase();
                 const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
                 const changeParts = [];
                 if (base !== oldBase) changeParts.push(`Lương CB: ${money(oldBase)} → ${money(base)}`);
@@ -15100,26 +15284,33 @@
                 const reasonText = changeParts.join(' • ');
                 await addDoc(pubCol('operations'), {
                     kind: 'approval',
+                    isWelfareReq: true,
+                    welfareType: 'staff_salary_change',
                     isStaffSalaryApproval: true,
                     staffId,
+                    targetStaffId: staffId,
                     staffName: name,
                     staffEmail: email,
+                    targetStaffEmail: email,
                     oldBase,
                     newBase: base,
                     oldAllowance,
                     newAllowance: allowance,
-                    text: `💵 Duyệt thay đổi lương / phụ cấp: ${name}`,
+                    effectiveDate: TODAY_STR,
+                    text: `💵 QĐ Điều chỉnh lương/phụ cấp: ${name}`,
                     reason: reasonText,
                     by: requesterName,
                     requestedById: user?.id || '',
-                    requestedByEmail: (user?.email || '').trim().toLowerCase(),
+                    requestedByEmail: requesterEmail,
                     requestedAtText: nowText,
+                    requiredApprovals: 2,
+                    approvedByList: [{ id: user?.id || '', email: requesterEmail, name: requesterName, atText: nowText }],
                     createdAtMs: Date.now(),
                     done: false,
-                    status: 'pending'
+                    status: 'pending_dir2'
                 });
-                await notifyApprovalSubmitted(user, `📤 Đã trình duyệt đổi lương / phụ cấp: ${name}`, `${reasonText} • Đang chờ Giám đốc còn lại phê duyệt.`);
-                toast(`⏳ Đã lưu hồ sơ & trình duyệt đổi lương/phụ cấp của ${name} cho Giám đốc còn lại!`);
+                await notifyApprovalSubmitted(user, `📤 Đã trình duyệt đổi lương / phụ cấp (1/2 GĐ): ${name}`, `${reasonText} • Đang chờ Giám đốc thứ 2 duyệt để phát hành Quyết định KQĐ/.`);
+                toast(`⏳ Đã lưu hồ sơ & tự ký 1/2 — Đang chờ Giám đốc thứ 2 duyệt phát hành Quyết định đổi lương cho ${name}!`);
             } else {
                 toast(`✅ Đã lưu chỉnh sửa hồ sơ nhân sự ${name}!`);
             }
@@ -15235,6 +15426,38 @@
 
 
 
+                    ${(s.salaryRaiseFromDate || s.salaryRaiseDocNo || s.lastRejectedSalaryChange) ? `
+                    <div class="bg-indigo-50/60 p-3 rounded-2xl border border-indigo-200 space-y-1.5 text-[11px]">
+                        <p class="font-extrabold text-indigo-900 uppercase text-[10px]">📌 Lịch sử hiệu lực lương &amp; phụ cấp</p>
+                        ${(s.salaryRaiseFromDate || s.salaryRaiseDocNo) ? `<p class="text-emerald-800 font-semibold">✅ Lương mới áp dụng từ: <b>${s.salaryRaiseFromDate ? fmtVNDate(s.salaryRaiseFromDate) : (s.salaryEffectiveText || '-')}</b>${s.salaryRaiseDocNo ? ` • QĐ: <b class="font-mono">${escHtml(s.salaryRaiseDocNo)}</b>` : ''}${s.salaryApprovedByName ? ` • Duyệt: ${escHtml(s.salaryApprovedByName)}` : ''}</p>` : ''}
+                        ${s.lastRejectedSalaryChange ? `<p class="text-rose-700 font-semibold">❌ Lần đổi bị từ chối gần nhất (${escHtml(s.lastRejectedSalaryChange.rejectedAtText || '-')}): ${money(s.lastRejectedSalaryChange.oldBase || 0)} → ${money(s.lastRejectedSalaryChange.newBase || 0)} • Từ chối bởi ${escHtml(s.lastRejectedSalaryChange.rejectedByName || '')} (KHÔNG cấp số QĐ)</p>` : ''}
+                    </div>` : ''}
+
+                    ${(() => {
+                        const attachedDecs = (operationsList || [])
+                            .filter(o => o.kind === 'hr_decision' && (o.targetStaffId === s.id || (s.staffCode && o.targetStaffCode === s.staffCode)))
+                            .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+                        const listHtml = attachedDecs.length
+                            ? attachedDecs.map(d => {
+                                const dtLabel = d.decisionType === 'new_hire' ? 'QĐ Tuyển dụng'
+                                    : (d.decisionType === 'salary_change' ? 'QĐ Điều chỉnh lương'
+                                    : (d.decisionType === 'manual_decision' ? (d.decisionTitle || 'Quyết định')
+                                    : (d.decisionType === 'bonus' ? 'QĐ Thưởng' : 'QĐ Nhân sự')));
+                                return `<div onclick="openHrDecisionDocument('${d.id}')" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-amber-50/60 border border-amber-200 hover:bg-amber-100/70 cursor-pointer transition">
+                                    <div class="min-w-0">
+                                        <p class="font-extrabold text-[11px] text-amber-950 truncate">${escHtml(dtLabel)}</p>
+                                        <p class="text-[10px] text-slate-600">Mã: <b class="font-mono text-indigo-800">${escHtml(d.docCode || 'KQĐ/')}</b> • Hiệu lực: ${escHtml(d.effectiveDate ? fmtVNDate(d.effectiveDate) : (d.createdAtText || '-'))}</p>
+                                    </div>
+                                    <span class="shrink-0 text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg">Xem QĐ ›</span>
+                                </div>`;
+                            }).join('')
+                            : `<p class="text-[11px] text-slate-400 italic">Chưa có quyết định nào đính kèm cho nhân sự này.</p>`;
+                        return `<div class="bg-white p-3.5 rounded-2xl border border-amber-200 space-y-2">
+                            <span class="font-extrabold text-[11px] text-amber-900 uppercase block">📜 Quyết định &amp; Chứng từ đính kèm (${attachedDecs.length})</span>
+                            <div class="space-y-1.5">${listHtml}</div>
+                        </div>`;
+                    })()}
+
                     <div class="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
                         <div class="flex items-center justify-between">
                             <span class="font-extrabold text-[11px] text-slate-800 uppercase">Giấy tờ tùy thân (${docs.length} ảnh)</span>
@@ -15300,13 +15523,14 @@
 
                         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                             <div>
-                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lương cơ bản (VNĐ)</label>
-                                <input id="editStfSalary" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(s.base || 8500000)}" class="w-full border rounded-xl p-2 bg-white font-extrabold text-indigo-800">
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Lương cơ bản (VNĐ) ${!isDir ? '🔒' : ''}</label>
+                                <input id="editStfSalary" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(s.base || 8500000)}" ${!isDir ? 'disabled' : ''} class="w-full border rounded-xl p-2 ${!isDir ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white text-indigo-800'} font-extrabold">
                             </div>
                             <div>
-                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Phụ cấp (VNĐ)</label>
-                                <input id="editStfAllowance" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(s.allowance || 0)}" class="w-full border rounded-xl p-2 bg-white font-extrabold text-emerald-700">
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Phụ cấp (VNĐ) ${!isDir ? '🔒' : ''}</label>
+                                <input id="editStfAllowance" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(s.allowance || 0)}" ${!isDir ? 'disabled' : ''} class="w-full border rounded-xl p-2 ${!isDir ? 'bg-slate-100 text-slate-500 cursor-not-allowed' : 'bg-white text-emerald-700'} font-extrabold">
                             </div>
+                            <p class="col-span-2 sm:col-span-3 text-[10px] font-semibold ${isDir ? 'text-indigo-700' : 'text-rose-600'}">${isDir ? 'ℹ️ Sửa lương/phụ cấp sẽ tự ký 1/2 và gửi Giám đốc thứ 2 duyệt để phát hành Quyết định KQĐ/.' : '🔒 Chỉ Giám đốc mới có quyền chỉnh sửa lương và phụ cấp.'}</p>
                             <div class="col-span-2 sm:col-span-1">
                                 <label class="text-[10px] font-bold text-indigo-800 uppercase block mb-0.5">Chế độ tính công</label>
                                 <select id="editStfWorkMode" onchange="onEditStaffWorkModeChange()" class="w-full border border-indigo-300 rounded-xl p-2 bg-indigo-50/40 font-bold text-indigo-900">
@@ -17677,6 +17901,66 @@
                 });
                 return;
             }
+            if (d.decisionType === 'new_hire') {
+                const aps = Array.isArray(d.approvedByList) && d.approvedByList.length
+                    ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ')
+                    : (d.approvedByName || 'Ban Giám đốc');
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: 'QUYẾT ĐỊNH TIẾP NHẬN NHÂN SỰ MỚI',
+                    receiptNo: d.docCode || 'KQĐ/',
+                    category: 'Quyết định tuyển dụng',
+                    subjectName: `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
+                    periodText: `Ngày nhận việc: ${fmtVNDate(d.effectiveDate || '')}`,
+                    description: `Chức vụ: ${ROLE_LABELS[d.role] || d.role || 'Nhân sự'} • Lương CB: ${money(d.base || 0)}/tháng • Phụ cấp: ${money(d.allowance || 0)}/tháng • ${d.reason || ''}`,
+                    paidNow: Number(d.base || 0),
+                    amountLabel: 'Mức lương cơ bản:',
+                    note: `Người đề xuất: ${d.requestedByName || d.by || ''} • Duyệt: ${aps}`,
+                    staffName: d.approvedByName || 'Ban Giám đốc',
+                    createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
+                });
+                return;
+            }
+            if (d.decisionType === 'salary_change') {
+                const aps = Array.isArray(d.approvedByList) && d.approvedByList.length
+                    ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ')
+                    : (d.approvedByName || '2 Giám đốc');
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: 'QUYẾT ĐỊNH ĐIỀU CHỈNH LƯƠNG & PHỤ CẤP',
+                    receiptNo: d.docCode || 'KQĐ/',
+                    category: 'Quyết định sửa đổi lương',
+                    subjectName: `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
+                    periodText: `Áp dụng từ ngày ${fmtVNDate(d.effectiveDate || '')}`,
+                    description: `Lương CB: ${money(d.oldBase || 0)} → ${money(d.newBase || 0)} • Phụ cấp: ${money(d.oldAllowance || 0)} → ${money(d.newAllowance || 0)} • ${d.reason || ''}`,
+                    paidNow: Number(d.newBase || 0),
+                    amountLabel: 'Mức lương CB mới:',
+                    note: `Cả 2 Giám đốc cùng duyệt: ${aps}`,
+                    staffName: d.approvedByName || '2 Giám đốc',
+                    createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
+                });
+                return;
+            }
+            if (d.decisionType === 'manual_decision') {
+                const aps = Array.isArray(d.approvedByList) && d.approvedByList.length
+                    ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ')
+                    : (d.approvedByName || '2 Giám đốc');
+                openPaymentReceiptModal({
+                    voucherMode: 'income',
+                    title: String(d.decisionTitle || 'QUYẾT ĐỊNH').toUpperCase(),
+                    receiptNo: d.docCode || 'KQĐ/',
+                    category: 'Quyết định ban hành thủ công',
+                    subjectName: d.targetStaffId === 'ALL' ? "Toàn hệ thống K'Dasar" : `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
+                    periodText: `Hiệu lực từ ngày ${fmtVNDate(d.effectiveDate || '')}`,
+                    description: `${d.decisionContent || d.reason || '-'}${d.reason && d.decisionContent && d.reason !== d.decisionContent ? ` • Ghi chú: ${d.reason}` : ''}`,
+                    paidNow: 0,
+                    hideAmount: true,
+                    note: `Người lập: ${d.requestedByName || d.by || ''} (${d.requestedAtText || ''}) • Duyệt: ${aps}`,
+                    staffName: d.approvedByName || 'Ban Giám đốc',
+                    createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
+                });
+                return;
+            }
             const isBonus = d.decisionType === 'bonus';
             openPaymentReceiptModal({
                 voucherMode: 'income',
@@ -17995,7 +18279,8 @@
             const dailyRate = stdDays > 0 ? Math.round(baseMonthly / stdDays) : 0;
             const stEff = baseMonthly !== Number(st.base || 0) ? { ...st, base: baseMonthly } : st;
             const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(stEff, ymStr);
-            const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
+            const allowanceMonthly = Number(st.allowance || 0);
+            const allowance = snapRow ? Number(snapRow.allowance || 0) : (stdDays > 0 ? Math.round((allowanceMonthly / stdDays) * rtDays) : 0);
             const bonusDecInfo = getStaffBonusDecisionsInMonth(st, ymStr);
             const manualBonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0));
             const bonus = manualBonus + bonusDecInfo.total;
@@ -18009,7 +18294,7 @@
             const includeLinked = linked.totalAmt > 0 && (settlementIncludeDebtMap[st.id] !== undefined ? settlementIncludeDebtMap[st.id] : true);
             const linkedDeduction = includeLinked ? linked.totalAmt : 0;
             const netPay = Math.max(0, baseEarned + allowance + bonus - advInfo.total - leaveDeduction - linkedDeduction);
-            return { rtDays, stdDays, dailyRate, baseEarned, baseMonthly, effBaseInfo, allowance, bonus, manualBonus, bonusDecInfo, bonusDecisionCodes, agreedLeave, leaveInfo, excessLeaveDays, leaveDeduction, advInfo, linked, includeLinked, linkedDeduction, netPay };
+            return { rtDays, stdDays, dailyRate, baseEarned, baseMonthly, effBaseInfo, allowance, allowanceMonthly, bonus, manualBonus, bonusDecInfo, bonusDecisionCodes, agreedLeave, leaveInfo, excessLeaveDays, leaveDeduction, advInfo, linked, includeLinked, linkedDeduction, netPay };
         }
 
         function renderPayrollSettlementBody() {
@@ -18398,7 +18683,8 @@
             const dailyRate = stdDays > 0 ? Math.round(baseMonthly / stdDays) : 0;
             const stEff = baseMonthly !== Number(st.base || 0) ? { ...st, base: baseMonthly } : st;
             const baseEarned = snapRow ? Number(snapRow.salary || 0) : calcRealTimeSalaryForMonth(stEff, ym);
-            const allowance = snapRow ? Number(snapRow.allowance || 0) : Number(st.allowance || 0);
+            const allowanceMonthly = Number(st.allowance || 0);
+            const allowance = snapRow ? Number(snapRow.allowance || 0) : (stdDays > 0 ? Math.round((allowanceMonthly / stdDays) * rtDays) : 0);
             const bonusDecInfo = getStaffBonusDecisionsInMonth(st, ym);
             const bonus = Number((snapRow && snapRow.bonus !== undefined) ? snapRow.bonus : (st.bonus || 0)) + bonusDecInfo.total;
 
@@ -20777,25 +21063,51 @@ ${detailText}`,
                 const isBonus = o.decisionType === 'bonus';
                 const isHoliday = o.decisionType === 'holiday_price_policy';
                 const isCiPol = o.decisionType === 'checkin_policy';
+                const isNewHire = o.decisionType === 'new_hire';
+                const isSalChange = o.decisionType === 'salary_change';
+                const isManual = o.decisionType === 'manual_decision';
                 const dateISO = o.effectiveDate || (o.createdAtMs ? new Date(Number(o.createdAtMs)).toISOString().slice(0, 10) : '');
                 const nb = o.newBank || {};
                 const hp = o.policy || {};
                 const hpInc = hp.direction !== 'decrease';
+                const decTypeLabel = isHoliday ? 'QĐ Giá Lễ - Tết'
+                    : (isCiPol ? 'QĐ Phụ Thu CI/CO'
+                    : (isBank ? 'QĐ Đổi Ngân Hàng'
+                    : (isNewHire ? 'QĐ Tuyển Dụng'
+                    : (isSalChange ? 'QĐ Điều Chỉnh Lương'
+                    : (isManual ? 'Quyết Định'
+                    : (isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương'))))));
+                const decContent = isHoliday
+                    ? `${hpInc ? 'Tăng' : 'Giảm'} giá ${hpInc ? '+' : '-'}${hp.percent || 0}% từ ${fmtDateTimeVN(hp.startAt)} đến ${fmtDateTimeVN(hp.endAt)} • ${hp.content || o.reason || ''}`
+                    : (isBank
+                        ? `Đổi TK ngân hàng → ${nb.bankId || ''} ${nb.accountNo || ''} (${nb.accountName || ''}) • TK đổi: ${o.requestedByName || o.by || ''}`
+                        : (isCiPol ? `Cập nhật quy định phụ thu Check-in/Check-out • ${o.reason || ''}`
+                        : (isNewHire ? `Tiếp nhận nhân sự mới: ${o.targetStaffName || ''} • Lương CB: ${money(o.base || 0)} • PC: ${money(o.allowance || 0)}`
+                        : (isSalChange ? `Điều chỉnh lương ${o.targetStaffName || ''}: CB ${money(o.oldBase || 0)} → ${money(o.newBase || 0)} • PC ${money(o.oldAllowance || 0)} → ${money(o.newAllowance || 0)}`
+                        : (isManual ? `${o.decisionTitle || 'Quyết định'}: ${o.decisionContent || o.reason || ''}`
+                        : `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`)))));
+                const decShort = isHoliday ? `${hpInc ? 'Tăng' : 'Giảm'} giá ${hpInc ? '+' : '-'}${hp.percent || 0}% Lễ - Tết`
+                    : (isCiPol ? 'Phụ thu CI / CO'
+                    : (isBank ? 'Đổi ngân hàng'
+                    : (isNewHire ? `Tuyển dụng ${o.targetStaffName || ''}`.trim()
+                    : (isSalChange ? `Đổi lương ${o.targetStaffName || ''}`.trim()
+                    : (isManual ? String(o.decisionTitle || 'Quyết định').trim()
+                    : `${isBonus ? 'Thưởng' : 'Tăng lương'} ${o.targetStaffName || ''}`.trim())))));
+                const decAmtText = isHoliday ? `${hpInc ? '+' : '-'}${hp.percent || 0}%`
+                    : (isCiPol || isManual ? 'Áp dụng'
+                    : (isBank ? (nb.bankId || 'VietQR')
+                    : (isNewHire ? money(o.base || 0)
+                    : (isSalChange ? money(o.newBase || 0)
+                    : (isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0))))));
                 docs.push({
                     tabKey: 'KQĐ',
-                    typeLabel: isHoliday ? 'QĐ Giá Lễ - Tết' : (isCiPol ? 'QĐ Phụ Thu CI/CO' : (isBank ? 'QĐ Đổi Ngân Hàng' : (isBonus ? 'QĐ Thưởng' : 'QĐ Tăng Lương'))),
+                    typeLabel: decTypeLabel,
                     code: o.docCode || `KQĐ/#${String(o.id || '').slice(-5).toUpperCase()}`,
                     dateISO,
                     dateDisplay: fmtVNDate(dateISO) || o.createdAtText || '-',
-                    content: isHoliday
-                        ? `${hpInc ? 'Tăng' : 'Giảm'} giá ${hpInc ? '+' : '-'}${hp.percent || 0}% từ ${fmtDateTimeVN(hp.startAt)} đến ${fmtDateTimeVN(hp.endAt)} • ${hp.content || o.reason || ''}`
-                        : (isBank
-                            ? `Đổi TK ngân hàng → ${nb.bankId || ''} ${nb.accountNo || ''} (${nb.accountName || ''}) • TK đổi: ${o.requestedByName || o.by || ''}`
-                            : (isCiPol ? `Cập nhật quy định phụ thu Check-in/Check-out • ${o.reason || ''}` : `${isBonus ? 'Thưởng' : 'Tăng lương'}: ${o.targetStaffId === 'ALL' ? 'Toàn bộ nhân sự' : (o.targetStaffName || '')}${o.reason ? ` • ${o.reason}` : ''}`)),
-                    shortContent: isHoliday
-                        ? `${hpInc ? 'Tăng' : 'Giảm'} giá ${hpInc ? '+' : '-'}${hp.percent || 0}% Lễ - Tết`
-                        : (isCiPol ? 'Phụ thu CI / CO' : (isBank ? 'Đổi ngân hàng' : `${isBonus ? 'Thưởng' : 'Tăng lương'} ${o.targetStaffName || ''}`.trim())),
-                    amountText: isHoliday ? `${hpInc ? '+' : '-'}${hp.percent || 0}%` : (isCiPol ? 'Áp dụng' : (isBank ? (nb.bankId || 'VietQR') : (isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0)))),
+                    content: decContent,
+                    shortContent: decShort,
+                    amountText: decAmtText,
                     amountCls: isHoliday ? (hpInc ? 'text-rose-700' : 'text-emerald-700') : (isBank ? 'text-emerald-800' : (isBonus ? 'text-violet-700' : 'text-emerald-700')),
                     statusText: o.approvedByName ? `Duyệt: ${o.approvedByName}` : '',
                     sortMs: Number(o.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
@@ -21531,6 +21843,7 @@ ${detailText}`,
                 { title: 'Phiếu Nhập Kho', code: getNextDocCode('KPN/', fnbMovementsList), desc: 'Ghi nhận nhập hàng hóa / vật tư vào kho', color: 'border-sky-300 bg-sky-50/50 text-sky-900', btn: 'bg-sky-600 hover:bg-sky-700', action: "openManualDocModal('KPN')" },
                 { title: 'Phiếu Xuất Kho', code: getNextDocCode('KPX/', fnbMovementsList), desc: 'Ghi nhận xuất hàng hóa / vật tư khỏi kho', color: 'border-orange-300 bg-orange-50/50 text-orange-900', btn: 'bg-orange-600 hover:bg-orange-700', action: "openManualDocModal('KPX')" },
                 { title: 'Phiếu Yêu Cầu - Đề Xuất', code: getNextDocCode('KYC/', operationsList), desc: 'Trình 2 Giám đốc xem xét mua sắm / đề xuất (có ý kiến GĐ)', color: 'border-amber-400 bg-amber-50/70 text-amber-950', btn: 'bg-amber-600 hover:bg-amber-700', action: "openProposalReqModal()" },
+                { title: 'Quyết Định (Thủ Công)', code: getNextDocCode('KQĐ/', operationsList), desc: 'Lập tờ Quyết định KQĐ/ thủ công (trình 2 Giám đốc cùng duyệt)', color: 'border-purple-300 bg-purple-50/60 text-purple-950', btn: 'bg-purple-600 hover:bg-purple-700', action: "openManualDecisionModal()" },
                 { title: 'Đơn Nhân Sự (KNP / KTU / KTV)', code: 'Phúc lợi', desc: 'Xin nghỉ phép, tạm ứng lương hoặc đơn xin thôi việc', color: 'border-indigo-300 bg-indigo-50/50 text-indigo-950', btn: 'bg-indigo-600 hover:bg-indigo-700', action: "closeDocCreateHubModal(); openWelfareQuickModal();" }
             ];
             body.innerHTML = cards.map(c => `
@@ -21550,6 +21863,94 @@ ${detailText}`,
 
         function closeDocCreateHubModal() {
             document.getElementById('docCreateHubModal')?.classList.add('hidden');
+        }
+
+        function openManualDecisionModal() {
+            closeDocCreateHubModal();
+            const staffOpts = (staffList || [])
+                .filter(st => st.status !== 'resigned' && st.approvalStatus !== 'pending')
+                .map(st => `<option value="${st.id}">${escHtml(st.staffCode || 'NV')} — ${escHtml(st.name || '')} (${escHtml(ROLE_LABELS[st.role] || st.role || '')})</option>`)
+                .join('');
+            openActionModal(
+                '📜 Lập Quyết Định (KQĐ/) Thủ Công',
+                'Quyết định sẽ trình 2 Giám đốc cùng duyệt trước khi cấp số KQĐ/ chính thức & lưu trữ trong Quản lý chứng từ:',
+                `<div class="space-y-2.5">
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Đối tượng áp dụng</label>
+                        <select id="manDecTarget" class="w-full border rounded-xl p-2 bg-white font-semibold">
+                            <option value="ALL">🏢 Toàn hệ thống / Toàn bộ nhân sự</option>
+                            ${staffOpts}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Tiêu đề quyết định *</label>
+                        <input id="manDecTitle" type="text" placeholder="VD: Quyết định bổ nhiệm / Quy định vận hành..." class="w-full border rounded-xl p-2 bg-slate-50 font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày hiệu lực</label>
+                        <input id="manDecDate" type="date" value="${TODAY_STR}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Nội dung / Điều khoản quyết định *</label>
+                        <textarea id="manDecContent" rows="4" placeholder="Nhập chi tiết nội dung quyết định..." class="w-full border rounded-xl p-2 bg-slate-50 text-xs"></textarea>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ghi chú / Lý do (không bắt buộc)</label>
+                        <input id="manDecReason" type="text" placeholder="Lý do ban hành..." class="w-full border rounded-xl p-2 bg-slate-50 text-xs">
+                    </div>
+                </div>`,
+                () => submitManualDecision(),
+                '📤 Trình duyệt Quyết định'
+            );
+        }
+
+        async function submitManualDecision() {
+            const title = (document.getElementById('manDecTitle')?.value || '').trim();
+            const content = (document.getElementById('manDecContent')?.value || '').trim();
+            const targetId = document.getElementById('manDecTarget')?.value || 'ALL';
+            const effDate = document.getElementById('manDecDate')?.value || TODAY_STR;
+            const reason = (document.getElementById('manDecReason')?.value || '').trim();
+            if (!title) { toast('⚠️ Vui lòng nhập tiêu đề quyết định!'); return; }
+            if (!content) { toast('⚠️ Vui lòng nhập nội dung quyết định!'); return; }
+            const user = getCurrentStaffProfile();
+            const requesterName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
+            const requesterEmail = (user?.email || '').trim().toLowerCase();
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            const st = targetId !== 'ALL' ? (staffList || []).find(x => x.id === targetId) : null;
+            const isDir = isDirectorOnly(user);
+            const approvers = isDir ? [{ id: user?.id || '', email: requesterEmail, name: requesterName, atText: nowText }] : [];
+            await addDoc(pubCol('operations'), {
+                kind: 'approval',
+                isWelfareReq: true,
+                welfareType: 'manual_decision',
+                decisionTitle: title,
+                decisionContent: content,
+                targetStaffId: targetId,
+                targetStaffCode: st?.staffCode || '',
+                targetStaffName: st ? st.name : "Toàn hệ thống K'Dasar",
+                targetStaffEmail: (st?.email || '').toLowerCase(),
+                effectiveDate: effDate,
+                reason: reason || content,
+                text: `📜 Quyết định: ${title}`,
+                by: requesterName,
+                requestedById: user?.id || '',
+                requestedByEmail: requesterEmail,
+                requestedAtText: nowText,
+                requiredApprovals: requiresMultiExecApproval() ? 2 : 1,
+                approvedByList: approvers,
+                createdAtMs: Date.now(),
+                done: false,
+                status: isDir ? 'pending_dir2' : 'pending'
+            });
+            await notifyApprovalSubmitted(
+                user,
+                `📤 Đã trình duyệt Quyết định${isDir ? ' (1/2 GĐ)' : ' (0/2 GĐ)'}: ${title}`,
+                `Đối tượng: ${st ? st.name : 'Toàn hệ thống'} • Hiệu lực: ${fmtVNDate(effDate)} • Chưa cấp số KQĐ/ cho đến khi đủ 2 Giám đốc duyệt.`
+            );
+            closeActionModal();
+            toast(isDir
+                ? '⏳ Đã tự ký 1/2 & trình Giám đốc thứ 2 duyệt phát hành Quyết định KQĐ/!'
+                : '⏳ Đã gửi trình duyệt Quyết định cho 2 Giám đốc!');
         }
 
         const VT_TO_CP_EXPENSE_MAP = {
