@@ -7679,9 +7679,16 @@
             return docCode;
         }
 
+        function normRoomId(id) {
+            return String(id || '').replace(/^P\./i, '').trim().toLowerCase();
+        }
+        function isSameRoomId(a, b) {
+            if (!a || !b) return false;
+            return a === b || normRoomId(a) === normRoomId(b);
+        }
         function getDefaultRoomUnitPrice(roomId, isFullHome) {
             if (isFullHome || roomId === 'FULL') return Number(configState.fullHomePrice || 2700000);
-            const rm = configState.rooms.find(r => r.id === roomId);
+            const rm = configState.rooms.find(r => isSameRoomId(r.id, roomId));
             return rm ? Number(rm.price) : 400000;
         }
         function parseLocalDateTimeMs(dtStr) {
@@ -8862,7 +8869,7 @@
 
                     const conflict = bookingsList.find(other => {
                         if (other.id === bk.id || other.status === 'checked_out' || other.status === 'cancelled' || other.status === 'web_pending') return false;
-                        const sameRoom = isFull || other.isFullHome || (other.roomId === chosenRoom);
+                        const sameRoom = isFull || other.isFullHome || isSameRoomId(other.roomId, chosenRoom);
                         return sameRoom && (bk.checkIn < other.checkOut && bk.checkOut > other.checkIn);
                     });
                     if (conflict) {
@@ -9841,7 +9848,7 @@
             if (!isOtaSource(src) && (!guest || !phone)) { toast('⚠️ Vui lòng nhập Họ tên khách và SĐT!'); return; }
             const conflict = bookingsList.find(b => {
                 if (b.status === 'checked_out' || b.status === 'cancelled' || b.status === 'web_pending') return false;
-                const sameRoom = (rid === 'FULL') || b.isFullHome || (b.roomId === rid);
+                const sameRoom = (rid === 'FULL') || b.isFullHome || isSameRoomId(b.roomId, rid);
                 return sameRoom && (ci < b.checkOut && co > b.checkIn);
             });
             if (conflict) {
@@ -10456,7 +10463,7 @@
 
             const conflict = bookingsList.find(b => {
                 if (b.status === 'checked_out' || b.status === 'cancelled' || b.status === 'web_pending') return false;
-                const sameRoom = (rid === 'FULL') || b.isFullHome || (b.roomId === rid);
+                const sameRoom = (rid === 'FULL') || b.isFullHome || isSameRoomId(b.roomId, rid);
                 return sameRoom && (ci < b.checkOut && co > b.checkIn);
             });
             if (conflict) {
@@ -11421,7 +11428,7 @@
                     <label class="text-[10px] font-extrabold text-purple-900 uppercase block">🔄 Chuyển phòng khi nhận phòng (nếu cần):</label>
                     <select id="checkInSwitchRoomSel" class="w-full border border-purple-300 rounded-xl p-2 text-xs font-bold bg-white text-purple-950">
                         <option value="">Giữ nguyên ${escHtml(roomLabel)}</option>
-                        ${(configState.rooms || []).filter(r => r.id !== bk.roomId && isRoomFreeBetween(r.id, bk.checkIn, bk.checkOut, [bk.id])).map(r => `<option value="${r.id}">Chuyển sang ${escHtml(r.id)} - ${escHtml(r.name)} (${money(r.price)}/đêm)</option>`).join('')}
+                        ${(configState.rooms || []).filter(r => !isSameRoomId(r.id, bk.roomId) && isRoomFreeBetween(r.id, bk.checkIn, bk.checkOut, [bk.id])).map(r => `<option value="${r.id}">Chuyển sang ${escHtml(r.id)} - ${escHtml(r.name)} (${money(r.price)}/đêm)</option>`).join('')}
                     </select>
                     <p class="text-[10px] text-purple-700">Nếu chọn phòng khác, hệ thống sẽ hỏi <b>xác nhận lại</b> trước khi chuyển để tránh bấm nhầm.</p>
                  </div>` : ''}
@@ -11658,7 +11665,7 @@
             const ignoreSet = new Set(ignoreBookingIds || []);
             return !bookingsList.some(other => {
                 if (ignoreSet.has(other.id) || other.status === 'checked_out' || other.status === 'cancelled' || other.status === 'web_pending') return false;
-                const sameRoom = other.isFullHome || other.roomId === roomId;
+                const sameRoom = other.isFullHome || isSameRoomId(other.roomId, roomId);
                 return sameRoom && (startDate < other.checkOut && endDate > other.checkIn);
             });
         }
@@ -11695,7 +11702,7 @@
 
                     const conflicts = bookingsList.filter(other => {
                         if (other.id === bk.id || other.status === 'checked_out' || other.status === 'cancelled' || other.status === 'web_pending') return false;
-                        const sameRoom = bk.isFullHome || other.isFullHome || (other.roomId === bk.roomId);
+                        const sameRoom = bk.isFullHome || other.isFullHome || isSameRoomId(other.roomId, bk.roomId);
                         return sameRoom && (bk.checkOut < other.checkOut && newCheckOut > other.checkIn);
                     });
 
@@ -11759,7 +11766,7 @@
             }
 
             const freeTargetRooms = configState.rooms.filter(rm => {
-                if (rm.id === bk.roomId) return false;
+                if (isSameRoomId(rm.id, bk.roomId)) return false;
                 return isRoomFreeBetween(rm.id, conflict.checkIn, conflict.checkOut, [conflict.id]);
             });
 
@@ -11845,7 +11852,7 @@
 
             const currentRoomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const currentUnitPrice = getBookingUnitPrice(bk);
-            const candidateRooms = configState.rooms.filter(r => bk.isFullHome || r.id !== bk.roomId);
+            const candidateRooms = configState.rooms.filter(r => bk.isFullHome || !isSameRoomId(r.id, bk.roomId));
             const freeRooms = candidateRooms.filter(r => isRoomFreeBetween(r.id, bk.checkIn, bk.checkOut, [bk.id]));
 
             if (!freeRooms.length) {
@@ -12222,11 +12229,11 @@
             roomsContainerEl.innerHTML = configState.rooms.map(rm => {
                 const activeBk = bookingsList.find(b =>
                     b.status !== 'checked_out' && b.status !== 'cancelled' && b.status !== 'web_pending' &&
-                    (b.isFullHome || b.roomId === rm.id) &&
+                    (b.isFullHome || isSameRoomId(b.roomId, rm.id)) &&
                     TODAY_STR >= b.checkIn && TODAY_STR < b.checkOut
                 ) || bookingsList.find(b =>
                     b.status === 'checked_in' &&
-                    (b.isFullHome || b.roomId === rm.id) &&
+                    (b.isFullHome || isSameRoomId(b.roomId, rm.id)) &&
                     b.checkOut === TODAY_STR
                 );
 
