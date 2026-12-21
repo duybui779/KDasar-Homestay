@@ -9659,15 +9659,23 @@
                 b.status === 'checked_out' && dateStr >= b.checkIn && dateStr <= b.checkOut
             );
 
+            const _normRid = (id) => String(id || '').replace(/^P\./i, '').trim().toLowerCase();
+            const _findCfgRoom = (rid) => configState.rooms.find(r => r.id === rid || _normRid(r.id) === _normRid(rid)) || null;
             const bookedMap = {};
             configState.rooms.forEach(r => { bookedMap[r.id] = []; });
+            const unmatchedActive = [];
             dayBookings.forEach(b => {
                 if (b.isFullHome) {
                     configState.rooms.forEach(r => {
                         if (!bookedMap[r.id].some(x => x.id === b.id)) bookedMap[r.id].push(b);
                     });
-                } else if (bookedMap[b.roomId]) {
-                    if (!bookedMap[b.roomId].some(x => x.id === b.id)) bookedMap[b.roomId].push(b);
+                } else {
+                    const matchedRm = _findCfgRoom(b.roomId);
+                    if (matchedRm && bookedMap[matchedRm.id]) {
+                        if (!bookedMap[matchedRm.id].some(x => x.id === b.id)) bookedMap[matchedRm.id].push(b);
+                    } else {
+                        unmatchedActive.push(b);
+                    }
                 }
             });
 
@@ -9679,11 +9687,17 @@
                     else depositEntries.push({ rm, bk });
                 });
             });
+            // Fallback: không bao giờ ẩn đơn cũ nếu roomId lệch với configState.rooms
+            unmatchedActive.forEach(bk => {
+                const fakeRm = { id: bk.roomId || 'KHAC', name: `Phòng ${getRoomDisplayName(bk.roomId, false)}` };
+                if (bk.status === 'checked_in') stayingEntries.push({ rm: fakeRm, bk });
+                else depositEntries.push({ rm: fakeRm, bk });
+            });
 
             const checkedOutEntries = [];
             configState.rooms.forEach(rm => {
                 checkedOutBookings.forEach(bk => {
-                    if (bk.isFullHome || bk.roomId === rm.id) {
+                    if (bk.isFullHome || bk.roomId === rm.id || _normRid(bk.roomId) === _normRid(rm.id)) {
                         checkedOutEntries.push({ rm, bk });
                     }
                 });
