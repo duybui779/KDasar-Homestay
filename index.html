@@ -15462,10 +15462,7 @@
                                         <p class="font-extrabold text-[11px] text-amber-950 truncate">${escHtml(dtLabel)}</p>
                                         <p class="text-[10px] text-slate-600">Mã: <b class="font-mono text-indigo-800">${escHtml(d.docCode || 'KQĐ/')}</b> • Hiệu lực: ${escHtml(d.effectiveDate ? fmtVNDate(d.effectiveDate) : (d.createdAtText || '-'))}</p>
                                     </div>
-                                    <div class="flex items-center gap-1 shrink-0">
-                                        <span class="text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg">Xem QĐ ›</span>
-                                        ${isDir ? `<button type="button" onclick="event.stopPropagation(); deleteHrDecisionRecord('${d.id}', '${s.id}')" title="Xóa quyết định trùng" class="text-[10px] font-bold text-rose-700 bg-white hover:bg-rose-50 border border-rose-200 px-1.5 py-1 rounded-lg">🗑️</button>` : ''}
-                                    </div>
+                                    <span class="shrink-0 text-[10px] font-bold text-indigo-700 bg-white border border-indigo-200 px-2 py-1 rounded-lg">Xem QĐ ›</span>
                                 </div>`;
                             }).join('')
                             : `<p class="text-[11px] text-slate-400 italic">Chưa có quyết định nào đính kèm cho nhân sự này.</p>`;
@@ -18026,6 +18023,14 @@
                 const reason = (document.getElementById('decBonusReason')?.value || '').trim();
                 if (amt <= 0 || !reason || !effDate) { toast('⚠️ Nhập đầy đủ số tiền thưởng, ngày áp dụng và lý do!'); return; }
                 const st = targetId === 'ALL' ? null : staffList.find(s => s.id === targetId);
+                const dupBonus = (operationsList || []).some(o =>
+                    o.kind === 'approval' && o.welfareType === 'bonus_decision' && !o.done && o.status !== 'rejected'
+                    && (o.targetStaffId || 'ALL') === targetId
+                    && String(o.effectiveDate || '') === effDate
+                    && Number(o.amount || 0) === amt
+                    && String(o.welfareReason || '').trim().toLowerCase() === reason.toLowerCase()
+                );
+                if (dupBonus) { toast('⛔ Nội dung Quyết định Thưởng này đã được gửi duyệt rồi — không gửi trùng!'); return; }
                 payload = {
                     kind: 'approval', isWelfareReq: true, welfareType: 'bonus_decision', decisionType: 'bonus',
                     targetStaffId: targetId, targetStaffCode: st?.staffCode || '', targetStaffName: st ? st.name : 'Toàn bộ nhân sự',
@@ -18040,6 +18045,11 @@
                 const reason = (document.getElementById('decRaiseReason')?.value || '').trim();
                 const st = staffList.find(s => s.id === targetId);
                 if (!st || newBase <= 0 || !reason || !effDate) { toast('⚠️ Chọn nhân sự và nhập đầy đủ mức lương mới, ngày áp dụng, lý do!'); return; }
+                const dupRaise = (operationsList || []).some(o =>
+                    o.kind === 'approval' && (o.welfareType === 'salary_raise_decision' || o.welfareType === 'staff_salary_change') && !o.done && o.status !== 'rejected'
+                    && (o.targetStaffId === st.id || o.staffId === st.id)
+                );
+                if (dupRaise) { toast(`⛔ ${st.name} đang có yêu cầu tăng/điều chỉnh lương đã gửi duyệt rồi — không gửi trùng!`); return; }
                 payload = {
                     kind: 'approval', isWelfareReq: true, welfareType: 'salary_raise_decision', decisionType: 'salary_raise',
                     targetStaffId: st.id, targetStaffCode: st.staffCode || '', targetStaffName: st.name,
@@ -20335,6 +20345,14 @@
                 toast('⚠️ Vui lòng nhập đầy đủ ngày giờ bắt đầu/kết thúc và lý do xin nghỉ!');
                 return;
             }
+            const dupLeave = (operationsList || []).some(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'leave' && !o.done && o.status !== 'rejected'
+                && o.targetStaffId === st.id
+                && o.leaveStartDate === sDate && o.leaveEndDate === eDate
+                && o.leaveStartTime === sTime && o.leaveEndTime === eTime
+                && String(o.welfareReason || '').trim().toLowerCase() === reason.toLowerCase()
+            );
+            if (dupLeave) { toast('⛔ Đơn xin nghỉ phép cùng thời gian & lý do này đã được gửi duyệt rồi!'); return; }
             const detailText = `Từ ${sTime} ${fmtVNDate(sDate)} đến ${eTime} ${fmtVNDate(eDate)} • Lý do: ${reason}`;
             openYesNoConfirm(
                 'Xác nhận gửi đơn xin nghỉ phép',
@@ -20402,6 +20420,13 @@ ${detailText}`,
                 toast('⚠️ Vui lòng nhập lý do tạm ứng!');
                 return;
             }
+            const dupAdv = (operationsList || []).some(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'advance' && !o.done && o.status !== 'rejected'
+                && o.targetStaffId === st.id
+                && Number(o.advanceAmt || 0) === amt
+                && String(o.welfareReason || '').trim().toLowerCase() === reason.toLowerCase()
+            );
+            if (dupAdv) { toast('⛔ Đơn tạm ứng lương cùng số tiền & lý do này đã được gửi duyệt rồi!'); return; }
             const detailText = `Số tiền: ${money(amt)} (Lương tới hiện tại: ${money(netSalary)}, hạn mức 20%: ${money(maxAdv)}) • Lý do: ${reason}`;
             openYesNoConfirm(
                 'Xác nhận gửi đơn tạm ứng lương',
@@ -20454,6 +20479,11 @@ ${detailText}`,
                 toast('⚠️ Vui lòng chọn ngày nghỉ việc và nêu lý do!');
                 return;
             }
+            const dupResign = (operationsList || []).some(o =>
+                o.kind === 'approval' && o.isWelfareReq && o.welfareType === 'resign' && !o.done && o.status !== 'rejected'
+                && o.targetStaffId === st.id
+            );
+            if (dupResign) { toast(`⛔ ${st.name} đã có đơn xin thôi việc đang chờ duyệt rồi — không gửi trùng!`); return; }
             const detailText = `Thời gian nghỉ việc: ${fmtVNDate(rDate)} • Lý do: ${reason}`;
             openYesNoConfirm(
                 'Xác nhận gửi đơn xin thôi việc',
@@ -21474,6 +21504,8 @@ ${detailText}`,
         window.deleteHrDecisionRecord = deleteHrDecisionRecord;
 
         async function cleanupDuplicateDecisions() {
+            toast('🔒 Chứng từ đã phát hành là bất biến — không được xóa hoặc đánh lại số!');
+            return;
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user)) {
                 toast('⛔ Chỉ Giám đốc mới có quyền dọn dẹp quyết định trùng!');
@@ -21517,6 +21549,8 @@ ${detailText}`,
         }
 
         async function renumberAllDecisionsSequentially() {
+            toast('🔒 Chứng từ đã phát hành là bất biến — không được đánh lại số!');
+            return;
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user)) {
                 toast('⛔ Chỉ Giám đốc mới có quyền đánh lại số quyết định!');
@@ -21671,15 +21705,9 @@ ${detailText}`,
                         .sort((a, b) => a - b);
                     const _hasKqdGap = _kqdNums.some((n, i) => n !== i + 1);
                     auditBar.innerHTML = _hasDups
-                        ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
-                            <span>⚠️ Phát hiện ${_dupMsgs.join(' • ')}!</span>
-                            ${_canClean ? `<button type="button" onclick="cleanupDuplicateDecisions()" class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🧹 Dọn &amp; đánh lại số</button>` : ''}
-                           </div>`
+                        ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">⚠️ Phát hiện ${_dupMsgs.join(' • ')} — Chứng từ đã phát hành là bất biến (chỉ xem).</div>`
                         : (_hasKqdGap
-                            ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
-                                <span>⚠️ Số Quyết định KQĐ/ đang bị nhảy (${_kqdNums.map(n => `KQĐ/${String(n).padStart(5, '0')}`).join(', ')}).</span>
-                                ${_canClean ? `<button type="button" onclick="renumberAllDecisionsSequentially()" class="bg-amber-600 hover:bg-amber-700 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🔢 Đánh lại số liên tục</button>` : ''}
-                               </div>`
+                            ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold">ℹ️ Ghi nhận chuỗi KQĐ/ có khoảng trống cũ (${_kqdNums.map(n => `KQĐ/${String(n).padStart(5, '0')}`).join(', ')}) — Chứng từ đã phát hành giữ nguyên bất biến.</div>`
                             : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp.</div>`);
                 }
             }
@@ -22098,6 +22126,8 @@ ${detailText}`,
         }
 
         async function deleteHrDecisionRecord(opId, staffId) {
+            toast('🔒 Quyết định đã phát hành là bất biến — không được xóa!');
+            return;
             const user = getCurrentStaffProfile();
             if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền xóa quyết định trùng!'); return; }
             const d = (operationsList || []).find(x => x.id === opId);
@@ -22546,6 +22576,19 @@ ${detailText}`,
                 payload.text = `[CHỜ DUYỆT ${type}${acctCode ? ' • ' + acctCode : ''}] ${desc} (${money(amt)})`;
             }
 
+            const dupManualPending = (operationsList || []).some(o =>
+                o.kind === 'approval' && o.isManualDocReq && !o.done && o.status !== 'rejected'
+                && o.docType === type
+                && String(o.date || '') === String(payload.date || '')
+                && String(o.acctCode || '') === String(payload.acctCode || '')
+                && String(o.desc || '').trim().toLowerCase() === String(payload.desc || '').trim().toLowerCase()
+                && Number(o.amt || 0) === Number(payload.amt || 0)
+                && Number(o.qty || 0) === Number(payload.qty || 0)
+            );
+            if (dupManualPending) {
+                toast(`⛔ ${payload.docTypeName || type} cùng nội dung này đã được gửi duyệt rồi — không gửi trùng!`);
+                return;
+            }
             // KPT (Phiếu Thu) & KPN (Phiếu Nhập Kho): Nếu Giám đốc nhập thì cập nhật hệ thống luôn & chỉ gửi thông báo qua Hộp thư.
             // KPC (Phiếu Chi) vẫn bắt buộc duyệt 2 Giám đốc!
             if ((type === 'KPT' || type === 'KPN') && isDirectorOnly(user)) {
@@ -22715,6 +22758,14 @@ ${detailText}`,
             if (!body) { toast('⚠️ Nhập nội dung yêu cầu chi tiết!'); return; }
             if (!db) { toast('⚠️ Chưa kết nối dữ liệu Cloud!'); return; }
 
+            const dupProp = (operationsList || []).some(o =>
+                o.kind === 'approval' && o.isProposalReq && !o.done && o.status !== 'rejected'
+                && String(o.title || '').trim().toLowerCase() === title.toLowerCase()
+                && String(o.content || '').trim() === body
+                && String(o.category || '') === category
+                && Number(o.estAmt || 0) === (Number.isFinite(estAmt) ? estAmt : 0)
+            );
+            if (dupProp) { toast('⛔ Phiếu yêu cầu - đề xuất cùng nội dung này đã được gửi duyệt rồi!'); return; }
             const docCode = await allocateNextDocCode('KYC/');
             const now = new Date();
             const roleLbl = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
