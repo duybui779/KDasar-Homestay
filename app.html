@@ -3254,9 +3254,14 @@
                             <p class="text-[10px] text-slate-500 truncate">Phát hành thủ công phiếu thu/chi/kho &amp; Phiếu Yêu Cầu (KYC)</p>
                         </div>
                     </div>
-                    <button type="button" onclick="openDocCreateHubModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5 shrink-0">
-                        <i class="fa-solid fa-plus"></i><span>Tạo Chứng Từ</span>
-                    </button>
+                    <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button type="button" id="btnSyncLegacyVouchers" onclick="syncLegacyVouchersToFirestore()" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 px-3 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition" title="Bổ sung thông tin chuẩn cho các phiếu cũ đã xuất (không đổi số phiếu hay số tiền)">
+                            <i class="fa-solid fa-rotate"></i><span>Đồng bộ chứng từ cũ</span>
+                        </button>
+                        <button type="button" onclick="openDocCreateHubModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i><span>Tạo Chứng Từ</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Tồn quỹ lũy kế -->
@@ -24274,6 +24279,123 @@ ${detailText}`,
             }
         }
 
+
+        async function syncLegacyVouchersToFirestore() {
+            const btn = document.getElementById('btnSyncLegacyVouchers');
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+            let updStock = 0, updLedger = 0, updOps = 0;
+            try {
+                // 1) Đồng bộ KPN/ & KPX/ (fnb_movements)
+                for (const m of (typeof fnbMovementsList !== 'undefined' ? fnbMovementsList : [])) {
+                    if (!m || !m.id) continue;
+                    const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === m.fnbId) : null;
+                    const patch = {};
+                    const isIncoming = m.type === 'IN' || m.type === 'RETURN';
+                    if (!m.itemCode && item?.itemCode) patch.itemCode = item.itemCode;
+                    if (!m.itemName && item?.name) patch.itemName = item.name;
+                    if (!m.unit && item?.unit) patch.unit = item.unit;
+                    if (!m.batchCode && (item?.batchCode || (m.itemCode || item?.itemCode))) {
+                        patch.batchCode = item?.batchCode || (typeof buildBatchCode === 'function' ? buildBatchCode(m.itemCode || item?.itemCode, item?.purchaseDate || m.date) : '');
+                    }
+                    const qtyNum = Number(m.qty || 0);
+                    const totalVal = Number(m.totalCost || m.totalAmt || m.amt || 0);
+                    if (!m.unitPrice && qtyNum > 0) {
+                        const up = totalVal > 0 ? Math.round(totalVal / qtyNum) : Number(item?.cost || item?.price || 0);
+                        if (up > 0) patch.unitPrice = up;
+                    }
+                    if (!m.totalCost && totalVal > 0) patch.totalCost = totalVal;
+                    if (!m.supplier && item?.supplier) patch.supplier = item.supplier;
+                    if (!m.warehouse) patch.warehouse = 'Kho Tổng Homestay';
+                    if (!m.expiryDate && item?.expiryDate) patch.expiryDate = item.expiryDate;
+                    if (!m.acctCode) patch.acctCode = isIncoming ? 'HH05' : 'CP05';
+                    if (!m.createdAtText) {
+                        const dt = m.createdAt ? new Date(m.createdAt) : (m.createdAtMs ? new Date(Number(m.createdAtMs)) : null);
+                        if (dt && !isNaN(dt.getTime())) patch.createdAtText = dt.toLocaleString('vi-VN', { hour12: false });
+                        else if (m.date) patch.createdAtText = fmtVNDate(m.date);
+                    }
+                    if (Object.keys(patch).length > 0) {
+                        await updateDoc(pubDoc('fnb_movements', m.id), patch);
+                        Object.assign(m, patch);
+                        updStock++;
+                    }
+                }
+
+                // 2) Đồng bộ KPT/ & KPC/ (ledger)
+                for (const l of (typeof ledgerList !== 'undefined' ? ledgerList : [])) {
+                    if (!l || !l.id) continue;
+                    const patch = {};
+                    if (!l.acctCode && typeof inferAcctCodeFromLedger === 'function') {
+                        const inf = inferAcctCodeFromLedger(l);
+                        if (inf) patch.acctCode = inf;
+                    }
+                    if (!l.accountCode) {
+                        const txt = String(l.cat || '') + ' ' + String(l.desc || '');
+                        patch.accountCode = /tiền mặt/i.test(txt) ? 'TM01' : 'TM02';
+                    }
+                    const linkedBk = l.bkId ? (bookingsList || []).find(b => b.id === l.bkId) : null;
+                    if (!l.bookingKid && linkedBk && typeof getBookingKid === 'function') {
+                        const kid = getBookingKid(linkedBk);
+                        if (kid) patch.bookingKid = kid;
+                    }
+                    if (l.type === 'OUT' && !l.payeeName && linkedBk) {
+                        patch.payeeName = `${mask(linkedBk.guest || '')}${linkedBk.roomId ? ` (Phòng ${getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome)})` : ''}`;
+                    }
+                    if (!l.createdAtText) {
+                        const dt = l.createdAt ? new Date(l.createdAt) : (l.createdAtMs ? new Date(Number(l.createdAtMs)) : null);
+                        if (dt && !isNaN(dt.getTime())) patch.createdAtText = dt.toLocaleString('vi-VN', { hour12: false });
+                        else if (l.date) patch.createdAtText = fmtVNDate(l.date);
+                    }
+                    if (Object.keys(patch).length > 0) {
+                        await updateDoc(pubDoc('ledger', l.id), patch);
+                        Object.assign(l, patch);
+                        updLedger++;
+                    }
+                }
+
+                // 3) Đồng bộ KBL/ & KHD/ (operations)
+                for (const o of (typeof operationsList !== 'undefined' ? operationsList : [])) {
+                    if (!o || !o.id) continue;
+                    if (o.kind !== 'receipt_kbl' && o.kind !== 'invoice_ktd') continue;
+                    const patch = {};
+                    const linkedBk = o.bkId ? (bookingsList || []).find(b => b.id === o.bkId) : null;
+                    if (!o.bookingKid && linkedBk && typeof getBookingKid === 'function') {
+                        const kid = getBookingKid(linkedBk);
+                        if (kid) patch.bookingKid = kid;
+                    }
+                    if (o.roomLabel && typeof formatRoomLabelWithType === 'function') {
+                        const typed = formatRoomLabelWithType(o.roomLabel, Boolean(linkedBk?.isFullHome));
+                        if (typed && typed !== o.roomLabel) patch.roomLabel = typed;
+                    } else if (!o.roomLabel && linkedBk) {
+                        patch.roomLabel = formatRoomLabelWithType(getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome), Boolean(linkedBk.isFullHome));
+                    }
+                    if (!o.createdAtText) {
+                        const dt = o.createdAt ? new Date(o.createdAt) : (o.createdAtMs ? new Date(Number(o.createdAtMs)) : null);
+                        if (dt && !isNaN(dt.getTime())) patch.createdAtText = dt.toLocaleString('vi-VN', { hour12: false });
+                        else if (o.date) patch.createdAtText = fmtVNDate(o.date);
+                    }
+                    if (!o.createdByName && o.staffName) patch.createdByName = o.staffName;
+                    if (Object.keys(patch).length > 0) {
+                        await updateDoc(pubDoc('operations', o.id), patch);
+                        Object.assign(o, patch);
+                        updOps++;
+                    }
+                }
+
+                const total = updStock + updLedger + updOps;
+                if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                if (total > 0) {
+                    toast(`✅ Đã đồng bộ ${total} chứng từ cũ (${updStock} KPN/KPX, ${updLedger} KPT/KPC, ${updOps} KBL/KHD)!`);
+                } else {
+                    toast('✅ Toàn bộ chứng từ cũ đã đồng bộ chuẩn!');
+                }
+            } catch (e) {
+                console.error('syncLegacyVouchersToFirestore error:', e);
+                toast('⚠️ Lỗi khi đồng bộ chứng từ cũ: ' + (e?.message || e));
+            } finally {
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+            }
+        }
+        window.syncLegacyVouchersToFirestore = syncLegacyVouchersToFirestore;
 
         function openDocCreateHubModal() {
             const body = document.getElementById('docCreateHubBody');
