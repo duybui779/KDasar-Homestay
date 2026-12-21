@@ -3454,12 +3454,27 @@
                             <span class="w-8 h-8 rounded-xl bg-white/15 text-white font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-envelope-open-text"></i></span>
                             <div>
                                 <h4 class="font-extrabold text-xs sm:text-sm uppercase">Hộp Thư + Phê Duyệt</h4>
-                                <p class="text-[10px] text-indigo-100">Trao đổi nội bộ, đặt phòng từ Website &amp; đồng duyệt 2 Giám đốc</p>
                             </div>
                         </div>
                     </div>
 
                     <div id="acc-fin-inbox" class="p-3.5 space-y-3 text-xs">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="inboxNeedApproveCardBtn" type="button" onclick="openInboxNeedApproveModal()" class="p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-emerald-50/60 transition flex flex-col items-start text-left gap-1 shadow-2xs cursor-pointer">
+                                <span class="text-[10px] font-extrabold text-slate-600 uppercase">Cần Duyệt</span>
+                                <div class="flex items-center justify-between w-full">
+                                    <span id="inboxNeedApproveCount" class="text-2xl font-black text-slate-900">0</span>
+                                    <span class="text-[10px] font-bold text-indigo-600">Xem ›</span>
+                                </div>
+                            </button>
+                            <button id="inboxSentPendingCardBtn" type="button" onclick="openInboxSentPendingModal()" class="p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-amber-50/60 transition flex flex-col items-start text-left gap-1 shadow-2xs cursor-pointer">
+                                <span class="text-[10px] font-extrabold text-slate-600 uppercase">Gửi Chờ Duyệt</span>
+                                <div class="flex items-center justify-between w-full">
+                                    <span id="inboxSentPendingCount" class="text-2xl font-black text-slate-900">0</span>
+                                    <span class="text-[10px] font-bold text-amber-700">Xem ›</span>
+                                </div>
+                            </button>
+                        </div>
                         <div class="space-y-2">
                             <p class="text-[10px] font-extrabold text-slate-500 uppercase"><i class="fa-solid fa-comments mr-1"></i>Trao đổi nội bộ</p>
                             <div id="chatBox" class="h-60 overflow-y-auto bg-slate-50 p-2.5 rounded-xl border space-y-1.5 scroll-smooth"></div>
@@ -9382,7 +9397,8 @@
                             done: true,
                             approvedByName: senderName,
                             approvedByEmail: user?.email || '',
-                            approvedAtText: nowText
+                            approvedAtText: nowText,
+                approvedAtMs: Date.now()
                         });
                     }
                 }
@@ -12749,10 +12765,35 @@
             return '';
         }
 
+        function openInboxNeedApproveModal() {
+            if (typeof scheduleInternalRender === 'function') scheduleInternalRender(1);
+            document.getElementById('inboxNeedApproveModal')?.classList.remove('hidden');
+        }
+        function closeInboxNeedApproveModal() {
+            document.getElementById('inboxNeedApproveModal')?.classList.add('hidden');
+        }
+        function openInboxSentPendingModal() {
+            if (typeof scheduleInternalRender === 'function') scheduleInternalRender(1);
+            document.getElementById('inboxSentPendingModal')?.classList.remove('hidden');
+        }
+        function closeInboxSentPendingModal() {
+            document.getElementById('inboxSentPendingModal')?.classList.add('hidden');
+        }
+        window.openInboxNeedApproveModal = openInboxNeedApproveModal;
+        window.closeInboxNeedApproveModal = closeInboxNeedApproveModal;
+        window.openInboxSentPendingModal = openInboxSentPendingModal;
+        window.closeInboxSentPendingModal = closeInboxSentPendingModal;
+
         function openApprovalDetailModal(id) {
             const a = operationsList.find(o => o.id === id);
             if (!a) return;
             const user = getCurrentStaffProfile();
+            const _isFinSender = (user?.id && a.requestedById && user.id === a.requestedById)
+                || (user?.email && a.requestedByEmail && String(user.email).toLowerCase() === String(a.requestedByEmail).toLowerCase());
+            if (_isFinSender && (a.done || a.status === 'approved' || a.status === 'rejected') && !a.senderSeenAtMs && db) {
+                a.senderSeenAtMs = Date.now();
+                updateDoc(pubDoc('operations', a.id), { senderSeenAtMs: a.senderSeenAtMs }).catch(() => {});
+            }
             const exec = isExecutive(user);
             const isSender = (user?.id && a.requestedById && user.id === a.requestedById)
                 || (user?.email && a.requestedByEmail && user.email.toLowerCase() === a.requestedByEmail.toLowerCase());
@@ -13249,7 +13290,8 @@
                     done: true,
                     issuedDocCode: issuedAll,
                     approvedByName: bothNames,
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
                 if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
                 if (typeof renderCapitalManagement === 'function') renderCapitalManagement();
@@ -13443,7 +13485,8 @@
                     done: true,
                     issuedDocCode,
                     approvedByName: bothNames,
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
                 await addDoc(pubCol('operations'), {
                     kind: 'welfare_status_notice',
@@ -13481,7 +13524,8 @@
                     done: isFinal,
                     lastApprovedByName: approverName,
                     lastApprovedAtText: nowText,
-                    ...(isFinal ? { approvedByName: existingApprovers.map(x => x.name).join(' & '), approvedAtText: nowText } : {})
+                    ...(isFinal ? { approvedByName: existingApprovers.map(x => x.name).join(' & '), approvedAtText: nowText,
+                approvedAtMs: Date.now() } : {})
                 });
                 if (isFinal) {
                     await addDoc(pubCol('operations'), {
@@ -13752,7 +13796,8 @@
                         await updateDoc(pubDoc('staff', item.targetStaffId), {
                             hireDecisionCode: issuedDocNo,
                             approvedByName: bothDirNames,
-                            approvedAtText: nowText
+                            approvedAtText: nowText,
+                approvedAtMs: Date.now()
                         });
                     } catch (e) {}
                     toast(`✅ Đã duyệt 2/2 Giám đốc & phát hành QĐ Tuyển dụng ${issuedDocNo}!`);
@@ -13766,7 +13811,8 @@
                     approvedByList: existingApprovers,
                     approvedByName: existingApprovers.map(x => x.name).join(' & '),
                     approvedByEmail: approverEmail,
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
 
                 await addDoc(pubCol('operations'), {
@@ -13811,7 +13857,8 @@
                         status: 'approved',
                         approvedByName: approverName,
                         approvedByEmail: user?.email || '',
-                        approvedAtText: nowText
+                        approvedAtText: nowText,
+                approvedAtMs: Date.now()
                     });
                     toast('✅ Đã đồng duyệt & đồng bộ trạng thái Trả cọc cho cả 2 bên!');
                     return;
@@ -13821,7 +13868,8 @@
                         status: 'approved',
                         approvedByName: approverName,
                         approvedByEmail: user?.email || '',
-                        approvedAtText: nowText
+                        approvedAtText: nowText,
+                approvedAtMs: Date.now()
                     });
                     toast('✅ Đã duyệt yêu cầu từ nhân sự! Vui lòng chọn Có/Không trả cọc.');
                     if (bk && bk.status !== 'cancelled') openRefundCancelDepositModal(bk.id);
@@ -13911,7 +13959,8 @@
                         hireDecisionCode: issuedStaffDocNo,
                         approvedByName: bothNames,
                         approvedByEmail: user?.email || '',
-                        approvedAtText: nowText
+                        approvedAtText: nowText,
+                approvedAtMs: Date.now()
                     });
                 } catch (e) {
                     console.warn('Không thể cập nhật trạng thái duyệt nhân sự:', e?.message || e);
@@ -13924,7 +13973,8 @@
                 ...(issuedStaffDocNo ? { issuedDocNo: issuedStaffDocNo } : {}),
                 approvedByName: approverName,
                 approvedByEmail: user?.email || '',
-                approvedAtText: nowText
+                approvedAtText: nowText,
+                approvedAtMs: Date.now()
             });
             await notifyApprovalResult(item, 'approved', approverName, item.reason || '');
             toast(
@@ -13964,7 +14014,8 @@
                     directorOpinions: existingOpinions,
                     approvedByName: approverName,
                     approvedByEmail: user?.email || '',
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
                 await addDoc(pubCol('operations'), {
                     kind: 'welfare_status_notice',
@@ -13990,7 +14041,8 @@
                     directorOpinions: existingOpinions,
                     approvedByName: approverName,
                     approvedByEmail: user?.email || '',
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
                 await addDoc(pubCol('operations'), {
                     kind: 'welfare_status_notice',
@@ -14013,7 +14065,8 @@
                     issuedDocNo: '',
                     approvedByName: approverName,
                     approvedByEmail: user?.email || '',
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
                 if (item.welfareType === 'staff_salary_change' && item.staffId) {
                     try {
@@ -14092,7 +14145,8 @@
                 issuedDocNo: '',
                 approvedByName: approverName,
                 approvedByEmail: user?.email || '',
-                approvedAtText: nowText
+                approvedAtText: nowText,
+                approvedAtMs: Date.now()
             });
             await notifyApprovalResult(item, 'rejected', approverName, item.isStaffSalaryApproval ? 'Giữ nguyên mức lương/phụ cấp cũ (không cấp số QĐ)' : (item.reason || ''));
             toast(
@@ -14606,30 +14660,59 @@
                 </div>`;
             }).join('');
 
-            const approvalItems = operationsList
-                .filter(o => o.kind === 'approval')
-                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
-            document.getElementById('approvalBox').innerHTML = approvalItems.length ? approvalItems.map(a => {
-                const isSender = (user?.id && a.requestedById && user.id === a.requestedById)
-                    || (user?.email && a.requestedByEmail && user.email.toLowerCase() === a.requestedByEmail.toLowerCase());
-                const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
-                const isRejected = a.status === 'rejected';
-                const uEmailLow = (user?.email || '').trim().toLowerCase();
-                const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq || a.isManualDocReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
-                const canApproveNow = isPending && exec && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
+            const approvalItems = operationsList.filter(o => o.kind === 'approval');
+            const uEmailLowAll = (user?.email || '').trim().toLowerCase();
+            const isItemSender = (a) => (user?.id && a.requestedById && user.id === a.requestedById)
+                || (uEmailLowAll && a.requestedByEmail && String(a.requestedByEmail).toLowerCase() === uEmailLowAll);
+            const isItemPending = (a) => !a.done && a.status !== 'approved' && a.status !== 'rejected';
+            const isItemSignedByMe = (a) => (a.isWelfareReq || a.isProposalReq || a.isManualDocReq)
+                && Array.isArray(a.approvedByList)
+                && a.approvedByList.some(x => (uEmailLowAll && String(x.email || '').toLowerCase() === uEmailLowAll) || (user?.id && x.id === user.id));
+            const canApproveItem = (a) => isItemPending(a) && exec && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq) ? !isItemSignedByMe(a) : (!requiresMultiExecApproval() || !isItemSender(a)));
 
+            const needApproveItems = approvalItems
+                .filter(a => canApproveItem(a))
+                .sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const _getApprovalSortMs = (a) => {
+                if (a.approvedAtMs) return Number(a.approvedAtMs);
+                const t = String(a.approvedAtText || '').trim();
+                if (t) {
+                    const m1 = t.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+                    if (m1) return new Date(Number(m1[6]), Number(m1[5]) - 1, Number(m1[4]), Number(m1[1]), Number(m1[2]), Number(m1[3] || 0)).getTime();
+                    const m2 = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+                    if (m2) return new Date(Number(m2[3]), Number(m2[2]) - 1, Number(m2[1]), Number(m2[4]), Number(m2[5]), Number(m2[6] || 0)).getTime();
+                }
+                return Number(a.createdAtMs || 0);
+            };
+            const _twoDaysAgoMs = Date.now() - 2 * 86400000;
+            const sentPendingItems = approvalItems
+                .filter(a => {
+                    const senderOrSigned = isItemSender(a) || isItemSignedByMe(a);
+                    if (isItemPending(a)) return senderOrSigned;
+                    const apMs = _getApprovalSortMs(a);
+                    return isItemSender(a) && !a.senderSeenAtMs && (Boolean(a.approvedAtMs) || apMs >= _twoDaysAgoMs);
+                })
+                .sort((a, b) => _getApprovalSortMs(b) - _getApprovalSortMs(a));
+            const historyApprovalItems = approvalItems
+                .filter(a => !isItemPending(a))
+                .sort((a, b) => _getApprovalSortMs(b) - _getApprovalSortMs(a));
+
+            const buildApprovalCardHtml = (a) => {
+                const isSender = isItemSender(a);
+                const isPending = isItemPending(a);
+                const isRejected = a.status === 'rejected';
+                const canApproveNow = canApproveItem(a);
                 let cardCls = 'bg-slate-50 border-slate-200';
                 let badgeHtml = '';
                 let statusDetailHtml = '';
-
                 if (isPending) {
-                    if (isSender) {
+                    if (isSender || isItemSignedByMe(a)) {
                         cardCls = 'bg-amber-50 border-amber-300';
-                        badgeHtml = `<span class="bg-amber-200 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">📤 ĐÃ GỬI — CHỜ DUYỆT</span>`;
-                        statusDetailHtml = `<p class="text-[10px] text-amber-800 font-semibold">⏳ Đã gửi sang Hộp thư Giám đốc. Trạng thái sẽ tự chuyển sang "Đã duyệt" khi được xác nhận.</p>`;
+                        badgeHtml = `<span class="bg-amber-200 text-amber-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ NGƯỜI KHÁC DUYỆT</span>`;
+                        statusDetailHtml = `<p class="text-[10px] text-amber-800 font-semibold">⏳ Đã gửi sang Giám đốc còn lại. Sẽ báo ngay khi được duyệt.</p>`;
                     } else if (canApproveNow) {
-                        cardCls = 'bg-rose-50 border-rose-400';
-                        badgeHtml = `<span class="bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ BẠN DUYỆT</span>`;
+                        cardCls = 'bg-emerald-50 border-emerald-400';
+                        badgeHtml = `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ BẠN DUYỆT</span>`;
                     } else {
                         cardCls = 'bg-amber-50/70 border-amber-200';
                         badgeHtml = `<span class="bg-amber-100 text-amber-900 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">⏳ CHỜ GIÁM ĐỐC DUYỆT</span>`;
@@ -14637,16 +14720,15 @@
                 } else if (isRejected) {
                     cardCls = 'bg-slate-100 border-slate-300';
                     badgeHtml = `<span class="bg-slate-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">❌ ĐÃ TỪ CHỐI</span>`;
-                    statusDetailHtml = `<p class="text-[10px] text-slate-700 font-bold">❌ Từ chối bởi: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>`;
+                    statusDetailHtml = `<p class="text-[10px] text-slate-700 font-bold">❌ Từ chối bởi: ${escHtml(a.approvedByName || 'Giám đốc')}${a.approvedAtText ? ` • Lúc: ${escHtml(a.approvedAtText)}` : ''}</p>`;
                 } else {
                     cardCls = 'bg-emerald-50 border-emerald-400';
                     badgeHtml = `<span class="bg-emerald-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">✅ ĐÃ DUYỆT</span>`;
-                    statusDetailHtml = `<p class="text-[10px] text-emerald-800 font-bold">✅ Đã duyệt bởi: ${a.approvedByName || 'Giám đốc'}${a.approvedAtText ? ` • Lúc: ${a.approvedAtText}` : ''}</p>`;
-                    if (isSender) {
-                        statusDetailHtml += `<p class="text-[10px] text-emerald-900 font-extrabold">🔔 Yêu cầu bạn gửi đã được duyệt &amp; đồng bộ xong!</p>`;
+                    statusDetailHtml = `<p class="text-[10px] text-emerald-800 font-bold">✅ Đã duyệt bởi: ${escHtml(a.approvedByName || 'Giám đốc')}${a.approvedAtText ? ` • Lúc: ${escHtml(a.approvedAtText)}` : ''}</p>`;
+                    if (isSender && !a.senderSeenAtMs) {
+                        statusDetailHtml += `<p class="text-[10px] text-emerald-900 font-extrabold">🔔 Đã được duyệt — Chạm vào để xem &amp; đóng thông báo!</p>`;
                     }
                 }
-
                 const cardDocCode = getExpectedApprovalDocCode(a);
                 const cardHasIssued = Boolean(a.issuedDocNo || a.issuedDocCode || a.docCode);
                 const cardReqEmail = a.requestedByEmail ? ` (${escHtml(a.requestedByEmail)})` : '';
@@ -14660,13 +14742,48 @@
                         <span class="text-slate-600 font-semibold">👤 Đề nghị: <b>${escHtml(a.requestedByName || a.by || 'Chưa rõ')}</b>${cardReqEmail}${a.requestedAtText ? ` • 🕒 ${escHtml(a.requestedAtText)}` : ''}</span>
                     </div>
                     ${statusDetailHtml}
-
                     ${canApproveNow ? `<div class="flex gap-2 pt-1" onclick="event.stopPropagation()">
                         <button type="button" onclick="approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Duyệt ngay</button>
                         <button type="button" onclick="rejectGeneralItem('${a.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✕ Từ chối</button>
                     </div>` : ''}
                 </div>`;
-            }).join('') : '';
+            };
+
+            const needCntEl = document.getElementById('inboxNeedApproveCount');
+            const needBtnEl = document.getElementById('inboxNeedApproveCardBtn');
+            if (needCntEl) needCntEl.innerText = String(needApproveItems.length);
+            if (needBtnEl) {
+                needBtnEl.className = needApproveItems.length > 0
+                    ? 'p-3 rounded-2xl border-2 border-emerald-400 bg-emerald-50 hover:bg-emerald-100/80 transition flex flex-col items-start text-left gap-1 shadow-2xs cursor-pointer'
+                    : 'p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 transition flex flex-col items-start text-left gap-1 shadow-2xs cursor-pointer';
+            }
+
+            const sentCntEl = document.getElementById('inboxSentPendingCount');
+            const sentBtnEl = document.getElementById('inboxSentPendingCardBtn');
+            if (sentCntEl) sentCntEl.innerText = String(sentPendingItems.length);
+            if (sentBtnEl) {
+                sentBtnEl.className = sentPendingItems.length > 0
+                    ? 'p-3 rounded-2xl border-2 border-amber-300 bg-amber-50 hover:bg-amber-100/80 transition flex flex-col items-start text-left gap-1 shadow-2xs cursor-pointer'
+                    : 'p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 transition flex flex-col items-start text-left gap-1 shadow-2xs cursor-pointer';
+            }
+
+            const needBodyEl = document.getElementById('inboxNeedApproveBody');
+            if (needBodyEl) {
+                needBodyEl.innerHTML = needApproveItems.length
+                    ? needApproveItems.map(buildApprovalCardHtml).join('')
+                    : `<p class="text-center text-slate-400 italic py-6">Không có đơn nào cần bạn duyệt.</p>`;
+            }
+            const sentBodyEl = document.getElementById('inboxSentPendingBody');
+            if (sentBodyEl) {
+                sentBodyEl.innerHTML = sentPendingItems.length
+                    ? sentPendingItems.map(buildApprovalCardHtml).join('')
+                    : `<p class="text-center text-slate-400 italic py-6">Không có đơn nào đang gửi chờ duyệt.</p>`;
+            }
+
+            const historyHeader = historyApprovalItems.length
+                ? `<p class="text-[10px] font-extrabold text-slate-500 uppercase pt-1"><i class="fa-solid fa-clock-rotate-left mr-1"></i>Lịch sử đã duyệt (${historyApprovalItems.length}) — Mới nhất lên đầu</p>`
+                : '';
+            document.getElementById('approvalBox').innerHTML = historyHeader + (historyApprovalItems.length ? historyApprovalItems.map(buildApprovalCardHtml).join('') : '');
 
             const chats = operationsList
                 .filter(o => o.kind === 'chat')
@@ -15785,14 +15902,16 @@
                     status: 'approved',
                     approvedByName: approverName,
                     approvedByEmail: user?.email || '',
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
             } else {
                 await updateDoc(pubDoc('operations', delId), {
                     status: 'rejected',
                     approvedByName: approverName,
                     approvedByEmail: user?.email || '',
-                    approvedAtText: nowText
+                    approvedAtText: nowText,
+                approvedAtMs: Date.now()
                 });
             }
             toast(isApproved ? '✅ Đã duyệt xóa!' : '🛡️ Đã từ chối xóa!');
@@ -27397,6 +27516,32 @@ ${detailText}`,
 
     <!-- ================= POPUP DANH SÁCH NHẬP / XUẤT CỦA 1 MẶT HÀNG (TỔNG KHO) ================= -->
     <!-- POPUP TỔNG KHO HÀNG HÓA (PHÂN THEO ĐẦU MỤC) -->
+    <div id="inboxNeedApproveModal" class="fixed inset-0 bg-slate-950/80 z-[112] hidden flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-emerald-300">
+            <div class="p-3.5 sm:p-4 bg-gradient-to-r from-emerald-800 to-emerald-600 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase truncate">✅ Đơn Cần Duyệt</h3>
+                    <p class="text-[10px] text-emerald-100 truncate">Tất cả yêu cầu gửi tới Giám đốc để phê duyệt</p>
+                </div>
+                <button type="button" onclick="closeInboxNeedApproveModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-sm shrink-0">✕</button>
+            </div>
+            <div id="inboxNeedApproveBody" class="p-3 sm:p-4 overflow-y-auto space-y-2 text-xs flex-1"></div>
+        </div>
+    </div>
+
+    <div id="inboxSentPendingModal" class="fixed inset-0 bg-slate-950/80 z-[112] hidden flex items-center justify-center p-2 sm:p-4 no-print">
+        <div class="bg-white rounded-3xl w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-amber-300">
+            <div class="p-3.5 sm:p-4 bg-gradient-to-r from-amber-700 to-amber-500 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm sm:text-base uppercase truncate">📤 Gửi Chờ Duyệt</h3>
+                    <p class="text-[10px] text-amber-100 truncate">Đơn bạn gửi đi • Chờ duyệt &amp; báo kết quả đến khi bạn xem xong</p>
+                </div>
+                <button type="button" onclick="closeInboxSentPendingModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold text-sm shrink-0">✕</button>
+            </div>
+            <div id="inboxSentPendingBody" class="p-3 sm:p-4 overflow-y-auto space-y-2 text-xs flex-1"></div>
+        </div>
+    </div>
+
     <div id="danhMucTonKhoModal" class="fixed inset-0 bg-slate-950/80 z-[108] hidden flex items-center justify-center p-2 sm:p-4 no-print">
         <div class="bg-white rounded-3xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-indigo-200">
             <div class="p-3.5 sm:p-4 bg-gradient-to-r from-indigo-900 to-indigo-700 text-white flex items-center justify-between gap-2 shrink-0">
