@@ -8711,7 +8711,7 @@
                             'booking',
                             groupId,
                             TODAY_STR,
-                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'TM02' }
+                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'DC01' }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: kblCode,
@@ -23202,7 +23202,12 @@ ${detailText}`,
                 const amt = Number(l.amt || 0);
                 if (!Number.isFinite(amt) || amt <= 0) return;
                 txCount++;
-                const code = l.acctCode || (typeof inferAcctCodeFromLedger === 'function' ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, l) : (l.type === 'IN' ? 'DT08' : 'CP46'));
+                let code = l.acctCode || '';
+                if (!code || /^TM0\d$/i.test(code)) {
+                    code = typeof inferAcctCodeFromLedger === 'function'
+                        ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, { ...l, acctCode: '' })
+                        : (l.type === 'IN' ? 'DT08' : 'CP46');
+                }
                 addAmt(code, amt);
                 if (l.accountCode) {
                     addCash(l.accountCode, l.type === 'IN' ? amt : -amt);
