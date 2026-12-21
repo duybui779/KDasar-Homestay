@@ -6090,7 +6090,7 @@
                 }
                 return 'DT08';
             } else {
-                if (c.includes('trả cọc')) return 'GT03';
+                if (c.includes('trả cọc')) return 'DC01';
                 if (c.includes('lương')) return 'CP04';
                 if (c.includes('hoa hồng')) {
                     if (d.includes('agoda')) return 'CP31';
@@ -8651,7 +8651,7 @@
                             'booking',
                             groupId,
                             TODAY_STR,
-                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'TM02' }
+                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'DC01' }
                         );
                         await saveKblReceiptRecord({
                             receiptCode: kblCode,
@@ -23142,8 +23142,21 @@ ${detailText}`,
                 const amt = Number(l.amt || 0);
                 if (!Number.isFinite(amt) || amt <= 0) return;
                 txCount++;
-                const code = l.acctCode || (typeof inferAcctCodeFromLedger === 'function' ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, l) : (l.type === 'IN' ? 'DT08' : 'CP46'));
-                addAmt(code, amt);
+                const catLower = String(l.cat || '').toLowerCase();
+                const descLower = String(l.desc || '').toLowerCase();
+                let code = l.acctCode || (typeof inferAcctCodeFromLedger === 'function' ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, l) : (l.type === 'IN' ? 'DT08' : 'CP46'));
+                // Tự chuẩn hóa chứng từ cũ: thu cọc nhóm bị gắn nhầm TM02 -> DC01
+                if (l.type === 'IN' && String(code).startsWith('TM') && (catLower.includes('cọc') || descLower.includes('cọc'))) {
+                    code = 'DC01';
+                }
+                // Tự chuẩn hóa chứng từ cũ: trả cọc khách hủy bị gắn nhầm GT03 -> giảm DC01 (không tính lỗ/giảm trừ DT)
+                const isDepositRefund = (l.type === 'OUT') && (catLower.includes('trả cọc') || descLower.includes('trả lại cọc') || descLower.includes('trả cọc khách hủy'));
+                if (isDepositRefund && (code === 'GT03' || code === 'DC01' || code === 'DC02')) {
+                    code = (code === 'DC02') ? 'DC02' : 'DC01';
+                    addAmt(code, -amt);
+                } else {
+                    addAmt(code, amt);
+                }
                 if (l.accountCode) {
                     addCash(l.accountCode, l.type === 'IN' ? amt : -amt);
                 }
