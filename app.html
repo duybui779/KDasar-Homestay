@@ -21742,11 +21742,23 @@ ${detailText}`,
                         .filter(n => n > 0)
                         .sort((a, b) => a - b);
                     const _hasKqdGap = _kqdNums.some((n, i) => n !== i + 1);
-                    auditBar.innerHTML = _hasDups
+                    const _kpnDupCount = (fnbMovementsList || []).filter(m => {
+                        const mm = String(m.docCode || '').match(/^KPN\/(\d+)$/);
+                        if (!mm) return false;
+                        const num = Number(mm[1]);
+                        return num >= 3 && num <= 15;
+                    }).length;
+                    const _kpnCleanHtml = (_canClean && _kpnDupCount > 0)
+                        ? `<div class="p-2 mt-1.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold flex items-center justify-between gap-2 flex-wrap">
+                            <span>⚠️ Phát hiện ${_kpnDupCount} phiếu nhập kho lỗi (KPN/00003–KPN/00015).</span>
+                            <button type="button" onclick="deleteKpnRange003to015()" class="bg-rose-700 hover:bg-rose-800 text-white px-2.5 py-1 rounded-lg font-extrabold text-[10px] shrink-0">🗑️ Xóa KPN/00003–00015</button>
+                           </div>`
+                        : '';
+                    auditBar.innerHTML = (_hasDups
                         ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">⚠️ Phát hiện ${_dupMsgs.join(' • ')} — Chứng từ đã phát hành là bất biến (chỉ xem).</div>`
                         : (_hasKqdGap
                             ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold">ℹ️ Ghi nhận chuỗi KQĐ/ có khoảng trống cũ (${_kqdNums.map(n => `KQĐ/${String(n).padStart(5, '0')}`).join(', ')}) — Chứng từ đã phát hành giữ nguyên bất biến.</div>`
-                            : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp.</div>`);
+                            : `<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp.</div>`)) + _kpnCleanHtml;
                 }
             }
 
@@ -21767,7 +21779,10 @@ ${detailText}`,
                     </td>
                     <td class="py-2 px-2 align-middle text-right whitespace-nowrap">
                         <span class="font-extrabold text-[11px] ${d.amountCls}">${escHtml(d.amountText)}</span>
-                        <span class="block text-[9px] text-indigo-600 font-bold">Xem &raquo;</span>
+                        <div class="flex items-center justify-end gap-1.5 mt-0.5">
+                            <span class="text-[9px] text-indigo-600 font-bold">Xem &raquo;</span>
+                            ${(d.tabKey === 'KPN' && isDirectorOnly(getCurrentStaffProfile())) ? `<button type="button" onclick="event.stopPropagation(); deleteKpnMovementDoc('${d.rawId}', '${escHtml(d.code)}')" title="Xóa phiếu nhập kho lỗi" class="text-[10px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded-md">🗑️</button>` : ''}
+                        </div>
                     </td>
                 </tr>
             `).join('');
@@ -21788,6 +21803,54 @@ ${detailText}`,
                 </div>
             `;
         }
+
+        async function deleteKpnMovementDoc(movId, docCode) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền xóa phiếu nhập kho lỗi!'); return; }
+            if (!movId || !db) return;
+            openYesNoConfirm(
+                '🗑️ Xóa phiếu nhập kho lỗi',
+                `Xác nhận xóa phiếu ${docCode || 'KPN/'} khỏi danh sách nhập kho (fnb_movements)?`,
+                async () => {
+                    try {
+                        await deleteDoc(pubDoc('fnb_movements', movId));
+                        toast(`🗑️ Đã xóa phiếu ${docCode || 'KPN/'}!`);
+                        renderDocArchiveList();
+                    } catch (e) {
+                        toast(`⚠️ Không xóa được: ${e?.message || e}`);
+                    }
+                }
+            );
+        }
+        window.deleteKpnMovementDoc = deleteKpnMovementDoc;
+
+        async function deleteKpnRange003to015() {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới có quyền xóa phiếu nhập kho lỗi!'); return; }
+            const targets = (fnbMovementsList || []).filter(m => {
+                const mm = String(m.docCode || '').match(/^KPN\/(\d+)$/);
+                if (!mm) return false;
+                const num = Number(mm[1]);
+                return num >= 3 && num <= 15;
+            });
+            if (!targets.length) { toast('✅ Không còn phiếu KPN/00003–KPN/00015 nào!'); return; }
+            openYesNoConfirm(
+                `🗑️ Xóa ${targets.length} phiếu nhập kho lỗi`,
+                `Xác nhận xóa toàn bộ ${targets.length} phiếu nhập kho từ KPN/00003 đến KPN/00015?`,
+                async () => {
+                    let deleted = 0;
+                    for (const t of targets) {
+                        try {
+                            await deleteDoc(pubDoc('fnb_movements', t.id));
+                            deleted++;
+                        } catch (e) { console.warn('deleteKpnRange:', e); }
+                    }
+                    toast(`✅ Đã xóa ${deleted}/${targets.length} phiếu nhập kho (KPN/00003–KPN/00015)!`);
+                    renderDocArchiveList();
+                }
+            );
+        }
+        window.deleteKpnRange003to015 = deleteKpnRange003to015;
 
         function openArchiveDocument(tabKey, rawId) {
             if (['KGV', 'KBS', 'KRV', 'KVM'].includes(tabKey)) {
