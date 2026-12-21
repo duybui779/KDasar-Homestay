@@ -21336,7 +21336,9 @@
             currentPaymentReceiptConfirmCb = (typeof onConfirmSave === 'function') ? onConfirmSave : null;
             if (!data) return;
             const brand = configState.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '' };
-            const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income');
+            const isStockIn = (data.voucherMode === 'stock_in');
+            const isStockOut = (data.voucherMode === 'stock_out');
+            const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income' || isStockIn || isStockOut);
             const isExpense = (data.voucherMode === 'expense');
             const isAdvance = (data.voucherMode === 'advance');
             const accentBorder = isExpense ? 'border-rose-400' : (isAdvance ? 'border-indigo-400' : 'border-emerald-400');
@@ -21538,8 +21540,222 @@
                     </button>
                    </div>`;
 
+            const _brandObj = (typeof configState !== 'undefined' && configState?.brand) ? configState.brand : {};
+            const _bName = _brandObj.name || "K'DASAR HOMESTAY";
+            const _bAddr = _brandObj.address || 'Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng';
+            const _bPhone = _brandObj.phone || '0367.079.249';
+            const _bLogo = _brandObj.logo || 'https://cdn-icons-png.flaticon.com/512/201/201623.png';
+            const _createdFullStr = data.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false });
+            const _dateOnlyStr = (_createdFullStr.match(/\d{2}\/\d{2}\/\d{4}/)?.[0]) || fmtVNDate(data.date || TODAY_STR);
+            const _timeOnlyStr = (_createdFullStr.match(/\d{2}:\d{2}:\d{2}/)?.[0]) || (_createdFullStr.match(/\d{2}:\d{2}/)?.[0]) || '';
+            const _payMethodStr = data.accountCode === 'TM01' ? 'Tiền mặt (TM01)' : (data.accountCode === 'TM03' ? 'Ví điện tử (TM03)' : 'Chuyển khoản ngân hàng');
+
+            const _renderBrandTop = (rightHtml) => `
+                <div class="flex items-start justify-between gap-2.5 pb-2.5 border-b border-slate-200">
+                    <div class="flex items-start gap-2.5 min-w-0">
+                        <img src="${escHtml(_bLogo)}" alt="Logo" class="w-11 h-11 rounded-xl object-cover border border-slate-200 shrink-0 bg-emerald-950">
+                        <div class="leading-snug min-w-0">
+                            <p class="font-black text-emerald-950 text-[13px] tracking-wide uppercase">${escHtml(_bName)}</p>
+                            <p class="text-[9.5px] text-slate-600">${escHtml(_bAddr)}</p>
+                            <p class="text-[9.5px] text-slate-700 font-semibold">Hotline: ${escHtml(_bPhone)}</p>
+                        </div>
+                    </div>
+                    <div class="text-right text-[9.5px] text-slate-600 leading-snug shrink-0">${rightHtml}</div>
+                </div>
+            `;
+
             const body = document.getElementById('paymentReceiptBody');
-            if (body) {
+            if (body && isStockIn) {
+                const sd = data.stockDetails || {};
+                const qty = Number(sd.qty || 0);
+                const uPrice = Number(sd.unitPrice || 0);
+                const tot = Number(sd.totalCost || data.paidNow || 0);
+                const unitLbl = sd.unit || 'Cái';
+                body.innerHTML = `
+                    ${confirmNotice}
+                    <div class="bg-white rounded-2xl border border-slate-300 border-t-4 border-t-emerald-700 p-3.5 space-y-2.5 shadow-sm">
+                        ${_renderBrandTop(`<p>Số: <b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></p><p>Giờ lập: <b class="text-slate-800">${escHtml(_createdFullStr)}</b></p>`)}
+                        <div class="text-center pt-0.5">
+                            <h3 class="text-[15px] font-black text-slate-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU NHẬP KHO')}</h3>
+                            <p class="text-[10px] text-slate-500">Ngày xuất: ${escHtml(data.periodText || _dateOnlyStr)}</p>
+                        </div>
+                        <div class="rounded-lg bg-amber-50/80 border border-amber-200 px-3 py-1.5 text-[11px] text-slate-800">
+                            <b>Nhà cung cấp:</b> ${escHtml(data.supplier || 'Đồng bộ từ NXT')}
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 divide-y divide-slate-200/80 text-[10.5px] overflow-hidden">
+                            <div class="grid grid-cols-2 divide-x divide-slate-200/80">
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Mã phiếu</span><b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></div>
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Kho nhập</span><b class="text-slate-900 text-right">${escHtml(data.warehouse || 'Kho Tổng Homestay')}</b></div>
+                            </div>
+                            <div class="grid grid-cols-2 divide-x divide-slate-200/80">
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Ngày nhập</span><b class="text-slate-900">${escHtml(data.periodText || _dateOnlyStr)}</b></div>
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Giờ nhập</span><b class="text-slate-900">${escHtml(_timeOnlyStr || '-')}</b></div>
+                            </div>
+                            <div class="px-2.5 py-1.5 flex justify-between gap-2">
+                                <span class="text-slate-500 shrink-0">Phân bổ kế toán</span>
+                                <b class="text-emerald-800 text-right">${escHtml(data.acctCodeLabel || data.category || '-')}</b>
+                            </div>
+                            <div class="grid grid-cols-2 divide-x divide-slate-200/80">
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Số Lô</span><b class="font-mono text-indigo-800">${escHtml(sd.batchCode || '---')}</b></div>
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Hạn sử dụng</span><b class="text-slate-900">${escHtml(sd.expiryText || '-')}</b></div>
+                            </div>
+                            <div class="grid grid-cols-2 divide-x divide-slate-200/80">
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Người nhập</span><b class="text-slate-900 truncate">${escHtml(data.staffName || 'Nhân sự')}</b></div>
+                                <div class="px-2.5 py-1.5 flex justify-between gap-1"><span class="text-slate-500">Ngày giờ ghi</span><b class="text-slate-800 text-right">${escHtml(_createdFullStr)}</b></div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto rounded-lg border border-slate-300">
+                            <table class="w-full border-collapse text-[10px]">
+                                <thead>
+                                    <tr class="bg-slate-800 text-white">
+                                        <th class="px-1.5 py-2 text-center font-bold w-8">STT</th>
+                                        <th class="px-1.5 py-2 text-left font-bold">Mã hàng</th>
+                                        <th class="px-2 py-2 text-left font-bold">Tên hàng hóa / Vật tư</th>
+                                        <th class="px-1.5 py-2 text-center font-bold w-10">ĐVT</th>
+                                        <th class="px-1.5 py-2 text-center font-bold w-8">SL</th>
+                                        <th class="px-1.5 py-2 text-right font-bold whitespace-nowrap">Đơn giá</th>
+                                        <th class="px-2 py-2 text-right font-bold whitespace-nowrap">Thành tiền</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white">
+                                    <tr class="border-b border-slate-200">
+                                        <td class="px-1.5 py-2 text-center font-semibold">01</td>
+                                        <td class="px-1.5 py-2 font-mono font-bold text-indigo-800 whitespace-nowrap">${escHtml(sd.itemCode || '---')}</td>
+                                        <td class="px-2 py-2 font-semibold text-slate-900">${escHtml(sd.itemName || 'Hàng hóa')}</td>
+                                        <td class="px-1.5 py-2 text-center">${escHtml(unitLbl)}</td>
+                                        <td class="px-1.5 py-2 text-center font-bold">${qty}</td>
+                                        <td class="px-1.5 py-2 text-right font-mono whitespace-nowrap">${formatVndDots(uPrice)} đ</td>
+                                        <td class="px-2 py-2 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(tot)} đ</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-200 text-slate-700"><td colspan="6" class="px-2 py-1.5">Tổng số lượng:</td><td class="px-2 py-1.5 text-right font-bold whitespace-nowrap">${qty} ${escHtml(unitLbl)}</td></tr>
+                                    <tr class="border-b border-slate-200 text-slate-700"><td colspan="6" class="px-2 py-1.5">Tổng tiền hàng:</td><td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(tot)} đ</td></tr>
+                                    <tr class="border-b border-slate-200 text-slate-700"><td colspan="6" class="px-2 py-1.5">Thuế VAT (0%):</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">0 đ</td></tr>
+                                    <tr class="bg-rose-50/70">
+                                        <td colspan="5" class="px-2 py-2">
+                                            <p class="font-black text-rose-700 text-[11px] uppercase">THÀNH TIỀN:</p>
+                                            <p class="italic text-[9.5px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
+                                        </td>
+                                        <td colspan="2" class="px-2 py-2 text-right font-mono font-black text-rose-700 text-[13px] whitespace-nowrap align-top">${formatVndDots(tot)} đ</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="flex justify-end items-center gap-2 pt-0.5">
+                            <span class="font-mono text-[10px] font-bold tracking-widest text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">${escHtml(data.receiptNo || '-')}</span>
+                        </div>
+                        <div class="pt-2 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700 border-t border-slate-200">
+                            <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p><div class="h-8"></div></div>
+                            <div><p class="font-extrabold text-slate-900">Người giao hàng</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-8"></div></div>
+                            <div><p class="font-extrabold text-slate-900">Thủ kho nhận</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-8"></div></div>
+                        </div>
+                    </div>
+                    ${actionBtnsHtml}
+                `;
+            } else if (body && isStockOut) {
+                const sd = data.stockDetails || {};
+                const qty = Number(sd.qty || 0);
+                const uPrice = Number(sd.unitPrice || 0);
+                const tot = Number(sd.totalCost || data.paidNow || 0);
+                const unitLbl = sd.unit || 'Cái';
+                body.innerHTML = `
+                    ${confirmNotice}
+                    <div class="bg-white rounded-2xl border border-emerald-200 border-t-4 border-t-emerald-700 p-3.5 space-y-2.5 shadow-sm">
+                        ${_renderBrandTop('')}
+                        <div class="text-center space-y-1">
+                            <h3 class="text-[15px] font-black text-rose-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU XUẤT KHO HÀNG HÓA')}</h3>
+                            <p class="text-[10px] text-slate-500">Số: <b class="font-mono text-slate-800">${escHtml(data.receiptNo || '-')}</b> • Ngày xuất: ${escHtml(_createdFullStr)}</p>
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px]">● Đã hoàn thành</span>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 divide-y divide-slate-200/80 text-[10.5px] overflow-hidden">
+                            <div class="grid grid-cols-2 divide-x divide-slate-200/80">
+                                <div class="px-2.5 py-1.5"><span class="text-[9.5px] text-slate-500 block">Người lập phiếu:</span><b class="text-slate-900">${escHtml(data.staffName || 'Nhân sự')}</b></div>
+                                <div class="px-2.5 py-1.5"><span class="text-[9.5px] text-slate-500 block">Bộ phận xuất:</span><b class="text-slate-900">${escHtml(data.department || 'Xuất kho F&B')}</b></div>
+                            </div>
+                            <div class="grid grid-cols-2 divide-x divide-slate-200/80">
+                                <div class="px-2.5 py-1.5"><span class="text-[9.5px] text-slate-500 block">Người nhận / Nơi nhận:</span><b class="text-slate-900">${escHtml(data.recipient || 'Nội bộ Homestay')}</b></div>
+                                <div class="px-2.5 py-1.5"><span class="text-[9.5px] text-slate-500 block">Lý do xuất:</span><b class="text-slate-900">${escHtml(data.description || 'Xuất bán / sử dụng')}</b></div>
+                            </div>
+                            <div class="px-2.5 py-1.5"><span class="text-[9.5px] text-slate-500 block">Ngày áp dụng:</span><b class="text-slate-900">${escHtml(data.periodText || _dateOnlyStr)}</b></div>
+                        </div>
+                        <div class="overflow-x-auto rounded-xl border border-slate-200">
+                            <table class="w-full border-collapse text-[10px]">
+                                <thead>
+                                    <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                        <th class="px-1.5 py-2 text-center font-bold w-8">STT</th>
+                                        <th class="px-2 py-2 text-left font-bold">Mã hàng / Số lô</th>
+                                        <th class="px-2 py-2 text-left font-bold">Tên hàng hóa</th>
+                                        <th class="px-1.5 py-2 text-center font-bold w-8">SL</th>
+                                        <th class="px-1.5 py-2 text-right font-bold whitespace-nowrap">Đơn giá</th>
+                                        <th class="px-2 py-2 text-right font-bold whitespace-nowrap">Thành tiền</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white">
+                                    <tr class="border-b border-slate-200">
+                                        <td class="px-1.5 py-2 text-center font-semibold">1</td>
+                                        <td class="px-2 py-2"><div class="font-mono font-bold text-slate-900">${escHtml(sd.itemCode || '---')}</div><div class="text-[9px] text-slate-500">Lô: ${escHtml(sd.batchCode || '---')}</div></td>
+                                        <td class="px-2 py-2 font-semibold text-slate-900">${escHtml(sd.itemName || 'Hàng hóa')}</td>
+                                        <td class="px-1.5 py-2 text-center font-bold">${qty}</td>
+                                        <td class="px-1.5 py-2 text-right font-mono whitespace-nowrap">${formatVndDots(uPrice)} đ</td>
+                                        <td class="px-2 py-2 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(tot)} đ</td>
+                                    </tr>
+                                    <tr class="border-b border-slate-100 text-slate-700"><td colspan="5" class="px-2 py-1.5">Tổng số lượng:</td><td class="px-2 py-1.5 text-right font-bold whitespace-nowrap">${qty} ${escHtml(unitLbl)}</td></tr>
+                                    <tr class="border-b border-slate-100 text-slate-700"><td colspan="5" class="px-2 py-1.5">Tổng tiền hàng:</td><td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(tot)} đ</td></tr>
+                                    <tr class="border-b border-slate-200 text-slate-700"><td colspan="5" class="px-2 py-1.5">Thuế VAT (0%):</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">0 đ</td></tr>
+                                    <tr class="bg-emerald-50/70">
+                                        <td colspan="4" class="px-2 py-2">
+                                            <p class="font-black text-emerald-800 text-[11px] uppercase">TỔNG CỘNG:</p>
+                                            <p class="italic text-[9.5px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
+                                        </td>
+                                        <td colspan="2" class="px-2 py-2 text-right font-mono font-black text-emerald-700 text-[13px] whitespace-nowrap align-top">${formatVndDots(tot)} đ</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="pt-2 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700">
+                            <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><p class="font-bold text-slate-800 mt-1">${escHtml(data.staffName || '')}</p></div>
+                            <div><p class="font-extrabold text-slate-900">Thủ kho</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-6"></div></div>
+                            <div><p class="font-extrabold text-slate-900">Người nhận hàng</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-6"></div></div>
+                        </div>
+                    </div>
+                    ${actionBtnsHtml}
+                `;
+            } else if (body && isExpense) {
+                const tot = Number(data.paidNow || 0);
+                body.innerHTML = `
+                    ${confirmNotice}
+                    <div class="bg-white rounded-2xl border border-emerald-200 border-t-4 border-t-emerald-700 p-3.5 space-y-2.5 shadow-sm">
+                        ${_renderBrandTop(`<p>Số phiếu: <b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></p><p>Ngày tạo: <b>${escHtml(data.periodText || _dateOnlyStr)}</b></p><p>Giờ: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
+                        <div class="text-center space-y-0.5 pt-0.5">
+                            <h3 class="text-[16px] font-black text-rose-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU CHI TIỀN')}</h3>
+                            <p class="text-[10px] text-slate-500">Ngày lập: ${escHtml(data.periodText || _dateOnlyStr)}${_timeOnlyStr ? ` • Giờ lập: ${escHtml(_timeOnlyStr)}` : ''}</p>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px]">
+                            <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide mb-1">📅 THÔNG TIN CHUNG</p>
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Người lập:</span><b class="text-slate-900 text-right">${escHtml(data.staffName || 'Nhân sự')}</b></div>
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Người nhận:</span><b class="text-slate-900 text-right">${escHtml(data.payeeName || data.subjectName || 'Theo nội dung chi')}</b></div>
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Ngày chi:</span><b class="text-slate-900">${escHtml(data.periodText || _dateOnlyStr)}</b></div>
+                            <div class="flex justify-between gap-2"><span class="text-slate-500">Hình thức:</span><b class="text-slate-900">${escHtml(_payMethodStr)}</b></div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px]">
+                            <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide mb-1">📝 NỘI DUNG CHI</p>
+                            <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Hạng mục:</span><b class="text-slate-900 text-right">${escHtml(data.category || 'Chi phí')}</b></div>
+                            <div class="flex justify-between gap-2"><span class="text-slate-500 shrink-0">Lý do chi:</span><b class="text-slate-900 text-right">${escHtml(data.description || '-')}</b></div>
+                        </div>
+                        <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11px]">
+                            <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide">💰 CHI TIẾT SỐ TIỀN</p>
+                            <div class="flex justify-between gap-2"><span class="text-slate-700">• ${escHtml(data.category || 'Khoản chi')}</span><b class="font-mono text-slate-900 whitespace-nowrap">${formatVndDots(tot)} đ</b></div>
+                            <div class="flex justify-between gap-2"><span class="text-slate-600">• Phí phát sinh / Khác</span><span class="font-mono text-slate-700">0 đ</span></div>
+                            <div class="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
+                                <span class="font-black text-emerald-900 text-[11px] uppercase">TỔNG SỐ TIỀN CHI:</span>
+                                <span class="font-mono font-black text-emerald-700 text-[15px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
+                            </div>
+                            <p class="italic text-[10px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
+                        </div>
+                        ${noteHtml}
+                    </div>
+                    ${actionBtnsHtml}
+                `;
+            } else if (body) {
                 body.innerHTML = `
                     ${confirmNotice}
                     <div class="bg-white rounded-2xl border ${isVoucher ? `border-2 border-dashed ${accentBorder}` : 'border-emerald-200 border-t-4 border-t-emerald-700'} p-4 space-y-2.5 shadow-sm">
@@ -23914,12 +24130,15 @@ ${detailText}`,
                 if (l.refSettlementKey) flowParts.push('Quyết toán lương');
                 if (l.by) flowParts.push(`Lập: ${l.by}`);
                 if (approversTxt) flowParts.push(`Duyệt: ${approversTxt}`);
+                const _payeeGuess = l.payeeName || l.recipient || (linkedBk ? `${mask(linkedBk.guest || '')}${linkedBk.roomId ? ` (Phòng ${getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome)})` : ''}` : (l.subjectName || ''));
                 openPaymentReceiptModal({
                     voucherMode: isIn ? 'income' : 'expense',
                     title: isIn ? 'PHIẾU THU TIỀN' : 'PHIẾU CHI TIỀN',
                     receiptNo: l.docCode || `${tabKey}/#${String(l.id || '').slice(-5).toUpperCase()}`,
                     refDebtCode: l.refDebtCode || '',
                     category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
+                    payeeName: _payeeGuess,
+                    accountCode: l.accountCode || 'TM02',
                     checkIn: linkedBk?.checkIn || l.checkIn || '',
                     checkOut: linkedBk?.checkOut || l.checkOut || '',
                     source: linkedBk?.source || l.source || '',
@@ -23973,26 +24192,42 @@ ${detailText}`,
                     || fmtVNDate(m.date || '');
                 const creator = m.by || m.staff || 'Nhân sự';
                 const totalVal = Number(m.totalCost || m.totalAmt || m.amt || 0);
-                const docTitle = isReturn ? 'PHIẾU TRẢ HÀNG NHẬP LẠI KHO' : (isIn ? 'PHIẾU NHẬP KHO HÀNG HÓA' : 'PHIẾU XUẤT KHO HÀNG HÓA');
+                const docTitle = isReturn ? 'PHIẾU TRẢ HÀNG NHẬP LẠI KHO' : (isIn ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO HÀNG HÓA');
                 const docCategory = isReturn ? 'Nhập trả kho F&B' : (isIn ? 'Nhập kho F&B' : 'Xuất kho F&B');
                 const docActionVerb = isReturn ? 'Trả kho' : (isIn ? 'Nhập' : 'Xuất');
-                const docAmountLabel = isReturn ? 'Giá trị hàng trả:' : (isIn ? 'Tổng tiền nhập:' : 'Giá trị xuất kho:');
+                const qtyNum = Number(m.qty || 0);
+                const unitPriceVal = qtyNum > 0 ? Math.round((totalVal || Number(item?.cost || item?.price || 0) * qtyNum) / qtyNum) : Number(m.unitPrice || item?.cost || item?.price || 0);
+                const finalTotalVal = totalVal > 0 ? totalVal : (unitPriceVal * qtyNum);
+                const _acctCodeLabel = m.acctCode
+                    ? `${m.acctCode}${typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? (() => { const fc = STANDARD_FIN_CATEGORIES.find(c => c.code === m.acctCode); return fc ? ' — ' + fc.name : ''; })() : ''}`
+                    : (isIncoming ? 'HH05 — Đồ dùng tiện ích & F&B' : 'Xuất kho F&B');
+                const _expText = m.expiryDate ? fmtVNDate(m.expiryDate) : (item?.expiryDate ? fmtVNDate(item.expiryDate) : '-');
+                const _recipText = m.recipient || (m.roomId ? `Phòng ${getRoomDisplayName(m.roomId, false)}` : ((m.note || '').match(/phòng\s*[\w.]+/i)?.[0] || 'Nội bộ Homestay'));
                 openPaymentReceiptModal({
-                    voucherMode: isIncoming ? 'income' : 'expense',
+                    voucherMode: isIncoming ? 'stock_in' : 'stock_out',
                     title: docTitle,
                     receiptNo: m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`,
                     category: docCategory,
+                    acctCodeLabel: _acctCodeLabel,
+                    supplier: m.supplier || item?.supplier || 'Đồng bộ từ NXT',
+                    warehouse: m.warehouse || 'Kho Tổng Homestay',
+                    recipient: _recipText,
+                    department: docCategory,
                     stockDetails: {
                         itemCode,
                         itemName,
-                        qtyText: `${m.qty || 0}${unit ? ' ' + unit : ''}`,
+                        unit: unit || 'Cái',
+                        qty: qtyNum,
+                        unitPrice: unitPriceVal,
+                        totalCost: finalTotalVal,
+                        expiryText: _expText,
+                        qtyText: `${qtyNum}${unit ? ' ' + unit : ''}`,
                         batchCode
                     },
-                    description: m.note || `${docActionVerb} ${m.qty || 0}${unit ? ' ' + unit : ''} ${itemName}`.trim(),
+                    description: m.note || `${docActionVerb} ${qtyNum}${unit ? ' ' + unit : ''} ${itemName}`.trim(),
                     periodText: fmtVNDate(m.date || ''),
-                    paidNow: totalVal,
-                    hideAmount: totalVal <= 0,
-                    amountLabel: docAmountLabel,
+                    paidNow: finalTotalVal,
+                    hideAmount: finalTotalVal <= 0,
                     note: '',
                     staffName: creator,
                     staffEmail: m.byEmail || '',
