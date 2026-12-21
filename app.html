@@ -2922,7 +2922,7 @@
                             <option value="asc">ID tăng dần (Cũ → Mới)</option>
                             <option value="desc">ID giảm dần (Mới → Cũ)</option>
                         </select>
-                        <button type="button" id="btnSyncLegacyKids" onclick="syncLegacyBookingKidsToFirestore(false)" class="px-2.5 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold whitespace-nowrap shadow-xs transition">🔄 Đồng bộ KID cũ</button>
+
                     </div>
                     <div id="allKidStatusPills" class="flex flex-wrap gap-1.5"></div>
                     <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[10px]"></div>
@@ -3267,8 +3267,8 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button type="button" id="btnSyncLegacyVouchers" onclick="syncLegacyVouchersToFirestore()" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 px-3 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition" title="Bổ sung thông tin chuẩn cho các phiếu cũ đã xuất (không đổi số phiếu hay số tiền)">
-                            <i class="fa-solid fa-rotate"></i><span>Đồng bộ chứng từ cũ</span>
+                        <button type="button" id="btnGoLiveReset" onclick="resetSystemTestDataForGoLive()" class="bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 px-3 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition" title="Chỉ Giám đốc: Xóa toàn bộ đơn đặt phòng &amp; chứng từ test để bắt đầu vận hành chính thức">
+                            <i class="fa-solid fa-trash-can"></i><span>Xóa dữ liệu test</span>
                         </button>
                         <button type="button" onclick="openDocCreateHubModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-plus"></i><span>Tạo Chứng Từ</span>
@@ -6748,7 +6748,7 @@
                 const needsSync = (Array.isArray(bookingsList) ? bookingsList : []).some(b => b && b.status !== 'cancelled' && b.status !== 'web_pending' && !b.bookingKid);
                 if (needsSync && (!user || isDirectorOnly(user))) {
                     _didAutoSyncLegacyKids = true;
-                    setTimeout(() => { syncLegacyBookingKidsToFirestore(true); }, 300);
+                    // Đã gỡ tự động đồng bộ KID cũ
                 }
             }
             const sel = document.getElementById('allKidMonthSel');
@@ -7798,6 +7798,8 @@
         }
 
         function detectRealtimeLateCheckOut(bk, nowDateObj) {
+            // Đã tắt tính phụ thu quá giờ / quá ngày theo yêu cầu vận hành
+            return null;
             if (!bk || bk.status !== 'checked_in' || !bk.checkOut) return null;
             if (bk.checkoutPaused) {
                 const ff = Number(bk.frozenLateFee || 0);
@@ -7869,7 +7871,7 @@
             }
 
             const earlyCheckInFee = Math.round(unitPrice * Math.max(0, earlyPct) / 100);
-            const lateCheckOutFee = Math.round(unitPrice * Math.max(0, latePct) / 100);
+            const lateCheckOutFee = 0; // Đã tắt thu quá giờ / quá ngày
             return {
                 earlyCheckInTier: earlyTier,
                 earlyCheckInPct: earlyPct,
@@ -24724,6 +24726,73 @@ ${detailText}`,
             }
         }
         window.syncLegacyVouchersToFirestore = syncLegacyVouchersToFirestore;
+
+        async function resetSystemTestDataForGoLive() {
+            const user = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
+            if (!user || !(typeof isDirectorOnly === 'function' && isDirectorOnly(user))) {
+                toast('⛔ Chỉ tài khoản Giám đốc mới được phép xóa dữ liệu test để vận hành!');
+                return;
+            }
+            const warnMsg = [
+                '⚠️ CẢNH BÁO: XÓA TOÀN BỘ DỮ LIỆU TEST ĐỂ BẮT ĐẦU VẬN HÀNH',
+                '',
+                'SẼ XÓA VĨNH VIỄN:',
+                '• Toàn bộ Đơn đặt phòng (bookings)',
+                '• Toàn bộ Biên lai KBL/, Hóa đơn KHD/, Công nợ KCN/, Trình duyệt, Quyết định KQĐ/ (operations)',
+                '• Toàn bộ Sổ quỹ KPT/ KPC/ (ledger) & Hóa đơn cũ (invoices)',
+                '• Toàn bộ Lịch sử Xuất–Nhập–Tồn (fnb_movements, fnb_purchases, fnb_logs) & đưa tồn kho fnb_items về 0',
+                '• Toàn bộ Đăng ký lưu trú (guest_registry), Bảng lương chốt (payroll_snapshots), Góp vốn (capital_entries)',
+                '• Đặt lại bộ đếm mã phiếu (KBL/KHD/KPT/KPC/KPN/KPX/KID) về 0 để bắt đầu từ 00001',
+                '',
+                'ĐƯỢC GIỮ NGUYÊN 100%:',
+                '• Cài đặt Homestay, danh sách phòng, giá gốc, QR ngân hàng',
+                '• Danh sách 118 mã danh mục kế toán (gồm PT08)',
+                '• Tài khoản nhân sự & phân quyền, hình ảnh/trang chủ website',
+                '• Tên & mã danh mục hàng hóa F&B (chỉ đưa số lượng tồn về 0)',
+                '',
+                'Nhập chính xác chữ: XOA TAT CA để xác nhận!'
+            ].join('\n');
+            const confirmText = window.prompt(warnMsg, '');
+            if (confirmText === null) return;
+            if (String(confirmText).trim().toUpperCase() !== 'XOA TAT CA') {
+                toast('Đã hủy xóa dữ liệu (chưa nhập đúng XOA TAT CA).');
+                return;
+            }
+
+            const btn = document.getElementById('btnGoLiveReset');
+            if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang xóa...</span>'; }
+            try {
+                const targetCols = [
+                    'bookings', 'operations', 'ledger', 'invoices',
+                    'fnb_movements', 'fnb_purchases', 'fnb_logs',
+                    'guest_registry', 'payroll_snapshots', 'capital_entries', 'web_analytics'
+                ];
+                let totalDeleted = 0;
+                for (const colName of targetCols) {
+                    const snap = await getDocs(pubCol(colName));
+                    for (const d of snap.docs) {
+                        await deleteDoc(d.ref);
+                        totalDeleted++;
+                    }
+                }
+                // Giữ nguyên danh mục hàng hóa fnb_items, chỉ đưa tồn kho về 0
+                const fnbSnap = await getDocs(pubCol('fnb_items'));
+                for (const d of fnbSnap.docs) {
+                    await updateDoc(d.ref, { qty: 0 });
+                }
+                // Reset counters về 0 để bắt đầu đánh số mới sạch sẽ
+                try { await setDoc(pubDoc('counters', 'doc_sequences'), {}); } catch (e) {}
+                try { await setDoc(pubDoc('counters', 'booking_kid_seq'), { seq: 0, updatedAt: new Date().toISOString() }); } catch (e) {}
+
+                toast(`✅ Đã xóa ${totalDeleted} bản ghi test & đặt lại bộ đếm về 0. Đang tải lại hệ thống...`);
+                setTimeout(() => { window.location.reload(); }, 1200);
+            } catch (e) {
+                console.error('resetSystemTestDataForGoLive error:', e);
+                toast('⚠️ Lỗi khi xóa dữ liệu: ' + (e?.message || e));
+                if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-trash-can"></i><span>Xóa dữ liệu test</span>'; }
+            }
+        }
+        window.resetSystemTestDataForGoLive = resetSystemTestDataForGoLive;
 
         function openDocCreateHubModal() {
             const body = document.getElementById('docCreateHubBody');
