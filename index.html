@@ -2018,57 +2018,74 @@
                     </div>
                 </div>
 
-    <!-- ================= MODAL ĐĂNG NHẬP NỘI BỘ ================= -->
-    <div id="firebaseLoginModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-xs z-[110] hidden flex items-center justify-center p-4 overflow-y-auto no-print">
-        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl space-y-4 my-auto border border-pine-800/20">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="w-11 h-11 rounded-2xl bg-pine-900 text-amber-300 flex items-center justify-center text-lg shadow-md">
-                        <i class="fa-solid fa-shield-halved"></i>
-                    </div>
-                    <div>
-                        <h3 class="font-serif font-extrabold text-lg text-pine-950 leading-tight">Đăng Nhập Nội Bộ</h3>
-                    </div>
-                </div>
-                <button type="button" onclick="closeLoginModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 hover:text-slate-800 font-bold">✕</button>
+    <!-- ================= MODAL ĐĂNG NHẬP NỘI BỘ (MẪU 1343) ================= -->
+    <div id="firebaseLoginModal" class="fixed inset-0 z-[110] hidden flex flex-col items-center justify-center p-4 overflow-y-auto no-print" style="background: linear-gradient(180deg, #0e3322 0%, #164430 45%, #123626 78%, #0c261b 100%);">
+        <!-- Họa tiết núi thông nhẹ -->
+        <svg aria-hidden="true" viewBox="0 0 400 220" preserveAspectRatio="none" class="pointer-events-none fixed bottom-0 left-0 right-0 w-full h-56 opacity-25">
+            <path d="M0,170 Q60,110 130,145 T270,120 T400,150 L400,220 L0,220 Z" fill="#091f16" stroke="#c8a85a" stroke-width="1"/>
+            <path d="M0,190 Q80,140 165,165 T320,138 T400,175 L400,220 L0,220 Z" fill="#0c261b" stroke="#d4af37" stroke-width="0.9"/>
+            <path d="M0,205 Q100,165 210,190 T400,172 L400,220 L0,220 Z" fill="#071911" stroke="#b89848" stroke-width="0.8"/>
+        </svg>
+
+        <button type="button" onclick="closeLoginModal()" aria-label="Đóng" class="fixed top-4 right-4 z-20 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 border border-[#d4af37]/50 text-white font-bold flex items-center justify-center transition">✕</button>
+
+        <div class="relative z-10 w-full max-w-sm my-auto flex flex-col items-center space-y-5">
+            <!-- Brand wordmark -->
+            <div class="text-center select-none">
+                <h1 class="font-serif font-black text-[38px] leading-none tracking-wider text-white drop-shadow-md">K'DASAR</h1>
+                <p class="font-serif font-semibold text-[26px] leading-tight text-[#e6d194] tracking-wide mt-0.5">Homestay</p>
             </div>
 
-            <form onsubmit="event.preventDefault(); handleFirebaseEmailLogin();" class="space-y-3 text-xs">
-                <div>
-                    <label for="fbLoginEmail" class="text-[11px] font-bold text-slate-700 uppercase block mb-1">Tên đăng nhập *</label>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                            <i class="fa-solid fa-user"></i>
-                        </span>
-                        <input id="fbLoginEmail" type="email" required autocomplete="email" placeholder="Nhập tên đăng nhập..." oninput="document.getElementById('fbLoginError').classList.add('hidden')" class="w-full border-2 border-slate-200 rounded-xl pl-10 pr-3 py-2.5 font-semibold bg-slate-50 text-slate-900 outline-none focus:bg-white focus:border-pine-800 transition">
-                    </div>
-                </div>
+            <!-- Double-framed cream login card -->
+            <div class="w-full rounded-[26px] p-1.5 shadow-2xl" style="background: linear-gradient(180deg, #fffdf6 0%, #f7f1df 100%); border: 2px solid rgba(196,162,78,0.85);">
+                <div class="rounded-[20px] px-5 py-6 space-y-4" style="border: 1px solid rgba(196,162,78,0.55); background: rgba(255,253,246,0.92);">
+                    <h3 class="font-serif font-black text-[21px] text-[#0f3423] text-center tracking-wide">ĐĂNG NHẬP NỘI BỘ</h3>
 
-                <div>
-                    <div class="flex justify-between items-center mb-1">
-                        <label for="fbLoginPass" class="text-[11px] font-bold text-slate-700 uppercase">Mật khẩu *</label>
-                        <button type="button" onclick="handleFirebasePasswordReset()" class="text-[11px] text-pine-800 hover:underline font-bold">
-                            Quên mật khẩu?
+                    <form onsubmit="event.preventDefault(); handleFirebaseEmailLogin();" class="space-y-3.5 text-xs">
+                        <div>
+                            <label for="fbLoginEmail" class="text-[11px] font-extrabold text-[#163a29] uppercase block mb-1 tracking-wide">TÊN ĐĂNG NHẬP *</label>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-user"></i>
+                                </span>
+                                <input id="fbLoginEmail" type="email" required autocomplete="email" placeholder="Nhập tên đăng nhập..." oninput="document.getElementById('fbLoginError').classList.add('hidden')" class="w-full border border-slate-200 rounded-xl pl-10 pr-3 py-2.5 font-semibold bg-white text-slate-900 outline-none focus:border-[#1c4b35] focus:ring-2 focus:ring-[#1c4b35]/15 transition shadow-xs">
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between items-center mb-1">
+                                <label for="fbLoginPass" class="text-[11px] font-extrabold text-[#163a29] uppercase tracking-wide">MẬT KHẨU *</label>
+                                <button type="button" onclick="handleFirebasePasswordReset()" class="text-[11px] text-[#a07c2c] hover:underline font-bold">
+                                    Quên mật khẩu
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                    <i class="fa-solid fa-lock"></i>
+                                </span>
+                                <input id="fbLoginPass" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." oninput="document.getElementById('fbLoginError').classList.add('hidden')" class="w-full border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 font-semibold bg-white text-slate-900 outline-none focus:border-[#1c4b35] focus:ring-2 focus:ring-[#1c4b35]/15 transition shadow-xs">
+                                <button type="button" onclick="toggleLoginPassEye()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-[#163a29]">
+                                    <i id="fbPassEyeIcon" class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <label for="fbLoginRemember" class="flex items-center gap-2 cursor-pointer select-none pt-0.5">
+                            <input id="fbLoginRemember" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 accent-[#143d2a]">
+                            <span class="text-[11.5px] font-semibold text-slate-800">Ghi nhớ đăng nhập trên thiết bị này</span>
+                        </label>
+
+                        <p id="fbLoginError" class="text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] font-bold hidden"></p>
+
+                        <button type="submit" id="fbLoginSubmitBtn" class="w-full active:scale-[0.99] text-[#f5e6ba] font-extrabold py-3 rounded-xl text-[12px] uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2" style="background: linear-gradient(180deg, #1b4b34 0%, #103222 100%); border: 1.5px solid rgba(212,175,55,0.75);">
+                            <i class="fa-solid fa-right-to-bracket text-[#e5c76b]"></i>
+                            <span>Đăng nhập vào hệ thống quản lý</span>
                         </button>
-                    </div>
-                    <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
-                            <i class="fa-solid fa-lock"></i>
-                        </span>
-                        <input id="fbLoginPass" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." oninput="document.getElementById('fbLoginError').classList.add('hidden')" class="w-full border-2 border-slate-200 rounded-xl pl-10 pr-10 py-2.5 font-semibold bg-slate-50 text-slate-900 outline-none focus:bg-white focus:border-pine-800 transition">
-                        <button type="button" onclick="toggleLoginPassEye()" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-pine-800">
-                            <i id="fbPassEyeIcon" class="fa-solid fa-eye"></i>
-                        </button>
-                    </div>
+                    </form>
                 </div>
+            </div>
 
-                <p id="fbLoginError" class="text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-[11px] font-bold hidden"></p>
-
-                <button type="submit" id="fbLoginSubmitBtn" class="w-full bg-pine-900 hover:bg-pine-800 active:scale-[0.99] text-white font-extrabold py-3 rounded-xl text-xs uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2">
-                    <i class="fa-solid fa-right-to-bracket text-amber-300"></i>
-                    <span>Đăng nhập vào Hệ thống Quản lý</span>
-                </button>
-            </form>
+            <p class="text-[11px] font-semibold text-[#e6d194]/90 text-center tracking-wide">Hệ Thống thuộc quyền quản lý của Thanh Duy Group</p>
         </div>
     </div>
 
@@ -8010,7 +8027,12 @@
             const fnbId = document.getElementById('addSvcPopupSel')?.value || '';
             const qty = Math.max(1, parseInt(document.getElementById('addSvcPopupQty')?.value || '1', 10) || 1);
             if (!bkId || !fnbId) { toast('⚠️ Vui lòng chọn dịch vụ!'); return; }
-            if (btn) { btn.disabled = true; btn.innerText = 'Đang lưu...'; btn.classList.add('opacity-60', 'cursor-not-allowed'); }
+            const _item = fnbList.find(x => x.id === fnbId);
+            const _bk = bookingsList.find(b => b.id === bkId);
+            const _roomTxt = _bk ? (_bk.isFullHome ? 'Nguyên căn' : `Phòng ${getRoomDisplayName(_bk.roomId, false)}`) : 'phòng';
+            const _itemTxt = _item ? `${_item.name} (${money(Number(_item.price || 0) * qty)})` : 'dịch vụ';
+            if (!window.confirm(`Xác nhận thêm ${qty} × ${_itemTxt} vào ${_roomTxt}?\n(Hệ thống sẽ xuất kho KPX/ ngay sau khi xác nhận)`)) return;
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang xuất kho...'; btn.classList.add('opacity-60', 'cursor-not-allowed'); }
             try {
                 await addFnbToRoom(bkId, fnbId, qty);
                 closeAddServicePopupModal();
@@ -9990,29 +10012,59 @@
             document.getElementById('createGroupBookingModal')?.classList.add('hidden');
         }
 
+        function _getGrpRoomEntry(rid, defaultPrice, defaultNights) {
+            const raw = _grpSelectedRooms[rid];
+            if (raw && typeof raw === 'object') {
+                return {
+                    price: Math.max(0, Number(raw.price ?? defaultPrice ?? 0)),
+                    nights: Math.max(1, Number(raw.nights ?? defaultNights ?? 1))
+                };
+            }
+            return {
+                price: Math.max(0, Number(raw !== undefined ? raw : (defaultPrice || 0))),
+                nights: Math.max(1, Number(defaultNights || 1))
+            };
+        }
+
         function renderGroupBookingRoomsList() {
             const wrap = document.getElementById('grpRoomsChecklist');
             if (!wrap) return;
             const ci = document.getElementById('grpCheckIn')?.value || TODAY_STR;
             const co = document.getElementById('grpCheckOut')?.value || addDaysISO(TODAY_STR, 1);
+            const defaultNights = Math.max(1, calcNights(ci, co));
             const allRooms = (configState.rooms || []).filter(r => r && r.id && r.id !== 'FULL');
             wrap.innerHTML = allRooms.map(r => {
-                const isFree = (typeof isRoomFreeBetween === 'function') ? isRoomFreeBetween(r.id, ci, co, []) : true;
-                if (!isFree && _grpSelectedRooms[r.id] !== undefined) delete _grpSelectedRooms[r.id];
-                const isChecked = isFree && _grpSelectedRooms[r.id] !== undefined;
-                const priceVal = isChecked ? _grpSelectedRooms[r.id] : Number(r.price || 0);
-                return `<div class="p-2.5 rounded-xl border-2 flex flex-wrap items-center justify-between gap-2 transition ${isChecked ? 'bg-indigo-50 border-indigo-500' : (isFree ? 'bg-white border-slate-200' : 'bg-slate-100 border-slate-200 opacity-60')}">
-                    <label class="flex items-center gap-2 ${isFree ? 'cursor-pointer' : 'cursor-not-allowed'} min-w-[140px]">
-                        <input type="checkbox" ${isChecked ? 'checked' : ''} ${!isFree ? 'disabled' : ''} onchange="toggleGrpRoomChoice('${r.id}', this.checked, ${Number(r.price || 0)})" class="w-4 h-4 accent-indigo-700">
-                        <div>
-                            <span class="font-extrabold text-slate-900 text-xs block">Phòng ${escHtml(getRoomDisplayName(r.id, false))}</span>
-                            <span class="text-[10px] text-slate-500 font-semibold">${isFree ? `Giá gốc: ${money(r.price)}/đêm` : '⛔ Bận trong ngày này'}</span>
-                        </div>
-                    </label>
+                const isSelected = _grpSelectedRooms[r.id] !== undefined;
+                const entry = isSelected ? _getGrpRoomEntry(r.id, r.price, defaultNights) : { price: Number(r.price || 0), nights: defaultNights };
+                const roomCo = addDaysISO(ci, entry.nights);
+                const isFree = (typeof isRoomFreeBetween === 'function') ? isRoomFreeBetween(r.id, ci, roomCo, []) : true;
+                if (!isFree && !isSelected) delete _grpSelectedRooms[r.id];
+                const isChecked = isSelected;
+                const displayTyped = (typeof formatRoomLabelWithType === 'function')
+                    ? formatRoomLabelWithType(getRoomDisplayName(r.id, false), false)
+                    : getRoomDisplayName(r.id, false);
+                const lineTotal = entry.price * entry.nights;
+                return `<div class="p-2.5 rounded-xl border-2 space-y-2 transition ${isChecked ? (isFree ? 'bg-indigo-50 border-indigo-500' : 'bg-rose-50 border-rose-400') : (isFree ? 'bg-white border-slate-200' : 'bg-slate-100 border-slate-200 opacity-60')}">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label class="flex items-center gap-2 ${isFree || isChecked ? 'cursor-pointer' : 'cursor-not-allowed'} min-w-[140px]">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} ${!isFree && !isChecked ? 'disabled' : ''} onchange="toggleGrpRoomChoice('${r.id}', this.checked, ${Number(r.price || 0)})" class="w-4 h-4 accent-indigo-700">
+                            <div>
+                                <span class="font-extrabold text-slate-900 text-xs block">Phòng ${escHtml(displayTyped)}</span>
+                                <span class="text-[10px] ${isFree ? 'text-slate-500' : 'text-rose-600'} font-semibold">${isFree ? `Giá gốc: ${money(r.price)}/đêm` : '⛔ Bận trong khoảng ngày này'}</span>
+                            </div>
+                        </label>
+                        ${isChecked ? `<span id="grpLineTot_${r.id}" class="text-[11px] font-black text-indigo-900">= ${money(lineTotal)}</span>` : ''}
+                    </div>
                     ${isChecked ? `
-                    <div class="flex items-center gap-1.5 ml-auto">
-                        <span class="text-[10px] font-bold text-indigo-800">Giá đàm phán/đêm:</span>
-                        <input type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(priceVal)}" oninput="updateGrpRoomPrice('${r.id}', this.value)" class="w-28 border-2 border-indigo-400 rounded-lg px-2 py-1 text-right text-xs font-extrabold text-indigo-950 bg-white">
+                    <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-indigo-200/70">
+                        <div>
+                            <label class="text-[9.5px] font-bold text-indigo-800 uppercase block mb-0.5">Số đêm (Trả: <span id="grpCoLbl_${r.id}">${fmtVNDate(roomCo)}</span>)</label>
+                            <input type="number" min="1" max="60" value="${entry.nights}" oninput="updateGrpRoomNights('${r.id}', this.value, ${Number(r.price || 0)})" class="w-full border-2 border-indigo-300 rounded-lg px-2 py-1 text-center text-xs font-extrabold text-indigo-950 bg-white">
+                        </div>
+                        <div>
+                            <label class="text-[9.5px] font-bold text-indigo-800 uppercase block mb-0.5">Giá đàm phán/đêm</label>
+                            <input type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(entry.price)}" oninput="updateGrpRoomPrice('${r.id}', this.value, ${Number(r.price || 0)})" class="w-full border-2 border-indigo-400 rounded-lg px-2 py-1 text-right text-xs font-extrabold text-indigo-950 bg-white">
+                        </div>
                     </div>` : ''}
                 </div>`;
             }).join('');
@@ -10020,21 +10072,45 @@
         }
 
         function toggleGrpRoomChoice(rid, checked, defaultPrice) {
-            if (checked) _grpSelectedRooms[rid] = Number(defaultPrice || 0);
+            const ci = document.getElementById('grpCheckIn')?.value || TODAY_STR;
+            const co = document.getElementById('grpCheckOut')?.value || addDaysISO(TODAY_STR, 1);
+            const defaultNights = Math.max(1, calcNights(ci, co));
+            if (checked) _grpSelectedRooms[rid] = { price: Number(defaultPrice || 0), nights: defaultNights };
             else delete _grpSelectedRooms[rid];
             renderGroupBookingRoomsList();
         }
 
-        function updateGrpRoomPrice(rid, rawVal) {
+        function updateGrpRoomPrice(rid, rawVal, defaultPrice) {
             if (_grpSelectedRooms[rid] === undefined) return;
-            _grpSelectedRooms[rid] = Math.max(0, parseVndNumber(rawVal || 0));
+            const ci = document.getElementById('grpCheckIn')?.value || TODAY_STR;
+            const co = document.getElementById('grpCheckOut')?.value || addDaysISO(TODAY_STR, 1);
+            const cur = _getGrpRoomEntry(rid, defaultPrice, Math.max(1, calcNights(ci, co)));
+            cur.price = Math.max(0, parseVndNumber(rawVal || 0));
+            _grpSelectedRooms[rid] = cur;
+            const ltEl = document.getElementById(`grpLineTot_${rid}`);
+            if (ltEl) ltEl.innerText = `= ${money(cur.price * cur.nights)}`;
             recalcGroupBookingSummary();
         }
+
+        function updateGrpRoomNights(rid, rawVal, defaultPrice) {
+            if (_grpSelectedRooms[rid] === undefined) return;
+            const ci = document.getElementById('grpCheckIn')?.value || TODAY_STR;
+            const cur = _getGrpRoomEntry(rid, defaultPrice, 1);
+            cur.nights = Math.max(1, Math.min(60, parseInt(rawVal || '1', 10) || 1));
+            _grpSelectedRooms[rid] = cur;
+            const roomCo = addDaysISO(ci, cur.nights);
+            const coEl = document.getElementById(`grpCoLbl_${rid}`);
+            if (coEl) coEl.innerText = fmtVNDate(roomCo);
+            const ltEl = document.getElementById(`grpLineTot_${rid}`);
+            if (ltEl) ltEl.innerText = `= ${money(cur.price * cur.nights)}`;
+            recalcGroupBookingSummary();
+        }
+        window.updateGrpRoomNights = updateGrpRoomNights;
 
         function recalcGroupBookingSummary() {
             const ci = document.getElementById('grpCheckIn')?.value || TODAY_STR;
             const co = document.getElementById('grpCheckOut')?.value || addDaysISO(TODAY_STR, 1);
-            const nights = Math.max(1, calcNights(ci, co));
+            const defaultNights = Math.max(1, calcNights(ci, co));
             const rids = Object.keys(_grpSelectedRooms);
             const badge = document.getElementById('grpSelectedCountBadge');
             if (badge) badge.innerText = `${rids.length} phòng`;
@@ -10044,11 +10120,13 @@
                 bar.innerHTML = '<span>Chọn các phòng khách đặt (khuyến nghị từ 2 phòng trở lên để lập nhóm).</span>';
                 return;
             }
-            const sumPerNight = rids.reduce((s, id) => s + Number(_grpSelectedRooms[id] || 0), 0);
-            const totalRoom = sumPerNight * nights;
+            const totalRoom = rids.reduce((s, id) => {
+                const ent = _getGrpRoomEntry(id, 0, defaultNights);
+                return s + (ent.price * ent.nights);
+            }, 0);
             const dep = parseVndNumber(document.getElementById('grpDep')?.value || 0);
             const remain = Math.max(0, totalRoom - dep);
-            bar.innerHTML = `<span>${rids.length} phòng × ${nights} đêm = <b class="text-indigo-900">${money(totalRoom)}</b></span><span>Cọc: <b class="text-emerald-700">${money(dep)}</b> • Còn lại: <b class="text-rose-700">${money(remain)}</b></span>`;
+            bar.innerHTML = `<span>${rids.length} phòng • Tổng: <b class="text-indigo-900">${money(totalRoom)}</b></span><span>Cọc: <b class="text-emerald-700">${money(dep)}</b> • Còn lại: <b class="text-rose-700">${money(remain)}</b></span>`;
         }
 
         async function saveGroupBooking() {
@@ -10069,21 +10147,34 @@
             if (rids.length < 2) { toast('⚠️ Nhóm phòng cần chọn ít nhất 2 phòng!'); return; }
             if (!guest || !phone) { toast('⚠️ Vui lòng nhập Họ tên trưởng đoàn và SĐT!'); return; }
 
-            const busyRoom = rids.find(rid => !(typeof isRoomFreeBetween === 'function' ? isRoomFreeBetween(rid, ci, co, []) : true));
-            if (busyRoom) { toast(`❌ Phòng ${getRoomDisplayName(busyRoom, false)} vừa có người đặt trong ngày này!`); renderGroupBookingRoomsList(); return; }
+            const defaultNights = Math.max(1, calcNights(ci, co));
+            const roomEntries = rids.map(rid => {
+                const defP = getDefaultRoomUnitPrice(rid, false);
+                const ent = _getGrpRoomEntry(rid, defP, defaultNights);
+                const rCo = addDaysISO(ci, ent.nights);
+                return { rid, defP, price: ent.price, nights: ent.nights, checkOut: rCo };
+            });
+            const busyRoom = roomEntries.find(e => !(typeof isRoomFreeBetween === 'function' ? isRoomFreeBetween(e.rid, ci, e.checkOut, []) : true));
+            if (busyRoom) { toast(`❌ Phòng ${getRoomDisplayName(busyRoom.rid, false)} vừa có người đặt trong khoảng ngày này!`); renderGroupBookingRoomsList(); return; }
 
             const staffUser = getCurrentStaffProfile();
             const createdByName = staffUser ? `${getStaffRoleLabel(staffUser)} ${staffUser.name}`.trim() : 'Nhân sự nội bộ';
             const createdByEmail = staffUser?.email || '';
             const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
-            const nights = calcNights(ci, co);
+            const nights = Math.max(...roomEntries.map(e => e.nights));
             const roomLabel = rids.map(x => getRoomDisplayName(x, false)).join(', ');
-            const groupTag = `[Nhóm ${rids.length} phòng: ${roomLabel}]`;
+            const groupTag = `[Đặt ${rids.length} phòng: ${roomLabel}]`;
             const mergedNote = note ? `${note} | ${groupTag}` : groupTag;
-            const roomBreakdown = rids.map(rid => {
-                const u = Number(_grpSelectedRooms[rid] || 0);
-                return { roomLabel: getRoomDisplayName(rid, false), nights, baseRoomCost: u * nights, roomCost: u * nights, orders: [] };
-            });
+            const roomBreakdown = roomEntries.map(e => ({
+                roomLabel: formatRoomLabelWithType(getRoomDisplayName(e.rid, false), false),
+                unitPrice: e.price,
+                nights: e.nights,
+                checkIn: ci,
+                checkOut: e.checkOut,
+                baseRoomCost: e.price * e.nights,
+                roomCost: e.price * e.nights,
+                orders: []
+            }));
             const totalRoom = roomBreakdown.reduce((s, x) => s + x.baseRoomCost, 0);
 
             const executeSave = async (kblCode = '') => {
@@ -10091,22 +10182,20 @@
                 const btn = document.getElementById('grpSaveBtn');
                 if (btn) { btn.disabled = true; btn.innerText = 'Đang lưu...'; }
                 try {
-                    const firstRid = rids[0];
-                    const firstDef = getDefaultRoomUnitPrice(firstRid, false);
-                    const firstPrice = Number(_grpSelectedRooms[firstRid] || firstDef);
+                    const firstEnt = roomEntries[0];
                     const newBookingKid = await allocateNextBookingKid(TODAY_STR);
                     const firstRef = await addDoc(pubCol('bookings'), {
-                        roomId: firstRid,
+                        roomId: firstEnt.rid,
                         bookingKid: newBookingKid,
                         isFullHome: false,
                         checkIn: ci,
-                        checkOut: co,
+                        checkOut: firstEnt.checkOut,
                         guest, year, phone,
                         source: src,
                         dep, disc: 0,
                         isOta: false, otaCode: '', otaDiscount: 0, otaCommission: 0, otaTax: 0, otaWithholdingTax: 0,
-                        customPrice: firstPrice,
-                        defaultPrice: firstDef,
+                        customPrice: firstEnt.price,
+                        defaultPrice: firstEnt.defP,
                         status: initStatus,
                         note: mergedNote,
                         orders: [],
@@ -10117,23 +10206,21 @@
                     });
                     const groupId = firstRef.id;
                     await updateDoc(pubDoc('bookings', groupId), { groupBookingId: groupId });
-                    for (let i = 1; i < rids.length; i++) {
-                        const xRid = rids[i];
-                        const xDef = getDefaultRoomUnitPrice(xRid, false);
-                        const xPrice = Number(_grpSelectedRooms[xRid] || xDef);
+                    for (let i = 1; i < roomEntries.length; i++) {
+                        const xEnt = roomEntries[i];
                         await addDoc(pubCol('bookings'), {
-                            roomId: xRid,
+                            roomId: xEnt.rid,
                             bookingKid: newBookingKid,
                             isFullHome: false,
                             groupBookingId: groupId,
                             checkIn: ci,
-                            checkOut: co,
+                            checkOut: xEnt.checkOut,
                             guest, year, phone,
                             source: src,
                             dep: 0, disc: 0,
                             isOta: false, otaCode: '', otaDiscount: 0, otaCommission: 0, otaTax: 0, otaWithholdingTax: 0,
-                            customPrice: xPrice,
-                            defaultPrice: xDef,
+                            customPrice: xEnt.price,
+                            defaultPrice: xEnt.defP,
                             status: initStatus,
                             note: mergedNote,
                             orders: [],
@@ -10162,7 +10249,7 @@
                             bookingKid: newBookingKid,
                             guestName: guest,
                             phone,
-                            roomLabel: `Nhóm ${roomLabel}`,
+                            roomLabel: roomLabel,
                             source: src,
                             isOta: false,
                             checkIn: ci,
@@ -10224,12 +10311,12 @@
             const previewKblNo = getNextDocCode('KBL/', operationsList);
             openPaymentReceiptModal({
                 voucherMode: 'deposit',
-                title: 'BIÊN LAI THU TIỀN CỌC NHÓM PHÒNG',
+                title: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
                 receiptNo: previewKblNo,
-                qrLabel: `Thu tien coc nhom ${previewKblNo}`,
+                qrLabel: `Thu tien dat coc ${previewKblNo}`,
                 guestName: guest,
                 phone,
-                roomLabel: `Nhóm ${roomLabel}`,
+                roomLabel: roomLabel,
                 source: src,
                 isOta: false,
                 checkIn: ci,
@@ -21430,8 +21517,14 @@
                     ? `${getActiveCheckinPolicy().standardCheckIn} ${fmtVNDate(data.checkIn)} ➔ ${getActiveCheckinPolicy().standardCheckOut} ${fmtVNDate(data.checkOut)} (${data.nights || calcNights(data.checkIn, data.checkOut)} đêm)`
                     : '-';
                 const roomCostInlineHtml = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
-                    ? `<div class="pl-3 space-y-0.5">
-                        ${data.roomBreakdown.map(rb => `<div class="flex justify-between text-[11px] text-slate-600"><span>- Phòng <b>${escHtml(rb.roomLabel)}</b> (${rb.nights || data.nights || 1} đêm):</span><span class="font-semibold">${money(rb.baseRoomCost !== undefined ? rb.baseRoomCost : (rb.roomCost || 0))}</span></div>`).join('')}
+                    ? `<div class="pl-2.5 space-y-0.5">
+                        ${data.roomBreakdown.map(rb => {
+                            const _rbNights = Math.max(1, Number(rb.nights || data.nights || 1));
+                            const _rbTotal = Number(rb.baseRoomCost !== undefined ? rb.baseRoomCost : (rb.roomCost || 0));
+                            const _rbUnit = Number(rb.unitPrice || (_rbTotal > 0 ? Math.round(_rbTotal / _rbNights) : 0));
+                            const _rbLabel = (typeof formatRoomLabelWithType === 'function') ? formatRoomLabelWithType(rb.roomLabel) : rb.roomLabel;
+                            return `<div class="flex justify-between gap-2 text-[10.5px] text-slate-700"><span>- Phòng <b>${escHtml(_rbLabel)}</b>: ${_rbUnit > 0 ? `${money(_rbUnit)} × ` : ''}${_rbNights} đêm</span><span class="font-bold text-slate-900 shrink-0">${money(_rbTotal)}</span></div>`;
+                        }).join('')}
                        </div>`
                     : '';
                 const isDepositReceipt = (data.voucherMode === 'deposit') || /đặt cọc|tiền cọc/i.test(String(data.title || ''));
