@@ -6444,8 +6444,9 @@
                 });
                 const kblCodesSet = new Set([...depRefCodes, ...kblDocs.map(k => String(k.docCode || '').trim()).filter(Boolean)]);
                 const kblLinkedKptCodes = new Set(kblDocs.map(k => String(k.linkedKptCode || '').trim()).filter(Boolean));
-                const depKbls = kblDocs.filter(o => o.receiptType === 'deposit' || o.receiptType === 'prepaid' || depRefCodes.has(String(o.docCode || '').trim()));
-                const coKbls = kblDocs.filter(o => (o.receiptType === 'checkout' || o.receiptType === 'checkout_ota' || o.receiptType === 'payment') && !depRefCodes.has(String(o.docCode || '').trim()));
+                const depKbls = kblDocs.filter(o => o.receiptType === 'deposit' || o.receiptType === 'prepaid' || o.receiptType === 'checkin' || depRefCodes.has(String(o.docCode || '').trim()));
+                const depKblIds = new Set(depKbls.map(k => k.id));
+                const coKbls = kblDocs.filter(o => !depKblIds.has(o.id));
 
                 // Gather linked debt (KCN) records (exact bkId/bookingKid + legacy otaCode or guestName+checkIn)
                 const debtDocs = allOps.filter(o => {
@@ -6474,6 +6475,23 @@
                     return false;
                 });
 
+                // Bổ sung an toàn: nếu KBL bị thiếu bkId/bookingKid nhưng trùng linkedKptCode hoặc refReceiptCode với KPT của đơn này thì vẫn kéo vào truy vết
+                const _kptCodesSet = new Set(kptDocs.map(l => String(l.docCode || '').trim()).filter(Boolean));
+                const _kptRefKblSet = new Set(kptDocs.map(l => String(l.refReceiptCode || '').trim()).filter(Boolean));
+                const _knownKblIds = new Set(kblDocs.map(k => k.id));
+                allOps.forEach(o => {
+                    if (!o || o.kind !== 'receipt_kbl' || _knownKblIds.has(o.id)) return;
+                    const matchKpt = (o.linkedKptCode && _kptCodesSet.has(String(o.linkedKptCode).trim()))
+                        || (o.docCode && _kptRefKblSet.has(String(o.docCode).trim()));
+                    if (!matchKpt) return;
+                    _knownKblIds.add(o.id);
+                    kblDocs.push(o);
+                    if (o.receiptType === 'deposit' || o.receiptType === 'prepaid' || o.receiptType === 'checkin' || depRefCodes.has(String(o.docCode || '').trim())) {
+                        depKbls.push(o);
+                    } else {
+                        coKbls.push(o);
+                    }
+                });
                 const depKpts = kptDocs.filter(l => {
                     const c = String(l.cat || '').toLowerCase();
                     return c.includes('cọc') || c.includes('thu trước') || c.includes('nhận phòng') || depKbls.some(k => k.linkedKptCode === l.docCode);
