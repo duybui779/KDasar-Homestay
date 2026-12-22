@@ -4052,6 +4052,9 @@
             sendPasswordResetEmail,
             updatePassword,
             signOut,
+            setPersistence,
+            browserLocalPersistence,
+            browserSessionPersistence,
             onAuthStateChanged
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
@@ -14150,8 +14153,8 @@
                     qtyBought: qty,
                     unitCost,
                     totalCost,
-                    exp: mv.exp || fObj?.exp || '',
-                    supplier: mv.supplier || 'Đồng bộ từ NXT',
+                    exp: mv.exp || mv.expiryDate || fObj?.exp || '',
+                    supplier: mv.supplier || mv.partnerName || fObj?.supplier || 'Chưa ghi nhận',
                     by: mv.by || mv.staff || 'Hệ thống',
                     createdAtText: mv.createdAtText || mv.time || '',
                     proofImg: mv.proofImg || '',
@@ -15224,25 +15227,31 @@
                             return;
                         }
                     }
-                    issuedDocCode = await recordFnbMovement(item.fnbId || '', mvType, item.qty, item.note || (mvType === 'IN' ? 'Nhập kho thủ công (2 GĐ duyệt)' : 'Xuất kho thủ công (2 GĐ duyệt)'), item.date || TODAY_STR, {
-                        itemName: fnbItem?.name || item.itemName || item.desc,
-                        unit: fnbItem?.unit || item.unit || '',
-                        acctCode: item.acctCode || '',
-                        mappedExpenseCode: item.mappedExpenseCode || '',
-                        accountCode: item.accountCode || '',
-                        partnerName: item.partnerName || '',
-                        linkedDocCode: item.linkedDocCode || '',
-                        unitPrice: Number(item.unitPrice || 0),
-                        totalAmt: Number(item.amt || 0),
-                        by: item.requestedByName || 'NV',
-                        approvedByName: bothNames,
-                        approvedByList: existingApprovers
-                    });
                     const mvUnitCost = Number(item.unitPrice || 0) || (Number(item.qty || 0) > 0 && Number(item.amt || 0) > 0 ? Math.round(Number(item.amt || 0) / Number(item.qty || 1)) : 0);
                     const mvTotalCost = Number(item.amt || 0) || (Number(item.qty || 0) * mvUnitCost);
                     const mvDate = item.date || TODAY_STR;
                     const mvItemCode = fnbItem?.itemCode || '';
                     const mvBatchCode = mvItemCode ? buildBatchCode(mvItemCode, mvDate) : '';
+                    issuedDocCode = await recordFnbMovement(item.fnbId || '', mvType, item.qty, item.note || (mvType === 'IN' ? 'Nhập kho thủ công (2 GĐ duyệt)' : 'Xuất kho thủ công (2 GĐ duyệt)'), mvDate, {
+                        itemName: fnbItem?.name || item.itemName || item.desc,
+                        unit: fnbItem?.unit || item.unit || '',
+                        itemCode: mvItemCode,
+                        batchCode: mvBatchCode,
+                        acctCode: item.acctCode || '',
+                        mappedExpenseCode: item.mappedExpenseCode || '',
+                        accountCode: item.accountCode || '',
+                        partnerName: item.partnerName || '',
+                        supplier: item.partnerName || '',
+                        linkedDocCode: item.linkedDocCode || '',
+                        unitPrice: mvUnitCost,
+                        unitCost: mvUnitCost,
+                        totalAmt: mvTotalCost,
+                        totalCost: mvTotalCost,
+                        exp: fnbItem?.exp || '',
+                        by: item.requestedByName || 'NV',
+                        approvedByName: bothNames,
+                        approvedByList: existingApprovers
+                    });
                     if (fnbItem && db) {
                         const curQty = Number(fnbItem.qty ?? fnbItem.stock ?? 0);
                         const nextQty = mvType === 'IN' ? curQty + Number(item.qty || 0) : Math.max(0, curQty - Number(item.qty || 0));
@@ -16075,7 +16084,7 @@
                         purchaseDate: buyDate, qtyBought: addQty, unitCost, totalCost, exp: item.exp || '',
                         by: user ? user.name : 'Hệ thống', createdAtText: nowText, createdAtMs: Date.now()
                     });
-                    await recordFnbMovement(item.id, 'IN', addQty, `Nhập kho ${docCode} (Lô ${batchCode})${linkedDocCode ? ' • LK: ' + linkedDocCode : ''}`, buyDate, { docCode, itemCode, acctCode, batchCode, linkedDocCode });
+                    await recordFnbMovement(item.id, 'IN', addQty, `Nhập kho ${docCode} (Lô ${batchCode})${linkedDocCode ? ' • LK: ' + linkedDocCode : ''}`, buyDate, { docCode, itemCode, acctCode, batchCode, linkedDocCode, unitCost, unitPrice: unitCost, totalCost, totalAmt: totalCost, exp: item.exp || '' });
                     await addDoc(pubCol('fnb_logs'), {
                         type: 'IN', docCode, room: 'Kho Tổng', itemCode, acctCode, batchCode, linkedDocCode, item: item.name, unit: item.unit || 'Cái',
                         qty: addQty, staff: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Hệ thống',
@@ -16387,7 +16396,7 @@
                     ...(proofImg ? { proofImg } : {}),
                     by: user ? user.name : 'Hệ thống', createdAtText: nowText, createdAtMs: Date.now()
                 });
-                await recordFnbMovement(existing.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, acctCode, batchCode });
+                await recordFnbMovement(existing.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, acctCode, batchCode, supplier, partnerName: supplier, unitCost, unitPrice: unitCost, totalCost, totalAmt: totalCost, exp });
                 if (totalCost > 0) {
                     await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: +${qty} ${unit} ${name} (Lô ${batchCode})`, totalCost, 'fnb', existing.id, buyDate, { acctCode });
                 }
@@ -16400,7 +16409,7 @@
                     ...(proofImg ? { proofImg } : {}),
                     by: user ? user.name : 'Hệ thống', createdAtText: nowText, createdAtMs: Date.now()
                 });
-                await recordFnbMovement(fnbRef.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, acctCode, batchCode });
+                await recordFnbMovement(fnbRef.id, 'IN', qty, `Nhập kho ${docCode} (Lô ${batchCode})`, buyDate, { docCode, itemCode, acctCode, batchCode, supplier, partnerName: supplier, unitCost, unitPrice: unitCost, totalCost, totalAmt: totalCost, exp });
                 if (totalCost > 0) {
                     await recordLedgerEntry('OUT', 'Mua hàng hóa', `Nhập kho ${docCode}: ${qty} ${unit} ${name} (Lô ${batchCode})`, totalCost, 'fnb', fnbRef.id, buyDate, { acctCode });
                 }
@@ -21712,10 +21721,10 @@
                         ${_renderBrandTop(`<p>Số: <b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></p><p>Giờ lập: <b class="text-slate-800">${escHtml(_createdFullStr)}</b></p>`)}
                         <div class="text-center pt-0.5">
                             <h3 class="text-[15px] font-black text-slate-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU NHẬP KHO')}</h3>
-                            <p class="text-[10px] text-slate-500">Ngày xuất: ${escHtml(data.periodText || _dateOnlyStr)}</p>
+                            <p class="text-[10px] text-slate-500">${data.voucherMode === 'stock_out' ? 'Ngày xuất' : 'Ngày nhập'}: ${escHtml(data.periodText || _dateOnlyStr)}</p>
                         </div>
                         <div class="rounded-lg bg-amber-50/80 border border-amber-200 px-3 py-1.5 text-[11px] text-slate-800">
-                            <b>Nhà cung cấp:</b> ${escHtml(data.supplier || 'Đồng bộ từ NXT')}
+                            <b>Nhà cung cấp:</b> ${escHtml(data.supplier || 'Chưa ghi nhận')}
                         </div>
                         <div class="rounded-xl bg-slate-50 border border-slate-200 divide-y divide-slate-200/80 text-[10.5px] overflow-hidden">
                             <div class="grid grid-cols-2 divide-x divide-slate-200/80">
@@ -24481,7 +24490,7 @@ ${detailText}`,
                     bookingKid: l.bookingKid || linkedKhd?.bookingKid || (linkedBk && typeof getBookingKid === 'function' ? getBookingKid(linkedBk) : ''),
                     guestName: linkedKhd?.guestName || (linkedBk ? mask(linkedBk.guest || '') : ''),
                     phone: linkedKhd?.phone || linkedBk?.phone || '',
-                    roomLabel: _typedRoom,
+                    roomLabel: _typedRoom || ((String(l.desc || '').match(/phòng\s*([\w.]+)/i)?.[1]) || ''),
                     nights: Number(linkedKhd?.nights || _billObj?.nights || 1),
                     unitPrice: Number(linkedKhd?.unitPrice || _billObj?.unitPrice || 0),
                     baseRoomCost: Number(linkedKhd?.baseRoomCost ?? _billObj?.baseRoomCost ?? 0),
@@ -24495,7 +24504,6 @@ ${detailText}`,
                     prepaid: Number(linkedKhd?.prepaid || 0),
                     category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
                     payeeName: _payeeGuess,
-                    roomLabel: linkedBk ? getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome) : ((String(l.desc || '').match(/phòng\s*([\w.]+)/i)?.[1]) || ''),
                     isRefundDeposit: !isIn && /trả cọc|hoàn trả cọc|hủy đặt phòng|trả lại cọc/i.test(String(l.cat || '') + ' ' + String(l.desc || '')),
                     initialDepositAmt: Number(linkedBk?.deposit || l.initialDepositAmt || l.amt || 0),
                     cancelFeeAmt: Number(l.cancelFeeAmt || 0),
@@ -24552,17 +24560,24 @@ ${detailText}`,
                     || (m.createdAtMs ? new Date(Number(m.createdAtMs)).toLocaleString('vi-VN') : '')
                     || fmtVNDate(m.date || '');
                 const creator = m.by || m.staff || 'Nhân sự';
-                const totalVal = Number(m.totalCost || m.totalAmt || m.amt || 0);
+                const pMatch = (typeof fnbPurchasesList !== 'undefined' && Array.isArray(fnbPurchasesList) && m.docCode)
+                    ? fnbPurchasesList.find(p => String(p.docCode || '').trim() === String(m.docCode).trim())
+                    : null;
+                const totalVal = Number(m.totalCost || m.totalAmt || m.amt || pMatch?.totalCost || 0);
                 const docTitle = isReturn ? 'PHIẾU TRẢ HÀNG NHẬP LẠI KHO' : (isIn ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO HÀNG HÓA');
                 const docCategory = isReturn ? 'Nhập trả kho F&B' : (isIn ? 'Nhập kho F&B' : 'Xuất kho F&B');
                 const docActionVerb = isReturn ? 'Trả kho' : (isIn ? 'Nhập' : 'Xuất');
                 const qtyNum = Number(m.qty || 0);
-                const unitPriceVal = qtyNum > 0 ? Math.round((totalVal || Number(item?.cost || item?.price || 0) * qtyNum) / qtyNum) : Number(m.unitPrice || item?.cost || item?.price || 0);
+                const _baseUnitCost = Number(m.unitCost || m.unitPrice || pMatch?.unitCost || item?.unitCost || 0);
+                const unitPriceVal = totalVal > 0 && qtyNum > 0
+                    ? Math.round(totalVal / qtyNum)
+                    : _baseUnitCost;
                 const finalTotalVal = totalVal > 0 ? totalVal : (unitPriceVal * qtyNum);
                 const _acctCodeLabel = m.acctCode
-                    ? `${m.acctCode}${typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? (() => { const fc = STANDARD_FIN_CATEGORIES.find(c => c.code === m.acctCode); return fc ? ' — ' + fc.name : ''; })() : ''}`
-                    : (isIncoming ? 'HH05 — Đồ dùng tiện ích & F&B' : 'Xuất kho F&B');
-                const _expText = m.expiryDate ? fmtVNDate(m.expiryDate) : (item?.expiryDate ? fmtVNDate(item.expiryDate) : '-');
+                    ? `${m.acctCode}${typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? (() => { const fc = STANDARD_FIN_CATEGORIES.find(c => c.code === m.acctCode); return fc ? ' — ' + (fc.detail || fc.name || '') : ''; })() : ''}`
+                    : (isIncoming ? 'HH05 — Đồ dùng tiện ích bán thêm' : 'Xuất kho F&B');
+                const _rawExp = m.exp || pMatch?.exp || m.expiryDate || item?.exp || item?.expiryDate || '';
+                const _expText = _rawExp ? fmtVNDate(_rawExp) : '-';
                 const _recipText = m.recipient || (m.roomId ? `Phòng ${getRoomDisplayName(m.roomId, false)}` : ((m.note || '').match(/phòng\s*[\w.]+/i)?.[0] || 'Nội bộ Homestay'));
                 openPaymentReceiptModal({
                     voucherMode: isIncoming ? 'stock_in' : 'stock_out',
@@ -24570,7 +24585,7 @@ ${detailText}`,
                     receiptNo: m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`,
                     category: docCategory,
                     acctCodeLabel: _acctCodeLabel,
-                    supplier: m.supplier || item?.supplier || 'Đồng bộ từ NXT',
+                    supplier: m.supplier || m.partnerName || pMatch?.supplier || item?.supplier || 'Chưa ghi nhận',
                     warehouse: m.warehouse || 'Kho Tổng Homestay',
                     recipient: _recipText,
                     department: docCategory,
@@ -24615,16 +24630,22 @@ ${detailText}`,
                     if (!m.batchCode && (item?.batchCode || (m.itemCode || item?.itemCode))) {
                         patch.batchCode = item?.batchCode || (typeof buildBatchCode === 'function' ? buildBatchCode(m.itemCode || item?.itemCode, item?.purchaseDate || m.date) : '');
                     }
+                    const pMatch = (typeof fnbPurchasesList !== 'undefined' && Array.isArray(fnbPurchasesList) && m.docCode)
+                        ? fnbPurchasesList.find(p => String(p.docCode || '').trim() === String(m.docCode).trim())
+                        : null;
                     const qtyNum = Number(m.qty || 0);
-                    const totalVal = Number(m.totalCost || m.totalAmt || m.amt || 0);
+                    const totalVal = Number(m.totalCost || m.totalAmt || m.amt || pMatch?.totalCost || 0);
                     if (!m.unitPrice && qtyNum > 0) {
-                        const up = totalVal > 0 ? Math.round(totalVal / qtyNum) : Number(item?.cost || item?.price || 0);
-                        if (up > 0) patch.unitPrice = up;
+                        const up = totalVal > 0 ? Math.round(totalVal / qtyNum) : Number(m.unitCost || pMatch?.unitCost || item?.unitCost || 0);
+                        if (up > 0) { patch.unitPrice = up; patch.unitCost = up; }
                     }
                     if (!m.totalCost && totalVal > 0) patch.totalCost = totalVal;
-                    if (!m.supplier && item?.supplier) patch.supplier = item.supplier;
+                    const _resolvedSupplier = m.supplier || m.partnerName || pMatch?.supplier || item?.supplier || '';
+                    if (!m.supplier && _resolvedSupplier) patch.supplier = _resolvedSupplier;
                     if (!m.warehouse) patch.warehouse = 'Kho Tổng Homestay';
-                    if (!m.expiryDate && item?.expiryDate) patch.expiryDate = item.expiryDate;
+                    const _resolvedExp = m.exp || pMatch?.exp || m.expiryDate || item?.exp || item?.expiryDate || '';
+                    if (!m.exp && _resolvedExp) patch.exp = _resolvedExp;
+                    if (!m.expiryDate && _resolvedExp) patch.expiryDate = _resolvedExp;
                     if (!m.acctCode) patch.acctCode = isIncoming ? 'HH05' : 'CP05';
                     if (!m.createdAtText) {
                         const dt = m.createdAt ? new Date(m.createdAt) : (m.createdAtMs ? new Date(Number(m.createdAtMs)) : null);
@@ -25433,11 +25454,13 @@ ${detailText}`,
                         acctCode,
                         accountCode,
                         partnerName,
+                        supplier: partnerName,
                         linkedDocCode: payload.linkedDocCode || '',
                         unitPrice: mvUnitCost,
                         unitCost: mvUnitCost,
                         totalAmt: mvTotalCost,
                         totalCost: mvTotalCost,
+                        exp: fnbItem?.exp || '',
                         by: actorLabel,
                         approvedByName: actorLabel
                     });
