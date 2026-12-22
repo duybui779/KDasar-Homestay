@@ -7187,6 +7187,24 @@
         }
         window.onKtdProofFileChange = onKtdProofFileChange;
 
+        function resolveOrderUnit(o) {
+            if (!o) return 'Món';
+            const rawUnit = String(o.unit || '').trim();
+            if (rawUnit && rawUnit.toLowerCase() !== 'món' && rawUnit.toLowerCase() !== 'mon') return rawUnit;
+            const list = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList : [];
+            const code = String(o.code || o.itemCode || '').trim().toUpperCase();
+            const cleanName = String(o.name || '').replace(/^\s*\[[^\]]+\]\s*/, '').trim().toLowerCase();
+            const matched = list.find(it => {
+                if (!it) return false;
+                if (code && String(it.code || it.itemCode || '').trim().toUpperCase() === code) return true;
+                if (o.itemId && it.id && it.id === o.itemId) return true;
+                const itName = String(it.name || '').trim().toLowerCase();
+                return cleanName && itName && (itName === cleanName || cleanName.startsWith(itName) || itName.startsWith(cleanName));
+            });
+            return (matched && matched.unit) ? String(matched.unit).trim() : (rawUnit || 'Món');
+        }
+        window.resolveOrderUnit = resolveOrderUnit;
+
         async function saveKtdInvoiceRecord(meta) {
             if (!db) return null;
             const nowObj = new Date();
@@ -7306,7 +7324,7 @@
                             <div class="font-semibold">Dịch vụ phụ thu F&amp;B:</div>
                             <div class="text-[10px] text-slate-700">${escHtml(o.name || 'Dịch vụ')} × ${qty}</div>
                         </td>
-                        <td class="px-1.5 py-1.5 text-center text-slate-700">${escHtml(o.unit || 'Món')}</td>
+                        <td class="px-1.5 py-1.5 text-center text-slate-700">${escHtml(resolveOrderUnit(o))}</td>
                         <td class="px-1.5 py-1.5 text-center text-slate-700">${qty}</td>
                         <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(pr)}</td>
                         <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(pr * qty)}</td>
@@ -22171,13 +22189,16 @@
                     _kptRows.push(`<tr class="border-b border-slate-200">
                         <td class="px-1.5 py-1.5 text-center font-semibold">${_stt++}</td>
                         <td class="px-2 py-1.5"><div class="font-semibold text-slate-900">Dịch vụ phụ thu F&amp;B:</div><div class="text-[9.5px] text-slate-700">${escHtml(o.name || 'Dịch vụ')} × ${q}</div></td>
-                        <td class="px-1.5 py-1.5 text-center">${escHtml(o.unit || 'Món')}</td>
+                        <td class="px-1.5 py-1.5 text-center">${escHtml(resolveOrderUnit(o))}</td>
                         <td class="px-1.5 py-1.5 text-center">${q}</td>
                         <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(p)}</td>
                         <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(p * q)}</td>
                     </tr>`);
                 });
-                const _balDue = _kptRows.length ? Math.max(0, subtotal - Number(data.disc || 0) - tot - Number(data.dep || 0) - Number(data.prepaid || 0)) : 0;
+                const _depVal = Number(data.dep || 0);
+                const _preVal = Number(data.prepaid || 0);
+                const _paidTotal = (_preVal >= tot && _preVal > 0) ? (_depVal + _preVal) : (_depVal + _preVal + tot);
+                const _balDue = _kptRows.length ? Math.max(0, subtotal - Number(data.disc || 0) - _paidTotal) : 0;
                 const _linkMeta = [
                     data.linkedKhdCode ? `Liên kết Hóa đơn: <b class="font-mono text-slate-800">${escHtml(data.linkedKhdCode)}</b>` : '',
                     data.bookingKid ? `Mã giao dịch: <b class="font-mono text-slate-800">${escHtml(data.bookingKid)}</b>` : '',
@@ -22233,9 +22254,9 @@
                                     <tbody class="bg-white">
                                         ${_kptRows.join('')}
                                         <tr class="border-b border-slate-200 bg-slate-50 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Tổng cộng tiền dịch vụ (Subtotal)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(subtotal)} đ</td></tr>
-                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Đã thanh toán (Amount Paid)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(tot)} đ</td></tr>
-                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Số tiền còn lại cần thanh toán (Balance Due)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(_balDue)} đ${_balDue === 0 ? ' (Đã thanh toán đủ)' : ''}</td></tr>
-                                        <tr class="bg-white"><td colspan="6" class="px-2 py-1.5 italic text-slate-600 text-[9.5px]">Bằng chữ: ${escHtml(readMoneyVND(tot))}</td></tr>
+                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Tổng đã thanh toán (Gồm cọc / thu trước)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap text-emerald-700">${formatVndDots(_paidTotal)} đ</td></tr>
+                                        <tr class="border-b border-slate-200 font-bold ${_balDue > 0 ? 'text-rose-700 bg-rose-50/40' : 'text-slate-900'}"><td colspan="5" class="px-2 py-1.5">Số tiền còn lại cần thanh toán (Balance Due)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(_balDue)} đ${_balDue === 0 ? ' (Đã thanh toán đủ)' : ''}</td></tr>
+                                        <tr class="bg-white"><td colspan="6" class="px-2 py-1.5 italic text-slate-600 text-[9.5px]">Bằng chữ (tổng dịch vụ): ${escHtml(readMoneyVND(Math.max(0, subtotal - Number(data.disc || 0))))}</td></tr>
                                     </tbody>
                                 </table>
                             </div>
@@ -22585,14 +22606,17 @@
                     items.push({
                         title: 'Dịch vụ phụ thu F&B:',
                         sub: `${o.name || 'Dịch vụ'} × ${q}`,
-                        unit: o.unit || 'Món',
+                        unit: resolveOrderUnit(o),
                         qty: String(q),
                         price: formatVndDots(p),
                         total: formatVndDots(p * q)
                     });
                 });
 
-                const _balDue = items.length ? Math.max(0, subtotal - Number(d.disc || 0) - tot - Number(d.dep || 0) - Number(d.prepaid || 0)) : 0;
+                const _depVal = Number(d.dep || 0);
+                const _preVal = Number(d.prepaid || 0);
+                const _paidTotal = (_preVal >= tot && _preVal > 0) ? (_depVal + _preVal) : (_depVal + _preVal + tot);
+                const _balDue = items.length ? Math.max(0, subtotal - Number(d.disc || 0) - _paidTotal) : 0;
                 const linkMetaParts = [
                     d.linkedKhdCode ? `Liên kết Hóa đơn: ${d.linkedKhdCode}` : '',
                     d.bookingKid ? `Mã giao dịch: ${d.bookingKid}` : '',
@@ -22967,7 +22991,7 @@
                         ctx.stroke();
                     };
                     drawSumRow('Tổng cộng tiền dịch vụ (Subtotal)', `${formatVndDots(subtotal)} đ`, '#f8fafc');
-                    drawSumRow('Đã thanh toán (Amount Paid)', `${formatVndDots(tot)} đ`, '#ffffff', '#047857');
+                    drawSumRow('Tổng đã thanh toán (Gồm cọc / thu trước)', `${formatVndDots(_paidTotal)} đ`, '#ffffff', '#047857');
                     drawSumRow('Số tiền còn lại cần thanh toán (Balance Due)', `${formatVndDots(_balDue)} đ${_balDue === 0 ? ' (Đã thanh toán đủ)' : ''}`, '#ffffff');
 
                     // Bằng chữ row
@@ -25579,7 +25603,6 @@ ${detailText}`,
                     prepaid: Number(linkedKhd?.prepaid || 0),
                     category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
                     payeeName: _payeeGuess,
-                    roomLabel: linkedBk ? getRoomDisplayName(linkedBk.roomId, linkedBk.isFullHome) : ((String(l.desc || '').match(/phòng\s*([\w.]+)/i)?.[1]) || ''),
                     isRefundDeposit: !isIn && /trả cọc|hoàn trả cọc|hủy đặt phòng|trả lại cọc/i.test(String(l.cat || '') + ' ' + String(l.desc || '')),
                     initialDepositAmt: Number(linkedBk?.deposit || l.initialDepositAmt || l.amt || 0),
                     cancelFeeAmt: Number(l.cancelFeeAmt || 0),
