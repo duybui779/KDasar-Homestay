@@ -14751,6 +14751,9 @@
                 ? a.approvedByList.map((ap, idx) => `GĐ${idx + 1}: ${ap.name || ap.email || 'Giám đốc'}${ap.atText ? ` (${ap.atText})` : ''}`).join(' • ')
                 : (a.approvedByName || (isPending ? 'Đang chờ Ban Giám đốc ký duyệt' : ''));
             const reqBy = `${a.requestedByName || a.by || 'Nhân sự'}${a.requestedByEmail ? ` (${a.requestedByEmail})` : ''}`;
+            const _apListForSig = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+            const _reqApForSig = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+            const _sigMeta = { approvedByList: _apListForSig, requiredApprovals: _reqApForSig, requireSignStamps: true };
 
             // Nếu đã cấp mã chính thức -> ưu tiên mở đúng tờ chứng từ gốc trong Kho / Sổ quỹ / Quyết định
             if (issuedCode) {
@@ -14790,6 +14793,7 @@
                     ? `${a.acctCode}${typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? (() => { const fc = STANDARD_FIN_CATEGORIES.find(c => c.code === a.acctCode); return fc ? ' — ' + (fc.detail || fc.name || '') : ''; })() : ''}`
                     : (a.cat || a.docTypeName || a.docType);
                 openPaymentReceiptModal({
+                    ..._sigMeta,
                     voucherMode: isFnb ? (a.docType === 'KPN' ? 'stock_in' : 'stock_out') : (isIn ? 'income' : 'expense'),
                     title: `${(a.docTypeName || a.docType || 'PHIẾU').toUpperCase()}${statusBadge}`,
                     receiptNo: docNoLabel,
@@ -14826,15 +14830,144 @@
 
             if (a.isWelfareReq) {
                 const wt = a.welfareType || '';
-                const wfTitle = wt === 'leave' ? 'ĐƠN XIN NGHỈ PHÉP' : (wt === 'advance' ? 'ĐƠN XIN TẠM ỨNG LƯƠNG' : (wt === 'resign' ? 'ĐƠN XIN NGHỈ VIỆC' : 'ĐƠN PHÚC LỢI NHÂN SỰ'));
+                const stObj = (a.targetStaffId && typeof staffList !== 'undefined' && Array.isArray(staffList))
+                    ? staffList.find(s => s.id === a.targetStaffId)
+                    : null;
+                const roleLabel = ROLE_LABELS[a.role || stObj?.role] || a.role || stObj?.role || 'Nhân sự';
+
+                if (wt === 'new_hire_decision') {
+                    const baseVal = Number(a.base ?? stObj?.base ?? 0);
+                    const allowVal = Number(a.allowance ?? stObj?.allowance ?? 0);
+                    const joinDate = a.effectiveDate || stObj?.join || TODAY_STR;
+                    const extraParts = [
+                        `Nhân sự: ${a.targetStaffName || stObj?.name || '-'} (${a.targetStaffCode || stObj?.staffCode || 'NV'})`,
+                        `Chức vụ: ${roleLabel}`,
+                        `Ngày nhận việc: ${fmtVNDate(joinDate)}`,
+                        `Lương CB: ${money(baseVal)}/tháng`,
+                        `Phụ cấp: ${money(allowVal)}/tháng`
+                    ];
+                    if (stObj?.email || a.targetStaffEmail) extraParts.push(`Email: ${stObj?.email || a.targetStaffEmail}`);
+                    if (stObj?.phone) extraParts.push(`SĐT: ${stObj.phone}`);
+                    if (stObj?.cccd) extraParts.push(`CCCD: ${stObj.cccd}${stObj.cccdDate ? ' (Cấp ' + fmtVNDate(stObj.cccdDate) + ')' : ''}${stObj.cccdPlace ? ' • ' + stObj.cccdPlace : ''}`);
+                    if (stObj?.equip) extraParts.push(`Thiết bị bàn giao: ${stObj.equip}`);
+                    if (stObj?.agreedLeave) extraParts.push(`Nghỉ phép thỏa thuận: ${Number(stObj.agreedLeave)} ngày`);
+                    openPaymentReceiptModal({
+                    ..._sigMeta,
+                        voucherMode: 'income',
+                        title: `QUYẾT ĐỊNH TIẾP NHẬN NHÂN SỰ MỚI${statusBadge}`,
+                        receiptNo: docNoLabel,
+                        category: 'Quyết định tuyển dụng nhân sự',
+                        subjectName: `${a.targetStaffCode || stObj?.staffCode || 'NV'} — ${a.targetStaffName || stObj?.name || ''}`,
+                        periodText: `Ngày nhận việc: ${fmtVNDate(joinDate)}`,
+                        description: extraParts.join(' • '),
+                        paidNow: baseVal,
+                        amountLabel: 'Mức lương cơ bản:',
+                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
+                        staffName: reqBy,
+                        createdAtText: a.requestedAtText || a.createdAtText || ''
+                    });
+                    return;
+                }
+
+                if (wt === 'salary_raise_decision' || wt === 'staff_salary_change') {
+                    const newBase = Number(a.newBase ?? a.base ?? 0);
+                    openPaymentReceiptModal({
+                    ..._sigMeta,
+                        voucherMode: 'income',
+                        title: `QUYẾT ĐỊNH ĐIỀU CHỈNH LƯƠNG & PHỤ CẤP${statusBadge}`,
+                        receiptNo: docNoLabel,
+                        category: 'Quyết định điều chỉnh lương',
+                        subjectName: `${a.targetStaffCode || stObj?.staffCode || 'NV'} — ${a.targetStaffName || stObj?.name || ''}`,
+                        periodText: `Áp dụng từ: ${fmtVNDate(a.effectiveDate || TODAY_STR)}`,
+                        description: `Chức vụ: ${roleLabel} • Lương CB: ${money(a.oldBase || 0)} → ${money(newBase)} • Phụ cấp: ${money(a.oldAllowance || 0)} → ${money(a.newAllowance ?? a.allowance ?? 0)}${a.reason ? ' • ' + a.reason : ''}`,
+                        paidNow: newBase,
+                        amountLabel: 'Mức lương CB mới:',
+                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
+                        staffName: reqBy,
+                        createdAtText: a.requestedAtText || a.createdAtText || ''
+                    });
+                    return;
+                }
+
+                if (wt === 'bonus_decision') {
+                    const amtVal = Number(a.amt || a.bonusAmt || 0);
+                    openPaymentReceiptModal({
+                    ..._sigMeta,
+                        voucherMode: 'income',
+                        title: `QUYẾT ĐỊNH THƯỞNG / PHỤ CẤP${statusBadge}`,
+                        receiptNo: docNoLabel,
+                        category: 'Quyết định khen thưởng',
+                        subjectName: `${a.targetStaffCode || stObj?.staffCode || 'NV'} — ${a.targetStaffName || stObj?.name || ''}`,
+                        periodText: `Ngày hiệu lực: ${fmtVNDate(a.effectiveDate || TODAY_STR)}`,
+                        description: a.reason || a.text || '-',
+                        paidNow: amtVal,
+                        amountLabel: 'Mức thưởng / phụ cấp:',
+                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
+                        staffName: reqBy,
+                        createdAtText: a.requestedAtText || a.createdAtText || ''
+                    });
+                    return;
+                }
+
+                if (wt === 'bank_change_decision') {
+                    const ob = a.oldBank || {};
+                    const nb = a.newBank || {};
+                    openPaymentReceiptModal({
+                    ..._sigMeta,
+                        voucherMode: 'income',
+                        title: `QUYẾT ĐỊNH ĐỔI TÀI KHOẢN NGÂN HÀNG${statusBadge}`,
+                        receiptNo: docNoLabel,
+                        category: 'Quyết định đổi ngân hàng',
+                        subjectName: "Toàn hệ thống K'Dasar",
+                        periodText: `Ngày đề xuất: ${fmtVNDate(a.effectiveDate || TODAY_STR)}`,
+                        description: `Cũ: ${ob.bankLabel || ob.bankId || ''} (${ob.accountNo || ''} — ${ob.accountName || ''}) → Mới: ${nb.bankLabel || nb.bankId || ''} (${nb.accountNo || ''} — ${nb.accountName || ''})${a.reason ? ' • Lý do: ' + a.reason : ''}`,
+                        paidNow: 0,
+                        hideAmount: true,
+                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
+                        staffName: reqBy,
+                        createdAtText: a.requestedAtText || a.createdAtText || ''
+                    });
+                    return;
+                }
+
+                if (wt === 'checkin_policy_decision' || wt === 'holiday_price_policy' || wt === 'manual_decision') {
+                    const decTitle = wt === 'checkin_policy_decision'
+                        ? 'QUYẾT ĐỊNH PHỤ THU CHECK-IN / CHECK-OUT'
+                        : (wt === 'holiday_price_policy' ? 'QUYẾT ĐỊNH GIÁ PHÒNG LỄ - TẾT' : String(a.decisionTitle || a.text || 'QUYẾT ĐỊNH').toUpperCase());
+                    openPaymentReceiptModal({
+                    ..._sigMeta,
+                        voucherMode: 'income',
+                        title: `${decTitle}${statusBadge}`,
+                        receiptNo: docNoLabel,
+                        category: decTitle,
+                        subjectName: a.targetStaffId === 'ALL' ? "Toàn hệ thống K'Dasar" : (a.targetStaffName || "Toàn hệ thống K'Dasar"),
+                        periodText: `Ngày hiệu lực: ${fmtVNDate(a.effectiveDate || a.date || TODAY_STR)}`,
+                        description: a.content || a.reason || a.text || '-',
+                        paidNow: 0,
+                        hideAmount: true,
+                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
+                        staffName: reqBy,
+                        createdAtText: a.requestedAtText || a.createdAtText || ''
+                    });
+                    return;
+                }
+
+                const wfTitle = wt === 'leave'
+                    ? 'ĐƠN XIN NGHỈ PHÉP'
+                    : (wt === 'advance'
+                        ? 'ĐƠN XIN TẠM ỨNG LƯƠNG'
+                        : (wt === 'resign'
+                            ? 'ĐƠN XIN NGHỈ VIỆC'
+                            : (wt === 'payroll_settlement' ? 'PHIẾU QUYẾT TOÁN LƯƠNG NHÂN SỰ' : String(a.text || 'ĐƠN NHÂN SỰ').replace(/^[📜📝💰]+\s*/, '').toUpperCase())));
                 const amtVal = Number(a.amt || a.advanceAmt || 0);
                 openPaymentReceiptModal({
-                    voucherMode: wt === 'advance' ? 'advance' : 'expense',
+                    ..._sigMeta,
+                    voucherMode: wt === 'advance' ? 'advance' : (wt === 'payroll_settlement' ? 'expense' : 'income'),
                     title: `${wfTitle}${statusBadge}`,
                     receiptNo: docNoLabel,
                     category: wfTitle,
-                    subjectName: reqBy,
-                    payeeName: a.requestedByName || a.by || 'Nhân sự',
+                    subjectName: a.targetStaffName ? `${a.targetStaffCode || 'NV'} — ${a.targetStaffName}` : reqBy,
+                    payeeName: a.targetStaffName || a.requestedByName || a.by || 'Nhân sự',
                     description: a.reason || a.text || '-',
                     periodText: a.from ? `${fmtVNDate(a.from)}${a.to ? ' → ' + fmtVNDate(a.to) : ''}` : fmtVNDate(a.date || TODAY_STR),
                     paidNow: amtVal,
@@ -14847,6 +14980,7 @@
             }
 
             openPaymentReceiptModal({
+                    ..._sigMeta,
                 voucherMode: a.isRefundReq ? 'expense' : 'income',
                 title: `${a.isProposalReq ? 'ĐƠN YÊU CẦU / ĐỀ XUẤT' : (a.isRefundReq ? 'PHIẾU ĐỀ NGHỊ TRẢ CỌC' : 'CHỨNG TỪ TRÌNH DUYỆT')}${statusBadge}`,
                 receiptNo: docNoLabel,
@@ -21912,6 +22046,50 @@
             `;
 
             const body = document.getElementById('paymentReceiptBody');
+            const _sigApList = Array.isArray(data.approvedByList) ? data.approvedByList : [];
+            const _sigReqCount = Number(data.requiredApprovals || (_sigApList.length >= 2 ? 2 : (_sigApList.length === 1 || data.approvedByName || data.requireSignStamps ? 1 : 0)));
+            const _renderOneSignStamp = (label, name, timeText, signed, tone = 'rose') => {
+                const stampCls = tone === 'emerald'
+                    ? 'border-emerald-600 text-emerald-700 bg-emerald-50/80'
+                    : 'border-rose-600 text-rose-700 bg-rose-50/80';
+                if (!signed) {
+                    return `<div class="text-center flex flex-col items-center gap-1 min-w-0">
+                        <p class="font-extrabold text-slate-900 text-[9px] leading-tight">${escHtml(label)}</p>
+                        <div class="w-full max-w-[110px] border border-dashed border-slate-300 bg-slate-50 rounded-md px-1 py-1.5 text-[8px] font-semibold text-slate-400 italic">Chờ ký duyệt</div>
+                        <p class="text-[8px] text-slate-400 leading-tight truncate max-w-full">Chưa ký</p>
+                    </div>`;
+                }
+                const shortTime = String(timeText || '').trim();
+                return `<div class="text-center flex flex-col items-center gap-1 min-w-0">
+                    <p class="font-extrabold text-slate-900 text-[9px] leading-tight">${escHtml(label)}</p>
+                    <div class="w-full max-w-[116px] border-2 ${stampCls} rounded-md px-1 py-1 -rotate-2 shadow-sm">
+                        <div class="text-[8.5px] font-black tracking-wider uppercase leading-none">✓ ĐÃ KÝ</div>
+                        ${shortTime ? `<div class="text-[7px] font-mono opacity-90 mt-0.5 leading-tight">${escHtml(shortTime)}</div>` : ''}
+                    </div>
+                    <p class="font-bold text-slate-900 text-[8.5px] leading-tight break-words max-w-full">${escHtml(name || 'Nhân sự')}</p>
+                </div>`;
+            };
+            const _creatorNameClean = String(data.staffName || 'Nhân sự').replace(/\s*\([^)]*@[^)]*\)\s*$/, '').trim();
+            const _signBoxes = [
+                _renderOneSignStamp('Người lập phiếu', _creatorNameClean || data.staffName || 'Nhân sự', _createdFullStr, true, 'emerald')
+            ];
+            if (_sigApList.length > 0) {
+                _sigApList.forEach((ap, idx) => {
+                    _signBoxes.push(_renderOneSignStamp(`Giám đốc ${idx + 1} duyệt`, ap.name || ap.email || 'Giám đốc', ap.atText || '', true, 'rose'));
+                });
+                for (let k = _sigApList.length; k < _sigReqCount; k++) {
+                    _signBoxes.push(_renderOneSignStamp(`Giám đốc ${k + 1} duyệt`, '', '', false, 'rose'));
+                }
+            } else if (data.approvedByName && !/chờ|chưa/i.test(String(data.approvedByName))) {
+                _signBoxes.push(_renderOneSignStamp('Người duyệt', data.approvedByName, '', true, 'rose'));
+                if (_sigReqCount >= 2) _signBoxes.push(_renderOneSignStamp('Giám đốc 2 duyệt', '', '', false, 'rose'));
+            } else if (data.requireSignStamps && _sigReqCount >= 1) {
+                for (let k = 0; k < _sigReqCount; k++) {
+                    _signBoxes.push(_renderOneSignStamp(`Giám đốc ${k + 1} duyệt`, '', '', false, 'rose'));
+                }
+            }
+            const _signGridCls = _signBoxes.length >= 3 ? 'grid-cols-3' : (_signBoxes.length === 2 ? 'grid-cols-2' : 'grid-cols-1');
+            const _digitalSignaturesHtml = `<div class="pt-2.5 mt-1 grid ${_signGridCls} gap-2 text-center border-t border-slate-200">${_signBoxes.join('')}</div>`;
             if (body && isStockIn) {
                 const sd = data.stockDetails || {};
                 const qty = Number(sd.qty || 0);
@@ -21990,11 +22168,7 @@
                         <div class="flex justify-end items-center gap-2 pt-0.5">
                             <span class="font-mono text-[10px] font-bold tracking-widest text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">${escHtml(data.receiptNo || '-')}</span>
                         </div>
-                        <div class="pt-2 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700 border-t border-slate-200">
-                            <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p><div class="h-8"></div></div>
-                            <div><p class="font-extrabold text-slate-900">Người giao hàng</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-8"></div></div>
-                            <div><p class="font-extrabold text-slate-900">Thủ kho nhận</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-8"></div></div>
-                        </div>
+                        ${_digitalSignaturesHtml}
                     </div>
                     ${actionBtnsHtml}
                 `;
@@ -22058,11 +22232,7 @@
                                 </tbody>
                             </table>
                         </div>
-                        <div class="pt-2 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700">
-                            <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><p class="font-bold text-slate-800 mt-1">${escHtml(data.staffName || '')}</p></div>
-                            <div><p class="font-extrabold text-slate-900">Thủ kho</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-6"></div></div>
-                            <div><p class="font-extrabold text-slate-900">Người nhận hàng</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-6"></div></div>
-                        </div>
+                        ${_digitalSignaturesHtml}
                     </div>
                     ${actionBtnsHtml}
                 `;
@@ -22106,6 +22276,7 @@
                                 </div>
                                 <p class="italic text-[10px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
                             </div>
+                            ${_digitalSignaturesHtml}
                             ${noteHtml}
                         </div>
                         ${actionBtnsHtml}
@@ -22141,6 +22312,7 @@
                                 </div>
                                 <p class="italic text-[10px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
                             </div>
+                            ${_digitalSignaturesHtml}
                             ${noteHtml}
                         </div>
                         ${actionBtnsHtml}
@@ -22280,7 +22452,7 @@
                             </div>
                         </div>
 
-                        <div class="pt-2 grid grid-cols-2 gap-3 text-center text-[9.5px] text-slate-700 relative">
+                        ${(data.requireSignStamps || _sigApList.length > 0) ? _digitalSignaturesHtml : `<div class="pt-2 grid grid-cols-2 gap-3 text-center text-[9.5px] text-slate-700 relative">
                             <div>
                                 <p class="font-extrabold text-slate-900">Khách hàng</p>
                                 <p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p>
@@ -22292,8 +22464,9 @@
                                 <div class="h-8 flex items-center justify-center">
                                     <span class="inline-block -rotate-6 border-2 border-rose-500 text-rose-600 font-black px-2 py-0.5 rounded text-[9px] tracking-wider bg-rose-50/70">✓ ĐÃ THANH TOÁN</span>
                                 </div>
+                                <p class="font-bold text-slate-900 text-[8.5px] mt-0.5">${escHtml(_creatorNameClean || '')}</p>
                             </div>
-                        </div>
+                        </div>`}
                         ${noteHtml}
                     </div>
                     ${actionBtnsHtml}
@@ -24715,6 +24888,8 @@ ${detailText}`,
                     checkOut: linkedKhd?.checkOut || linkedBk?.checkOut || l.checkOut || '',
                     source: linkedKhd?.source || linkedBk?.source || l.source || '',
                     approvedByName: approversTxt,
+                    approvedByList: Array.isArray(l.approvedByList) ? l.approvedByList : [],
+                    requireSignStamps: true,
                     flowText: flowParts.join(' → '),
                     description: l.desc || '-',
                     periodText: fmtVNDate(l.date || ''),
@@ -24810,6 +24985,9 @@ ${detailText}`,
                     note: '',
                     staffName: creator,
                     staffEmail: m.byEmail || '',
+                    approvedByList: Array.isArray(m.approvedByList) ? m.approvedByList : [],
+                    approvedByName: m.approvedByName || '',
+                    requireSignStamps: true,
                     createdAtText: createdAtFull
                 });
             }
