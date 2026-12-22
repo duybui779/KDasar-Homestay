@@ -14739,6 +14739,130 @@
         window.openInboxSentPendingModal = openInboxSentPendingModal;
         window.closeInboxSentPendingModal = closeInboxSentPendingModal;
 
+        function openApprovalDocumentPreview(opId) {
+            const a = (operationsList || []).find(o => o.id === opId);
+            if (!a) return;
+            const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
+            const isRejected = a.status === 'rejected';
+            const issuedCode = String(a.issuedDocNo || a.issuedDocCode || a.docCode || '').trim();
+            const docNoLabel = issuedCode || (typeof getExpectedApprovalDocCode === 'function' ? getExpectedApprovalDocCode(a) : 'CHỜ CẤP MÃ');
+            const statusBadge = isPending ? ' (BẢN NHÁP — CHỜ DUYỆT)' : (isRejected ? ' (ĐÃ TỪ CHỐI)' : '');
+            const approversTxt = (Array.isArray(a.approvedByList) && a.approvedByList.length)
+                ? a.approvedByList.map((ap, idx) => `GĐ${idx + 1}: ${ap.name || ap.email || 'Giám đốc'}${ap.atText ? ` (${ap.atText})` : ''}`).join(' • ')
+                : (a.approvedByName || (isPending ? 'Đang chờ Ban Giám đốc ký duyệt' : ''));
+            const reqBy = `${a.requestedByName || a.by || 'Nhân sự'}${a.requestedByEmail ? ` (${a.requestedByEmail})` : ''}`;
+
+            // Nếu đã cấp mã chính thức -> ưu tiên mở đúng tờ chứng từ gốc trong Kho / Sổ quỹ / Quyết định
+            if (issuedCode) {
+                if (/^(KPN|KPX)\//i.test(issuedCode) && typeof fnbMovementsList !== 'undefined' && Array.isArray(fnbMovementsList)) {
+                    const mv = fnbMovementsList.find(m => String(m.docCode || '').trim() === issuedCode);
+                    if (mv && typeof openArchiveDocument === 'function') {
+                        openArchiveDocument(/^KPN/i.test(issuedCode) ? 'KPN' : 'KPX', mv.id);
+                        return;
+                    }
+                }
+                if (/^(KPT|KPC)\//i.test(issuedCode) && typeof ledgerList !== 'undefined' && Array.isArray(ledgerList)) {
+                    const lg = ledgerList.find(l => String(l.docCode || '').trim() === issuedCode);
+                    if (lg && typeof openArchiveDocument === 'function') {
+                        openArchiveDocument(/^KPT/i.test(issuedCode) ? 'KPT' : 'KPC', lg.id);
+                        return;
+                    }
+                }
+                if (/^KQĐ\//i.test(issuedCode) && typeof openHrDecisionDocument === 'function') {
+                    openHrDecisionDocument(a.id);
+                    return;
+                }
+            }
+            if ((a.decisionType || a.kind === 'hr_decision') && typeof openHrDecisionDocument === 'function') {
+                openHrDecisionDocument(a.id);
+                return;
+            }
+
+            // Xem trước bản nháp (hoặc đơn phúc lợi / yêu cầu / đã từ chối) trên cùng mẫu openPaymentReceiptModal
+            if (a.isManualDocReq) {
+                const isFnb = (a.docType === 'KPN' || a.docType === 'KPX');
+                const isIn = (a.docType === 'KPT' || a.docType === 'KPN');
+                const fnbItem = (isFnb && a.fnbId && typeof fnbList !== 'undefined') ? fnbList.find(f => f.id === a.fnbId) : null;
+                const qtyNum = Number(a.qty || 0);
+                const unitPriceVal = Number(a.unitPrice || 0);
+                const totalVal = Number(a.amt || (qtyNum * unitPriceVal) || 0);
+                const _acctLabel = a.acctCode
+                    ? `${a.acctCode}${typeof STANDARD_FIN_CATEGORIES !== 'undefined' ? (() => { const fc = STANDARD_FIN_CATEGORIES.find(c => c.code === a.acctCode); return fc ? ' — ' + (fc.detail || fc.name || '') : ''; })() : ''}`
+                    : (a.cat || a.docTypeName || a.docType);
+                openPaymentReceiptModal({
+                    voucherMode: isFnb ? (a.docType === 'KPN' ? 'stock_in' : 'stock_out') : (isIn ? 'income' : 'expense'),
+                    title: `${(a.docTypeName || a.docType || 'PHIẾU').toUpperCase()}${statusBadge}`,
+                    receiptNo: docNoLabel,
+                    category: a.cat || a.docTypeName || a.docType,
+                    acctCodeLabel: _acctLabel,
+                    supplier: a.partnerName || 'Chưa ghi nhận',
+                    payeeName: a.partnerName || '',
+                    warehouse: 'Kho Tổng Homestay',
+                    recipient: a.partnerName || 'Nội bộ Homestay',
+                    accountCode: a.accountCode || 'TM02',
+                    ...(isFnb ? {
+                        stockDetails: {
+                            itemCode: fnbItem?.itemCode || '---',
+                            itemName: a.itemName || fnbItem?.name || a.desc || 'Hàng hóa',
+                            unit: a.unit || fnbItem?.unit || 'Cái',
+                            qty: qtyNum,
+                            unitPrice: unitPriceVal,
+                            totalCost: totalVal,
+                            expiryText: fnbItem?.exp ? fmtVNDate(fnbItem.exp) : '-',
+                            qtyText: `${qtyNum} ${a.unit || fnbItem?.unit || ''}`.trim(),
+                            batchCode: fnbItem?.itemCode ? buildBatchCode(fnbItem.itemCode, a.date || TODAY_STR) : '---'
+                        }
+                    } : {}),
+                    description: a.desc || a.text || '-',
+                    periodText: fmtVNDate(a.date || TODAY_STR),
+                    paidNow: totalVal,
+                    hideAmount: isFnb && totalVal <= 0,
+                    note: `${a.note ? a.note + ' • ' : ''}Duyệt: ${approversTxt}`,
+                    staffName: reqBy,
+                    createdAtText: a.requestedAtText || a.createdAtText || ''
+                });
+                return;
+            }
+
+            if (a.isWelfareReq) {
+                const wt = a.welfareType || '';
+                const wfTitle = wt === 'leave' ? 'ĐƠN XIN NGHỈ PHÉP' : (wt === 'advance' ? 'ĐƠN XIN TẠM ỨNG LƯƠNG' : (wt === 'resign' ? 'ĐƠN XIN NGHỈ VIỆC' : 'ĐƠN PHÚC LỢI NHÂN SỰ'));
+                const amtVal = Number(a.amt || a.advanceAmt || 0);
+                openPaymentReceiptModal({
+                    voucherMode: wt === 'advance' ? 'advance' : 'expense',
+                    title: `${wfTitle}${statusBadge}`,
+                    receiptNo: docNoLabel,
+                    category: wfTitle,
+                    subjectName: reqBy,
+                    payeeName: a.requestedByName || a.by || 'Nhân sự',
+                    description: a.reason || a.text || '-',
+                    periodText: a.from ? `${fmtVNDate(a.from)}${a.to ? ' → ' + fmtVNDate(a.to) : ''}` : fmtVNDate(a.date || TODAY_STR),
+                    paidNow: amtVal,
+                    hideAmount: amtVal <= 0,
+                    note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Duyệt: ${approversTxt}`,
+                    staffName: reqBy,
+                    createdAtText: a.requestedAtText || a.createdAtText || ''
+                });
+                return;
+            }
+
+            openPaymentReceiptModal({
+                voucherMode: a.isRefundReq ? 'expense' : 'income',
+                title: `${a.isProposalReq ? 'ĐƠN YÊU CẦU / ĐỀ XUẤT' : (a.isRefundReq ? 'PHIẾU ĐỀ NGHỊ TRẢ CỌC' : 'CHỨNG TỪ TRÌNH DUYỆT')}${statusBadge}`,
+                receiptNo: docNoLabel,
+                category: a.isProposalReq ? 'Đề xuất nội bộ' : (a.isRefundReq ? 'Hoàn trả tiền cọc' : 'Trình duyệt hệ thống'),
+                subjectName: reqBy,
+                payeeName: a.guestName || a.requestedByName || '',
+                description: a.text || a.reason || '-',
+                periodText: fmtVNDate(a.date || TODAY_STR),
+                paidNow: Number(a.amt || a.refundAmt || 0),
+                hideAmount: Number(a.amt || a.refundAmt || 0) <= 0,
+                note: `${a.reason ? 'Lý do: ' + a.reason + ' • ' : ''}Duyệt: ${approversTxt}`,
+                staffName: reqBy,
+                createdAtText: a.requestedAtText || a.createdAtText || ''
+            });
+        }
+
         function openApprovalDetailModal(id) {
             const a = operationsList.find(o => o.id === id);
             if (!a) return;
@@ -15098,15 +15222,22 @@
                 ${bookingHtml}
             `;
 
+            const _previewBtnLabel = isPending ? '📄 Xem bản nháp phiếu' : '📄 Xem tờ phiếu / QĐ';
             const footer = document.getElementById('appDetailFooter');
             if (canApproveNow) {
+                footer.className = 'p-3.5 bg-slate-50 border-t border-slate-200 flex flex-col gap-2 shrink-0';
                 footer.innerHTML = `
-                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✓ Duyệt ngay</button>
-                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');rejectGeneralItem('${a.id}')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✕ Từ chối</button>
+                    <button type="button" onclick="openApprovalDocumentPreview('${a.id}')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-extrabold text-xs">${_previewBtnLabel}</button>
+                    <div class="flex gap-2 w-full">
+                        <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✓ Duyệt ngay</button>
+                        <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');rejectGeneralItem('${a.id}')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✕ Từ chối</button>
+                    </div>
                 `;
             } else {
+                footer.className = 'p-3.5 bg-slate-50 border-t border-slate-200 flex gap-2 shrink-0';
                 footer.innerHTML = `
-                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden')" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-extrabold text-xs">Đóng</button>
+                    <button type="button" onclick="openApprovalDocumentPreview('${a.id}')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs">${_previewBtnLabel}</button>
+                    <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-extrabold text-xs">Đóng</button>
                 `;
             }
 
