@@ -3121,106 +3121,107 @@
 
 
 
-                <!-- Mục 2: Bảng Lịch Phòng 1 Tháng -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-cal-matrix')" class="w-full p-3.5 flex items-center justify-between text-left bg-white active:bg-slate-50 transition">
+                <!-- Mục 2: Bảng Lịch Phòng 1 Tháng (Giao diện mềm mại đồng bộ) -->
+                <div class="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+                    <button type="button" onclick="toggleAccordion('acc-cal-matrix')" class="w-full px-4 py-3.5 flex items-center justify-between text-left bg-white hover:bg-slate-50/70 active:bg-slate-50 transition">
                         <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-rose-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">2</span>
+                            <span class="w-7 h-7 rounded-xl bg-rose-500 text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">2</span>
                             <div>
-                                <h3 id="calMatrixHeading" class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase">Lịch Đặt Phòng Tháng</h3>
+                                <h3 id="calMatrixHeading" class="font-extrabold text-xs sm:text-sm text-slate-900 uppercase tracking-wide">Lịch Đặt Phòng Tháng</h3>
                             </div>
                         </div>
                         <i id="icon-acc-cal-matrix" class="fa-solid fa-chevron-down text-slate-400 text-xs transition-transform duration-200 rotate-180"></i>
                     </button>
 
-                    <div id="acc-cal-matrix" class="px-2.5 pb-3 pt-2.5 border-t border-slate-100 space-y-2">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            <button type="button" onclick="openBookedRoomsSummaryModal()" class="p-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-left transition space-y-1.5">
+                    <div id="acc-cal-matrix" class="px-3 pb-3.5 pt-2.5 border-t border-slate-100 space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <button type="button" onclick="openBookedRoomsSummaryModal()" class="p-3 rounded-2xl bg-gradient-to-b from-rose-50 to-rose-50/50 hover:from-rose-100/80 hover:to-rose-50 border border-rose-200/90 shadow-xs text-left transition space-y-2">
                                 <div class="flex items-center justify-between w-full gap-2">
-                                    <span class="text-[10px] font-extrabold text-rose-900 uppercase">Phòng đặt trong tháng</span>
-                                    <span class="text-[9px] font-extrabold text-rose-700 bg-white px-1.5 py-0.5 rounded border border-rose-200 shrink-0">Xem chi tiết &raquo;</span>
+                                    <span class="text-[11px] font-extrabold text-rose-900 uppercase tracking-tight">Phòng đặt trong tháng</span>
+                                    <span class="text-[9.5px] font-extrabold text-rose-700 bg-white px-2 py-0.5 rounded-full border border-rose-200 shadow-2xs shrink-0">Xem chi tiết &raquo;</span>
                                 </div>
-                                <div class="flex items-baseline justify-between gap-2 border-b border-rose-200/70 pb-1">
-                                    <span class="text-[10px] font-bold text-rose-800">Tổng số đơn:</span>
-                                    <span id="calTotalBookedOrders" class="text-sm sm:text-base font-extrabold text-rose-700">0 đơn</span>
+                                <div class="flex items-baseline justify-between gap-2 pb-0.5">
+                                    <span class="text-[10.5px] font-semibold text-rose-800/80">Tổng số đơn:</span>
+                                    <span id="calTotalBookedOrders" class="text-base sm:text-lg font-black text-rose-700">0 đơn</span>
                                 </div>
-                                <div class="grid grid-cols-3 gap-1 text-[10px]">
-                                    <div class="bg-white/90 rounded-lg px-1.5 py-1 border border-slate-200 text-center">
+                                <div class="grid grid-cols-3 gap-1.5 text-[10.5px]">
+                                    <div class="bg-white/95 rounded-xl px-1.5 py-1.5 border border-slate-200/90 text-center shadow-2xs">
                                         <span class="block text-[9px] font-bold text-slate-500">Đã trả</span>
-                                        <b id="calMonthCheckedOut" class="text-slate-800">0 đơn</b>
+                                        <b id="calMonthCheckedOut" class="text-slate-800 text-[11px]">0 đơn</b>
                                     </div>
-                                    <div class="bg-white/90 rounded-lg px-1.5 py-1 border border-emerald-200 text-center">
+                                    <div class="bg-emerald-50/90 rounded-xl px-1.5 py-1.5 border border-emerald-200 text-center shadow-2xs">
                                         <span class="block text-[9px] font-bold text-emerald-700">Đang ở</span>
-                                        <b id="calMonthCheckedIn" class="text-emerald-700">0 đơn</b>
+                                        <b id="calMonthCheckedIn" class="text-emerald-700 text-[11px]">0 đơn</b>
                                     </div>
-                                    <div class="bg-white/90 rounded-lg px-1.5 py-1 border border-rose-200 text-center">
-                                        <span class="block text-[9px] font-bold text-rose-700">Đặt trước</span>
-                                        <b id="calMonthReserved" class="text-rose-700">0 đơn</b>
+                                    <div class="bg-amber-50/90 rounded-xl px-1.5 py-1.5 border border-amber-200 text-center shadow-2xs">
+                                        <span class="block text-[9px] font-bold text-amber-800">Đặt trước</span>
+                                        <b id="calMonthReserved" class="text-amber-800 text-[11px]">0 đơn</b>
                                     </div>
                                 </div>
                             </button>
 
-                            <button type="button" onclick="openMonthDepositDetailModal()" class="p-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-left transition flex flex-col justify-between">
+                            <button type="button" onclick="openMonthDepositDetailModal()" class="p-3 rounded-2xl bg-gradient-to-r from-emerald-50 via-emerald-50/80 to-teal-50/60 hover:from-emerald-100/80 hover:to-teal-50 border border-emerald-200/90 shadow-xs text-left transition flex flex-col justify-between">
                                 <div class="flex items-center justify-between w-full gap-2">
-                                    <span class="text-[10px] font-extrabold text-emerald-800 uppercase">Tiền cọc (Tất cả)</span>
-                                    <span class="text-[9px] font-extrabold text-emerald-700 bg-white px-1.5 py-0.5 rounded border border-emerald-200 shrink-0">Chi tiết &raquo;</span>
+                                    <span class="text-[11px] font-extrabold text-emerald-900 uppercase tracking-tight">Tiền cọc (Tất cả)</span>
+                                    <span class="text-[9.5px] font-extrabold text-emerald-700 bg-white px-2 py-0.5 rounded-full border border-emerald-200 shadow-2xs shrink-0">Chi tiết &raquo;</span>
                                 </div>
-                                <div class="mt-1 flex items-baseline justify-between">
-                                    <span id="calTotalDepositReceived" class="text-base sm:text-lg font-extrabold text-emerald-700">0đ</span>
-                                    <i class="fa-solid fa-hand-holding-dollar text-emerald-600 text-sm"></i>
+                                <div class="mt-2 flex items-center justify-between">
+                                    <span id="calTotalDepositReceived" class="text-xl sm:text-2xl font-black text-emerald-700 tracking-tight">0đ</span>
+                                    <i class="fa-solid fa-hand-holding-dollar text-emerald-600/90 text-lg"></i>
                                 </div>
                             </button>
-                        
-                            <button type="button" onclick="openAllBookingsKidModal()" class="sm:col-span-2 p-3 rounded-xl bg-gradient-to-r from-indigo-50 via-white to-sky-50 hover:from-indigo-100 hover:to-sky-100 border-2 border-indigo-300 text-left transition shadow-xs">
+
+                            <button type="button" onclick="openAllBookingsKidModal()" class="sm:col-span-2 p-3 rounded-2xl bg-gradient-to-r from-indigo-50/90 via-white to-sky-50/80 hover:from-indigo-100/70 hover:to-sky-100/70 border border-indigo-200/90 text-left transition shadow-xs">
                                 <div class="flex items-center justify-between gap-2">
-                                    <span class="text-[11px] font-extrabold text-indigo-950 uppercase tracking-wide flex items-center gap-1.5">
-                                        <i class="fa-solid fa-list-check text-indigo-700"></i>
+                                    <span class="text-[11px] font-extrabold text-indigo-950 uppercase tracking-tight flex items-center gap-1.5">
+                                        <i class="fa-solid fa-list-check text-indigo-600"></i>
                                         Danh Sách Đặt Phòng (Tất Cả Các Tháng)
                                     </span>
-                                    <span class="text-[10px] font-extrabold text-indigo-700 bg-white px-2 py-0.5 rounded-lg border border-indigo-200 shrink-0">Mở bảng KID &raquo;</span>
+                                    <span class="text-[9.5px] font-extrabold text-indigo-700 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200 shadow-2xs shrink-0">Mở bảng KID &raquo;</span>
                                 </div>
-                                <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px]">
-                                    <div class="bg-white rounded-lg px-2 py-1 border border-slate-200 flex items-center justify-between">
+                                <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10.5px]">
+                                    <div class="bg-white/95 rounded-xl px-2.5 py-1.5 border border-slate-200 flex items-center justify-between shadow-2xs">
                                         <span class="font-bold text-slate-500">Tổng:</span>
                                         <b id="calKidTotalCount" class="text-slate-900">0</b>
                                     </div>
-                                    <div class="bg-emerald-50 rounded-lg px-2 py-1 border border-emerald-200 flex items-center justify-between">
+                                    <div class="bg-emerald-50/90 rounded-xl px-2.5 py-1.5 border border-emerald-200 flex items-center justify-between shadow-2xs">
                                         <span class="font-bold text-emerald-700">Hoàn tất:</span>
                                         <b id="calKidDoneCount" class="text-emerald-700">0</b>
                                     </div>
-                                    <div class="bg-rose-50 rounded-lg px-2 py-1 border border-rose-200 flex items-center justify-between">
+                                    <div class="bg-rose-50/90 rounded-xl px-2.5 py-1.5 border border-rose-200 flex items-center justify-between shadow-2xs">
                                         <span class="font-bold text-rose-700">Chưa xong:</span>
                                         <b id="calKidPendingCount" class="text-rose-700">0</b>
                                     </div>
                                 </div>
                             </button>
                         </div>
-                        <div class="flex flex-wrap items-center justify-center gap-2 text-[9px] font-bold bg-slate-50 px-2 py-1 rounded-xl border border-slate-200">
-                            <span class="flex items-center gap-1 text-emerald-800"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span>Đang ở (Nhận phòng)</span>
-                            <span class="flex items-center gap-1 text-rose-800"><span class="w-2.5 h-2.5 rounded bg-rose-500 inline-block"></span>Mới nhận cọc</span>
-                            <span class="flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded bg-white border border-slate-300 inline-block"></span>Trống / Đã trả</span>
+
+                        <div class="flex flex-wrap items-center justify-center gap-3 text-[10px] font-bold bg-slate-50/90 px-3 py-1.5 rounded-full border border-slate-200/80">
+                            <span class="flex items-center gap-1.5 text-emerald-800"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>Đang ở (Nhận phòng)</span>
+                            <span class="flex items-center gap-1.5 text-rose-800"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>Mới nhận cọc</span>
+                            <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2.5 h-2.5 rounded-full bg-white border border-slate-300 inline-block"></span>Trống / Đã trả</span>
                         </div>
 
-                        <div class="flex items-center justify-between gap-1 bg-slate-100 p-1 rounded-xl border">
-                            <button type="button" onclick="changeCalMonth(-1)" class="px-2.5 py-1 bg-white rounded-lg shadow-2xs text-[11px] font-bold text-slate-700">&lsaquo; Tháng trước</button>
-                            <div class="flex items-center gap-1">
-                                <input id="calMonthPicker" type="month" onchange="onCalMonthPickerChange()" class="bg-white border border-indigo-200 rounded-lg px-2 py-0.5 text-[11px] font-extrabold text-indigo-800">
-                                <button type="button" onclick="resetCalToToday()" class="px-2 py-1 bg-indigo-600 text-white rounded-lg text-[10px] font-extrabold">Hôm nay</button>
+                        <div class="flex items-center justify-between gap-1.5 bg-slate-100/80 p-1.5 rounded-2xl border border-slate-200/80">
+                            <button type="button" onclick="changeCalMonth(-1)" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 rounded-xl shadow-2xs border border-slate-200/70 text-[10.5px] font-bold text-slate-700 leading-tight shrink-0">&lsaquo; Tháng trước</button>
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <input id="calMonthPicker" type="month" onchange="onCalMonthPickerChange()" class="bg-white border border-slate-200 rounded-xl px-2 py-1 text-[11px] font-extrabold text-indigo-900 shadow-2xs min-w-0">
+                                <button type="button" onclick="resetCalToToday()" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[10.5px] font-extrabold shadow-xs shrink-0 leading-tight">Hôm nay</button>
                             </div>
-                            <button type="button" onclick="changeCalMonth(1)" class="px-2.5 py-1 bg-white rounded-lg shadow-2xs text-[11px] font-bold text-slate-700">Tháng sau &rsaquo;</button>
+                            <button type="button" onclick="changeCalMonth(1)" class="px-2.5 py-1.5 bg-white hover:bg-slate-50 rounded-xl shadow-2xs border border-slate-200/70 text-[10.5px] font-bold text-slate-700 leading-tight shrink-0">Tháng sau &rsaquo;</button>
                         </div>
 
-                        <div class="grid grid-cols-7 gap-1 text-center text-[9px] font-extrabold text-slate-500 uppercase">
-                            <div class="py-0.5 bg-slate-100 rounded">T2</div>
-                            <div class="py-0.5 bg-slate-100 rounded">T3</div>
-                            <div class="py-0.5 bg-slate-100 rounded">T4</div>
-                            <div class="py-0.5 bg-slate-100 rounded">T5</div>
-                            <div class="py-0.5 bg-slate-100 rounded">T6</div>
-                            <div class="py-0.5 bg-amber-100 text-amber-900 rounded">T7</div>
-                            <div class="py-0.5 bg-rose-100 text-rose-900 rounded">CN</div>
+                        <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] font-extrabold text-slate-600 uppercase">
+                            <div class="py-1.5 bg-slate-100 rounded-lg">T2</div>
+                            <div class="py-1.5 bg-slate-100 rounded-lg">T3</div>
+                            <div class="py-1.5 bg-slate-100 rounded-lg">T4</div>
+                            <div class="py-1.5 bg-slate-100 rounded-lg">T5</div>
+                            <div class="py-1.5 bg-slate-100 rounded-lg">T6</div>
+                            <div class="py-1.5 bg-amber-200/80 text-amber-900 rounded-lg">T7</div>
+                            <div class="py-1.5 bg-rose-200/80 text-rose-900 rounded-lg">CN</div>
                         </div>
 
-                        <div id="monthlySquareGrid" class="grid grid-cols-7 gap-1"></div>
+                        <div id="monthlySquareGrid" class="grid grid-cols-7 gap-1.5"></div>
                     </div>
                 </div>
 
@@ -14776,7 +14777,7 @@
                     return;
                 }
             }
-            if ((a.decisionType || a.kind === 'hr_decision') && typeof openHrDecisionDocument === 'function') {
+            if ((a.kind === 'hr_decision' || (!isPending && !isRejected && a.decisionType)) && typeof openHrDecisionDocument === 'function') {
                 openHrDecisionDocument(a.id);
                 return;
             }
@@ -14836,76 +14837,17 @@
                 const roleLabel = ROLE_LABELS[a.role || stObj?.role] || a.role || stObj?.role || 'Nhân sự';
 
                 if (wt === 'new_hire_decision') {
-                    const baseVal = Number(a.base ?? stObj?.base ?? 0);
-                    const allowVal = Number(a.allowance ?? stObj?.allowance ?? 0);
-                    const joinDate = a.effectiveDate || stObj?.join || TODAY_STR;
-                    const extraParts = [
-                        `Nhân sự: ${a.targetStaffName || stObj?.name || '-'} (${a.targetStaffCode || stObj?.staffCode || 'NV'})`,
-                        `Chức vụ: ${roleLabel}`,
-                        `Ngày nhận việc: ${fmtVNDate(joinDate)}`,
-                        `Lương CB: ${money(baseVal)}/tháng`,
-                        `Phụ cấp: ${money(allowVal)}/tháng`
-                    ];
-                    if (stObj?.email || a.targetStaffEmail) extraParts.push(`Email: ${stObj?.email || a.targetStaffEmail}`);
-                    if (stObj?.phone) extraParts.push(`SĐT: ${stObj.phone}`);
-                    if (stObj?.cccd) extraParts.push(`CCCD: ${stObj.cccd}${stObj.cccdDate ? ' (Cấp ' + fmtVNDate(stObj.cccdDate) + ')' : ''}${stObj.cccdPlace ? ' • ' + stObj.cccdPlace : ''}`);
-                    if (stObj?.equip) extraParts.push(`Thiết bị bàn giao: ${stObj.equip}`);
-                    if (stObj?.agreedLeave) extraParts.push(`Nghỉ phép thỏa thuận: ${Number(stObj.agreedLeave)} ngày`);
-                    openPaymentReceiptModal({
-                    ..._sigMeta,
-                        voucherMode: 'income',
-                        title: `QUYẾT ĐỊNH TIẾP NHẬN NHÂN SỰ MỚI${statusBadge}`,
-                        receiptNo: docNoLabel,
-                        category: 'Quyết định tuyển dụng nhân sự',
-                        subjectName: `${a.targetStaffCode || stObj?.staffCode || 'NV'} — ${a.targetStaffName || stObj?.name || ''}`,
-                        periodText: `Ngày nhận việc: ${fmtVNDate(joinDate)}`,
-                        description: extraParts.join(' • '),
-                        paidNow: baseVal,
-                        amountLabel: 'Mức lương cơ bản:',
-                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
-                        staffName: reqBy,
-                        createdAtText: a.requestedAtText || a.createdAtText || ''
-                    });
+                    renderOfficialHrDecisionModal('new_hire', a, { isPending });
                     return;
                 }
 
                 if (wt === 'salary_raise_decision' || wt === 'staff_salary_change') {
-                    const newBase = Number(a.newBase ?? a.base ?? 0);
-                    openPaymentReceiptModal({
-                    ..._sigMeta,
-                        voucherMode: 'income',
-                        title: `QUYẾT ĐỊNH ĐIỀU CHỈNH LƯƠNG & PHỤ CẤP${statusBadge}`,
-                        receiptNo: docNoLabel,
-                        category: 'Quyết định điều chỉnh lương',
-                        subjectName: `${a.targetStaffCode || stObj?.staffCode || 'NV'} — ${a.targetStaffName || stObj?.name || ''}`,
-                        periodText: `Áp dụng từ: ${fmtVNDate(a.effectiveDate || TODAY_STR)}`,
-                        description: `Chức vụ: ${roleLabel} • Lương CB: ${money(a.oldBase || 0)} → ${money(newBase)} • Phụ cấp: ${money(a.oldAllowance || 0)} → ${money(a.newAllowance ?? a.allowance ?? 0)}${a.reason ? ' • ' + a.reason : ''}`,
-                        paidNow: newBase,
-                        amountLabel: 'Mức lương CB mới:',
-                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
-                        staffName: reqBy,
-                        createdAtText: a.requestedAtText || a.createdAtText || ''
-                    });
+                    renderOfficialHrDecisionModal('salary_change', a, { isPending });
                     return;
                 }
 
                 if (wt === 'bonus_decision') {
-                    const amtVal = Number(a.amt || a.bonusAmt || 0);
-                    openPaymentReceiptModal({
-                    ..._sigMeta,
-                        voucherMode: 'income',
-                        title: `QUYẾT ĐỊNH THƯỞNG / PHỤ CẤP${statusBadge}`,
-                        receiptNo: docNoLabel,
-                        category: 'Quyết định khen thưởng',
-                        subjectName: `${a.targetStaffCode || stObj?.staffCode || 'NV'} — ${a.targetStaffName || stObj?.name || ''}`,
-                        periodText: `Ngày hiệu lực: ${fmtVNDate(a.effectiveDate || TODAY_STR)}`,
-                        description: a.reason || a.text || '-',
-                        paidNow: amtVal,
-                        amountLabel: 'Mức thưởng / phụ cấp:',
-                        note: `Trạng thái: ${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt')} • Người đề xuất: ${reqBy} • Duyệt: ${approversTxt}`,
-                        staffName: reqBy,
-                        createdAtText: a.requestedAtText || a.createdAtText || ''
-                    });
+                    renderOfficialHrDecisionModal('bonus', a, { isPending });
                     return;
                 }
 
@@ -20240,6 +20182,241 @@
             box.innerHTML = tabsHtml + formHtml + pendingHtml + issuedHtml;
         }
 
+        function renderOfficialHrDecisionModal(decType, d, opts = {}) {
+            const modal = document.getElementById('paymentReceiptModal');
+            const body = document.getElementById('paymentReceiptBody');
+            if (!modal || !body || !d) return;
+
+            const isPending = opts.isPending !== undefined ? Boolean(opts.isPending) : (!d.done && d.status !== 'approved' && d.status !== 'rejected' && !d.docCode);
+            const isRejected = d.status === 'rejected';
+            const _tId = d.targetStaffId || d.staffId || '';
+            const _tName = d.targetStaffName || d.staffName || '';
+            const stObj = (_tId && _tId !== 'ALL' && typeof staffList !== 'undefined' && Array.isArray(staffList))
+                ? staffList.find(s => s.id === _tId)
+                : ((_tName && typeof staffList !== 'undefined' && Array.isArray(staffList))
+                    ? staffList.find(s => String(s.name || '').trim().toLowerCase() === String(_tName).trim().toLowerCase())
+                    : null);
+            const brand = configState?.brand || { name: "K'DASAR HOMESTAY", address: 'Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng', phone: '0367.079.249', logo: '' };
+            const logoHtml = brand.logo
+                ? `<img src="${brand.logo}" class="w-12 h-12 rounded-xl object-contain border border-[#c8b683] bg-white shrink-0">`
+                : `<div class="w-12 h-12 rounded-xl bg-[#1b4332] text-[#f5efe0] font-black text-sm flex items-center justify-center shrink-0">KD</div>`;
+
+            const effRaw = d.effectiveDate || d.date || stObj?.join || TODAY_STR;
+            const dParts = String(effRaw).slice(0, 10).split('-');
+            const vnFormalDate = dParts.length === 3
+                ? `Lâm Đồng, ngày ${dParts[2]} tháng ${dParts[1]} năm ${dParts[0]}`
+                : `Lâm Đồng, ngày ${fmtVNDate(TODAY_STR)}`;
+
+            const docNo = String(d.docCode || d.issuedDocNo || d.issuedDocCode || (d.targetStaffCode || stObj?.staffCode || 'CHỜ CẤP MÃ')).trim();
+            const staffName = (_tId === 'ALL') ? 'Toàn bộ nhân sự' : (d.targetStaffName || d.staffName || stObj?.name || 'Nhân sự');
+            const staffCode = d.targetStaffCode || stObj?.staffCode || 'NV';
+            const roleKey = d.role || stObj?.role || '';
+            const roleLabel = (typeof ROLE_LABELS !== 'undefined' && ROLE_LABELS[roleKey]) ? ROLE_LABELS[roleKey] : (roleKey || 'Nhân sự');
+            const cccdText = stObj?.cccd
+                ? `${stObj.cccd}${stObj.cccdDate ? ` (Cấp ngày ${fmtVNDate(stObj.cccdDate)})` : ''}${stObj.cccdPlace ? ` • ${stObj.cccdPlace}` : ''}`
+                : 'Chưa cập nhật';
+            const emailText = stObj?.email || d.targetStaffEmail || 'Bổ sung sau';
+            const reqNameRaw = d.requestedByName || d.by || 'Nhân sự';
+            const reqEmailRaw = d.requestedByEmail || '';
+            const reqByDisplay = `${reqNameRaw}${reqEmailRaw ? ` (${reqEmailRaw})` : ''}`;
+            const reqAtText = d.requestedAtText || d.createdAtText || '';
+
+            const apList = Array.isArray(d.approvedByList) ? d.approvedByList : [];
+            const reqApCnt = Number(d.requiredApprovals || 2);
+            const _stampBox = (label, name, timeText, signed, tone = 'emerald') => {
+                const borderCls = tone === 'emerald'
+                    ? 'border-[#2d6a4f] text-[#1b4332] bg-[#e9f5ee]'
+                    : 'border-rose-600 text-rose-700 bg-rose-50/80';
+                if (!signed) {
+                    return `<div class="bg-white/80 border border-[#d8cfb0] rounded-xl p-2 flex flex-col items-center justify-between gap-1.5 min-w-0">
+                        <p class="font-extrabold text-[#1b4332] text-[9.5px] leading-tight">${escHtml(label)}</p>
+                        <div class="w-full border border-dashed border-slate-300 bg-slate-50 rounded-lg px-1 py-2 text-[8.5px] font-bold text-slate-400 uppercase tracking-wide">Chờ ký duyệt</div>
+                        <p class="text-[8.5px] text-slate-400 leading-tight">Chưa ký</p>
+                    </div>`;
+                }
+                return `<div class="bg-white/90 border border-[#d8cfb0] rounded-xl p-2 flex flex-col items-center justify-between gap-1.5 min-w-0">
+                    <p class="font-extrabold text-[#1b4332] text-[9.5px] leading-tight">${escHtml(label)}</p>
+                    <div class="w-full border-2 ${borderCls} rounded-lg px-1 py-1 -rotate-2 shadow-sm">
+                        <div class="text-[9px] font-black tracking-wider uppercase leading-none">✓ ĐÃ KÝ</div>
+                        ${timeText ? `<div class="text-[7px] font-mono opacity-90 mt-0.5 leading-tight">${escHtml(timeText)}</div>` : ''}
+                    </div>
+                    <p class="font-bold text-slate-900 text-[8.5px] leading-tight break-words max-w-full">${escHtml(name || 'Giám đốc')}</p>
+                </div>`;
+            };
+            const signCards = [
+                _stampBox('Người lập phiếu', reqNameRaw, reqAtText, true, 'emerald')
+            ];
+            if (apList.length > 0) {
+                apList.forEach((ap, idx) => {
+                    signCards.push(_stampBox(`Giám đốc ${idx + 1} duyệt`, ap.name || ap.email || 'Giám đốc', ap.atText || '', true, idx === 0 ? 'emerald' : 'rose'));
+                });
+                for (let k = apList.length; k < reqApCnt; k++) {
+                    signCards.push(_stampBox(`Giám đốc ${k + 1} duyệt`, '', '', false, 'rose'));
+                }
+            } else if (d.approvedByName && !isPending) {
+                signCards.push(_stampBox('Giám đốc duyệt', d.approvedByName, d.approvedAtText || '', true, 'emerald'));
+            } else {
+                for (let k = 0; k < reqApCnt; k++) {
+                    signCards.push(_stampBox(`Giám đốc ${k + 1} duyệt`, '', '', false, 'rose'));
+                }
+            }
+
+            let titleLine2 = 'VỀ VIỆC TIẾP NHẬN NHÂN SỰ MỚI';
+            let sectionsHtml = '';
+
+            if (decType === 'new_hire') {
+                titleLine2 = 'VỀ VIỆC TIẾP NHẬN NHÂN SỰ MỚI';
+                const baseVal = Number(d.base ?? stObj?.base ?? 0);
+                const allowVal = Number(d.allowance ?? stObj?.allowance ?? 0);
+                const agreedLeave = Number(stObj?.agreedLeave || d.agreedLeave || 0);
+                const equipTxt = stObj?.equip || d.equip || 'Không';
+                sectionsHtml = `
+                    <div class="rounded-xl border border-[#c8b683] bg-white/75 p-3 space-y-1.5 text-[11px] text-slate-800">
+                        <div class="font-extrabold text-[#1b4332] text-[11px] uppercase tracking-wide border-b border-[#d8cfb0] pb-1">THÔNG TIN NHÂN SỰ</div>
+                        <p>Họ và tên: <b class="uppercase text-slate-950">${escHtml(staffName)}</b></p>
+                        <p>Mã nhân sự: <b class="font-mono text-[#1b4332]">${escHtml(staffCode)}</b></p>
+                        <p>Chức vụ: <b>${escHtml(roleLabel)}</b></p>
+                        <p>Ngày nhận việc: <b>${escHtml(fmtVNDate(effRaw))}</b></p>
+                        <p>Số CCCD: <b>${escHtml(cccdText)}</b></p>
+                        <p>Email: <b>${escHtml(emailText)}</b></p>
+                    </div>
+                    <div class="rounded-xl border border-[#c8b683] bg-white/75 p-3 space-y-1.5 text-[11px] text-slate-800">
+                        <div class="font-extrabold text-[#1b4332] text-[11px] uppercase tracking-wide border-b border-[#d8cfb0] pb-1">CHẾ ĐỘ &amp; QUYỀN LỢI</div>
+                        <p>Lương cơ bản: <b class="font-mono text-[#1b4332]">${formatVndDots(baseVal)} đ / tháng</b><br><span class="italic text-[10px] text-slate-600">(Bằng chữ: ${escHtml(readMoneyVND(baseVal))})</span></p>
+                        <p>Phụ cấp: <b class="font-mono">${formatVndDots(allowVal)} đ / tháng</b></p>
+                        <p>Nghỉ phép thỏa thuận: <b>${String(agreedLeave).padStart(2, '0')} ngày / tháng</b></p>
+                        <p>Thiết bị bàn giao: <b>${escHtml(equipTxt)}</b></p>
+                        <p>Hình thức thanh toán: <b>Chuyển khoản ngân hàng</b></p>
+                    </div>`;
+            } else if (decType === 'salary_change') {
+                titleLine2 = 'VỀ VIỆC ĐIỀU CHỈNH LƯƠNG VÀ PHỤ CẤP';
+                const oldBase = Number(d.oldBase ?? stObj?.base ?? 0);
+                const oldAllow = Number(d.oldAllowance ?? stObj?.allowance ?? 0);
+                const newBase = Number(d.newBase ?? d.base ?? oldBase);
+                const newAllow = Number(d.newAllowance ?? d.allowance ?? oldAllow);
+                const oldTot = oldBase + oldAllow;
+                const newTot = newBase + newAllow;
+                const diff = newTot - oldTot;
+                const pct = oldTot > 0 ? ((diff / oldTot) * 100).toFixed(1) : '0.0';
+                const diffSign = diff > 0 ? '+' : '';
+                sectionsHtml = `
+                    <div class="rounded-xl border border-[#c8b683] bg-white/75 p-3 space-y-1.5 text-[11px] text-slate-800">
+                        <div class="font-extrabold text-[#1b4332] text-[11px] uppercase tracking-wide border-b border-[#d8cfb0] pb-1">THÔNG TIN NHÂN SỰ</div>
+                        <p>Họ và tên: <b class="uppercase text-slate-950">${escHtml(staffName)}</b></p>
+                        <p>Mã nhân sự: <b class="font-mono text-[#1b4332]">${escHtml(staffCode)}</b></p>
+                        <p>Chức vụ: <b>${escHtml(roleLabel)}</b></p>
+                        <p>Ngày áp dụng điều chỉnh: <b>${escHtml(fmtVNDate(effRaw))}</b></p>
+                        <p>Số CCCD: <b>${escHtml(cccdText)}</b></p>
+                        <p>Email: <b>${escHtml(emailText)}</b></p>
+                        <p>Lý do điều chỉnh: <b>${escHtml(d.welfareReason || d.reason || 'Theo đánh giá năng lực và đóng góp')}</b></p>
+                    </div>
+                    <div class="rounded-xl border border-[#c8b683] bg-white/75 p-3 space-y-2 text-[10.5px] text-slate-800">
+                        <div class="font-extrabold text-[#1b4332] text-[11px] uppercase tracking-wide border-b border-[#d8cfb0] pb-1">NỘI DUNG ĐIỀU CHỈNH LƯƠNG &amp; PHỤ CẤP</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <div class="rounded-lg bg-slate-50/90 border border-slate-200 p-2 space-y-1">
+                                <p class="font-extrabold text-slate-700 text-[10px] uppercase">MỨC CŨ (Trước điều chỉnh)</p>
+                                <p>Lương cơ bản: <b class="font-mono">${formatVndDots(oldBase)} đ / tháng</b></p>
+                                <p>Phụ cấp: <b class="font-mono">${formatVndDots(oldAllow)} đ / tháng</b></p>
+                                <p class="pt-1 border-t border-slate-200">Tổng thu nhập cũ: <b class="font-mono">${formatVndDots(oldTot)} đ / tháng</b></p>
+                            </div>
+                            <div class="rounded-lg bg-[#e9f5ee]/80 border border-[#95c5a8] p-2 space-y-1">
+                                <p class="font-extrabold text-[#1b4332] text-[10px] uppercase">MỨC MỚI (Sau điều chỉnh)</p>
+                                <p>Lương cơ bản mới: <b class="font-mono text-[#1b4332]">${formatVndDots(newBase)} đ / tháng</b><br><span class="italic text-[9.5px] text-slate-600">(Bằng chữ: ${escHtml(readMoneyVND(newBase))})</span></p>
+                                <p>Phụ cấp mới: <b class="font-mono text-[#1b4332]">${formatVndDots(newAllow)} đ / tháng</b><br><span class="italic text-[9.5px] text-slate-600">(Bằng chữ: ${escHtml(readMoneyVND(newAllow))})</span></p>
+                                <p class="pt-1 border-t border-[#95c5a8]">Tổng thu nhập mới: <b class="font-mono text-[#1b4332]">${formatVndDots(newTot)} đ / tháng</b></p>
+                                <p>Mức thay đổi: <b class="font-mono ${diff >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${diffSign}${formatVndDots(diff)} đ / tháng (${diffSign}${pct}%)</b></p>
+                                <p>Hình thức thanh toán: <b>Chuyển khoản ngân hàng</b></p>
+                            </div>
+                        </div>
+                    </div>`;
+            } else {
+                titleLine2 = 'VỀ VIỆC KHEN THƯỞNG VÀ PHỤ CẤP NHÂN SỰ';
+                const bonusAmt = Number(d.bonusAmt ?? d.amount ?? d.amt ?? 0);
+                const extraAllow = Number(d.allowanceAmt ?? d.extraAllowance ?? 0);
+                const totBonus = bonusAmt + extraAllow;
+                sectionsHtml = `
+                    <div class="rounded-xl border border-[#c8b683] bg-white/75 p-3 space-y-1.5 text-[11px] text-slate-800">
+                        <div class="font-extrabold text-[#1b4332] text-[11px] uppercase tracking-wide border-b border-[#d8cfb0] pb-1">THÔNG TIN NHÂN SỰ ĐƯỢC KHEN THƯỞNG</div>
+                        <p>Họ và tên: <b class="uppercase text-slate-950">${escHtml(staffName)}</b></p>
+                        <p>Mã nhân sự: <b class="font-mono text-[#1b4332]">${escHtml(staffCode)}</b></p>
+                        <p>Chức vụ: <b>${escHtml(roleLabel)}</b></p>
+                        <p>Bộ phận: <b>Quản lý &amp; Vận hành Homestay</b></p>
+                        <p>Ngày ghi nhận: <b>${escHtml(fmtVNDate(effRaw))}</b></p>
+                        <p>Số CCCD: <b>${escHtml(cccdText)}</b></p>
+                        <p>Email: <b>${escHtml(emailText)}</b></p>
+                    </div>
+                    <div class="rounded-xl border border-[#c8b683] bg-white/75 p-3 space-y-1.5 text-[11px] text-slate-800">
+                        <div class="font-extrabold text-[#1b4332] text-[11px] uppercase tracking-wide border-b border-[#d8cfb0] pb-1">NỘI DUNG KHEN THƯỞNG &amp; PHỤ CẤP</div>
+                        <p>Lý do khen thưởng: <b>${escHtml(d.welfareReason || d.reason || d.text || 'Hoàn thành xuất sắc nhiệm vụ')}</b></p>
+                        <p>Hình thức: <b>${escHtml(d.bonusType || (extraAllow > 0 ? 'Thưởng hiệu quả công việc & Phụ cấp đặc thù' : 'Khen thưởng nhân sự'))}</b></p>
+                        <p>Tiền thưởng: <b class="font-mono text-[#1b4332]">${formatVndDots(bonusAmt)} đ</b><br><span class="italic text-[10px] text-slate-600">(Bằng chữ: ${escHtml(readMoneyVND(bonusAmt))})</span></p>
+                        ${extraAllow > 0 ? `<p>Phụ cấp đặc thù: <b class="font-mono text-[#1b4332]">${formatVndDots(extraAllow)} đ</b><br><span class="italic text-[10px] text-slate-600">(Bằng chữ: ${escHtml(readMoneyVND(extraAllow))})</span></p>` : ''}
+                        <p class="pt-1 border-t border-[#d8cfb0]">Tổng cộng nhận: <b class="font-mono text-rose-700 text-[12.5px]">${formatVndDots(totBonus)} đ</b><br><span class="italic text-[10px] text-slate-600">(Bằng chữ: ${escHtml(readMoneyVND(totBonus))})</span></p>
+                        <p>Hình thức thanh toán: <b>Chuyển khoản ngân hàng</b></p>
+                    </div>`;
+            }
+
+            const statusSubHtml = isPending
+                ? `<p class="text-[11px] font-extrabold text-[#8a6d3b] mt-1 tracking-wide">(BẢN NHÁP — CHỜ DUYỆT)</p>`
+                : (isRejected
+                    ? `<p class="text-[11px] font-extrabold text-rose-700 mt-1 tracking-wide">(ĐÃ TỪ CHỐI)</p>`
+                    : `<p class="text-[11px] font-extrabold text-emerald-700 mt-1 tracking-wide">(ĐÃ BAN HÀNH CHÍNH THỨC)</p>`);
+
+            const titleEl = document.getElementById('paymentReceiptTitle');
+            const subEl = document.getElementById('paymentReceiptSub');
+            if (titleEl) titleEl.innerText = `📜 QUYẾT ĐỊNH ${titleLine2.replace(/^VỀ VIỆC\s+/i, '')}`;
+            if (subEl) subEl.innerText = `Số: ${docNo} • Lưu ảnh để gửi nhân sự / lưu trữ`;
+
+            const apsNote = apList.length
+                ? apList.map((ap, i) => `Duyệt GĐ${i + 1}: ${ap.name || ap.email || 'Giám đốc'}${ap.atText ? ` (${ap.atText})` : ''}`).join(' • ')
+                : (d.approvedByName ? `Duyệt: ${d.approvedByName}` : 'Đang chờ Giám đốc duyệt');
+
+            body.innerHTML = `
+                <div class="rounded-2xl bg-[#fbf8ee] border-2 border-[#c8b683] p-2 shadow-md">
+                    <div class="rounded-xl border border-[#d8cfb0] p-3 sm:p-4 space-y-3 bg-[#fbf8ee]">
+                        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 border-b border-[#d8cfb0] pb-2.5">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                ${logoHtml}
+                                <div class="min-w-0 leading-snug">
+                                    <p class="font-black text-[13px] text-[#1b4332] uppercase tracking-tight">${escHtml(brand.name || "K'DASAR HOMESTAY")}</p>
+                                    <p class="text-[9.5px] text-slate-700">${escHtml(brand.address || 'Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng')}</p>
+                                    <p class="text-[9.5px] font-bold text-slate-800">Hotline: ${escHtml(brand.phone || '0367.079.249')}</p>
+                                </div>
+                            </div>
+                            <div class="text-left sm:text-center shrink-0 leading-snug">
+                                <p class="text-[9px] font-black text-slate-900 uppercase">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+                                <p class="text-[9px] font-bold text-slate-800">Độc lập - Tự do - Hạnh phúc</p>
+                                <p class="text-[8px] text-[#8a6d3b] tracking-widest leading-none my-0.5">— — —</p>
+                                <p class="text-[9.5px] font-bold text-[#1b4332]">Số: <span class="font-mono">${escHtml(docNo)}</span></p>
+                                <p class="text-[9px] italic text-slate-600">${escHtml(vnFormalDate)}</p>
+                            </div>
+                        </div>
+                        <div class="text-center py-0.5">
+                            <h3 class="text-[17px] sm:text-[19px] font-black text-[#1b4332] leading-tight tracking-wide uppercase">QUYẾT ĐỊNH</h3>
+                            <h4 class="text-[13px] sm:text-[15px] font-black text-[#1b4332] leading-snug tracking-wide uppercase">${escHtml(titleLine2)}</h4>
+                            ${statusSubHtml}
+                        </div>
+                        ${sectionsHtml}
+                        <div class="space-y-1.5">
+                            <div class="bg-[#e8e2cc]/80 border-l-4 border-[#1b4332] px-2.5 py-1 text-[10.5px] font-extrabold text-[#1b4332] uppercase tracking-wide rounded-r">QUÁ TRÌNH PHÊ DUYỆT</div>
+                            <div class="grid ${signCards.length >= 3 ? 'grid-cols-3' : (signCards.length === 2 ? 'grid-cols-2' : 'grid-cols-1')} gap-2 text-center">
+                                ${signCards.join('')}
+                            </div>
+                        </div>
+                        <div class="rounded-xl bg-[#f3ecd8] border border-[#d8cfb0] px-3 py-2 text-[10px] text-slate-800 leading-relaxed">
+                            <p class="font-extrabold text-[#1b4332] uppercase text-[9.5px] mb-0.5">📝 GHI CHÚ / TRẠNG THÁI</p>
+                            <p>Trạng thái: <b>${isPending ? 'Chờ duyệt' : (isRejected ? 'Đã từ chối' : 'Đã duyệt hoàn tất')}</b> • Người đề xuất: <b>${escHtml(reqByDisplay)}</b> • ${escHtml(apsNote)}</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-2 mt-2.5 no-print">
+                    <button type="button" onclick="savePaymentReceiptImage()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs">📸 Lưu ảnh Quyết định</button>
+                    <button type="button" onclick="window.print()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-2.5 rounded-xl font-extrabold text-xs">🖨️ In / Lưu PDF</button>
+                </div>`;
+            modal.classList.remove('hidden');
+        }
+        window.renderOfficialHrDecisionModal = renderOfficialHrDecisionModal;
+
         function openHrDecisionDocument(opId) {
             const d = (operationsList || []).find(x => x.id === opId);
             if (!d) return;
@@ -20306,43 +20483,15 @@
                 return;
             }
             if (d.decisionType === 'new_hire') {
-                const aps = Array.isArray(d.approvedByList) && d.approvedByList.length
-                    ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ')
-                    : (d.approvedByName || 'Ban Giám đốc');
-                openPaymentReceiptModal({
-                    voucherMode: 'income',
-                    title: 'QUYẾT ĐỊNH TIẾP NHẬN NHÂN SỰ MỚI',
-                    receiptNo: d.docCode || 'KQĐ/',
-                    category: 'Quyết định tuyển dụng',
-                    subjectName: `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
-                    periodText: `Ngày nhận việc: ${fmtVNDate(d.effectiveDate || '')}`,
-                    description: `Chức vụ: ${ROLE_LABELS[d.role] || d.role || 'Nhân sự'} • Lương CB: ${money(d.base || 0)}/tháng • Phụ cấp: ${money(d.allowance || 0)}/tháng • ${d.reason || ''}`,
-                    paidNow: Number(d.base || 0),
-                    amountLabel: 'Mức lương cơ bản:',
-                    note: `Người đề xuất: ${d.requestedByName || d.by || ''} • Duyệt: ${aps}`,
-                    staffName: d.approvedByName || 'Ban Giám đốc',
-                    createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
-                });
+                renderOfficialHrDecisionModal('new_hire', d, { isPending: false });
                 return;
             }
-            if (d.decisionType === 'salary_change') {
-                const aps = Array.isArray(d.approvedByList) && d.approvedByList.length
-                    ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ')
-                    : (d.approvedByName || '2 Giám đốc');
-                openPaymentReceiptModal({
-                    voucherMode: 'income',
-                    title: 'QUYẾT ĐỊNH ĐIỀU CHỈNH LƯƠNG & PHỤ CẤP',
-                    receiptNo: d.docCode || 'KQĐ/',
-                    category: 'Quyết định sửa đổi lương',
-                    subjectName: `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
-                    periodText: `Áp dụng từ ngày ${fmtVNDate(d.effectiveDate || '')}`,
-                    description: `Lương CB: ${money(d.oldBase || 0)} → ${money(d.newBase || 0)} • Phụ cấp: ${money(d.oldAllowance || 0)} → ${money(d.newAllowance || 0)} • ${d.reason || ''}`,
-                    paidNow: Number(d.newBase || 0),
-                    amountLabel: 'Mức lương CB mới:',
-                    note: `Cả 2 Giám đốc cùng duyệt: ${aps}`,
-                    staffName: d.approvedByName || '2 Giám đốc',
-                    createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
-                });
+            if (d.decisionType === 'salary_change' || d.decisionType === 'salary_raise') {
+                renderOfficialHrDecisionModal('salary_change', d, { isPending: false });
+                return;
+            }
+            if (d.decisionType === 'bonus') {
+                renderOfficialHrDecisionModal('bonus', d, { isPending: false });
                 return;
             }
             if (d.decisionType === 'manual_decision') {
