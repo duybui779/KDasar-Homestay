@@ -6510,6 +6510,22 @@
                 _khdDocsForKid.forEach(kd => {
                     if (kd.docCode) coCodesSet.push({ code: kd.docCode, type: 'khd', id: kd.id });
                 });
+                // Đồng bộ thêm hóa đơn KHD/ từ bảng invoicesList (đồng nhất với Quản lý chứng từ)
+                const _invDocsForKid = (typeof invoicesList !== 'undefined' && Array.isArray(invoicesList))
+                    ? invoicesList.filter(iv => {
+                        if (!iv) return false;
+                        if (iv.bkId && bkIds.has(iv.bkId)) return true;
+                        if (kid && iv.bookingKid && String(iv.bookingKid).toUpperCase() === kid) return true;
+                        if (iv.invCode && invCodesSet.has(String(iv.invCode).trim())) return true;
+                        if (iv.depReceiptCode && kblCodesSet.has(String(iv.depReceiptCode).trim())) return true;
+                        if (!iv.bkId && pGuestNorm && primary.checkIn && iv.checkIn === primary.checkIn && normGuest(iv.guest) === pGuestNorm) return true;
+                        return false;
+                    })
+                    : [];
+                _invDocsForKid.forEach(iv => {
+                    const ivCode = iv.invCode || '';
+                    if (ivCode) coCodesSet.push({ code: ivCode, type: 'khd', id: iv.id });
+                });
                 const coAttachments = _uniqueDocAttachments(coCodesSet);
 
                 // Compute displayed amounts
