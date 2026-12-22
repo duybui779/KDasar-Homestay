@@ -2920,21 +2920,24 @@
 
                     </div>
                     <div id="allKidStatusPills" class="flex flex-wrap gap-1.5"></div>
-                    <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[10px]"></div>
+                    <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-[10px]"></div>
                 </div>
                 <div class="flex-1 overflow-auto bg-slate-50 p-2 sm:p-3">
                     <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                        <table class="w-full text-[11px] text-left border-collapse min-w-[1020px]">
+                        <table class="w-full text-[11px] text-left border-collapse min-w-[1260px]">
                             <thead class="bg-slate-900 text-white text-[10px] uppercase tracking-wider sticky top-0 z-10">
                                 <tr>
+                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">STT</th>
                                     <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap">ID</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Tên Khách</th>
-                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">Ngày Đặt</th>
-                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">Nhận Phòng</th>
-                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">Trả Phòng</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Ngày Đặt</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Nhận Phòng</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Trả Phòng</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Tiền Cọc / Thu Trước</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[145px]">Trả Phòng (TT)</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Công Nợ</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[125px] bg-emerald-950/90">Thực Thu</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Tình Trạng</th>
                                     <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Hoàn Tất</th>
                                 </tr>
                             </thead>
@@ -6848,10 +6851,21 @@
 
             list.sort((a, b) => sortDir === 'desc' ? (b.kidSeq - a.kidSeq) : (a.kidSeq - b.kidSeq));
 
+            // Tính Thực thu theo từng ID đặt phòng:
+            // - OTA: tiền thực nhận đã về từ sàn (KPT công nợ / công nợ OTA đã thu) + tiền khách trả trực tiếp (nếu có)
+            // - Trực tiếp: tổng tiền đã thu (Cọc / Thu trước + Thu trả phòng + công nợ đã thu)
+            const calcActualReceived = (r) => {
+                const paidDebtFromKpt = (r.debtKpts || []).reduce((s, k) => s + Number(k.amt || 0), 0);
+                const paidDebtFromDocs = (r.debtDocs || []).filter(d => d.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
+                const debtGot = Math.max(paidDebtFromKpt, paidDebtFromDocs);
+                return Number(r.depositDisplayAmt || 0) + Number(r.checkoutPaidAmt || 0) + debtGot;
+            };
+
             // KPI strip
             const sumDep = list.reduce((s, r) => s + r.depositDisplayAmt, 0);
             const sumCo = list.reduce((s, r) => s + r.checkoutPaidAmt, 0);
             const sumDebtUnpaid = list.reduce((s, r) => s + (r.debtIsPaid ? 0 : (r.hasUnpaidDebt ? r.unpaidDebtAmt : (r.isOta ? r.effectiveDebtAmt : 0))), 0);
+            const sumActual = list.reduce((s, r) => s + calcActualReceived(r), 0);
             const kpiEl = document.getElementById('allKidKpiStrip');
             if (kpiEl) {
                 kpiEl.innerHTML = `
@@ -6859,6 +6873,7 @@
                     <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5"><span class="text-emerald-700 block">Cọc / Thu trước</span><b class="text-emerald-800">${money(sumDep)}</b></div>
                     <div class="bg-sky-50 border border-sky-200 rounded-xl px-2 py-1.5"><span class="text-sky-700 block">Thu trả phòng</span><b class="text-sky-800">${money(sumCo)}</b></div>
                     <div class="bg-rose-50 border border-rose-200 rounded-xl px-2 py-1.5"><span class="text-rose-700 block">Công nợ chưa thu</span><b class="text-rose-800">${money(sumDebtUnpaid)}</b></div>
+                    <div class="bg-teal-50 border-2 border-teal-400 rounded-xl px-2 py-1.5"><span class="text-teal-800 font-bold block">Tổng thực thu</span><b class="text-teal-900">${money(sumActual)}</b></div>
                     <div class="bg-indigo-50 border border-indigo-200 rounded-xl px-2 py-1.5"><span class="text-indigo-700 block">Hoàn tất</span><b class="text-emerald-700">${list.filter(x => x.isComplete).length}</b> / <b class="text-rose-700">${list.filter(x => !x.isComplete).length} chưa xong</b></div>
                 `;
             }
@@ -6873,7 +6888,7 @@
             }
             emptyEl?.classList.add('hidden');
 
-            tbody.innerHTML = list.map(r => {
+            tbody.innerHTML = list.map((r, idx) => {
                 const kidColor = r.isComplete ? 'text-emerald-700' : 'text-rose-700';
                 const rowBg = r.isComplete ? 'bg-emerald-50/25 hover:bg-emerald-50/60' : 'bg-white hover:bg-rose-50/40';
 
@@ -6919,12 +6934,33 @@
                     }
                 }
 
+                const actualAmt = calcActualReceived(r);
+                let actualHtml = `<div class="font-extrabold ${actualAmt > 0 ? 'text-teal-800' : 'text-slate-400'}">${money(actualAmt)}</div>`;
+                if (r.isOta) {
+                    actualHtml += r.debtIsPaid
+                        ? `<div class="text-[9px] font-bold text-emerald-700">Đã về tiền ${escHtml(r.source)}</div>`
+                        : (r.effectiveDebtAmt > 0 ? `<div class="text-[9px] text-amber-700">Chờ ${escHtml(r.source)}: ${money(r.effectiveDebtAmt)}</div>` : '');
+                } else {
+                    actualHtml += `<div class="text-[9px] text-slate-500">Tổng đã nhận</div>`;
+                }
+
+                const bStatuses = (r.bks || []).map(x => x.status);
+                let stayBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-extrabold text-[10px] whitespace-nowrap">Tiền cọc</span>`;
+                if (bStatuses.length && bStatuses.every(s => s === 'checked_out')) {
+                    stayBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 border border-slate-300 font-extrabold text-[10px] whitespace-nowrap">Đã trả</span>`;
+                } else if (bStatuses.some(s => s === 'checked_in')) {
+                    stayBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] whitespace-nowrap">Đang ở</span>`;
+                } else if (bStatuses.length && bStatuses.every(s => s === 'cancelled')) {
+                    stayBadge = `<span class="inline-block px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px] whitespace-nowrap">Đã hủy</span>`;
+                }
+
                 const statusBadge = r.isComplete
                     ? `<span class="inline-block px-2 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] whitespace-nowrap">Hoàn tất</span>`
                     : `<span class="inline-block px-2 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px] whitespace-nowrap">Chưa hoàn tất</span>`;
 
                 return `
                     <tr onclick="openAllBookingsKidDetail('${escHtml(r.key)}')" class="${rowBg} cursor-pointer transition align-top">
+                        <td class="px-2 py-2.5 text-center font-extrabold text-slate-500 whitespace-nowrap">${idx + 1}</td>
                         <td class="px-2.5 py-2.5 whitespace-nowrap">
                             <div class="font-mono font-extrabold text-[11px] ${kidColor}">${escHtml(r.kid)}</div>
                             <button type="button" onclick="event.stopPropagation(); openBookingInternalAuditModal('${escHtml(r.key)}')" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-amber-50 border border-slate-300 hover:border-amber-300 text-slate-700 hover:text-amber-900 font-bold text-[9px] leading-tight whitespace-nowrap">🔒 Truy vết nội bộ</button>
@@ -6943,6 +6979,8 @@
                         <td class="px-2.5 py-2.5">${depHtml}</td>
                         <td class="px-2.5 py-2.5">${coHtml}</td>
                         <td class="px-2.5 py-2.5">${debtHtml}</td>
+                        <td class="px-2.5 py-2.5 bg-teal-50/40">${actualHtml}</td>
+                        <td class="px-2.5 py-2.5 text-center">${stayBadge}</td>
                         <td class="px-2.5 py-2.5 text-center">${statusBadge}</td>
                     </tr>
                 `;
