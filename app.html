@@ -14267,35 +14267,51 @@
         function openPurchaseDetailModal(purchaseId) {
             const p = getUnifiedPurchaseRows().find(x => x.id === purchaseId);
             if (!p) return;
+            // Đồng bộ 1 nguồn duy nhất với Quản lý chứng từ (openArchiveDocument -> openPaymentReceiptModal)
+            const mvs = (typeof fnbMovementsList !== 'undefined' && Array.isArray(fnbMovementsList)) ? fnbMovementsList : [];
+            const mvMatch = (p.mvId ? mvs.find(m => m.id === p.mvId) : null)
+                || (p.docCode ? mvs.find(m => String(m.docCode || '').trim() === String(p.docCode).trim()) : null);
+            if (mvMatch && typeof openArchiveDocument === 'function') {
+                openArchiveDocument('KPN', mvMatch.id);
+                return;
+            }
             const fObj = fnbList.find(f => f.id === p.fnbId);
             const itemCode = p.itemCode || fObj?.itemCode || '---';
             const batchCode = p.batchCode || (itemCode !== '---' ? buildBatchCode(itemCode, p.purchaseDate) : '---');
-            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-indigo-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                ${buildUnifiedDocHeaderHtml(p.docCode || 'KPN/', fmtVNDate(p.purchaseDate || TODAY_STR), p.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false }), 'PHIẾU NHẬP KHO', 'text-indigo-800')}
-                <div class="bg-amber-50/60 p-2.5 rounded-xl border border-amber-200 space-y-1 text-[11px]">
-                    <p><b>Nhà cung cấp:</b> ${p.supplier || 'Chưa ghi nhận'}</p>
-                    ${p.supplierPhone ? `<p><b>SĐT NCC:</b> ${p.supplierPhone}</p>` : ''}
-                    ${p.supplierAddr ? `<p><b>Địa chỉ NCC:</b> ${p.supplierAddr}</p>` : ''}
-                </div>
-                <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1 text-[11px]">
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Ngày nhập:</span><b>${fmtVNDate(p.purchaseDate)}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Mã hàng (Hệ thống):</span><b class="font-mono text-indigo-900">${itemCode}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Phân bổ kế toán:</span><b class="text-emerald-800">${getInvAcctCodeLabel(p.acctCode || fObj?.acctCode || '')}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Số Lô:</span><b class="font-mono text-purple-800">${batchCode}</b></div>
-                    ${p.linkedDocCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Mã phiếu liên kết:</span><b class="font-mono text-indigo-800">${escHtml(p.linkedDocCode)}</b></div>` : ''}
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Hạn sử dụng:</span><b>${fmtVNDate(p.exp)}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Người nhập:</span><b>${p.by || 'Hệ thống'}</b></div>
-                    ${p.createdAtText ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Ngày giờ ghi:</span><b>${p.createdAtText}</b></div>` : ''}
-                </div>
-                <div class="border-t border-b py-2 space-y-1 text-[11px]">
-                    <p class="font-extrabold text-indigo-950 text-xs">${p.itemName}</p>
-                    <div class="flex justify-between"><span>Số lượng (${p.unit || fObj?.unit || 'Cái'}):</span><b>+${p.qtyBought} ${p.unit || fObj?.unit || ''}</b></div>
-                    <div class="flex justify-between"><span>Đơn giá nhập:</span><b>${money(p.unitCost)}</b></div>
-                    <div class="flex justify-between font-extrabold text-sm pt-1 border-t text-rose-700"><span>THÀNH TIỀN:</span><span>${money(p.totalCost)}</span></div>
-                </div>
-            </div>`;
-            setInvoiceAttachment(p.proofImg || '', `Ảnh chứng từ ${p.docCode || 'KPN'}`, `${p.itemName || ''} • ${fmtVNDate(p.purchaseDate)}`);
-            document.getElementById('invoiceModal').classList.remove('hidden');
+            const _acctCode = p.acctCode || fObj?.acctCode || '';
+            const _acctLabel = _acctCode ? (typeof getInvAcctCodeLabel === 'function' ? getInvAcctCodeLabel(_acctCode) : _acctCode) : 'HH05 — Đồ dùng tiện ích bán thêm';
+            const qtyNum = Number(p.qtyBought || 0);
+            const unitCostVal = Number(p.unitCost || fObj?.unitCost || 0);
+            const totalVal = Number(p.totalCost || (qtyNum * unitCostVal));
+            openPaymentReceiptModal({
+                voucherMode: 'stock_in',
+                title: 'PHIẾU NHẬP KHO',
+                receiptNo: p.docCode || 'KPN/---',
+                category: 'Nhập kho F&B',
+                acctCodeLabel: _acctLabel,
+                supplier: p.supplier || fObj?.supplier || 'Chưa ghi nhận',
+                warehouse: 'Kho Tổng Homestay',
+                recipient: 'Nội bộ Homestay',
+                department: 'Nhập kho F&B',
+                stockDetails: {
+                    itemCode,
+                    itemName: p.itemName || fObj?.name || 'Hàng hóa',
+                    unit: p.unit || fObj?.unit || 'Cái',
+                    qty: qtyNum,
+                    unitPrice: unitCostVal,
+                    totalCost: totalVal,
+                    expiryText: p.exp ? fmtVNDate(p.exp) : '-',
+                    qtyText: `${qtyNum} ${p.unit || fObj?.unit || ''}`.trim(),
+                    batchCode
+                },
+                description: p.note || `Nhập ${qtyNum} ${p.unit || ''} ${p.itemName || ''}`.trim(),
+                periodText: fmtVNDate(p.purchaseDate || TODAY_STR),
+                paidNow: totalVal,
+                hideAmount: totalVal <= 0,
+                note: '',
+                staffName: p.by || 'Hệ thống',
+                createdAtText: p.createdAtText || fmtVNDate(p.purchaseDate || TODAY_STR)
+            });
         }
 
         function renderNxtReportTable() {
@@ -14604,32 +14620,58 @@
             if (!lg) return;
             const isIn = lg.type === 'IN';
             const isRet = lg.type === 'RETURN';
-            const title = (isIn || isRet) ? `PHIẾU NHẬP KHO ${lg.docCode ? '(' + lg.docCode + ')' : ''}` : `PHIẾU XUẤT KHO ${lg.docCode ? '(' + lg.docCode + ')' : ''}`;
-            const borderCls = (isIn || isRet) ? 'border-emerald-700' : 'border-indigo-700';
-            const titleCls = (isIn || isRet) ? 'text-emerald-800' : 'text-indigo-800';
-
-            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 ${borderCls} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                ${buildUnifiedDocHeaderHtml(lg.docCode || (isIn || isRet ? 'KPN/' : 'KPX/'), fmtVNDate(lg.date || TODAY_STR), lg.time || new Date().toLocaleString('vi-VN', { hour12: false }), (isIn || isRet) ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO', titleCls)}
-                <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1 text-[11px]">
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Loại giao dịch:</span><b>${isIn ? '📥 Nhập kho' : (isRet ? '↩️ Nhập kho (Khách trả lại)' : '📤 Xuất kho bán khách')}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Tài khoản thực hiện:</span><b>${lg.staff || 'Nhân sự'}${lg.staffEmail ? ' (' + lg.staffEmail + ')' : ''}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Thời gian ghi nhận:</span><b>${lg.time || ''}</b></div>
-                    <div class="flex justify-between gap-2"><span class="text-slate-500">Phòng / Nguồn:</span><b>${lg.room || ''}${lg.guest ? ' — ' + lg.guest : ''}</b></div>
-                    ${lg.itemCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Mã hàng:</span><b class="font-mono">${lg.itemCode}</b></div>` : ''}
-                    ${lg.acctCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Phân bổ kế toán:</span><b class="text-emerald-800">${getInvAcctCodeLabel(lg.acctCode)}</b></div>` : ''}
-                    ${lg.approvedByName ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Người duyệt:</span><b>${lg.approvedByName}</b></div>` : ''}
-                    ${lg.batchCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Số Lô:</span><b class="font-mono text-purple-800">${lg.batchCode}</b></div>` : ''}
-                    ${lg.batchExp ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Hạn sử dụng:</span><b>${lg.batchExp}</b></div>` : ''}
-                </div>
-                <div class="border-t border-b py-2 space-y-1 text-[11px]">
-                    <p class="font-extrabold text-slate-900 text-xs">${lg.item}</p>
-                    <div class="flex justify-between"><span>Số lượng ${(isIn || isRet) ? 'nhập' : 'xuất'}:</span><b class="${(isIn || isRet) ? 'text-emerald-700' : 'text-indigo-700'}">${(isIn || isRet) ? '+' : '-'}${lg.qty} ${lg.unit || ''}</b></div>
-                    ${lg.total ? `<div class="flex justify-between"><span>Giá trị bán phòng:</span><b>${money(lg.total)}</b></div>` : ''}
-                    <p class="text-[11px] text-slate-600 pt-1 border-t border-dashed"><b>Nội dung:</b> ${lg.reason}</p>
-                </div>
-            </div>`;
-            setInvoiceAttachment(lg.proofImg || '', `Ảnh chứng từ ${lg.docCode || ''}`, `${lg.item || ''} • ${lg.time || ''}`);
-            document.getElementById('invoiceModal').classList.remove('hidden');
+            const isIncoming = isIn || isRet;
+            const tabKey = isIncoming ? 'KPN' : 'KPX';
+            // Đồng bộ 1 nguồn duy nhất với Quản lý chứng từ (openArchiveDocument -> openPaymentReceiptModal)
+            const mvs = (typeof fnbMovementsList !== 'undefined' && Array.isArray(fnbMovementsList)) ? fnbMovementsList : [];
+            const mvMatch = lg.docCode ? mvs.find(m => String(m.docCode || '').trim() === String(lg.docCode).trim()) : null;
+            if (mvMatch && typeof openArchiveDocument === 'function') {
+                openArchiveDocument(tabKey, mvMatch.id);
+                return;
+            }
+            const pMatch = (typeof fnbPurchasesList !== 'undefined' && Array.isArray(fnbPurchasesList) && lg.docCode)
+                ? fnbPurchasesList.find(p => String(p.docCode || '').trim() === String(lg.docCode).trim())
+                : null;
+            const fObj = (typeof fnbList !== 'undefined' && Array.isArray(fnbList))
+                ? fnbList.find(f => (lg.itemCode && f.itemCode === lg.itemCode) || (lg.item && f.name === lg.item))
+                : null;
+            const qtyNum = Number(lg.qty || 0);
+            const unitCostVal = Number(pMatch?.unitCost || fObj?.unitCost || 0);
+            const totalVal = Number(pMatch?.totalCost || (isIncoming ? qtyNum * unitCostVal : (lg.total || 0)));
+            const _acctCode = lg.acctCode || pMatch?.acctCode || fObj?.acctCode || '';
+            const _acctLabel = _acctCode ? (typeof getInvAcctCodeLabel === 'function' ? getInvAcctCodeLabel(_acctCode) : _acctCode) : (isIncoming ? 'HH05 — Đồ dùng tiện ích bán thêm' : 'Xuất kho F&B');
+            const _rawExp = pMatch?.exp || lg.batchExp || fObj?.exp || '';
+            const _sup = pMatch?.supplier || (String(lg.room || '').replace(/^NCC:\s*/i, '').trim()) || fObj?.supplier || 'Chưa ghi nhận';
+            openPaymentReceiptModal({
+                voucherMode: isIncoming ? 'stock_in' : 'stock_out',
+                title: isRet ? 'PHIẾU TRẢ HÀNG NHẬP LẠI KHO' : (isIn ? 'PHIẾU NHẬP KHO' : 'PHIẾU XUẤT KHO HÀNG HÓA'),
+                receiptNo: lg.docCode || `${tabKey}/#${String(lg.id || '').slice(-5).toUpperCase()}`,
+                category: isRet ? 'Nhập trả kho F&B' : (isIn ? 'Nhập kho F&B' : 'Xuất kho F&B'),
+                acctCodeLabel: _acctLabel,
+                supplier: _sup,
+                warehouse: 'Kho Tổng Homestay',
+                recipient: lg.room || 'Nội bộ Homestay',
+                department: isIncoming ? 'Nhập kho F&B' : 'Xuất kho F&B',
+                stockDetails: {
+                    itemCode: lg.itemCode || pMatch?.itemCode || fObj?.itemCode || '---',
+                    itemName: lg.item || pMatch?.itemName || fObj?.name || 'Hàng hóa',
+                    unit: lg.unit || pMatch?.unit || fObj?.unit || 'Cái',
+                    qty: qtyNum,
+                    unitPrice: unitCostVal,
+                    totalCost: totalVal,
+                    expiryText: _rawExp ? fmtVNDate(_rawExp) : '-',
+                    qtyText: `${qtyNum} ${lg.unit || ''}`.trim(),
+                    batchCode: lg.batchCode || pMatch?.batchCode || '---'
+                },
+                description: lg.reason || '',
+                periodText: fmtVNDate(lg.date || pMatch?.purchaseDate || TODAY_STR),
+                paidNow: totalVal,
+                hideAmount: totalVal <= 0,
+                note: '',
+                staffName: lg.staff || 'Nhân sự',
+                staffEmail: lg.staffEmail || '',
+                createdAtText: lg.time || fmtVNDate(lg.date || TODAY_STR)
+            });
         }
 
         async function approveAssetItem(id) {
@@ -21493,7 +21535,7 @@
                 </div>
                 <div class="text-center pt-1">
                     <h4 class="font-extrabold text-sm uppercase ${titleColorCls} leading-tight">${escHtml(titleText || 'PHIẾU')}</h4>
-                    <p class="text-[10px] text-slate-500 font-semibold mt-0.5">Ngày xuất: ${escHtml(safeD)}</p>
+                    <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${/nhập|trả hàng/i.test(String(titleText || '')) ? 'Ngày nhập' : 'Ngày xuất'}: ${escHtml(safeD)}</p>
                     ${extraBadgeHtml ? `<div class="mt-1">${extraBadgeHtml}</div>` : ''}
                 </div>`;
         }
