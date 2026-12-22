@@ -7047,9 +7047,15 @@
         let _activeKtdProofImg = '';
 
         function closeKtdInvoiceModal() {
+            const _closingBkId = _activeKtdContext?.meta?.bkId || '';
             document.getElementById('ktdInvoiceModal')?.classList.add('hidden');
             _activeKtdContext = null;
             _activeKtdProofImg = '';
+            _ktdCallbackInFlight = false;
+            if (_closingBkId) {
+                releaseSubmitLock('checkout_' + _closingBkId);
+                releaseSubmitLock('ktd_cb_' + _closingBkId);
+            }
         }
         window.closeKtdInvoiceModal = closeKtdInvoiceModal;
 
@@ -7070,6 +7076,18 @@
 
         async function saveKtdInvoiceRecord(meta) {
             if (!db) return null;
+            const _targetStatus = meta.status || 'draft';
+            if ((_targetStatus === 'paid' || _targetStatus === 'debt') && (meta.bkId || meta.bookingKid)) {
+                const _existingFinal = (operationsList || []).find(o =>
+                    o && o.kind === 'invoice_ktd'
+                    && (o.status === 'paid' || o.status === 'debt')
+                    && ((meta.bkId && o.bkId === meta.bkId) || (meta.bookingKid && o.bookingKid && o.bookingKid === meta.bookingKid))
+                );
+                if (_existingFinal) {
+                    toast(`⛔ Đơn này đã xuất hóa đơn ${_existingFinal.docCode || 'KHD/'} rồi — chặn xuất trùng!`);
+                    return _existingFinal;
+                }
+            }
             const nowObj = new Date();
             const ktdCode = meta.docCode || await allocateNextDocCode('KHD/');
             const docPayload = {
@@ -7118,9 +7136,36 @@
                 createdAtMs: nowObj.getTime()
             };
             const ref = await addDoc(pubCol('operations'), docPayload);
-            return { id: ref.id, docCode: ktdCode, ...docPayload };
+            const _savedKtd = { id: ref.id, docCode: ktdCode, ...docPayload };
+            if (Array.isArray(operationsList) && !operationsList.some(o => o && o.id === ref.id)) {
+                operationsList.unshift(_savedKtd);
+            }
+            return _savedKtd;
         }
         window.saveKtdInvoiceRecord = saveKtdInvoiceRecord;
+
+        function resolveOrderUnit(o) {
+            if (o && o.unit && String(o.unit).trim()) return String(o.unit).trim();
+            const list = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList : [];
+            if (o && o.fnbId) {
+                const hit = list.find(x => x && x.id === o.fnbId);
+                if (hit && hit.unit && String(hit.unit).trim()) return String(hit.unit).trim();
+            }
+            if (o && o.itemCode) {
+                const hit = list.find(x => x && String(x.itemCode || '').trim() === String(o.itemCode).trim());
+                if (hit && hit.unit && String(hit.unit).trim()) return String(hit.unit).trim();
+            }
+            const cleanName = String(o?.rawName || o?.name || '')
+                .replace(/^\[[^\]]+\]\s*/, '')
+                .replace(/\s*[×x]\s*\d+(?:[.,]\d+)?\s*$/i, '')
+                .trim().toLowerCase();
+            if (cleanName) {
+                const hit = list.find(x => x && String(x.name || '').trim().toLowerCase() === cleanName);
+                if (hit && hit.unit && String(hit.unit).trim()) return String(hit.unit).trim();
+            }
+            return 'Món';
+        }
+        window.resolveOrderUnit = resolveOrderUnit;
 
         function buildKtdLineItemsHtml(d) {
             const roomLine = Number(d.baseRoomCost || 0);
@@ -7187,7 +7232,7 @@
                             <div class="font-semibold">Dịch vụ phụ thu F&amp;B:</div>
                             <div class="text-[10px] text-slate-700">${escHtml(o.name || 'Dịch vụ')} × ${qty}</div>
                         </td>
-                        <td class="px-1.5 py-1.5 text-center text-slate-700">${escHtml(o.unit || 'Món')}</td>
+                        <td class="px-1.5 py-1.5 text-center text-slate-700">${escHtml(resolveOrderUnit(o))}</td>
                         <td class="px-1.5 py-1.5 text-center text-slate-700">${qty}</td>
                         <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(pr)}</td>
                         <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(pr * qty)}</td>
@@ -7380,38 +7425,100 @@
         }
         window.openKtdPaymentInvoiceModal = openKtdPaymentInvoiceModal;
 
+        let _ktdCallbackInFlight = false;
         async function _runKtdCallback(key) {
+            if (_ktdCallbackInFlight) {
+                toast('⏳ Đang xử lý hóa đơn & phiếu thu, vui lòng đợi — không bấm đúp!');
+                return;
+            }
             const cb = _activeKtdContext?.callbacks?.[key];
             if (typeof cb !== 'function') return;
-            const proof = _activeKtdProofImg || '';
-            await cb(proof);
+            const _lockId = 'ktd_cb_' + (_activeKtdContext?.meta?.bkId || _activeKtdContext?.meta?.id || 'global');
+            if (!tryAcquireSubmitLock(_lockId)) {
+                toast('⏳ Đang xử lý hóa đơn & phiếu thu, vui lòng đợi — không bấm đúp!');
+                return;
+            }
+            _ktdCallbackInFlight = true;
+            const _foot = document.getElementById('ktdModalFooter');
+            const _btns = _foot ? Array.from(_foot.querySelectorAll('button')) : [];
+            const _origLabels = _btns.map(b => b.innerHTML);
+            _btns.forEach(b => {
+                b.disabled = true;
+                b.classList.add('opacity-60', 'pointer-events-none');
+                if ((b.getAttribute('onclick') || '').includes(`'${key}'`)) {
+                    b.innerHTML = '⏳ Đang xử lý, vui lòng đợi...';
+                }
+            });
+            try {
+                const proof = _activeKtdProofImg || '';
+                await cb(proof);
+            } catch (err) {
+                console.error('_runKtdCallback error:', err);
+                toast('❌ Lỗi khi xử lý hóa đơn: ' + (err?.message || err));
+            } finally {
+                _ktdCallbackInFlight = false;
+                releaseSubmitLock(_lockId);
+                const _modalStillOpen = !document.getElementById('ktdInvoiceModal')?.classList.contains('hidden');
+                if (_modalStillOpen) {
+                    _btns.forEach((b, i) => {
+                        b.disabled = false;
+                        b.classList.remove('opacity-60', 'pointer-events-none');
+                        if (_origLabels[i] != null) b.innerHTML = _origLabels[i];
+                    });
+                }
+            }
         }
         window._runKtdCallback = _runKtdCallback;
 
         async function confirmDraftKblReceipt(kblId) {
-            const r = (operationsList || []).find(o => o.id === kblId && o.kind === 'receipt_kbl');
-            if (!r) { toast('⚠️ Không tìm thấy biên lai đặt cọc!'); return; }
-            if (r.status === 'paid' && r.linkedKptCode) { toast(`Biên lai ${r.docCode} đã xác nhận (${r.linkedKptCode}) rồi!`); return; }
-            const kptCode = await recordLedgerEntry(
-                'IN',
-                'Phiếu thu đặt cọc',
-                `Xác nhận nhận cọc biên lai ${r.docCode} — ${mask(r.guestName || '')} (${r.roomLabel || ''})`,
-                Number(r.amt || 0),
-                'booking',
-                r.bkId || '',
-                TODAY_STR,
-                { refReceiptCode: r.docCode, accountCode: r.accountCode || 'TM02', acctCode: r.receiptType === 'prepaid' ? 'DC02' : 'DC01', bookingKid: r.bookingKid || resolveBookingKidById(r.bkId) }
-            );
-            await updateDoc(pubDoc('operations', r.id), {
-                status: 'paid',
-                linkedKptCode: kptCode || '',
-                confirmedAtText: new Date().toLocaleString('vi-VN', { hour12: false })
-            });
-            r.status = 'paid';
-            r.linkedKptCode = kptCode || '';
-            toast(`✅ Đã xác nhận ${r.docCode} & xuất ${kptCode} (Phiếu thu đặt cọc)!`);
-            document.getElementById('invoiceModal')?.classList.add('hidden');
-            if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+            const _kblLockKey = 'confirm_kbl_' + (kblId || '');
+            if (!tryAcquireSubmitLock(_kblLockKey)) {
+                toast('⏳ Đang xác nhận biên lai đặt cọc, vui lòng đợi — không bấm đúp!');
+                return;
+            }
+            const _kblBtn = document.querySelector(`[onclick*="confirmDraftKblReceipt('${kblId}')"]`);
+            const _origBtnHtml = _kblBtn ? _kblBtn.innerHTML : '';
+            if (_kblBtn) {
+                _kblBtn.disabled = true;
+                _kblBtn.classList.add('opacity-60', 'pointer-events-none');
+                _kblBtn.innerHTML = '⏳ Đang xác nhận...';
+            }
+            try {
+                const r = (operationsList || []).find(o => o.id === kblId && o.kind === 'receipt_kbl');
+                if (!r) { toast('⚠️ Không tìm thấy biên lai đặt cọc!'); return; }
+                if (r.status === 'paid' && r.linkedKptCode) { toast(`Biên lai ${r.docCode} đã xác nhận (${r.linkedKptCode}) rồi!`); return; }
+                if (r.status === 'paid') { toast(`Biên lai ${r.docCode} đã xác nhận rồi!`); return; }
+                const kptCode = await recordLedgerEntry(
+                    'IN',
+                    'Phiếu thu đặt cọc',
+                    `Xác nhận nhận cọc biên lai ${r.docCode} — ${mask(r.guestName || '')} (${r.roomLabel || ''})`,
+                    Number(r.amt || 0),
+                    'booking',
+                    r.bkId || '',
+                    TODAY_STR,
+                    { refReceiptCode: r.docCode, accountCode: r.accountCode || 'TM02', acctCode: r.receiptType === 'prepaid' ? 'DC02' : 'DC01', bookingKid: r.bookingKid || resolveBookingKidById(r.bkId) }
+                );
+                await updateDoc(pubDoc('operations', r.id), {
+                    status: 'paid',
+                    linkedKptCode: kptCode || '',
+                    confirmedAtText: new Date().toLocaleString('vi-VN', { hour12: false })
+                });
+                r.status = 'paid';
+                r.linkedKptCode = kptCode || '';
+                toast(`✅ Đã xác nhận ${r.docCode} & xuất ${kptCode} (Phiếu thu đặt cọc)!`);
+                document.getElementById('invoiceModal')?.classList.add('hidden');
+                if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+            } catch (err) {
+                console.error('confirmDraftKblReceipt error:', err);
+                toast('❌ Lỗi xác nhận biên lai: ' + (err?.message || err));
+            } finally {
+                releaseSubmitLock(_kblLockKey);
+                if (_kblBtn) {
+                    _kblBtn.disabled = false;
+                    _kblBtn.classList.remove('opacity-60', 'pointer-events-none');
+                    _kblBtn.innerHTML = _origBtnHtml;
+                }
+            }
         }
         window.confirmDraftKblReceipt = confirmDraftKblReceipt;
 
@@ -10595,6 +10702,14 @@
                                 phone,
                                 roomLabel,
                                 source: src || 'Trực tiếp',
+                                checkIn: ci,
+                                checkOut: co,
+                                nights: nightsCnt,
+                                baseRoomCost: estRoomCost,
+                                roomCost: estRoomCost,
+                                dep,
+                                remain: estRemain,
+                                accountCode: depAccCode,
                                 amt: dep,
                                 qrContent: `Thu tien dat coc ${kblCode}`,
                                 linkedKptCode: kptCode || '',
@@ -11978,6 +12093,7 @@
             const ex = orders.find(o => o.fnbId === fnbId);
             if (ex) {
                 ex.qty += addQty;
+                if (!ex.unit && item.unit) ex.unit = item.unit;
                 if (!Array.isArray(ex.addedLogs)) ex.addedLogs = [];
                 ex.addedLogs.push({ qty: addQty, byName: _ordByName, byEmail: _ordByEmail, atText: _ordAtText });
                 ex.lastAddedByName = _ordByName;
@@ -11985,7 +12101,7 @@
             } else {
                 orders.push({
                     fnbId: item.id, itemCode: item.itemCode || '', acctCode: item.acctCode || '',
-                    name: item.name, price: item.price, qty: addQty,
+                    name: item.name, unit: item.unit || '', price: item.price, qty: addQty,
                     addedByName: _ordByName, addedByEmail: _ordByEmail, addedAtText: _ordAtText,
                     addedLogs: [{ qty: addQty, byName: _ordByName, byEmail: _ordByEmail, atText: _ordAtText }]
                 });
@@ -12480,9 +12596,12 @@
         }
 
         async function executeCheckoutTransaction(bk, payMode, collectorName, onDone, targetBkIds, coAccountCode = 'TM02') {
+            if (bk?.status === 'checked_out') {
+                toast('⛔ Đơn phòng này đã trả phòng & chốt hóa đơn rồi!');
+                return;
+            }
             const _coLockKey = 'checkout_' + (bk?.id || '');
             if (!tryAcquireSubmitLock(_coLockKey)) { toast('⏳ Đang xử lý trả phòng, vui lòng đợi...'); return; }
-            setTimeout(() => releaseSubmitLock(_coLockKey), 8000);
             const coBks = (Array.isArray(targetBkIds) && targetBkIds.length)
                 ? targetBkIds.map(id => bookingsList.find(x => x.id === id)).filter(Boolean)
                 : [bk];
@@ -12523,11 +12642,12 @@
                     fnbId: o.fnbId ?? '',
                     name: isGroupCo ? `[${rLbl}] ${o.name ?? ''}` : (o.name ?? ''),
                     rawName: o.name ?? '',
+                    unit: resolveOrderUnit(o),
                     roomLabel: rLbl,
                     price: Number(o.price || 0),
                     qty: Number(o.qty || 0)
                 }));
-                gOrders.forEach(go => cleanOrders.push({ fnbId: go.fnbId, name: go.name, price: go.price, qty: go.qty }));
+                gOrders.forEach(go => cleanOrders.push({ fnbId: go.fnbId, name: go.name, unit: go.unit || '', price: go.price, qty: go.qty }));
                 roomBreakdown.push({
                     roomLabel: rLbl,
                     nights: b.nights,
@@ -22488,13 +22608,15 @@
                     _kptRows.push(`<tr class="border-b border-slate-200">
                         <td class="px-1.5 py-1.5 text-center font-semibold">${_stt++}</td>
                         <td class="px-2 py-1.5"><div class="font-semibold text-slate-900">Dịch vụ phụ thu F&amp;B:</div><div class="text-[9.5px] text-slate-700">${escHtml(o.name || 'Dịch vụ')} × ${q}</div></td>
-                        <td class="px-1.5 py-1.5 text-center">${escHtml(o.unit || 'Món')}</td>
+                        <td class="px-1.5 py-1.5 text-center">${escHtml(resolveOrderUnit(o))}</td>
                         <td class="px-1.5 py-1.5 text-center">${q}</td>
                         <td class="px-1.5 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(p)}</td>
                         <td class="px-2 py-1.5 text-right font-mono font-bold whitespace-nowrap">${formatVndDots(p * q)}</td>
                     </tr>`);
                 });
-                const _balDue = _kptRows.length ? Math.max(0, subtotal - Number(data.disc || 0) - tot - Number(data.dep || 0) - Number(data.prepaid || 0)) : 0;
+                const _netSubtotal = Math.max(0, subtotal - Number(data.disc || 0));
+                const _cumPaid = Math.min(_netSubtotal > 0 ? _netSubtotal : (tot + Number(data.dep || 0) + Number(data.prepaid || 0) + Number(data.priorPaidAmt || 0)), tot + Number(data.dep || 0) + Number(data.prepaid || 0) + Number(data.priorPaidAmt || 0));
+                const _balDue = _kptRows.length ? Math.max(0, _netSubtotal - _cumPaid) : 0;
                 const _linkMeta = [
                     data.linkedKhdCode ? `Liên kết Hóa đơn: <b class="font-mono text-slate-800">${escHtml(data.linkedKhdCode)}</b>` : '',
                     data.bookingKid ? `Mã giao dịch: <b class="font-mono text-slate-800">${escHtml(data.bookingKid)}</b>` : '',
@@ -22550,7 +22672,7 @@
                                     <tbody class="bg-white">
                                         ${_kptRows.join('')}
                                         <tr class="border-b border-slate-200 bg-slate-50 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Tổng cộng tiền dịch vụ (Subtotal)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(subtotal)} đ</td></tr>
-                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Đã thanh toán (Amount Paid)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(tot)} đ</td></tr>
+                                        <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Đã thanh toán (Amount Paid)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(_cumPaid)} đ</td></tr>
                                         <tr class="border-b border-slate-200 font-bold text-slate-900"><td colspan="5" class="px-2 py-1.5">Số tiền còn lại cần thanh toán (Balance Due)</td><td class="px-2 py-1.5 text-right font-mono whitespace-nowrap">${formatVndDots(_balDue)} đ${_balDue === 0 ? ' (Đã thanh toán đủ)' : ''}</td></tr>
                                         <tr class="bg-white"><td colspan="6" class="px-2 py-1.5 italic text-slate-600 text-[9.5px]">Bằng chữ: ${escHtml(readMoneyVND(tot))}</td></tr>
                                     </tbody>
@@ -24888,8 +25010,15 @@ ${detailText}`,
                     ? r.orders
                     : (Array.isArray(linkedInv?.orders) && linkedInv.orders.length ? linkedInv.orders : (Array.isArray(linkedBk?.orders) ? linkedBk.orders : []));
                 const fnbVal = Number(r.fnbSum || linkedInv?.fnbSum || ordersVal.reduce((s, o) => s + Number(o.price || 0) * Number(o.qty || 0), 0));
-                const roomCostVal = Number(r.roomCost || linkedInv?.roomCost || 0);
-                const baseRoomCostVal = Number(r.baseRoomCost || linkedInv?.baseRoomCost || roomCostVal);
+                const _kblBkBill = (linkedBk && typeof calcBookingBilling === 'function') ? calcBookingBilling(linkedBk) : null;
+                const roomCostVal = Number(r.roomCost || linkedInv?.roomCost || _kblBkBill?.roomCost || 0);
+                const baseRoomCostVal = Number(r.baseRoomCost || linkedInv?.baseRoomCost || _kblBkBill?.baseRoomCost || roomCostVal);
+                const _kblDepVal = Number(r.dep || (r.receiptType === 'deposit' ? r.amt : 0) || linkedInv?.dep || _kblBkBill?.dep || 0);
+                const _kblPreVal = Number(r.prepaid || (r.receiptType === 'prepaid' ? r.amt : 0) || linkedInv?.prepaid || 0);
+                const _kblDiscVal = Number(r.disc || linkedInv?.disc || _kblBkBill?.disc || 0);
+                const _kblRemainVal = Number(r.remain || 0) > 0
+                    ? Number(r.remain || 0)
+                    : (roomCostVal > 0 ? Math.max(0, roomCostVal + fnbVal - _kblDiscVal - _kblDepVal - _kblPreVal) : 0);
                 openPaymentReceiptModal({
                     title: titleMap[r.receiptType] || 'BIÊN LAI THU TIỀN',
                     receiptNo: r.docCode || 'KBL/',
@@ -24912,10 +25041,10 @@ ${detailText}`,
                     lateCheckOutFee: Number(r.lateCheckOutFee || linkedInv?.lateCheckOutFee || 0),
                     lateCheckOutLabel: r.lateCheckOutLabel || linkedInv?.lateCheckOutLabel || '',
                     fnbSum: fnbVal,
-                    disc: Number(r.disc || linkedInv?.disc || 0),
-                    dep: Number(r.dep || linkedInv?.dep || 0),
-                    prepaid: Number(r.prepaid || linkedInv?.prepaid || 0),
-                    remain: Number(r.remain || 0),
+                    disc: _kblDiscVal,
+                    dep: _kblDepVal,
+                    prepaid: _kblPreVal,
+                    remain: _kblRemainVal,
                     paidNow: Number(r.amt || 0),
                     accountCode: r.accountCode || '',
                     orders: ordersVal,
@@ -24994,9 +25123,17 @@ ${detailText}`,
                     lateCheckOutFee: Number(linkedKhd?.lateCheckOutFee ?? _billObj?.lateCheckOutFee ?? 0),
                     lateCheckOutLabel: linkedKhd?.lateCheckOutLabel || _billObj?.lateCheckOutLabel || '',
                     orders: Array.isArray(linkedKhd?.orders) ? linkedKhd.orders : (Array.isArray(linkedBk?.orders) ? linkedBk.orders : []),
-                    disc: Number(linkedKhd?.disc || 0),
+                    disc: Number(linkedKhd?.disc || _billObj?.disc || 0),
                     dep: Number(linkedKhd?.dep || 0),
                     prepaid: Number(linkedKhd?.prepaid || 0),
+                    priorPaidAmt: (!linkedKhd && isIn && (l.refId || l.bookingKid))
+                        ? (ledgerList || []).filter(x =>
+                            x && x.id !== l.id && x.dir === 'IN'
+                            && ((l.refId && x.refId === l.refId) || (l.bookingKid && x.bookingKid === l.bookingKid))
+                            && (Number(x.createdAtMs || 0) < Number(l.createdAtMs || 0)
+                                || (Number(x.createdAtMs || 0) === Number(l.createdAtMs || 0) && String(x.docCode || '') < String(l.docCode || '')))
+                          ).reduce((s, x) => s + Number(x.amt || 0), 0)
+                        : 0,
                     category: l.cat || (isIn ? 'Thu nhập' : 'Chi phí'),
                     payeeName: _payeeGuess,
                     isRefundDeposit: !isIn && /trả cọc|hoàn trả cọc|hủy đặt phòng|trả lại cọc/i.test(String(l.cat || '') + ' ' + String(l.desc || '')),
