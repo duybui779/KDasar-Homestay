@@ -1104,6 +1104,7 @@
                     <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
                     <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
                     <button type="button" onclick="openDocTemplatesModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-xs">📄 Bộ biểu mẫu</button>
+                    <button type="button" id="btnRenumberKhd" onclick="openRenumberKhdTool()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] shadow-xs">🔢 Xóa trùng &amp; Đánh lại số KHD/</button>
                 </div>
                 <div id="docArchiveTabsBar" class="hidden"></div>
                 <div id="docArchiveAuditBar" class="hidden"></div>
@@ -13282,6 +13283,56 @@
         function openSavedInvoiceModal(invId) {
             const inv = invoicesList.find(i => i.id === invId || i.invCode === invId);
             if (!inv) return;
+            // Đồng bộ 100% hóa đơn KHD/ về chung 1 mẫu chuẩn ktdInvoiceModal (thay thế mẫu A5 2 liên cũ)
+            if (typeof openKtdPaymentInvoiceModal === 'function') {
+                const linkedBk = inv.bkId ? (bookingsList || []).find(b => b.id === inv.bkId) : null;
+                const linkedKpt = (ledgerList || []).find(l => l && l.type === 'IN' && (
+                    (l.refType === 'invoice' && l.refId === (inv.invCode || inv.id))
+                    || (inv.invCode && String(l.desc || '').includes(inv.invCode))
+                ));
+                const ci = inv.checkIn || linkedBk?.checkIn || '';
+                const co = inv.checkOut || linkedBk?.checkOut || '';
+                const nts = Number(inv.nights || (ci && co ? calcNights(ci, co) : 1) || 1);
+                const rc = Number(inv.roomCost || 0);
+                const tot = Number(inv.total || (rc + Number(inv.fnbSum || 0)));
+                const depVal = Number(inv.dep || 0);
+                const preVal = Number(inv.prepaid || 0);
+                const remVal = Math.max(0, tot - depVal - preVal);
+                openKtdPaymentInvoiceModal({
+                    docCode: inv.invCode || inv.id,
+                    status: (remVal <= 0 || inv.paid || linkedKpt) ? 'paid' : 'draft',
+                    bkId: inv.bkId || '',
+                    bookingKid: inv.bookingKid || (linkedBk && typeof getBookingKid === 'function' ? getBookingKid(linkedBk) : ''),
+                    guestName: inv.guest || linkedBk?.guest || '-',
+                    phone: inv.phone || linkedBk?.phone || '',
+                    roomLabel: inv.room || linkedBk?.roomId || '-',
+                    source: inv.source || linkedBk?.source || 'Trực tiếp',
+                    isOta: Boolean(inv.isOta || isOtaSource(inv.source || linkedBk?.source || '')),
+                    checkIn: ci,
+                    checkOut: co,
+                    nights: nts,
+                    unitPrice: nts > 0 ? Math.round(rc / nts) : rc,
+                    baseRoomCost: Number(inv.baseRoomCost || rc),
+                    roomCost: rc,
+                    earlyCheckInFee: Number(inv.earlyCheckInFee || 0),
+                    earlyCheckInLabel: inv.earlyCheckInLabel || '',
+                    lateCheckOutFee: Number(inv.lateCheckOutFee || 0),
+                    lateCheckOutLabel: inv.lateCheckOutLabel || '',
+                    orders: Array.isArray(inv.orders) ? inv.orders : [],
+                    fnbSum: Number(inv.fnbSum || 0),
+                    disc: Number(inv.disc || 0),
+                    dep: depVal,
+                    depReceiptCode: inv.depReceiptCode || linkedBk?.depositReceiptCode || '',
+                    prepaid: preVal,
+                    remain: remVal,
+                    amt: tot,
+                    linkedKptCode: linkedKpt?.docCode || '',
+                    accountCode: inv.accountCode || linkedKpt?.accountCode || 'TM02',
+                    staffName: inv.staffName || inv.by || 'Hệ thống',
+                    createdAtText: inv.createdAtText || (inv.date ? fmtVNDate(inv.date) : '')
+                });
+                return;
+            }
             const fnbLines = (inv.orders || []).map(o => `<div class="flex justify-between text-[10px] pl-2 text-slate-600"><span>• ${o.name} x${o.qty}</span><span>${money(o.price * o.qty)}</span></div>`).join('');
             const buildCopy = (title) => `<div class="border-2 border-slate-800 p-3 rounded-xl bg-white space-y-1.5">
                 <div class="flex items-center space-x-2 border-b pb-2">
@@ -24809,6 +24860,176 @@ ${detailText}`,
         window.openDocTplPreviewModal = openDocTplPreviewModal;
         window.closeDocTplPreviewModal = closeDocTplPreviewModal;
         window.printCurrentDocTemplate = printCurrentDocTemplate;
+
+        async function openRenumberKhdTool() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền xóa trùng và đánh lại số hóa đơn KHD/!');
+                return;
+            }
+            if (!db) {
+                toast('⚠️ Chưa kết nối Firebase Firestore!');
+                return;
+            }
+
+            const invDocs = (invoicesList || []).filter(i => i && i.id);
+            const ktdDocs = (operationsList || []).filter(o => o && o.id && o.kind === 'invoice_ktd');
+            const totalNow = invDocs.length + ktdDocs.length;
+            if (!totalNow) {
+                toast('ℹ️ Hiện chưa có hóa đơn KHD/ nào để đánh lại số.');
+                return;
+            }
+
+            const delRaw = prompt(
+                `QUẢN LÝ & ĐÁNH LẠI SỐ HÓA ĐƠN KHD/\n` +
+                `Hiện có ${totalNow} hóa đơn (${invDocs.length} từ check-out + ${ktdDocs.length} từ hóa đơn thanh toán).\n\n` +
+                `• Nhập các mã hóa đơn TRÙNG / THỪA muốn XÓA trước (cách nhau dấu phẩy), ví dụ: KHD/00002, KHD/00004\n` +
+                `• Hoặc ĐỂ TRỐNG nếu chỉ muốn giữ nguyên tất cả và đánh lại số liên tiếp 00001, 00002...\n\n` +
+                `Bấm Cancel để hủy.`,
+                ''
+            );
+            if (delRaw === null) return;
+
+            const delSet = new Set(
+                String(delRaw || '')
+                    .split(/[,\s;]+/)
+                    .map(s => s.trim().toUpperCase())
+                    .filter(Boolean)
+            );
+
+            const confirmWord = prompt(
+                `Xác nhận thực hiện:\n` +
+                (delSet.size ? `• XÓA ${delSet.size} mã: ${Array.from(delSet).join(', ')}\n` : `• Không xóa hóa đơn nào\n`) +
+                `• Đánh lại số toàn bộ hóa đơn KHD/ còn lại theo thứ tự thời gian từ KHD/00001\n` +
+                `• Cập nhật lại bộ đếm counters/doc_sequences.KHD\n\n` +
+                `Nhập đúng: XEP LAI KHD để xác nhận.`
+            );
+            if (String(confirmWord || '').trim().toUpperCase() !== 'XEP LAI KHD') {
+                toast('Đã hủy thao tác đánh lại số hóa đơn.');
+                return;
+            }
+
+            const btn = document.getElementById('btnRenumberKhd');
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+
+            try {
+                let deletedCnt = 0;
+                const keep = [];
+
+                // Collect both sources & delete requested duplicates
+                for (const inv of invDocs) {
+                    const codeUp = String(inv.invCode || '').trim().toUpperCase();
+                    if (codeUp && delSet.has(codeUp)) {
+                        await deleteDoc(pubDoc('invoices', inv.id));
+                        deletedCnt++;
+                    } else {
+                        keep.push({
+                            src: 'invoices',
+                            obj: inv,
+                            oldCode: String(inv.invCode || '').trim(),
+                            sortMs: Number(inv.createdAtMs || 0) || (inv.date ? new Date(inv.date).getTime() : 0)
+                        });
+                    }
+                }
+                for (const ktd of ktdDocs) {
+                    const codeUp = String(ktd.docCode || '').trim().toUpperCase();
+                    if (codeUp && delSet.has(codeUp)) {
+                        await deleteDoc(pubDoc('operations', ktd.id));
+                        deletedCnt++;
+                    } else {
+                        keep.push({
+                            src: 'operations',
+                            obj: ktd,
+                            oldCode: String(ktd.docCode || '').trim(),
+                            sortMs: Number(ktd.createdAtMs || 0) || (ktd.createdAt ? new Date(ktd.createdAt).getTime() : (ktd.date ? new Date(ktd.date).getTime() : 0))
+                        });
+                    }
+                }
+
+                // Sort strictly oldest -> newest
+                keep.sort((a, b) => (a.sortMs - b.sortMs) || a.oldCode.localeCompare(b.oldCode, undefined, { numeric: true }));
+
+                const codeMap = {};
+                let seq = 0;
+                for (const item of keep) {
+                    seq++;
+                    const newCode = `KHD/${String(seq).padStart(5, '0')}`;
+                    if (item.oldCode && item.oldCode !== newCode) {
+                        codeMap[item.oldCode] = newCode;
+                    }
+                    if (item.src === 'invoices') {
+                        if (item.obj.invCode !== newCode) {
+                            await updateDoc(pubDoc('invoices', item.obj.id), { invCode: newCode });
+                            item.obj.invCode = newCode;
+                        }
+                    } else {
+                        if (item.obj.docCode !== newCode) {
+                            await updateDoc(pubDoc('operations', item.obj.id), {
+                                docCode: newCode,
+                                qrContent: `Thanh Toan tien phong ${newCode}`
+                            });
+                            item.obj.docCode = newCode;
+                            item.obj.qrContent = `Thanh Toan tien phong ${newCode}`;
+                        }
+                    }
+                }
+
+                // Update references in ledger & operations (receipt_kbl)
+                const oldCodes = Object.keys(codeMap);
+                if (oldCodes.length) {
+                    const replaceRefs = (txt) => {
+                        let out = String(txt || '');
+                        for (const oc of oldCodes) {
+                            if (out.includes(oc)) out = out.split(oc).join(codeMap[oc]);
+                        }
+                        return out;
+                    };
+                    for (const l of (ledgerList || [])) {
+                        if (!l || !l.id) continue;
+                        const patch = {};
+                        if (l.refType === 'invoice' && l.refId && codeMap[l.refId]) patch.refId = codeMap[l.refId];
+                        if (l.linkedInvCode && codeMap[l.linkedInvCode]) patch.linkedInvCode = codeMap[l.linkedInvCode];
+                        if (l.linkedKhdCode && codeMap[l.linkedKhdCode]) patch.linkedKhdCode = codeMap[l.linkedKhdCode];
+                        const newDesc = replaceRefs(l.desc);
+                        if (l.desc && newDesc !== l.desc) patch.desc = newDesc;
+                        if (Object.keys(patch).length) {
+                            await updateDoc(pubDoc('ledger', l.id), patch);
+                            Object.assign(l, patch);
+                        }
+                    }
+                    for (const o of (operationsList || [])) {
+                        if (!o || !o.id || o.kind === 'invoice_ktd') continue;
+                        const patch = {};
+                        if (o.linkedInvCode && codeMap[o.linkedInvCode]) patch.linkedInvCode = codeMap[o.linkedInvCode];
+                        if (o.linkedKhdCode && codeMap[o.linkedKhdCode]) patch.linkedKhdCode = codeMap[o.linkedKhdCode];
+                        if (Object.keys(patch).length) {
+                            await updateDoc(pubDoc('operations', o.id), patch);
+                            Object.assign(o, patch);
+                        }
+                    }
+                }
+
+                // Reset Firestore counter to exact new sequential count
+                await setDoc(pubDoc('counters', 'doc_sequences'), { KHD: seq }, { merge: true });
+                if (window._allocatedDocSeqGuard) window._allocatedDocSeqGuard['KHD'] = seq;
+
+                // Refresh local arrays
+                if (delSet.size) {
+                    invoicesList = (invoicesList || []).filter(i => !delSet.has(String(i.invCode || '').trim().toUpperCase()));
+                    operationsList = (operationsList || []).filter(o => !(o && o.kind === 'invoice_ktd' && delSet.has(String(o.docCode || '').trim().toUpperCase())));
+                }
+                if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                if (typeof renderAllBookingsKidTable === 'function') renderAllBookingsKidTable();
+
+                toast(`✅ Đã xóa ${deletedCnt} mã thừa & đánh lại ${seq} hóa đơn từ KHD/00001 đến KHD/${String(seq).padStart(5, '0')}! Số tiếp theo: KHD/${String(seq + 1).padStart(5, '0')}.`);
+            } catch (e) {
+                console.error('openRenumberKhdTool error:', e);
+                toast('⚠️ Lỗi khi đánh lại số KHD/: ' + (e?.message || e));
+            } finally {
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+            }
+        }
+        window.openRenumberKhdTool = openRenumberKhdTool;
 
         function openDocArchiveModal(tabKey = 'all') {
             currentDocArchiveTab = tabKey || 'all';
