@@ -6427,11 +6427,20 @@
                 const debtIds = new Set(debtDocs.map(d => d.id));
                 const debtCodesSet = new Set(debtDocs.map(d => String(d.docCode || '').trim()).filter(Boolean));
 
-                // Gather linked ledger KPT entries (exact refs + legacy refReceiptCode/refDebtCode/desc match)
+                // Gather linked invoice codes (for checkout ledger entries recorded with refType='invoice')
+                const invCodesSet = new Set(
+                    (typeof invoicesList !== 'undefined' && Array.isArray(invoicesList) ? invoicesList : [])
+                        .filter(iv => iv && ((iv.bkId && bkIds.has(iv.bkId)) || (kid && iv.bookingKid && String(iv.bookingKid).toUpperCase() === kid)))
+                        .map(iv => String(iv.invCode || '').trim())
+                        .filter(Boolean)
+                );
+
+                // Gather linked ledger KPT entries (exact refs + invoice + legacy refReceiptCode/refDebtCode/desc match)
                 const kptDocs = allLed.filter(l => {
                     if (!l || l.type !== 'IN') return false;
                     if (l.refType === 'booking' && bkIds.has(l.refId)) return true;
                     if (l.refType === 'debt' && debtIds.has(l.refId)) return true;
+                    if (l.refType === 'invoice' && l.refId && invCodesSet.has(String(l.refId).trim())) return true;
                     if (kid && l.bookingKid && String(l.bookingKid).toUpperCase() === kid) return true;
                     if (l.docCode && kblLinkedKptCodes.has(String(l.docCode).trim())) return true;
                     if (l.refReceiptCode && kblCodesSet.has(String(l.refReceiptCode).trim())) return true;
@@ -6485,11 +6494,18 @@
                 for (const k of coKbls) coCodesSet.push({ code: k.docCode, type: 'kbl', id: k.id });
                 for (const l of coKpts) coCodesSet.push({ code: l.docCode, type: 'kpt', id: l.id });
                 const _khdDocsForKid = (typeof operationsList !== 'undefined' && Array.isArray(operationsList))
-                    ? operationsList.filter(o => o && o.kind === 'invoice_ktd' && (
-                        (o.bkId && bks.some(b => b.id === o.bkId))
-                        || (kid && o.bookingKid && o.bookingKid === kid)
-                        || (o.linkedKptCode && coKpts.some(l => l.docCode === o.linkedKptCode))
-                    ))
+                    ? operationsList.filter(o => {
+                        if (!o || o.kind !== 'invoice_ktd') return false;
+                        if (o.bkId && bkIds.has(o.bkId)) return true;
+                        if (kid && o.bookingKid && String(o.bookingKid).toUpperCase() === kid) return true;
+                        if (o.linkedKptCode && _kptCodesSet.has(String(o.linkedKptCode).trim())) return true;
+                        if (o.depReceiptCode && kblCodesSet.has(String(o.depReceiptCode).trim())) return true;
+                        if (o.linkedDebtCode && debtCodesSet.has(String(o.linkedDebtCode).trim())) return true;
+                        if (o.linkedInvCode && invCodesSet.has(String(o.linkedInvCode).trim())) return true;
+                        if (Array.isArray(o.prepaidReceiptCodes) && o.prepaidReceiptCodes.some(c => kblCodesSet.has(String(c || '').trim()))) return true;
+                        if (!o.bkId && pGuestNorm && primary.checkIn && o.checkIn === primary.checkIn && normGuest(o.guestName) === pGuestNorm) return true;
+                        return false;
+                    })
                     : [];
                 _khdDocsForKid.forEach(kd => {
                     if (kd.docCode) coCodesSet.push({ code: kd.docCode, type: 'khd', id: kd.id });
@@ -25131,6 +25147,7 @@ ${detailText}`,
                 const titleMap = {
                     deposit: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
                     prepaid: 'BIÊN LAI THU TIỀN PHÒNG (THU TRƯỚC)',
+                    checkin: 'BIÊN LAI THU TIỀN PHÒNG (NHẬN PHÒNG)',
                     checkout_ota: 'BIÊN LAI THU TIỀN TRẢ PHÒNG',
                     checkout: 'BIÊN LAI THU TIỀN TRẢ PHÒNG'
                 };
