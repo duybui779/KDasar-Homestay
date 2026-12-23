@@ -21649,8 +21649,30 @@
                 checkIn: meta.checkIn || '',
                 checkOut: meta.checkOut || '',
                 nights: Number(meta.nights || 0),
-                baseRoomCost: Number(meta.baseRoomCost || 0),
-                roomCost: Number(meta.roomCost || 0),
+                baseRoomCost: (() => {
+                    const explicit = Number(meta.baseRoomCost || meta.roomCost || 0);
+                    if (explicit > 0) return explicit;
+                    const key = meta.bkId || '';
+                    if (!key) return 0;
+                    const grp = (bookingsList || []).filter(b => b && b.status !== 'cancelled' && (b.id === key || b.groupBookingId === key));
+                    return grp.reduce((s, b) => {
+                        const unit = Number(b.customPrice || b.defaultPrice || getDefaultRoomUnitPrice(b.roomId, b.isFullHome));
+                        const n = (b.checkIn && b.checkOut) ? calcNights(b.checkIn, b.checkOut) : Math.max(1, Number(meta.nights || 1));
+                        return s + unit * n;
+                    }, 0);
+                })(),
+                roomCost: (() => {
+                    const explicit = Number(meta.roomCost || meta.baseRoomCost || 0);
+                    if (explicit > 0) return explicit;
+                    const key = meta.bkId || '';
+                    if (!key) return 0;
+                    const grp = (bookingsList || []).filter(b => b && b.status !== 'cancelled' && (b.id === key || b.groupBookingId === key));
+                    return grp.reduce((s, b) => {
+                        const unit = Number(b.customPrice || b.defaultPrice || getDefaultRoomUnitPrice(b.roomId, b.isFullHome));
+                        const n = (b.checkIn && b.checkOut) ? calcNights(b.checkIn, b.checkOut) : Math.max(1, Number(meta.nights || 1));
+                        return s + unit * n;
+                    }, 0);
+                })(),
                 earlyCheckInPct: Number(meta.earlyCheckInPct || 0),
                 earlyCheckInFee: Number(meta.earlyCheckInFee || 0),
                 earlyCheckInLabel: meta.earlyCheckInLabel || '',
@@ -25971,7 +25993,16 @@ ${detailText}`,
             if (tabKey === 'KBL') {
                 const r = (operationsList || []).find(o => o.id === rawId && o.kind === 'receipt_kbl');
                 if (!r) { toast('⚠️ Không tìm thấy biên lai thu tiền này!'); return; }
-                const linkedBk = r.bkId ? (bookingsList || []).find(b => b.id === r.bkId) : null;
+                const linkedBk = r.bkId ? (bookingsList || []).find(b => b.id === r.bkId || b.groupBookingId === r.bkId) : null;
+                const grpKey = linkedBk ? (linkedBk.groupBookingId || linkedBk.id) : (r.bkId || '');
+                const grpBks = grpKey
+                    ? (bookingsList || []).filter(b => b && b.status !== 'cancelled' && (b.id === grpKey || b.groupBookingId === grpKey))
+                    : [];
+                const linkedKhd = (operationsList || []).find(o => o && o.kind === 'invoice_ktd' && (
+                    (r.linkedInvCode && o.docCode === r.linkedInvCode)
+                    || (r.bkId && o.bkId === r.bkId)
+                    || (r.bookingKid && o.bookingKid && String(o.bookingKid).toUpperCase() === String(r.bookingKid).toUpperCase())
+                ));
                 const linkedInv = r.linkedInvCode
                     ? (invoicesList || []).find(iv => iv.invCode === r.linkedInvCode)
                     : (r.bkId ? (invoicesList || []).find(iv => iv.bkId === r.bkId) : null);
@@ -25982,17 +26013,25 @@ ${detailText}`,
                     checkout_ota: 'BIÊN LAI THU TIỀN TRẢ PHÒNG',
                     checkout: 'BIÊN LAI THU TIỀN TRẢ PHÒNG'
                 };
-                const srcVal = r.source || linkedInv?.source || linkedBk?.source || 'Trực tiếp';
+                const srcVal = r.source || linkedKhd?.source || linkedInv?.source || linkedBk?.source || 'Trực tiếp';
                 const isOtaRec = Boolean(r.isOta || r.receiptType === 'checkout_ota' || r.hideOtaDeductions || isOtaSource(srcVal));
-                const ciVal = r.checkIn || linkedInv?.checkIn || linkedBk?.checkIn || '';
-                const coVal = r.checkOut || linkedInv?.checkOut || linkedBk?.checkOut || '';
-                const nightsVal = Number(r.nights || linkedInv?.nights || (ciVal && coVal ? calcNights(ciVal, coVal) : 0) || 1);
+                const ciVal = r.checkIn || linkedKhd?.checkIn || linkedInv?.checkIn || linkedBk?.checkIn || '';
+                const coVal = r.checkOut || linkedKhd?.checkOut || linkedInv?.checkOut || linkedBk?.checkOut || '';
+                const nightsVal = Number(r.nights || linkedKhd?.nights || linkedInv?.nights || (ciVal && coVal ? calcNights(ciVal, coVal) : 0) || 1);
+                const grpOrders = grpBks.reduce((arr, b) => arr.concat(Array.isArray(b.orders) ? b.orders : []), []);
                 const ordersVal = (Array.isArray(r.orders) && r.orders.length)
                     ? r.orders
-                    : (Array.isArray(linkedInv?.orders) && linkedInv.orders.length ? linkedInv.orders : (Array.isArray(linkedBk?.orders) ? linkedBk.orders : []));
-                const fnbVal = Number(r.fnbSum || linkedInv?.fnbSum || ordersVal.reduce((s, o) => s + Number(o.price || 0) * Number(o.qty || 0), 0));
-                const roomCostVal = Number(r.roomCost || linkedInv?.roomCost || 0);
-                const baseRoomCostVal = Number(r.baseRoomCost || linkedInv?.baseRoomCost || roomCostVal);
+                    : (Array.isArray(linkedKhd?.orders) && linkedKhd.orders.length
+                        ? linkedKhd.orders
+                        : (Array.isArray(linkedInv?.orders) && linkedInv.orders.length ? linkedInv.orders : grpOrders));
+                const fnbVal = Number(r.fnbSum || linkedKhd?.fnbSum || linkedInv?.fnbSum || ordersVal.reduce((s, o) => s + Number(o.price || 0) * Number(o.qty || 0), 0));
+                const grpRoomCost = grpBks.reduce((s, b) => {
+                    const unit = Number(b.customPrice || b.defaultPrice || getDefaultRoomUnitPrice(b.roomId, b.isFullHome));
+                    const n = (b.checkIn && b.checkOut) ? calcNights(b.checkIn, b.checkOut) : nightsVal;
+                    return s + unit * n;
+                }, 0);
+                const roomCostVal = Number(r.roomCost || linkedKhd?.roomCost || linkedInv?.roomCost || grpRoomCost || 0);
+                const baseRoomCostVal = Number(r.baseRoomCost || linkedKhd?.baseRoomCost || linkedInv?.baseRoomCost || grpRoomCost || roomCostVal);
                 openPaymentReceiptModal({
                     title: titleMap[r.receiptType] || 'BIÊN LAI THU TIỀN',
                     receiptNo: r.docCode || 'KBL/',
@@ -26015,10 +26054,10 @@ ${detailText}`,
                     lateCheckOutFee: Number(r.lateCheckOutFee || linkedInv?.lateCheckOutFee || 0),
                     lateCheckOutLabel: r.lateCheckOutLabel || linkedInv?.lateCheckOutLabel || '',
                     fnbSum: fnbVal,
-                    disc: Number(r.disc || linkedInv?.disc || 0),
-                    dep: Number(r.dep || linkedInv?.dep || 0),
-                    prepaid: Number(r.prepaid || linkedInv?.prepaid || 0),
-                    remain: Number(r.remain || 0),
+                    disc: Number(r.disc || linkedKhd?.disc || linkedInv?.disc || grpBks.reduce((s, b) => s + Number(b.disc || 0), 0)),
+                    dep: Number(r.dep || (r.receiptType === 'deposit' ? r.amt : 0) || linkedKhd?.dep || linkedInv?.dep || grpBks.reduce((s, b) => s + Number(b.dep || 0), 0)),
+                    prepaid: Number(r.prepaid || linkedKhd?.prepaid || linkedInv?.prepaid || grpBks.reduce((s, b) => s + Number(b.prepaid || 0), 0)),
+                    remain: (Number(r.remain || 0) > 0) ? Number(r.remain) : (r.receiptType === 'deposit' ? Math.max(0, baseRoomCostVal - Number(r.dep || r.amt || 0) - Number(r.prepaid || 0) - Number(r.disc || 0)) : 0),
                     paidNow: Number(r.amt || 0),
                     accountCode: r.accountCode || '',
                     orders: ordersVal,
