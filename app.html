@@ -1105,6 +1105,7 @@
                     <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
                     <button type="button" onclick="openDocTemplatesModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-xs">📄 Bộ biểu mẫu</button>
                     <button type="button" id="btnRenumberKhd" onclick="openRenumberKhdTool()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] shadow-xs">🔢 Xóa trùng &amp; Đánh lại số KHD/</button>
+                    <button type="button" id="btnRenumberKpt" onclick="openRenumberKptTool()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] shadow-xs">🔢 Xóa trùng &amp; Đánh lại số KPT/</button>
                 </div>
                 <div id="docArchiveTabsBar" class="hidden"></div>
                 <div id="docArchiveAuditBar" class="hidden"></div>
@@ -7490,7 +7491,7 @@
                                 <p class="font-extrabold text-slate-900">Thủ quỹ / Người nhận</p>
                                 <p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p>
                                 <div class="h-10 flex items-center justify-center">
-                                    ${status === 'paid' ? `<span class="inline-block -rotate-6 border-2 border-rose-600 text-rose-600 font-black px-2 py-0.5 rounded text-[9px] tracking-wider bg-rose-50/70">ĐÃ THANH TOÁN<br>PAID</span>` : ''}
+                                    ${status === 'paid' && remain <= 0 ? `<span class="inline-block -rotate-6 border-2 border-rose-600 text-rose-600 font-black px-2 py-0.5 rounded text-[9px] tracking-wider uppercase opacity-90">ĐÃ THANH TOÁN<br><span class="text-[7.5px]">PAID</span></span>` : (remain > 0 ? `<span class="inline-block -rotate-6 border-2 border-amber-500 text-amber-700 font-black px-2 py-0.5 rounded text-[8.5px] tracking-wider uppercase opacity-90">CHƯA THU ĐỦ<br><span class="text-[7px]">CÒN ${formatVndDots(remain)}đ</span></span>` : '')}
                                 </div>
                             </div>
                         </div>
@@ -22279,7 +22280,7 @@
 
                         <div class="pt-1 space-y-1">
                             <div class="flex items-center justify-between gap-2 border-b border-slate-200 pb-1.5">
-                                <span class="font-black text-slate-900 text-[12px] uppercase">SỐ TIỀN THU:</span>
+                                <span class="font-black text-slate-900 text-[12px] uppercase">${_kptRows.length && tot !== subtotal ? 'SỐ TIỀN THU PHIẾU NÀY:' : 'SỐ TIỀN THU:'}</span>
                                 <span class="font-mono font-black text-emerald-600 text-[16px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
                             </div>
                             ${!_kptRows.length ? `<p class="italic text-[9.5px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>` : ''}
@@ -24899,6 +24900,127 @@ ${detailText}`,
         window.openDocTplPreviewModal = openDocTplPreviewModal;
         window.closeDocTplPreviewModal = closeDocTplPreviewModal;
         window.printCurrentDocTemplate = printCurrentDocTemplate;
+
+        async function openRenumberKptTool() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền xóa trùng và đánh lại số phiếu thu KPT/!');
+                return;
+            }
+            if (!db) {
+                toast('⚠️ Chưa kết nối Firebase Firestore!');
+                return;
+            }
+
+            const kptDocs = (ledgerList || []).filter(l => l && l.id && l.type === 'IN' && String(l.docCode || '').startsWith('KPT/'));
+            if (!kptDocs.length) {
+                toast('ℹ️ Hiện chưa có phiếu thu KPT/ nào để xử lý.');
+                return;
+            }
+
+            const delRaw = prompt(
+                `XÓA TRÙNG & ĐÁNH LẠI SỐ PHIẾU THU KPT/\n` +
+                `Hiện có ${kptDocs.length} phiếu thu KPT/ trong sổ cái (ledger).\n\n` +
+                `• Nhập các mã KPT/ TRÙNG / THỪA muốn XÓA (cách nhau dấu phẩy), ví dụ: KPT/00005, KPT/00006, KPT/00007\n` +
+                `• Hoặc ĐỂ TRỐNG nếu chỉ muốn đánh lại số liên tiếp 00001, 00002...\n\n` +
+                `Bấm Cancel để hủy.`,
+                ''
+            );
+            if (delRaw === null) return;
+
+            const delSet = new Set(
+                String(delRaw || '')
+                    .split(/[,\s;]+/)
+                    .map(s => s.trim().toUpperCase())
+                    .filter(Boolean)
+            );
+
+            const confirmWord = prompt(
+                `Xác nhận thực hiện:\n` +
+                (delSet.size ? `• XÓA ${delSet.size} phiếu thu: ${Array.from(delSet).join(', ')}\n` : `• Không xóa phiếu thu nào\n`) +
+                `• Đánh lại số toàn bộ KPT/ còn lại theo thứ tự thời gian từ KPT/00001\n` +
+                `• Đồng bộ lại linkedKptCode trong KBL/, KHD/, bảng ID và Báo cáo tài chính\n` +
+                `• Cập nhật lại bộ đếm counters/doc_sequences.KPT\n\n` +
+                `Nhập đúng: XEP LAI KPT để xác nhận.`
+            );
+            if (String(confirmWord || '').trim().toUpperCase() !== 'XEP LAI KPT') {
+                toast('Đã hủy thao tác xóa trùng & đánh lại số KPT/.');
+                return;
+            }
+
+            const btn = document.getElementById('btnRenumberKpt');
+            if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+
+            try {
+                let deletedCnt = 0;
+                const keep = [];
+                for (const l of kptDocs) {
+                    const codeUp = String(l.docCode || '').trim().toUpperCase();
+                    if (codeUp && delSet.has(codeUp)) {
+                        await deleteDoc(pubDoc('ledger', l.id));
+                        deletedCnt++;
+                    } else {
+                        keep.push({
+                            obj: l,
+                            oldCode: String(l.docCode || '').trim(),
+                            sortMs: Number(l.createdAtMs || 0) || (l.createdAt ? new Date(l.createdAt).getTime() : (l.date ? new Date(l.date).getTime() : 0))
+                        });
+                    }
+                }
+
+                keep.sort((a, b) => (a.sortMs - b.sortMs) || a.oldCode.localeCompare(b.oldCode, undefined, { numeric: true }));
+
+                const codeMap = {};
+                let seq = 0;
+                for (const item of keep) {
+                    seq++;
+                    const newCode = `KPT/${String(seq).padStart(5, '0')}`;
+                    if (item.oldCode && item.oldCode !== newCode) {
+                        codeMap[item.oldCode] = newCode;
+                    }
+                    if (item.obj.docCode !== newCode) {
+                        await updateDoc(pubDoc('ledger', item.obj.id), { docCode: newCode });
+                        item.obj.docCode = newCode;
+                    }
+                }
+
+                // Update linkedKptCode across operations (KBL/ & KHD/)
+                const oldCodes = Object.keys(codeMap);
+                if (oldCodes.length || delSet.size) {
+                    for (const o of (operationsList || [])) {
+                        if (!o || !o.id) continue;
+                        const lk = String(o.linkedKptCode || '').trim();
+                        if (!lk) continue;
+                        const lkUp = lk.toUpperCase();
+                        if (delSet.has(lkUp)) {
+                            await updateDoc(pubDoc('operations', o.id), { linkedKptCode: '' });
+                            o.linkedKptCode = '';
+                        } else if (codeMap[lk]) {
+                            await updateDoc(pubDoc('operations', o.id), { linkedKptCode: codeMap[lk] });
+                            o.linkedKptCode = codeMap[lk];
+                        }
+                    }
+                }
+
+                await setDoc(pubDoc('counters', 'doc_sequences'), { KPT: seq }, { merge: true });
+                if (window._allocatedDocSeqGuard) window._allocatedDocSeqGuard['KPT'] = seq;
+
+                if (delSet.size) {
+                    ledgerList = (ledgerList || []).filter(l => !(l && l.type === 'IN' && delSet.has(String(l.docCode || '').trim().toUpperCase())));
+                }
+                if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                if (typeof renderAllBookingsKidTable === 'function') renderAllBookingsKidTable();
+                if (typeof renderFinance === 'function') renderFinance();
+
+                toast(`✅ Đã xóa ${deletedCnt} phiếu thu trùng & đánh lại ${seq} phiếu từ KPT/00001 đến KPT/${String(seq).padStart(5, '0')}!`);
+            } catch (e) {
+                console.error('openRenumberKptTool error:', e);
+                toast('⚠️ Lỗi khi xóa trùng & đánh lại số KPT/: ' + (e?.message || e));
+            } finally {
+                if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+            }
+        }
+        window.openRenumberKptTool = openRenumberKptTool;
 
         async function openRenumberKhdTool() {
             const user = getCurrentStaffProfile();
