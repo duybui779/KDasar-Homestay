@@ -13815,6 +13815,11 @@
         function openLedgerItemDetailModal(txId) {
             const tx = ledgerList.find(x => x.id === txId);
             if (!tx) return;
+            // ĐỒNG BỘ 1 NGUỒN DUY NHẤT: Mở chung biểu mẫu chuẩn paymentReceiptModal với Kho chứng từ & Danh sách đặt phòng (KID)
+            if (typeof openArchiveDocument === 'function') {
+                openArchiveDocument(tx.type === 'IN' ? 'KPT' : 'KPC', tx.id);
+                return;
+            }
             const isIn = tx.type === 'IN';
             const linkedInv = tx.refId ? invoicesList.find(i => i.bookingId === tx.refId || i.id === tx.refId || i.invCode === tx.refId) : null;
             const linkedBk = tx.refId ? bookingsList.find(b => b.id === tx.refId) : null;
@@ -14458,6 +14463,14 @@
         function openPurchaseDetailModal(purchaseId) {
             const p = getUnifiedPurchaseRows().find(x => x.id === purchaseId);
             if (!p) return;
+            // ĐỒNG BỘ 1 NGUỒN DUY NHẤT: Phiếu nhập kho KPN/ mở chung mẫu paymentReceiptModal với Kho chứng từ
+            if (typeof openArchiveDocument === 'function' && Array.isArray(fnbMovementsList)) {
+                const mv = fnbMovementsList.find(x => x && (x.id === purchaseId || (p.docCode && x.docCode === p.docCode) || (p.fnbId && x.fnbId === p.fnbId && x.date === p.purchaseDate && Number(x.qty || 0) === Number(p.qty || 0) && x.type === 'IN')));
+                if (mv) {
+                    openArchiveDocument('KPN', mv.id);
+                    return;
+                }
+            }
             const fObj = fnbList.find(f => f.id === p.fnbId);
             const itemCode = p.itemCode || fObj?.itemCode || '---';
             const batchCode = p.batchCode || (itemCode !== '---' ? buildBatchCode(itemCode, p.purchaseDate) : '---');
@@ -14793,6 +14806,14 @@
         function openFnbLogDetailModal(logId) {
             const lg = fnbLogsList.find(x => x.id === logId);
             if (!lg) return;
+            // ĐỒNG BỘ 1 NGUỒN DUY NHẤT: Phiếu nhập/xuất kho KPN/KPX mở chung mẫu paymentReceiptModal với Kho chứng từ
+            if (typeof openArchiveDocument === 'function' && Array.isArray(fnbMovementsList)) {
+                const mv = fnbMovementsList.find(x => x && (x.id === logId || (lg.docCode && x.docCode === lg.docCode)));
+                if (mv) {
+                    openArchiveDocument(mv.type === 'OUT' ? 'KPX' : 'KPN', mv.id);
+                    return;
+                }
+            }
             const isIn = lg.type === 'IN';
             const isRet = lg.type === 'RETURN';
             const title = (isIn || isRet) ? `PHIẾU NHẬP KHO ${lg.docCode ? '(' + lg.docCode + ')' : ''}` : `PHIẾU XUẤT KHO ${lg.docCode ? '(' + lg.docCode + ')' : ''}`;
