@@ -3227,6 +3227,7 @@
                         </div>
 
                         <div id="monthlySquareGrid" class="grid grid-cols-7 gap-1"></div>
+                        <p class="text-[9px] text-slate-400 text-center pt-1 font-medium select-none">← Vuốt trái / phải trên lịch để chuyển tháng →</p>
                     </div>
                 </div>
 
@@ -9215,6 +9216,7 @@
         }
 
         function renderCalendarMatrix() {
+            if (typeof window.initCalendarSwipeGesture === 'function') window.initCalendarSwipeGesture();
             const ymStr = `${calViewYear}-${String(calViewMonth).padStart(2, '0')}`;
             const picker = document.getElementById('calMonthPicker');
             if (picker) picker.value = ymStr;
@@ -22728,6 +22730,104 @@
         window.showGlobalDocLock = showGlobalDocLock;
         window.hideGlobalDocLock = hideGlobalDocLock;
         window.withGlobalDocLock = withGlobalDocLock;
+
+        // === VUỐT NGANG ĐỂ CHUYỂN THÁNG TRÊN LỊCH PHÒNG (#monthlySquareGrid) ===
+        (function initCalendarSwipeGesture() {
+            let startX = 0, startY = 0, tracking = false, isHoriz = false, dx = 0;
+            let justSwipedUntil = 0;
+
+            function attach() {
+                const grid = document.getElementById('monthlySquareGrid');
+                if (!grid || grid.dataset.swipeBound === '1') return;
+                grid.dataset.swipeBound = '1';
+                grid.style.touchAction = 'pan-y';
+                grid.style.willChange = 'transform';
+
+                grid.addEventListener('touchstart', (e) => {
+                    if (!e.touches || e.touches.length !== 1) { tracking = false; return; }
+                    startX = e.touches[0].clientX;
+                    startY = e.touches[0].clientY;
+                    dx = 0;
+                    tracking = true;
+                    isHoriz = false;
+                    grid.style.transition = 'none';
+                }, { passive: true });
+
+                grid.addEventListener('touchmove', (e) => {
+                    if (!tracking || !e.touches || e.touches.length !== 1) return;
+                    const curX = e.touches[0].clientX;
+                    const curY = e.touches[0].clientY;
+                    const dX = curX - startX;
+                    const dY = curY - startY;
+                    if (!isHoriz) {
+                        if (Math.abs(dX) > 14 && Math.abs(dX) > Math.abs(dY) * 1.2) {
+                            isHoriz = true;
+                        } else if (Math.abs(dY) > 14) {
+                            tracking = false;
+                            grid.style.transform = '';
+                            return;
+                        }
+                    }
+                    if (isHoriz) {
+                        dx = dX;
+                        const clamped = Math.max(-72, Math.min(72, dX * 0.45));
+                        grid.style.transform = `translateX(${clamped}px)`;
+                        if (Math.abs(dX) > 20) grid.style.opacity = String(Math.max(0.55, 1 - Math.abs(dX) / 260));
+                    }
+                }, { passive: true });
+
+                const finish = () => {
+                    if (!tracking) return;
+                    tracking = false;
+                    const moved = dx;
+                    const wasHoriz = isHoriz;
+                    dx = 0;
+                    isHoriz = false;
+                    if (wasHoriz && Math.abs(moved) >= 48) {
+                        justSwipedUntil = Date.now() + 260;
+                        const dir = moved < 0 ? 1 : -1; // Vuốt trái -> tháng sau (+1), vuốt phải -> tháng trước (-1)
+                        grid.style.transition = 'transform 140ms ease-out, opacity 140ms ease-out';
+                        grid.style.transform = `translateX(${dir > 0 ? '-42px' : '42px'})`;
+                        grid.style.opacity = '0.25';
+                        setTimeout(() => {
+                            if (typeof changeCalMonth === 'function') changeCalMonth(dir);
+                            grid.style.transition = 'none';
+                            grid.style.transform = `translateX(${dir > 0 ? '36px' : '-36px'})`;
+                            grid.style.opacity = '0.35';
+                            requestAnimationFrame(() => {
+                                grid.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease-out';
+                                grid.style.transform = 'translateX(0)';
+                                grid.style.opacity = '1';
+                                setTimeout(() => { grid.style.transition = ''; }, 200);
+                            });
+                        }, 110);
+                    } else {
+                        grid.style.transition = 'transform 160ms ease-out, opacity 160ms ease-out';
+                        grid.style.transform = '';
+                        grid.style.opacity = '1';
+                        setTimeout(() => { grid.style.transition = ''; }, 180);
+                    }
+                };
+
+                grid.addEventListener('touchend', finish, { passive: true });
+                grid.addEventListener('touchcancel', finish, { passive: true });
+                // Ngăn mở nhầm chi tiết ngày ngay sau khi vừa vuốt chuyển tháng
+                grid.addEventListener('click', (e) => {
+                    if (Date.now() < justSwipedUntil) {
+                        e.stopPropagation();
+                        e.preventDefault();
+                    }
+                }, true);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', attach);
+            } else {
+                attach();
+            }
+            window.initCalendarSwipeGesture = attach;
+        })();
+
 
 
         async function saveKtdInvoiceImage() {
