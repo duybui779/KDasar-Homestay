@@ -10788,7 +10788,7 @@
                     const staffUser = getCurrentStaffProfile();
                     const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
                     openPaymentReceiptModal({
-                        voucherMode: 'deposit',
+                        voucherMode: 'prepaid',
                         title: 'BIÊN LAI THU TIỀN PHÒNG (THU TRƯỚC)',
                         receiptNo: previewKblNo,
                         accountCode: preAccCode,
@@ -10805,6 +10805,7 @@
                         fnbSum: billing.fnbSum,
                         disc: billing.disc,
                         dep: billing.dep,
+                        prevPrepaid: curPre,
                         prepaid: newPrepaid,
                         paidNow: addAmt,
                         remain: billing.remain,
@@ -10845,6 +10846,18 @@
                             phone: bk.phone || '',
                             roomLabel,
                             source: bk.source || 'Trực tiếp',
+                            checkIn: bk.checkIn || '',
+                            checkOut: bk.checkOut || '',
+                            nights: billing.nights,
+                            baseRoomCost: billing.baseRoomCost,
+                            roomCost: billing.roomCost,
+                            fnbSum: billing.fnbSum,
+                            disc: billing.disc,
+                            dep: billing.dep,
+                            prevPrepaid: curPre,
+                            prepaid: newPrepaid,
+                            remain: billing.remain,
+                            note: bk.note || '',
                             amt: addAmt,
                             qrContent: `Thu tien phong ${realKblCode}`,
                             linkedKptCode: kptCode || '',
@@ -11073,6 +11086,7 @@
                     const primaryCurPre = parseVndNumber(primaryCiBk.prepaid || 0);
                     const newPrepaidPrimary = primaryCurPre + addAmt;
                     let totBase = 0, totRoom = 0, totEarly = 0, totFnb = 0, totDisc = 0, totDep = 0, totOldPre = 0, totNights = 1;
+                    const ciRoomBreakdown = [];
                     selectedCiBks.forEach(gb => {
                         const gTemp = gb.id === bk.id ? { ...gb, ...patch } : { ...gb, status: 'checked_in' };
                         const gEarly = detectRealtimeEarlyCheckIn(gb);
@@ -11090,6 +11104,14 @@
                         totDep += Number(gBill.dep || 0);
                         totOldPre += Number(gBill.prepaid || 0);
                         totNights = gBill.nights || totNights;
+                        ciRoomBreakdown.push({
+                            roomLabel: gb.isFullHome ? configState.fullHomeName : getRoomDisplayName(gb.roomId, false),
+                            nights: gBill.nights || 1,
+                            unitPrice: Number(gBill.unitPrice || 0),
+                            baseRoomCost: Number(gBill.baseRoomCost || 0),
+                            roomCost: Number(gBill.roomCost || 0),
+                            orders: Array.isArray(gb.orders) ? gb.orders : []
+                        });
                     });
                     const totNewPre = totOldPre + addAmt;
                     const totRemain = Math.max(0, totRoom + totFnb - totDisc - totDep - totNewPre);
@@ -11101,7 +11123,7 @@
                     const shouldEmitKpt = (addAmt > 0);
 
                     openPaymentReceiptModal({
-                        voucherMode: shouldEmitKpt ? 'deposit' : 'booking',
+                        voucherMode: shouldEmitKpt ? 'checkin' : 'booking',
                         title: shouldEmitKpt ? (selectedCiBks.length > 1 ? `BIÊN LAI THU TIỀN NHẬN ${selectedCiBks.length} PHÒNG` : 'BIÊN LAI THU TIỀN NHẬN PHÒNG') : 'BIÊN LAI NHẬN PHÒNG',
                         receiptNo: previewKblNo,
                         accountCode: shouldEmitKpt ? ciAccCode : '',
@@ -11117,12 +11139,14 @@
                         nights: totNights,
                         baseRoomCost: totBase,
                         roomCost: totRoom,
+                        roomBreakdown: ciRoomBreakdown.length > 1 ? ciRoomBreakdown : null,
                         earlyCheckInPct: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.pct : 0) : 0,
                         earlyCheckInFee: totEarly,
                         earlyCheckInLabel: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.label : '') : 'Phụ thu check-in sớm (gộp đoàn)',
                         fnbSum: totFnb,
                         disc: totDisc,
                         dep: totDep,
+                        prevPrepaid: totOldPre,
                         prepaid: totNewPre,
                         paidNow: shouldEmitKpt ? addAmt : 0,
                         remain: totRemain,
@@ -11173,6 +11197,22 @@
                             phone: tempBk.phone || '',
                             roomLabel: activeRoomLabel,
                             source: tempBk.source || 'Trực tiếp',
+                            checkIn: tempBk.checkIn || '',
+                            checkOut: tempBk.checkOut || '',
+                            nights: totNights,
+                            baseRoomCost: totBase,
+                            roomCost: totRoom,
+                            roomBreakdown: ciRoomBreakdown.length > 1 ? ciRoomBreakdown : null,
+                            earlyCheckInPct: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.pct : 0) : 0,
+                            earlyCheckInFee: totEarly,
+                            earlyCheckInLabel: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.label : '') : 'Phụ thu check-in sớm (gộp đoàn)',
+                            fnbSum: totFnb,
+                            disc: totDisc,
+                            dep: totDep,
+                            prevPrepaid: totOldPre,
+                            prepaid: totNewPre,
+                            remain: totRemain,
+                            note: tempBk.note || '',
                             amt: shouldEmitKpt ? addAmt : 0,
                             qrContent: shouldEmitKpt ? `Thu tien phong ${realKblCode}` : '',
                             linkedKptCode: kptCode,
@@ -21490,6 +21530,7 @@
                 fnbSum: Number(meta.fnbSum || 0),
                 disc: Number(meta.disc || 0),
                 dep: Number(meta.dep || 0),
+                ...(meta.prevPrepaid !== undefined ? { prevPrepaid: Number(meta.prevPrepaid || 0) } : {}),
                 prepaid: Number(meta.prepaid || 0),
                 remain: Number(meta.remain || 0),
                 accountCode: meta.accountCode || '',
@@ -21523,9 +21564,9 @@
                     <div class="flex items-center gap-2 min-w-0">
                         ${logoHtml}
                         <div class="min-w-0 text-left">
-                            <p class="font-black text-xs text-emerald-900 uppercase leading-tight truncate">${escHtml(brand.name || "K'DASAR HOMESTAY")}</p>
-                            ${brand.address ? `<p class="text-[9.5px] text-slate-500 leading-tight truncate">${escHtml(brand.address)}</p>` : ''}
-                            ${brand.phone ? `<p class="text-[9.5px] text-slate-600 font-bold leading-tight">Hotline: ${escHtml(brand.phone)}</p>` : ''}
+                            <p class="font-black text-xs text-emerald-900 uppercase leading-snug break-words">${escHtml(brand.name || "K'DASAR HOMESTAY")}</p>
+                            ${brand.address ? `<p class="text-[9.5px] text-slate-500 leading-snug break-words">${escHtml(brand.address)}</p>` : ''}
+                            ${brand.phone ? `<p class="text-[9.5px] text-slate-600 font-bold leading-snug">Hotline: ${escHtml(brand.phone)}</p>` : ''}
                         </div>
                     </div>
                     <div class="text-right shrink-0 leading-tight">
@@ -21710,6 +21751,7 @@
                        </div>`
                     : '';
                 const isDepositReceipt = (data.voucherMode === 'deposit') || /đặt cọc|tiền cọc/i.test(String(data.title || ''));
+                const isCheckinOrPrepaidReceipt = (data.voucherMode === 'checkin' || data.voucherMode === 'prepaid');
                 const roomsWithOrders = (Array.isArray(data.roomBreakdown) && data.roomBreakdown.length > 1)
                     ? data.roomBreakdown.filter(rb => Array.isArray(rb.orders) && rb.orders.length > 0)
                     : [];
@@ -21771,31 +21813,66 @@
                         ${hasServiceCharges ? `<div class="flex justify-between px-1"><span class="text-slate-700 font-semibold">Dịch vụ / F&amp;B</span><span class="font-bold text-slate-900">${money(data.fnbSum || 0)}</span></div>${ordersInlineHtml}` : ''}
                         ${(data.disc || 0) > 0 ? `<div class="flex justify-between px-1"><span class="text-rose-600">Giảm Voucher</span><span class="font-bold text-rose-600">-${money(data.disc)}</span></div>` : ''}
                         ${isDepositReceipt ? `
-                        <div class="flex justify-between px-1 pt-0.5"><span class="text-emerald-700 font-extrabold">Tiền đặt cọc</span><span class="font-black text-emerald-700">${money(Number(data.dep || data.paidNow || 0))}</span></div>
+                        <div class="mt-1.5 p-3 rounded-xl bg-emerald-50/80 border border-emerald-300 space-y-1">
+                            <div class="flex justify-between items-center gap-2">
+                                <span class="font-extrabold text-emerald-950 text-[10.5px] uppercase">TIỀN ĐẶT CỌC THU LẦN NÀY</span>
+                                <span class="font-black text-lg text-emerald-700 whitespace-nowrap">${money(Number(data.paidNow || data.dep || 0))}</span>
+                            </div>
+                            ${Number(data.paidNow || data.dep || 0) > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(Number(data.paidNow || data.dep || 0))}</p>` : ''}
+                        </div>
                         ${(() => {
                             const _depAmt = Number(data.dep || data.paidNow || 0);
                             const _baseTotal = Number(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0)) + Number(data.earlyCheckInFee || 0) + Number(data.lateCheckOutFee || 0) - Number(data.disc || 0) - Number(data.prepaid || 0);
-                            const _remainCi = (Number(data.remain || 0) > 0) ? Number(data.remain) : Math.max(0, _baseTotal - _depAmt);
-                            return `<div class="mt-2 p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                            const _remainCi = (data.remain !== undefined && data.remain !== null) ? Math.max(0, Number(data.remain)) : Math.max(0, _baseTotal - _depAmt);
+                            return `<div class="mt-1.5 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 space-y-0.5">
                                 <div class="flex justify-between items-center gap-2">
                                     <span class="font-extrabold text-slate-900 text-[10.5px] uppercase">CÒN LẠI LÚC NHẬN PHÒNG</span>
-                                    <span class="font-black text-lg text-rose-700 whitespace-nowrap">${money(_remainCi)}</span>
+                                    <span class="font-black text-base ${_remainCi > 0 ? 'text-rose-700' : 'text-emerald-700'} whitespace-nowrap">${money(_remainCi)}</span>
                                 </div>
-                                ${_remainCi > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(_remainCi)}</p>` : ''}
+                                ${_remainCi > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(_remainCi)}</p>` : `<p class="text-[10px] font-semibold text-emerald-700">Đã thanh toán đủ tiền phòng</p>`}
                             </div>`;
                         })()}
-                        ` : `
-                        ${(data.dep || 0) > 0 ? `<div class="flex justify-between px-1"><span class="text-emerald-700 font-semibold">Tiền đặt cọc</span><span class="font-bold text-emerald-700">${money(data.dep)}</span></div>` : ''}
-                        ${(data.prepaid || 0) > 0 ? `<div class="flex justify-between px-1"><span class="text-sky-700 font-semibold">Đã thu trước</span><span class="font-bold text-sky-700">${money(data.prepaid)}</span></div>` : ''}
-                        <div class="mt-2 p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1">
-                            <div class="flex justify-between items-center gap-2">
-                                <span class="font-extrabold text-slate-900 text-[10.5px] uppercase">SỐ TIỀN THU LẦN NÀY / AMOUNT TO PAY</span>
-                                <span class="font-black text-lg text-emerald-700 whitespace-nowrap">${money(data.paidNow || 0)}</span>
+                        ` : (() => {
+                            const _paidNowVal = Number(data.paidNow || 0);
+                            const _depVal = Number(data.dep || 0);
+                            const _prevPreVal = (data.prevPrepaid !== undefined && data.prevPrepaid !== null)
+                                ? Math.max(0, Number(data.prevPrepaid || 0))
+                                : (isCheckinOrPrepaidReceipt ? Math.max(0, Number(data.prepaid || 0) - _paidNowVal) : Number(data.prepaid || 0));
+                            const _baseSum = Number(data.baseRoomCost !== undefined ? data.baseRoomCost : (data.roomCost || 0)) + Number(data.earlyCheckInFee || 0) + Number(data.lateCheckOutFee || 0) + (hasServiceCharges ? Number(data.fnbSum || 0) : 0) - Number(data.disc || 0);
+                            const _remainAfter = (data.remain !== undefined && data.remain !== null)
+                                ? Math.max(0, Number(data.remain))
+                                : Math.max(0, _baseSum - _depVal - _prevPreVal - _paidNowVal);
+                            const _payLabel = data.voucherMode === 'checkin'
+                                ? 'THANH TOÁN LẦN NÀY (NHẬN PHÒNG)'
+                                : (data.voucherMode === 'prepaid' ? 'SỐ TIỀN THU TRƯỚC LẦN NÀY' : 'SỐ TIỀN THU LẦN NÀY / AMOUNT TO PAY');
+                            return `
+                            ${_depVal > 0 ? `<div class="flex justify-between px-1"><span class="text-emerald-700 font-semibold">Đã đặt cọc trước</span><span class="font-bold text-emerald-700">−${money(_depVal)}</span></div>` : ''}
+                            ${_prevPreVal > 0 ? `<div class="flex justify-between px-1"><span class="text-sky-700 font-semibold">${isCheckinOrPrepaidReceipt ? 'Đã thu trước (các lần trước)' : 'Đã thu trước'}</span><span class="font-bold text-sky-700">−${money(_prevPreVal)}</span></div>` : ''}
+                            ${_paidNowVal > 0 ? `
+                            <div class="mt-2 p-3 rounded-xl bg-emerald-50/80 border border-emerald-300 space-y-1">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span class="font-extrabold text-emerald-950 text-[10.5px] uppercase">${_payLabel}</span>
+                                    <span class="font-black text-lg text-emerald-700 whitespace-nowrap">${money(_paidNowVal)}</span>
+                                </div>
+                                <p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(_paidNowVal)}</p>
                             </div>
-                            ${(data.paidNow || 0) > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(data.paidNow || 0)}</p>` : ''}
-                        </div>
-                        ${(data.remain || 0) > 0 ? `<div class="flex justify-between items-center px-1 pt-0.5"><span class="font-bold text-rose-700 text-[10.5px]">Còn phải thanh toán</span><span class="font-extrabold text-rose-700">${money(data.remain)}</span></div>` : ''}
-                        `}
+                            ${_remainAfter > 0 ? `
+                            <div class="mt-1.5 p-2.5 rounded-xl bg-amber-50/70 border border-amber-200 flex justify-between items-center gap-2">
+                                <span class="font-extrabold text-rose-800 text-[10.5px] uppercase">Còn lại chưa thanh toán</span>
+                                <span class="font-black text-sm text-rose-700 whitespace-nowrap">${money(_remainAfter)}</span>
+                            </div>` : `
+                            <div class="mt-1.5 px-3 py-2 rounded-xl bg-emerald-50/50 border border-emerald-200 flex justify-between items-center gap-2">
+                                <span class="font-bold text-emerald-900 text-[10.5px]">Còn lại tiền phòng sau đợt này</span>
+                                <span class="font-extrabold text-emerald-700 text-[11px] whitespace-nowrap">0đ (Đã đủ tiền phòng ✓)</span>
+                            </div>`}` : `
+                            <div class="mt-2 p-3 rounded-xl bg-amber-50/70 border border-amber-200 space-y-1">
+                                <div class="flex justify-between items-center gap-2">
+                                    <span class="font-extrabold text-slate-900 text-[10.5px] uppercase">CÒN LẠI CẦN THANH TOÁN</span>
+                                    <span class="font-black text-lg ${_remainAfter > 0 ? 'text-rose-700' : 'text-emerald-700'} whitespace-nowrap">${money(_remainAfter)}</span>
+                                </div>
+                                ${_remainAfter > 0 ? `<p class="text-[10px] italic text-slate-700">Bằng chữ: ${readMoneyVND(_remainAfter)}</p>` : `<p class="text-[10px] font-semibold text-emerald-700">Đã thanh toán đủ tiền phòng ✓</p>`}
+                            </div>`}`;
+                        })()}
                     </div>`}
                     ${noteHtml}
                 `;
@@ -22539,10 +22616,15 @@
             const curPadTop = parseFloat(window.getComputedStyle(targetEl).paddingTop || '0') || 0;
             if (curPadTop < 18) clone.style.paddingTop = '20px';
 
-            // Expand nested scrollable wrappers so tables/headers never clip
+            // Expand nested scrollable & truncated wrappers so tables/headers never clip in PNG
             clone.querySelectorAll('.overflow-x-auto, .overflow-y-auto').forEach(el => {
                 el.style.overflow = 'visible';
                 el.style.maxHeight = 'none';
+            });
+            clone.querySelectorAll('.truncate').forEach(el => {
+                el.classList.remove('truncate');
+                el.style.overflow = 'visible';
+                el.style.whiteSpace = 'normal';
             });
             // Remove interactive/no-print buttons inside captured sheet
             clone.querySelectorAll('.no-print, button[onclick*="save"], button[onclick*="print"], button[onclick*="close"]').forEach(b => b.remove());
@@ -25959,7 +26041,25 @@ ${detailText}`,
                 }, 0);
                 const roomCostVal = Number(r.roomCost || linkedKhd?.roomCost || linkedInv?.roomCost || grpRoomCost || 0);
                 const baseRoomCostVal = Number(r.baseRoomCost || linkedKhd?.baseRoomCost || linkedInv?.baseRoomCost || grpRoomCost || roomCostVal);
+                const _discVal = Number(r.disc || linkedKhd?.disc || linkedInv?.disc || grpBks.reduce((s, b) => s + Number(b.disc || 0), 0));
+                const _depVal = Number(r.dep || (r.receiptType === 'deposit' ? r.amt : 0) || linkedKhd?.dep || linkedInv?.dep || grpBks.reduce((s, b) => s + Number(b.dep || 0), 0));
+                const _totPreVal = Number(r.prepaid || linkedKhd?.prepaid || linkedInv?.prepaid || grpBks.reduce((s, b) => s + Number(b.prepaid || 0), 0));
+                const _amtVal = Number(r.amt || 0);
+                const _kblMode = r.receiptType === 'deposit'
+                    ? 'deposit'
+                    : (r.receiptType === 'checkin' ? (_amtVal > 0 ? 'checkin' : 'booking') : (r.receiptType === 'prepaid' ? 'prepaid' : 'booking'));
+                const _prevPreVal = r.prevPrepaid !== undefined
+                    ? Math.max(0, Number(r.prevPrepaid || 0))
+                    : ((_kblMode === 'checkin' || _kblMode === 'prepaid') ? Math.max(0, _totPreVal - _amtVal) : _totPreVal);
+                const _calcRem = (r.remain !== undefined && r.remain !== null && Number(r.remain) > 0)
+                    ? Number(r.remain)
+                    : (_kblMode === 'deposit'
+                        ? Math.max(0, baseRoomCostVal - _depVal - _discVal)
+                        : ((_kblMode === 'checkin' || _kblMode === 'prepaid')
+                            ? Math.max(0, roomCostVal - _discVal - _depVal - _prevPreVal - _amtVal)
+                            : 0));
                 openPaymentReceiptModal({
+                    voucherMode: _kblMode,
                     title: titleMap[r.receiptType] || 'BIÊN LAI THU TIỀN',
                     receiptNo: r.docCode || 'KBL/',
                     qrLabel: r.qrContent || `Thanh toan ${r.docCode || ''}`,
@@ -25981,11 +26081,12 @@ ${detailText}`,
                     lateCheckOutFee: Number(r.lateCheckOutFee || linkedInv?.lateCheckOutFee || 0),
                     lateCheckOutLabel: r.lateCheckOutLabel || linkedInv?.lateCheckOutLabel || '',
                     fnbSum: fnbVal,
-                    disc: Number(r.disc || linkedKhd?.disc || linkedInv?.disc || grpBks.reduce((s, b) => s + Number(b.disc || 0), 0)),
-                    dep: Number(r.dep || (r.receiptType === 'deposit' ? r.amt : 0) || linkedKhd?.dep || linkedInv?.dep || grpBks.reduce((s, b) => s + Number(b.dep || 0), 0)),
-                    prepaid: Number(r.prepaid || linkedKhd?.prepaid || linkedInv?.prepaid || grpBks.reduce((s, b) => s + Number(b.prepaid || 0), 0)),
-                    remain: (Number(r.remain || 0) > 0) ? Number(r.remain) : (r.receiptType === 'deposit' ? Math.max(0, baseRoomCostVal - Number(r.dep || r.amt || 0) - Number(r.prepaid || 0) - Number(r.disc || 0)) : 0),
-                    paidNow: Number(r.amt || 0),
+                    disc: _discVal,
+                    dep: _depVal,
+                    prevPrepaid: _prevPreVal,
+                    prepaid: _totPreVal,
+                    remain: _calcRem,
+                    paidNow: _amtVal,
                     accountCode: r.accountCode || '',
                     orders: ordersVal,
                     roomBreakdown: Array.isArray(r.roomBreakdown) ? r.roomBreakdown : (Array.isArray(linkedInv?.roomBreakdown) ? linkedInv.roomBreakdown : null),
