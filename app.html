@@ -17,6 +17,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2179,7 +2180,9 @@
                             <option value="asc">ID tăng dần (Cũ → Mới)</option>
                             <option value="desc">ID giảm dần (Mới → Cũ)</option>
                         </select>
-
+                        <button type="button" onclick="exportBookingsRevenueExcel('filtered')" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5 shrink-0 transition" title="Xuất file Excel (.xlsx) tổng hợp nguồn thu theo bộ lọc hiện tại">
+                            <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                        </button>
                     </div>
                     <div id="allKidStatusPills" class="flex flex-wrap gap-1.5"></div>
                     <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-[10px]"></div>
@@ -2510,11 +2513,16 @@
                             <button type="button" onclick="shiftLedgerMonth(1)" class="px-2 py-1 bg-slate-100 rounded-lg font-bold text-[10px]">Tháng sau &rsaquo;</button>
                         </div>
                     </div>
-                    <div class="flex justify-between items-center pt-1 border-t border-slate-100">
+                    <div class="flex flex-wrap justify-between items-center gap-1.5 pt-1 border-t border-slate-100">
                         <button type="button" id="btnLedgerAllMonths" onclick="toggleLedgerAllMonths()" class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg text-[10px] font-bold">Xem tất cả các tháng</button>
-                        <button type="button" onclick="toggleRevMask()" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1">
-                            <i class="fa-solid fa-eye"></i><span>Ẩn/Hiện số</span>
-                        </button>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="exportBookingsRevenueExcel('dash')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-2.5 py-1 rounded-lg text-[10px] font-extrabold flex items-center gap-1 shadow-xs transition">
+                                <i class="fa-solid fa-file-excel"></i><span>Xuất Excel nguồn thu</span>
+                            </button>
+                            <button type="button" onclick="toggleRevMask()" class="bg-slate-800 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1">
+                                <i class="fa-solid fa-eye"></i><span>Ẩn/Hiện số</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -6325,6 +6333,524 @@
             }).join('');
         }
         window.renderAllBookingsKidTable = renderAllBookingsKidTable;
+
+        async function _ensureXlsxLibraryLoaded() {
+            if (typeof window.XLSX !== 'undefined' && window.XLSX && window.XLSX.utils) return true;
+            return await new Promise((resolve) => {
+                const existing = document.querySelector('script[data-xlsx-loader="1"]');
+                if (existing) {
+                    setTimeout(() => resolve(typeof window.XLSX !== 'undefined'), 1500);
+                    return;
+                }
+                const sc = document.createElement('script');
+                sc.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+                sc.setAttribute('data-xlsx-loader', '1');
+                sc.onload = () => resolve(typeof window.XLSX !== 'undefined');
+                sc.onerror = () => resolve(false);
+                document.head.appendChild(sc);
+                setTimeout(() => resolve(typeof window.XLSX !== 'undefined'), 5000);
+            });
+        }
+
+        function _colIdxToExcelLetter(colIdx) {
+            let n = colIdx + 1;
+            let s = '';
+            while (n > 0) {
+                const rem = (n - 1) % 26;
+                s = String.fromCharCode(65 + rem) + s;
+                n = Math.floor((n - 1) / 26);
+            }
+            return s;
+        }
+
+        function _applySheetFormat(ws, headers, rowCount, numCols, headerRowIdx = 3) {
+            // Auto-size column widths cleanly based on cell lengths
+            const range = window.XLSX.utils.decode_range(ws['!ref'] || 'A1:A1');
+            const colWidths = [];
+            for (let c = range.s.c; c <= range.e.c; c++) {
+                let maxLen = String(headers[c] || '').length;
+                for (let r = headerRowIdx + 1; r <= range.e.r; r++) {
+                    const addr = window.XLSX.utils.encode_cell({ r, c });
+                    const cell = ws[addr];
+                    if (!cell) continue;
+                    const vLen = cell.t === 'n'
+                        ? Math.round(Number(cell.v || 0)).toLocaleString('vi-VN').length + 2
+                        : String(cell.v || '').length;
+                    if (vLen > maxLen) maxLen = vLen;
+                }
+                colWidths.push({ wch: Math.min(Math.max(maxLen + 3, 10), 42) });
+            }
+            ws['!cols'] = colWidths;
+
+            // Apply integer currency/number format #,##0 to numeric columns (including SUM row)
+            const numSet = new Set(numCols);
+            for (let r = headerRowIdx + 1; r <= headerRowIdx + rowCount + 1; r++) {
+                numSet.forEach(c => {
+                    const addr = window.XLSX.utils.encode_cell({ r, c });
+                    const cell = ws[addr];
+                    if (cell && (cell.t === 'n' || cell.f)) {
+                        cell.z = '#,##0';
+                    }
+                });
+            }
+
+            // Enable AutoFilter on header row
+            const lastColLetter = _colIdxToExcelLetter(headers.length - 1);
+            ws['!autofilter'] = { ref: `A${headerRowIdx + 1}:${lastColLetter}${headerRowIdx + 1 + rowCount}` };
+        }
+
+        async function exportBookingsRevenueExcel(mode = 'filtered') {
+            try {
+                const allRecs = _buildBookingKidRecords();
+                if (!allRecs.length) {
+                    toast('⚠️ Chưa có dữ liệu đặt phòng nào để xuất Excel!');
+                    return;
+                }
+
+                let list = allRecs.slice();
+                let scopeLabel = 'Tất cả các tháng';
+                let fileSuffix = 'TatCa';
+
+                if (mode === 'filtered') {
+                    const q = String(document.getElementById('allKidSearchInp')?.value || '').trim().toLowerCase();
+                    const ymFilter = document.getElementById('allKidMonthSel')?.value || 'all';
+                    const sortDir = document.getElementById('allKidSortSel')?.value || 'asc';
+
+                    if (ymFilter !== 'all') {
+                        list = list.filter(r => (r.checkIn && r.checkIn.startsWith(ymFilter)) || (r.checkOut && r.checkOut.startsWith(ymFilter)));
+                        scopeLabel = `Tháng ${ymFilter.slice(5, 7)}/${ymFilter.slice(0, 4)}`;
+                        fileSuffix = ymFilter;
+                    }
+                    if (_allKidStatusFilter !== 'all') {
+                        const fltNames = { done: 'Hoàn tất', pending: 'Chưa hoàn tất', ota: 'Đơn OTA', debt: 'Chưa thu công nợ' };
+                        list = list.filter(r => {
+                            if (_allKidStatusFilter === 'done') return r.isComplete;
+                            if (_allKidStatusFilter === 'pending') return !r.isComplete;
+                            if (_allKidStatusFilter === 'ota') return r.isOta;
+                            if (_allKidStatusFilter === 'debt') return (r.hasUnpaidDebt || (r.isOta && r.effectiveDebtAmt > 0 && !r.debtIsPaid));
+                            return true;
+                        });
+                        scopeLabel += ` • Lọc: ${fltNames[_allKidStatusFilter] || _allKidStatusFilter}`;
+                    }
+                    if (q) {
+                        list = list.filter(r => {
+                            const docCodes = [
+                                ...r.depAttachments.map(a => a.code),
+                                ...r.coAttachments.map(a => a.code),
+                                ...r.debtDocs.map(d => d.docCode || ''),
+                                ...r.debtKpts.map(k => k.docCode || '')
+                            ].join(' ');
+                            const hay = `${r.kid} ${r.guest} ${r.phone} ${r.roomLabel} ${r.source} ${r.otaCode} ${docCodes}`.toLowerCase();
+                            return hay.includes(q);
+                        });
+                        scopeLabel += ` • Từ khóa: "${q}"`;
+                    }
+                    list.sort((a, b) => sortDir === 'desc' ? (b.kidSeq - a.kidSeq) : (a.kidSeq - b.kidSeq));
+                } else if (mode === 'dash') {
+                    if (!ledgerShowAllMonths && ledgerFilterYM) {
+                        list = list.filter(r => (r.checkIn && r.checkIn.startsWith(ledgerFilterYM)) || (r.checkOut && r.checkOut.startsWith(ledgerFilterYM)));
+                        scopeLabel = `Kỳ ${fmtYMText(ledgerFilterYM)}`;
+                        fileSuffix = ledgerFilterYM;
+                    }
+                    list.sort((a, b) => a.kidSeq - b.kidSeq);
+                } else {
+                    list.sort((a, b) => a.kidSeq - b.kidSeq);
+                }
+
+                if (!list.length) {
+                    toast('⚠️ Không có đơn đặt phòng nào khớp kỳ/bộ lọc hiện tại để xuất Excel!');
+                    return;
+                }
+
+                toast('⏳ Đang tổng hợp dữ liệu & tạo file Excel (.xlsx)...');
+
+                const calcActualVal = (r) => {
+                    if (r.isOta) {
+                        const paidDebtFromKpt = (r.debtKpts || []).reduce((s, k) => s + Number(k.amt || 0), 0);
+                        const paidDebtFromDocs = (r.debtDocs || []).filter(d => d.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
+                        const otaAmt = r.debtIsPaid
+                            ? Math.max(paidDebtFromKpt, paidDebtFromDocs, Number(r.otaNetExpected || r.effectiveDebtAmt || 0))
+                            : Number(r.otaNetExpected || r.effectiveDebtAmt || 0);
+                        const svcFee = Math.max(Number(r.fnbRaw || 0), Number(r.checkoutPaidAmt || 0));
+                        return otaAmt + svcFee + Number(r.depositDisplayAmt || 0);
+                    }
+                    const paidDebtFromKpt = (r.debtKpts || []).reduce((s, k) => s + Number(k.amt || 0), 0);
+                    const paidDebtFromDocs = (r.debtDocs || []).filter(d => d.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
+                    const debtGot = Math.max(paidDebtFromKpt, paidDebtFromDocs);
+                    return Number(r.depositDisplayAmt || 0) + Number(r.checkoutPaidAmt || 0) + debtGot;
+                };
+
+                const stayStatusLabel = (st) => st === 'checked_out' ? 'Đã trả phòng' : (st === 'checked_in' ? 'Đang ở' : 'Đặt trước');
+
+                // ===== SHEET 1: TỔNG HỢP NGUỒN THU (ĐẦY ĐỦ DỮ LIỆU TỪ DANH SÁCH ĐẶT PHÒNG) =====
+                const headers1 = [
+                    'STT',
+                    'Số ID (KID)',
+                    'Tên Khách',
+                    'SĐT',
+                    'Phòng',
+                    'Số phòng',
+                    'Nguồn đặt',
+                    'Phân loại',
+                    'Ngày đặt',
+                    'Ngày nhận phòng',
+                    'Ngày trả phòng',
+                    'Số đêm',
+                    'Giá niêm yết gốc (VNĐ)',
+                    'Số tiền đàm phán (VNĐ)',
+                    'Phụ thu CI/CO (VNĐ)',
+                    'Dịch vụ / F&B (VNĐ)',
+                    'Giảm giá / Voucher (VNĐ)',
+                    'Mã OTA',
+                    'Giá thu OTA (VNĐ)',
+                    'Giảm giá OTA (VNĐ)',
+                    'Hoa hồng OTA (VNĐ)',
+                    'Thuế OTA (VNĐ)',
+                    'Thuế khấu lưu OTA (VNĐ)',
+                    'Tổng thuế (VNĐ)',
+                    'Thực nhận OTA Net (VNĐ)',
+                    'Số công nợ OTA / Khách (VNĐ)',
+                    'Công nợ chưa thu (VNĐ)',
+                    'Trạng thái công nợ',
+                    'Tiền cọc / Thu trước (VNĐ)',
+                    'Thu trả phòng tại quầy (VNĐ)',
+                    'Công nợ đã thu về (VNĐ)',
+                    'Tổng thực thu (VNĐ)',
+                    'Chứng từ Cọc / Thu trước',
+                    'Chứng từ Trả phòng (KHD/KBL/KPT)',
+                    'Chứng từ Công nợ (KCN/KPT)',
+                    'Tình trạng lưu trú',
+                    'Hoàn tất',
+                    'Ghi chú'
+                ];
+
+                const rows1 = [];
+                const sourceSummaryMap = new Map();
+                const roomDetailRows = [];
+
+                list.forEach((r, idx) => {
+                    const bks = Array.isArray(r.bks) ? r.bks : (r.primary ? [r.primary] : []);
+                    let defaultRoomTotal = 0;
+                    let surchargeTotal = 0;
+                    const otaCodes = new Set();
+                    const notesSet = new Set();
+
+                    bks.forEach(b => {
+                        const bNights = calcNights(b.checkIn, b.checkOut);
+                        const bDefUnit = Number(b.defaultPrice || getDefaultRoomUnitPrice(b.roomId, b.isFullHome));
+                        const bNegUnit = Number(b.customPrice || b.defaultPrice || getDefaultRoomUnitPrice(b.roomId, b.isFullHome));
+                        const bNegTotal = bNegUnit * bNights;
+                        const bSur = (typeof calcBookingSurcharges === 'function') ? calcBookingSurcharges(b) : { roomSurchargeTotal: 0 };
+                        const bSurAmt = Number(bSur?.roomSurchargeTotal || 0);
+                        const bFnb = Array.isArray(b.orders) ? b.orders.reduce((s, o) => s + Number(o.price || 0) * Number(o.qty || 1), 0) : 0;
+                        const bIsOta = _isBookingOtaSource(b);
+                        const bOtaTax = Number(b.otaTax || 0);
+                        const bOtaWht = Number(b.otaWithholdingTax || 0);
+                        const bOtaDisc = Number(b.otaDiscount || 0);
+                        const bOtaComm = Number(b.otaCommission || 0);
+
+                        defaultRoomTotal += bDefUnit * bNights;
+                        surchargeTotal += bSurAmt;
+                        if (b.otaCode && String(b.otaCode).trim()) otaCodes.add(String(b.otaCode).trim());
+                        if (b.note && String(b.note).trim()) notesSet.add(String(b.note).trim());
+
+                        roomDetailRows.push([
+                            r.kid,
+                            r.guest || '',
+                            b.roomId === 'FULL' ? (configState.fullHomeName || 'Nguyên căn') : getRoomDisplayName(b.roomId, false),
+                            b.source || r.source || 'Trực tiếp',
+                            b.otaCode || '',
+                            b.checkIn ? fmtVNDate(b.checkIn) : '',
+                            b.checkOut ? fmtVNDate(b.checkOut) : '',
+                            bNights,
+                            bDefUnit,
+                            bNegUnit,
+                            bNegTotal,
+                            bSurAmt,
+                            bFnb,
+                            bIsOta ? bNegTotal : 0,
+                            bOtaDisc,
+                            bOtaComm,
+                            bOtaTax,
+                            bOtaWht,
+                            bOtaTax + bOtaWht,
+                            stayStatusLabel(b.status),
+                            b.note || ''
+                        ]);
+                    });
+
+                    const otaCodeStr = Array.from(otaCodes).join(', ') || (r.otaCode || '');
+                    const otaGrossVal = r.isOta ? Number(r.baseRoomCost || 0) : 0;
+                    const otaTaxTotal = Number(r.otaTax || 0) + Number(r.otaWithholdingTax || 0);
+                    const paidDebtFromKpt = (r.debtKpts || []).reduce((s, k) => s + Number(k.amt || 0), 0);
+                    const paidDebtFromDocs = (r.debtDocs || []).filter(d => d.paid).reduce((s, d) => s + Number(d.amt || 0), 0);
+                    const debtPaidGot = Math.max(paidDebtFromKpt, paidDebtFromDocs);
+                    const debtTotalAmt = Number(r.effectiveDebtAmt || 0);
+                    const debtUnpaid = r.debtIsPaid ? 0 : (r.hasUnpaidDebt ? Number(r.unpaidDebtAmt || 0) : (r.isOta ? debtTotalAmt : 0));
+                    const debtStatusTxt = debtTotalAmt <= 0 ? 'Không công nợ' : (r.debtIsPaid ? 'Đã thu về' : 'Đang ghi nợ (Chưa thu)');
+                    const actualVal = calcActualVal(r);
+
+                    const depCodesTxt = (r.depAttachments || []).map(a => a.code).filter(Boolean).join(', ');
+                    const coCodesTxt = (r.coAttachments || []).map(a => a.code).filter(Boolean).join(', ');
+                    const debtCodesTxt = [
+                        ...(r.debtDocs || []).map(d => d.docCode).filter(Boolean),
+                        ...(r.debtKpts || []).map(k => k.docCode).filter(Boolean)
+                    ].join(', ');
+
+                    rows1.push([
+                        idx + 1,
+                        r.kid,
+                        r.guest || '',
+                        r.phone || '',
+                        r.roomLabel || '',
+                        bks.length || 1,
+                        r.source || 'Trực tiếp',
+                        r.isOta ? 'OTA' : 'Trực tiếp',
+                        r.bookDate ? fmtVNDate(r.bookDate) : '',
+                        r.checkIn ? fmtVNDate(r.checkIn) : '',
+                        r.checkOut ? fmtVNDate(r.checkOut) : '',
+                        Number(r.nights || 1),
+                        defaultRoomTotal,
+                        Number(r.baseRoomCost || 0),
+                        surchargeTotal,
+                        Number(r.fnbRaw || 0),
+                        Number(r.discRaw || 0),
+                        otaCodeStr,
+                        otaGrossVal,
+                        Number(r.otaDiscount || 0),
+                        Number(r.otaCommission || 0),
+                        Number(r.otaTax || 0),
+                        Number(r.otaWithholdingTax || 0),
+                        otaTaxTotal,
+                        Number(r.otaNetExpected || 0),
+                        debtTotalAmt,
+                        debtUnpaid,
+                        debtStatusTxt,
+                        Number(r.depositDisplayAmt || 0),
+                        Number(r.checkoutPaidAmt || 0),
+                        debtPaidGot,
+                        actualVal,
+                        depCodesTxt,
+                        coCodesTxt,
+                        debtCodesTxt,
+                        stayStatusLabel(r.status),
+                        r.isComplete ? 'Hoàn tất' : 'Chưa hoàn tất',
+                        Array.from(notesSet).join(' | ')
+                    ]);
+
+                    // Aggregate by booking source for Sheet 2
+                    const srcKey = r.source || 'Trực tiếp';
+                    if (!sourceSummaryMap.has(srcKey)) {
+                        sourceSummaryMap.set(srcKey, {
+                            source: srcKey,
+                            type: r.isOta ? 'OTA' : 'Trực tiếp',
+                            orders: 0,
+                            nights: 0,
+                            negotiated: 0,
+                            surchFnb: 0,
+                            otaGross: 0,
+                            otaDiscComm: 0,
+                            otaTaxTotal: 0,
+                            debtTotal: 0,
+                            debtUnpaid: 0,
+                            depAmt: 0,
+                            coAmt: 0,
+                            actual: 0
+                        });
+                    }
+                    const agg = sourceSummaryMap.get(srcKey);
+                    agg.orders += 1;
+                    agg.nights += Number(r.nights || 1);
+                    agg.negotiated += Number(r.baseRoomCost || 0);
+                    agg.surchFnb += surchargeTotal + Number(r.fnbRaw || 0);
+                    agg.otaGross += otaGrossVal;
+                    agg.otaDiscComm += Number(r.otaDiscount || 0) + Number(r.otaCommission || 0);
+                    agg.otaTaxTotal += otaTaxTotal;
+                    agg.debtTotal += debtTotalAmt;
+                    agg.debtUnpaid += debtUnpaid;
+                    agg.depAmt += Number(r.depositDisplayAmt || 0);
+                    agg.coAmt += Number(r.checkoutPaidAmt || 0);
+                    agg.actual += actualVal;
+                });
+
+                const hasXlsx = await _ensureXlsxLibraryLoaded();
+                const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+                const brandName = configState?.brand?.name || "K'DASAR HOMESTAY";
+
+                if (hasXlsx && window.XLSX && window.XLSX.utils) {
+                    const wb = window.XLSX.utils.book_new();
+
+                    // Build Sheet 1
+                    const s1HeaderRowIdx = 3; // 0-indexed (Excel row 4)
+                    const s1StartDataRow = s1HeaderRowIdx + 2; // Excel 1-indexed row 5
+                    const s1EndDataRow = s1StartDataRow + rows1.length - 1;
+                    const s1SumCols = [5, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31];
+
+                    const s1Aoa = [
+                        [`${brandName} — BẢNG TỔNG HỢP NGUỒN THU TỪ DANH SÁCH ĐẶT PHÒNG`],
+                        [`Phạm vi: ${scopeLabel} • Ngày xuất: ${nowText} • Tổng số đơn: ${rows1.length}`],
+                        [],
+                        headers1,
+                        ...rows1
+                    ];
+                    const ws1 = window.XLSX.utils.aoa_to_sheet(s1Aoa);
+                    const totalRowIdx1 = s1HeaderRowIdx + 1 + rows1.length; // 0-indexed
+                    ws1[window.XLSX.utils.encode_cell({ r: totalRowIdx1, c: 0 })] = { t: 's', v: '' };
+                    ws1[window.XLSX.utils.encode_cell({ r: totalRowIdx1, c: 1 })] = { t: 's', v: 'TỔNG CỘNG' };
+                    ws1[window.XLSX.utils.encode_cell({ r: totalRowIdx1, c: 2 })] = { t: 's', v: `${rows1.length} đơn đặt phòng` };
+                    s1SumCols.forEach(c => {
+                        const colL = _colIdxToExcelLetter(c);
+                        ws1[window.XLSX.utils.encode_cell({ r: totalRowIdx1, c })] = {
+                            t: 'n',
+                            f: `SUM(${colL}${s1StartDataRow}:${colL}${s1EndDataRow})`,
+                            z: '#,##0'
+                        };
+                    });
+                    ws1['!ref'] = window.XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: totalRowIdx1, c: headers1.length - 1 } });
+                    ws1['!merges'] = [
+                        { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+                        { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } }
+                    ];
+                    _applySheetFormat(ws1, headers1, rows1.length, s1SumCols, s1HeaderRowIdx);
+                    window.XLSX.utils.book_append_sheet(wb, ws1, 'Tong_Hop_Nguon_Thu');
+
+                    // Build Sheet 2: Tổng hợp theo nguồn đặt
+                    const headers2 = [
+                        'Nguồn đặt',
+                        'Phân loại',
+                        'Số đơn',
+                        'Số đêm',
+                        'Số tiền đàm phán (VNĐ)',
+                        'Phụ thu + F&B (VNĐ)',
+                        'Giá thu OTA (VNĐ)',
+                        'Giảm giá + HH OTA (VNĐ)',
+                        'Tổng thuế OTA (VNĐ)',
+                        'Số công nợ OTA / Khách (VNĐ)',
+                        'Công nợ chưa thu (VNĐ)',
+                        'Tiền cọc / Thu trước (VNĐ)',
+                        'Thu trả phòng (VNĐ)',
+                        'Tổng thực thu (VNĐ)'
+                    ];
+                    const rows2 = Array.from(sourceSummaryMap.values())
+                        .sort((a, b) => b.actual - a.actual)
+                        .map(a => [
+                            a.source, a.type, a.orders, a.nights,
+                            a.negotiated, a.surchFnb, a.otaGross, a.otaDiscComm,
+                            a.otaTaxTotal, a.debtTotal, a.debtUnpaid, a.depAmt, a.coAmt, a.actual
+                        ]);
+                    const s2HeaderRowIdx = 3;
+                    const s2StartRow = s2HeaderRowIdx + 2;
+                    const s2EndRow = s2StartRow + rows2.length - 1;
+                    const s2SumCols = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+                    const s2Aoa = [
+                        [`${brandName} — TỔNG HỢP NGUỒN THU THEO KÊNH ĐẶT PHÒNG`],
+                        [`Phạm vi: ${scopeLabel} • Ngày xuất: ${nowText}`],
+                        [],
+                        headers2,
+                        ...rows2
+                    ];
+                    const ws2 = window.XLSX.utils.aoa_to_sheet(s2Aoa);
+                    const totalRowIdx2 = s2HeaderRowIdx + 1 + rows2.length;
+                    ws2[window.XLSX.utils.encode_cell({ r: totalRowIdx2, c: 0 })] = { t: 's', v: 'TỔNG CỘNG' };
+                    s2SumCols.forEach(c => {
+                        const colL = _colIdxToExcelLetter(c);
+                        ws2[window.XLSX.utils.encode_cell({ r: totalRowIdx2, c })] = {
+                            t: 'n',
+                            f: `SUM(${colL}${s2StartRow}:${colL}${s2EndRow})`,
+                            z: '#,##0'
+                        };
+                    });
+                    ws2['!ref'] = window.XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: totalRowIdx2, c: headers2.length - 1 } });
+                    ws2['!merges'] = [
+                        { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+                        { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }
+                    ];
+                    _applySheetFormat(ws2, headers2, rows2.length, s2SumCols, s2HeaderRowIdx);
+                    window.XLSX.utils.book_append_sheet(wb, ws2, 'Tong_Hop_Theo_Nguon');
+
+                    // Build Sheet 3: Chi tiết từng phòng (tách rõ từng phòng trong đoàn)
+                    const headers3 = [
+                        'Số ID (KID)',
+                        'Tên Khách',
+                        'Phòng',
+                        'Nguồn đặt',
+                        'Mã OTA',
+                        'Ngày nhận phòng',
+                        'Ngày trả phòng',
+                        'Số đêm',
+                        'Đơn giá niêm yết/đêm',
+                        'Đơn giá đàm phán/đêm',
+                        'Số tiền đàm phán (VNĐ)',
+                        'Phụ thu CI/CO (VNĐ)',
+                        'Dịch vụ / F&B (VNĐ)',
+                        'Giá thu OTA (VNĐ)',
+                        'Giảm giá OTA (VNĐ)',
+                        'Hoa hồng OTA (VNĐ)',
+                        'Thuế OTA (VNĐ)',
+                        'Thuế khấu lưu (VNĐ)',
+                        'Tổng thuế (VNĐ)',
+                        'Tình trạng',
+                        'Ghi chú'
+                    ];
+                    const s3HeaderRowIdx = 3;
+                    const s3StartRow = s3HeaderRowIdx + 2;
+                    const s3EndRow = s3StartRow + roomDetailRows.length - 1;
+                    const s3SumCols = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+                    const s3Aoa = [
+                        [`${brandName} — CHI TIẾT ĐẶT PHÒNG TÁCH THEO TỪNG PHÒNG`],
+                        [`Phạm vi: ${scopeLabel} • Ngày xuất: ${nowText} • Tổng: ${roomDetailRows.length} lượt phòng`],
+                        [],
+                        headers3,
+                        ...roomDetailRows
+                    ];
+                    const ws3 = window.XLSX.utils.aoa_to_sheet(s3Aoa);
+                    const totalRowIdx3 = s3HeaderRowIdx + 1 + roomDetailRows.length;
+                    ws3[window.XLSX.utils.encode_cell({ r: totalRowIdx3, c: 0 })] = { t: 's', v: 'TỔNG CỘNG' };
+                    ws3[window.XLSX.utils.encode_cell({ r: totalRowIdx3, c: 1 })] = { t: 's', v: `${roomDetailRows.length} phòng` };
+                    [7, 10, 11, 12, 13, 14, 15, 16, 17, 18].forEach(c => {
+                        const colL = _colIdxToExcelLetter(c);
+                        ws3[window.XLSX.utils.encode_cell({ r: totalRowIdx3, c })] = {
+                            t: 'n',
+                            f: `SUM(${colL}${s3StartRow}:${colL}${s3EndRow})`,
+                            z: '#,##0'
+                        };
+                    });
+                    ws3['!ref'] = window.XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: totalRowIdx3, c: headers3.length - 1 } });
+                    ws3['!merges'] = [
+                        { s: { r: 0, c: 0 }, e: { r: 0, c: 8 } },
+                        { s: { r: 1, c: 0 }, e: { r: 1, c: 8 } }
+                    ];
+                    _applySheetFormat(ws3, headers3, roomDetailRows.length, s3SumCols, s3HeaderRowIdx);
+                    window.XLSX.utils.book_append_sheet(wb, ws3, 'Chi_Tiet_Tung_Phong');
+
+                    const fileName = `Tong_Hop_Nguon_Thu_KDasar_${fileSuffix}_${TODAY_STR}.xlsx`;
+                    window.XLSX.writeFile(wb, fileName);
+                    toast(`✅ Đã xuất file Excel ${fileName} (${rows1.length} đơn • 3 sheet)!`);
+                    return;
+                }
+
+                // Fallback UTF-8 BOM CSV if SheetJS CDN unavailable offline
+                const escCsv = (v) => {
+                    const s = String(v ?? '');
+                    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+                };
+                const csvLines = [headers1.map(escCsv).join(','), ...rows1.map(r => r.map(escCsv).join(','))];
+                const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Tong_Hop_Nguon_Thu_KDasar_${fileSuffix}_${TODAY_STR}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+                toast(`✅ Đã xuất file CSV mở bằng Excel (${rows1.length} đơn)!`);
+            } catch (err) {
+                console.error('exportBookingsRevenueExcel error:', err);
+                toast('⚠️ Lỗi xuất file Excel: ' + (err?.message || 'vui lòng thử lại'));
+            }
+        }
+        window.exportBookingsRevenueExcel = exportBookingsRevenueExcel;
 
         function openAllBookingsKidDetail(groupKey) {
             const recs = _buildBookingKidRecords();
