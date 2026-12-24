@@ -978,6 +978,11 @@
                     <label class="text-[10px] font-bold text-indigo-800 uppercase block mb-0.5">Mã phiếu liên kết (Phiếu chi / Góp vốn / Mua hàng...)</label>
                     <input id="manualDocLinkedCode" type="text" placeholder="VD: KPC/00012, KGV/000001, KPM/00005..." class="w-full border border-indigo-300 rounded-xl p-2 bg-indigo-50/40 font-mono font-bold text-indigo-950">
                 </div>
+                <div id="manualDocProposalWrap" class="hidden p-2.5 rounded-xl bg-amber-50/70 border border-amber-300 space-y-1">
+                    <label class="text-[10px] font-extrabold text-amber-900 uppercase block">📄 Phiếu Yêu Cầu - Đề Xuất / Đề Nghị Thanh Toán (KYC/)</label>
+                    <select id="manualDocProposalSel" class="w-full border border-amber-300 rounded-xl p-2 bg-white font-bold text-slate-900 text-[11px]"></select>
+                    <p class="text-[9.5px] text-amber-800">Có thể lập Phiếu Chi trước để cập nhật, nhưng nếu chưa có <b>KYC/ đã duyệt</b> hệ thống sẽ treo nhắc nhở trong <b>Chứng Từ Cần Bổ Sung</b> cho đến khi bổ sung &amp; duyệt xong.</p>
+                </div>
                 <div id="manualDocProofWrap" class="hidden p-2.5 rounded-xl bg-rose-50/60 border border-rose-200 space-y-1.5">
                     <div class="flex items-center justify-between gap-2">
                         <label class="text-[10px] font-extrabold text-rose-800 uppercase">📎 Chứng từ hợp lệ (Biên lai / Chuyển khoản) *</label>
@@ -1004,7 +1009,7 @@
         <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-amber-400 overflow-hidden my-auto">
             <div class="p-3.5 sm:p-4 bg-amber-600 text-white flex items-center justify-between shrink-0">
                 <div>
-                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-file-signature mr-1.5"></i>Phiếu Yêu Cầu - Đề Xuất</h3>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide"><i class="fa-solid fa-file-signature mr-1.5"></i>Phiếu Yêu Cầu - Đề Xuất / Đề Nghị Thanh Toán</h3>
                     <p id="propNextCodeLbl" class="text-[11px] text-amber-100 font-mono font-bold mt-0.5">Mã dự kiến: KYC/00001</p>
                 </div>
                 <button type="button" onclick="closeProposalReqModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
@@ -1026,19 +1031,25 @@
                 </div>
                 <div class="grid grid-cols-2 gap-2">
                     <div>
-                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Hạng mục đề xuất</label>
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Loại đề xuất / Đề nghị TT</label>
                         <select id="propCategory" class="w-full border rounded-xl p-2 font-bold bg-white">
-                            <option value="Mua sắm thêm">🛒 Mua sắm thêm</option>
-                            <option value="Sửa chữa / Bảo trì">🔧 Sửa chữa / Bảo trì</option>
+                            <option value="Đề nghị thanh toán khoản chi">💳 Đề nghị thanh toán khoản chi</option>
+                            <option value="Mua sắm thêm (Nước suối, hàng hóa)">🛒 Mua sắm thêm (Nước suối, hàng hóa...)</option>
+                            <option value="Trang trí & Sân vườn">🌿 Trang trí &amp; Sân vườn</option>
+                            <option value="Sửa chữa điện nước / Bảo trì">🔧 Sửa chữa điện nước / Bảo trì</option>
                             <option value="Vật tư / Hàng hóa">📦 Vật tư / Hàng hóa</option>
                             <option value="Nhân sự / Vận hành">📋 Nhân sự / Vận hành</option>
                             <option value="Đề xuất khác">📝 Đề xuất khác</option>
                         </select>
                     </div>
                     <div>
-                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Dự trù chi phí (VNĐ)</label>
-                        <input id="propEstAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Không bắt buộc" class="w-full border rounded-xl p-2 font-extrabold text-amber-800 bg-white">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Số tiền dự trù / Đề nghị TT (VNĐ)</label>
+                        <input id="propEstAmt" type="text" inputmode="numeric" data-vnd="1" placeholder="Nhập số tiền..." class="w-full border rounded-xl p-2 font-extrabold text-amber-800 bg-white">
                     </div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-1">
+                    <label class="text-[10px] font-extrabold text-indigo-900 uppercase block">🔗 Bổ sung cho Phiếu Chi (KPC/) đã lập trước (nếu có)</label>
+                    <select id="propLinkedKpcSel" class="w-full border border-indigo-300 rounded-xl p-2 bg-white font-bold text-slate-900 text-[11px]"></select>
                 </div>
                 <div>
                     <label class="text-[10px] font-bold text-slate-500 uppercase block mb-0.5">Tiêu đề ngắn gọn (hiển thị 1 dòng) *</label>
@@ -2877,7 +2888,7 @@
                                             <h5 class="font-extrabold text-xs text-amber-950 uppercase">Chứng Từ Cần Bổ Sung</h5>
                                             <span id="missingProofCardBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">0 thiếu</span>
                                         </div>
-                                        <p id="missingProofCardSub" class="text-[10px] text-amber-900 truncate">Kiểm tra phiếu nhập kho thiếu phiếu chi/nguồn vốn &amp; phiếu chi thiếu ảnh chứng từ</p>
+                                        <p id="missingProofCardSub" class="text-[10px] text-amber-900 truncate">Kiểm tra Phiếu Chi thiếu/chờ duyệt Đề nghị TT (KYC/), ảnh chứng từ &amp; nhập kho thiếu nguồn tiền</p>
                                     </div>
                                 </div>
                                 <i class="fa-solid fa-chevron-right text-amber-700 text-xs shrink-0"></i>
@@ -14242,6 +14253,225 @@
             await updateDoc(pubDoc('operations', id), { returned: true });
             toast('✅ Đã xác nhận trả đồ khách quên!');
         }
+        function previewApprovalVoucher(opId) {
+            const a = (operationsList || []).find(o => o.id === opId);
+            if (!a) { toast('⚠️ Không tìm thấy phiếu chờ duyệt này!'); return; }
+            const isPending = !a.done && a.status !== 'approved' && a.status !== 'rejected';
+            const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+            const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+            const progTxt = `${approvers.length}/${reqCnt} Giám đốc đã ký`;
+            const expectedCode = getExpectedApprovalDocCode(a) || 'CHỜ CẤP MÃ';
+
+            if (a.isManualDocReq) {
+                if (a.docType === 'KPN' || a.docType === 'KPX') {
+                    const isIn = a.docType === 'KPN';
+                    const item = a.fnbId ? (fnbList || []).find(f => f.id === a.fnbId) : null;
+                    const qty = Number(a.qty || 0);
+                    const uPrice = Number(a.unitPrice || item?.unitCost || 0);
+                    const tot = Number(a.amt || 0) || (qty * uPrice);
+                    openPaymentReceiptModal({
+                        voucherMode: isIn ? 'stock_in' : 'stock_out',
+                        isDraftPreview: isPending,
+                        approvalProgressText: progTxt,
+                        title: isIn ? 'PHIẾU NHẬP KHO (XEM TRƯỚC)' : 'PHIẾU XUẤT KHO (XEM TRƯỚC)',
+                        receiptNo: expectedCode,
+                        category: a.acctCode || (isIn ? 'Nhập kho' : 'Xuất kho'),
+                        supplier: a.partnerName || 'Kho Tổng Homestay',
+                        recipient: a.partnerName || 'Nội bộ Homestay',
+                        stockDetails: {
+                            itemCode: item?.itemCode || '---',
+                            itemName: a.itemName || a.desc || 'Hàng hóa',
+                            unit: a.unit || item?.unit || 'Cái',
+                            qty,
+                            unitPrice: uPrice,
+                            totalCost: tot,
+                            batchCode: 'Tự cấp khi duyệt',
+                            expiryText: '-',
+                            qtyText: `${qty} ${a.unit || item?.unit || ''}`
+                        },
+                        description: a.note || a.desc || '-',
+                        periodText: fmtVNDate(a.date || TODAY_STR),
+                        paidNow: tot,
+                        staffName: a.requestedByName || 'Nhân sự',
+                        createdAtText: a.requestedAtText || ''
+                    });
+                    return;
+                }
+                const isIn = a.docType === 'KPT';
+                openPaymentReceiptModal({
+                    voucherMode: isIn ? 'income' : 'expense',
+                    isDraftPreview: isPending,
+                    approvalProgressText: progTxt,
+                    title: isIn ? 'PHIẾU THU TIỀN (CHỜ DUYỆT)' : 'PHIẾU CHI TIỀN (CHỜ DUYỆT)',
+                    receiptNo: expectedCode,
+                    category: a.cat || (isIn ? 'Thu quỹ' : 'Chi phí'),
+                    acctCode: a.acctCode || '',
+                    accountCode: a.accountCode || 'TM02',
+                    payeeName: a.partnerName || 'Theo nội dung chi',
+                    payerName: a.partnerName || 'Theo nội dung thu',
+                    description: a.desc || a.text || '-',
+                    periodText: fmtVNDate(a.date || TODAY_STR),
+                    paidNow: Number(a.amt || 0),
+                    note: a.note || '',
+                    proofImg: a.proofImg || '',
+                    linkedProposalCode: a.linkedProposalCode || '',
+                    hideKycHint: ['DC01','DC02','TM07','NV06','NV07'].includes(String(a.acctCode || '').toUpperCase()),
+                    staffName: a.requestedByName || a.by || 'Nhân sự',
+                    requestedAtText: a.requestedAtText || '',
+                    approvedByList: approvers,
+                    approvedByName: a.approvedByName || '',
+                    approvedAtText: a.approvedAtText || '',
+                    requiredApprovals: reqCnt,
+                    createdAtText: a.requestedAtText || ''
+                });
+                return;
+            }
+
+            if (a.isProposalReq) {
+                openPaymentReceiptModal({
+                    voucherMode: 'proposal',
+                    isDraftPreview: isPending,
+                    approvalProgressText: progTxt,
+                    title: 'PHIẾU YÊU CẦU - ĐỀ XUẤT / ĐỀ NGHỊ THANH TOÁN',
+                    receiptNo: a.docCode || expectedCode,
+                    category: a.category || 'Đề nghị thanh toán',
+                    proposalTitle: a.title || '',
+                    description: a.content || a.text || '-',
+                    subjectName: `${a.requestedByRole || 'Nhân sự'} • Mã: ${a.requestedByCode || 'NV'}`,
+                    linkedKpcCode: a.linkedKpcCode || '',
+                    periodText: fmtVNDate(a.date || TODAY_STR),
+                    paidNow: Number(a.estAmt || 0),
+                    directorOpinions: Array.isArray(a.directorOpinions) ? a.directorOpinions : [],
+                    requestedByName: a.requestedByName || a.by || 'Nhân sự',
+                    requestedAtText: a.requestedAtText || '',
+                    approvedByList: approvers,
+                    approvedByName: a.approvedByName || '',
+                    approvedAtText: a.approvedAtText || '',
+                    requiredApprovals: reqCnt,
+                    staffName: a.requestedByName || a.by || 'Nhân sự',
+                    createdAtText: a.requestedAtText || ''
+                });
+                return;
+            }
+
+            if (a.isCapitalDocReq) {
+                const isOut = ['withdraw', 'loan_repay'].includes(a.entryType);
+                openPaymentReceiptModal({
+                    voucherMode: isOut ? 'expense' : 'income',
+                    isDraftPreview: isPending,
+                    approvalProgressText: progTxt,
+                    title: `${a.docTypeName || 'PHIẾU NGUỒN VỐN'} ${isPending ? '(CHỜ DUYỆT)' : ''}`.trim(),
+                    receiptNo: expectedCode,
+                    category: a.acctCode || 'Nguồn vốn',
+                    acctCode: a.acctCode || '',
+                    accountCode: a.accountCode || 'TM02',
+                    payeeName: a.memberName || '-',
+                    payerName: a.memberName || '-',
+                    description: a.note || a.text || '-',
+                    periodText: fmtVNDate(a.date || TODAY_STR),
+                    paidNow: Number(a.amt || 0) + Number(a.interestAmt || 0),
+                    proofImg: a.proofImg || '',
+                    hideKycHint: true,
+                    staffName: a.requestedByName || a.by || 'Ban Giám đốc',
+                    requestedAtText: a.requestedAtText || '',
+                    approvedByList: approvers,
+                    approvedByName: a.approvedByName || '',
+                    approvedAtText: a.approvedAtText || '',
+                    requiredApprovals: reqCnt,
+                    createdAtText: a.requestedAtText || ''
+                });
+                return;
+            }
+
+            if (a.isRefundReq) {
+                const isYes = a.decision === 'yes';
+                openPaymentReceiptModal({
+                    voucherMode: isYes ? 'expense' : 'income',
+                    isDraftPreview: isPending,
+                    approvalProgressText: progTxt,
+                    isRefundDeposit: isYes,
+                    title: isYes ? 'PHIẾU CHI TIỀN TRẢ CỌC (CHỜ DUYỆT)' : 'PHIẾU GIỮ CỌC HỦY PHÒNG (CHỜ DUYỆT)',
+                    receiptNo: expectedCode,
+                    category: isYes ? 'Trả cọc khách hủy' : 'Phạt hủy phòng (DT09)',
+                    acctCode: isYes ? 'DC01' : 'DT09',
+                    payeeName: a.guestName || 'Khách hủy phòng',
+                    payerName: a.guestName || 'Khách hủy phòng',
+                    roomLabel: a.roomLabel || '',
+                    description: a.reason || a.text || 'Khách hủy đặt phòng',
+                    initialDepositAmt: Number(a.depAmt || a.refundAmt || 0),
+                    paidNow: Number(isYes ? (a.refundAmt || 0) : (a.depAmt || 0)),
+                    hideKycHint: true,
+                    staffName: a.requestedByName || a.by || 'Nhân sự',
+                    requestedAtText: a.requestedAtText || '',
+                    approvedByList: approvers,
+                    approvedByName: a.approvedByName || '',
+                    approvedAtText: a.approvedAtText || '',
+                    requiredApprovals: reqCnt,
+                    createdAtText: a.requestedAtText || ''
+                });
+                return;
+            }
+
+            if (a.welfareType === 'payroll_settlement') {
+                openPaymentReceiptModal({
+                    voucherMode: 'expense',
+                    isDraftPreview: isPending,
+                    approvalProgressText: progTxt,
+                    title: 'PHIẾU CHI QUYẾT TOÁN LƯƠNG (CHỜ DUYỆT)',
+                    receiptNo: expectedCode,
+                    category: 'Lương nhân viên (CP04)',
+                    acctCode: 'CP04',
+                    payeeName: `${a.targetStaffCode || 'NV'} — ${a.targetStaffName || ''}`,
+                    description: `Quyết toán lương kỳ ${fmtYMText(a.settlementMonth || '')} (${a.rtDays || 0}/${a.stdDays || 26} ngày công)`,
+                    periodText: fmtYMText(a.settlementMonth || ''),
+                    paidNow: Number(a.amount || 0),
+                    hideKycHint: true,
+                    staffName: a.requestedByName || a.by || 'Giám đốc',
+                    requestedAtText: a.requestedAtText || '',
+                    approvedByList: approvers,
+                    approvedByName: a.approvedByName || '',
+                    approvedAtText: a.approvedAtText || '',
+                    requiredApprovals: reqCnt,
+                    createdAtText: a.requestedAtText || ''
+                });
+                return;
+            }
+
+            // Các loại Quyết định chờ duyệt (holiday_price_policy, checkin_policy_decision, bank_change_decision, bonus, salary_raise, manual_decision...)
+            let descTxt = a.decisionContent || a.welfareReason || a.reason || a.text || '-';
+            let amtVal = Number(a.amount || a.newBase || 0);
+            if (a.welfareType === 'holiday_price_policy' && a.policy) {
+                const hp = a.policy;
+                descTxt = `${hp.direction === 'decrease' ? 'GIẢM GIÁ' : 'TĂNG GIÁ'} ${hp.direction === 'decrease' ? '-' : '+'}${hp.percent || 0}% giá phòng • Từ ${fmtDateTimeVN(hp.startAt)} đến ${fmtDateTimeVN(hp.endAt)} • ${hp.content || ''}`;
+                amtVal = 0;
+            } else if (a.welfareType === 'bank_change_decision' && a.newBank) {
+                descTxt = `Chuyển đổi sang ngân hàng: ${a.newBank.bankLabel || a.newBank.bankId || ''} • STK: ${a.newBank.accountNo || ''} — ${a.newBank.accountName || ''} • Lý do: ${a.reason || '-'}`;
+                amtVal = 0;
+            }
+            openPaymentReceiptModal({
+                voucherMode: 'decision',
+                isDraftPreview: isPending,
+                approvalProgressText: progTxt,
+                title: String(a.decisionTitle || a.text || 'VĂN BẢN / QUYẾT ĐỊNH CHỜ DUYỆT').toUpperCase(),
+                receiptNo: expectedCode,
+                category: a.welfareType || 'Phiếu trình duyệt',
+                subjectName: a.targetStaffName ? `${a.targetStaffCode || 'NV'} — ${a.targetStaffName}` : "Toàn hệ thống K'Dasar",
+                periodText: a.effectiveDate ? `Hiệu lực từ ${fmtVNDate(a.effectiveDate)}` : (a.requestedAtText || fmtVNDate(TODAY_STR)),
+                description: descTxt,
+                paidNow: amtVal,
+                hideAmount: amtVal <= 0,
+                requestedByName: a.requestedByName || a.by || 'Nhân sự',
+                requestedAtText: a.requestedAtText || '',
+                approvedByList: approvers,
+                approvedByName: a.approvedByName || '',
+                approvedAtText: a.approvedAtText || '',
+                requiredApprovals: reqCnt,
+                staffName: a.requestedByName || a.by || 'Nhân sự',
+                createdAtText: a.requestedAtText || ''
+            });
+        }
+        window.previewApprovalVoucher = previewApprovalVoucher;
+
         function closeApprovalDetailModal() {
             document.getElementById('approvalDetailModal')?.classList.add('hidden');
         }
@@ -14696,8 +14926,15 @@
                 <button type="button" onclick="printApprovalDetail()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-extrabold text-xs">🖨️ In / PDF</button>
             `;
             footer.className = 'p-3.5 bg-white border-t border-slate-200 flex flex-col gap-2 shrink-0';
+            const _previewPendingBtnHtml = isPending
+                ? `<button type="button" onclick="previewApprovalVoucher('${a.id}')" class="w-full bg-amber-500 hover:bg-amber-600 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">👁️ Xem mẫu phiếu / văn bản đang chờ duyệt</button>`
+                : (!_viewIssuedBtnHtml ? `<button type="button" onclick="previewApprovalVoucher('${a.id}')" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">👁️ Xem lại bản phiếu đã ký duyệt</button>` : '');
+            const _createKpcFromPropBtn = (!isPending && !isRejected && a.isProposalReq && !a.linkedKpcCode)
+                ? `<button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');openManualDocModal('KPC', { linkedProposalCode: '${escHtml(a.docCode || '')}', desc: '${escHtml(a.title || '')}', amt: ${Number(a.estAmt || 0)} })" class="w-full bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-extrabold text-xs shadow-sm">💸 Lập Phiếu Chi (KPC/) theo Đề xuất ${escHtml(a.docCode || '')}</button>`
+                : '';
             if (canApproveNow) {
                 footer.innerHTML = `
+                    ${_previewPendingBtnHtml}
                     <div class="flex gap-2">${_exportAppBtns}</div>
                     <div class="flex gap-2">
                         <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden');approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-extrabold text-xs">✓ Duyệt ngay</button>
@@ -14707,6 +14944,8 @@
             } else {
                 footer.innerHTML = `
                     ${_viewIssuedBtnHtml}
+                    ${_previewPendingBtnHtml}
+                    ${_createKpcFromPropBtn}
                     <div class="flex gap-2">
                         ${_exportAppBtns}
                         <button type="button" onclick="document.getElementById('approvalDetailModal').classList.add('hidden')" class="px-4 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2 rounded-xl font-extrabold text-xs">Đóng</button>
@@ -15034,6 +15273,7 @@
                             accountCode: item.accountCode || 'TM02',
                             partnerName: item.partnerName || '',
                             linkedDocCode: item.linkedDocCode || '',
+                            linkedProposalCode: item.linkedProposalCode || '',
                             refApprovalId: id,
                             excludeFromPnl: !!item.excludeFromPnl,
                             note: item.note || '',
@@ -15104,15 +15344,28 @@
                 approvedAtMs: Date.now() } : {})
                 });
                 if (isFinal) {
+                    if (item.linkedKpcId && item.linkedKpcCol && db) {
+                        try {
+                            await updateDoc(pubDoc(item.linkedKpcCol, item.linkedKpcId), {
+                                linkedProposalCode: item.docCode || '',
+                                proposalApproved: true,
+                                proposalApprovedAtText: nowText
+                            });
+                        } catch (lkErr) { console.warn('auto-link KYC to KPC:', lkErr); }
+                    }
                     await addDoc(pubCol('operations'), {
                         kind: 'welfare_status_notice',
                         targetEmail: (item.requestedByEmail || '').toLowerCase(),
                         targetId: item.requestedById || '',
+                        issuedDocNo: item.docCode || '',
                         title: `✅ Đã duyệt ${item.docCode || 'KYC'}: ${item.title || item.text || ''}`,
-                        detail: `Ý kiến GĐ: ${existingOpinions.map(o => `${o.name}: ${o.opinion}`).join(' | ')}`,
+                        detail: `${item.linkedKpcCode ? 'Đã bổ sung xong cho ' + item.linkedKpcCode + ' • ' : ''}Ý kiến GĐ: ${existingOpinions.map(o => `${o.name}: ${o.opinion}`).join(' | ')}`,
+                        createdAtText: nowText,
+                        read: false,
                         readBy: [],
                         createdAtMs: Date.now()
                     });
+                    if (typeof renderMissingProofCard === 'function') renderMissingProofCard();
                     toast(`✅ Đã duyệt hoàn tất ${item.docCode || 'phiếu yêu cầu'} (${existingApprovers.length}/${requiredCount} GĐ)!`);
                 } else {
                     toast(`✅ Đã ghi nhận duyệt (1/${requiredCount} GĐ) — Đã chuyển Giám đốc thứ 2 xem xét!`);
@@ -16324,10 +16577,11 @@
                         <span class="text-slate-600 font-semibold">👤 Đề nghị: <b>${escHtml(a.requestedByName || a.by || 'Chưa rõ')}</b>${cardReqEmail}${a.requestedAtText ? ` • 🕒 ${escHtml(a.requestedAtText)}` : ''}</span>
                     </div>
                     ${statusDetailHtml}
-                    ${canApproveNow ? `<div class="flex gap-2 pt-1" onclick="event.stopPropagation()">
-                        <button type="button" onclick="approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Duyệt ngay</button>
-                        <button type="button" onclick="rejectGeneralItem('${a.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✕ Từ chối</button>
-                    </div>` : ''}
+                    <div class="flex gap-1.5 pt-1" onclick="event.stopPropagation()">
+                        <button type="button" onclick="previewApprovalVoucher('${a.id}')" class="${canApproveNow ? 'px-2.5' : 'flex-1'} bg-indigo-600 hover:bg-indigo-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">👁️ Xem phiếu</button>
+                        ${canApproveNow ? `<button type="button" onclick="approveGeneralItem('${a.id}')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✓ Duyệt ngay</button>
+                        <button type="button" onclick="rejectGeneralItem('${a.id}')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-1.5 rounded-lg font-extrabold text-[11px]">✕ Từ chối</button>` : ''}
+                    </div>
                 </div>`;
             };
 
@@ -19669,6 +19923,11 @@
                     paidNow: 0,
                     hideAmount: true,
                     note: `Người đề xuất: ${d.requestedByName || d.by || ''} (${d.requestedAtText || ''}) • Duyệt: ${aps}`,
+                    requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || 'Ban Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || 'Ban Giám đốc',
                     createdAtText: d.createdAtText || ''
                 });
@@ -19689,6 +19948,11 @@
                     paidNow: 0,
                     hideAmount: true,
                     note: `Người đề xuất: ${d.requestedByName || d.by || ''} (${d.requestedAtText || ''}) • Duyệt: ${aps}`,
+                    requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || 'Ban Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || 'Ban Giám đốc',
                     createdAtText: d.createdAtText || ''
                 });
@@ -19709,6 +19973,11 @@
                     paidNow: 0,
                     hideAmount: true,
                     note: `TK đổi: ${d.requestedByName || d.by || ''} (${d.requestedByEmail || ''}) lúc ${d.requestedAtText || ''} • Duyệt: ${aps}`,
+                    requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || 'Ban Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || 'Ban Giám đốc',
                     createdAtText: d.createdAtText || ''
                 });
@@ -19729,6 +19998,11 @@
                     paidNow: Number(d.base || 0),
                     amountLabel: 'Mức lương cơ bản:',
                     note: `Người đề xuất: ${d.requestedByName || d.by || ''} • Duyệt: ${aps}`,
+                    requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || 'Ban Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || 'Ban Giám đốc',
                     createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
                 });
@@ -19749,6 +20023,11 @@
                     paidNow: Number(d.newBase || 0),
                     amountLabel: 'Mức lương CB mới:',
                     note: `Cả 2 Giám đốc cùng duyệt: ${aps}`,
+                    requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || '2 Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || '2 Giám đốc',
                     createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
                 });
@@ -19769,6 +20048,11 @@
                     paidNow: 0,
                     hideAmount: true,
                     note: `Người lập: ${d.requestedByName || d.by || ''} (${d.requestedAtText || ''}) • Duyệt: ${aps}`,
+                    requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || 'Ban Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || 'Ban Giám đốc',
                     createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
                 });
@@ -19788,7 +20072,12 @@
                 paidNow: isBonus ? Number(d.amount || 0) : Number(d.newBase || 0),
                 amountLabel: isBonus ? 'Mức thưởng / người:' : 'Mức lương mới:',
                 note: `Ban Giám đốc phê duyệt: ${d.approvedByName || '2 Giám đốc'} • Lưu trữ hệ thống`,
-                staffName: d.approvedByName || 'Ban Giám đốc',
+                requestedByName: d.requestedByName || d.by || '',
+                    requestedAtText: d.requestedAtText || d.createdAtText || '',
+                    approvedByList: Array.isArray(d.approvedByList) ? d.approvedByList : [],
+                    approvedByName: d.approvedByName || 'Ban Giám đốc',
+                    approvedAtText: d.approvedAtText || d.createdAtText || '',
+                    staffName: d.approvedByName || 'Ban Giám đốc',
                 createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
             });
         }
@@ -21251,6 +21540,82 @@
                 </div>`;
         }
 
+        function cleanSignerDisplayName(rawName) {
+            return String(rawName || '')
+                .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+                .replace(/^(Giám đốc Điều hành|Giám đốc Kinh doanh|Giám đốc|Phó Giám đốc|Quản lý|Quản gia|Lễ tân)\s*[:\-–]?\s*/i, '')
+                .trim() || String(rawName || '').trim();
+        }
+
+        function buildDigitalSigBlockHtml(roleLabel, signerName, signedAtText, opts = {}) {
+            const pendingText = opts.pendingText || 'Chờ ký duyệt...';
+            const cleanName = cleanSignerDisplayName(signerName);
+            const isSigned = Boolean(cleanName) && !opts.isPending;
+            const dateLine = String(signedAtText || '').trim();
+            return `
+                <div class="flex flex-col items-center text-center">
+                    <p class="font-extrabold text-slate-900 text-[10px] leading-tight">${escHtml(roleLabel)}</p>
+                    <p class="text-[8.5px] italic text-slate-500">(Ký, ghi rõ họ tên)</p>
+                    ${isSigned ? `
+                    <div class="relative mt-1.5 px-2 py-1.5 rounded-lg border border-red-200 bg-red-50/35 w-full min-h-[54px] flex flex-col items-center justify-center overflow-hidden">
+                        <svg aria-hidden="true" viewBox="0 0 48 48" class="pointer-events-none absolute inset-0 m-auto w-11 h-11 opacity-30">
+                            <path d="M9 25 L19 35 L39 13" fill="none" stroke="#16a34a" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <span class="relative z-10 text-[8px] font-bold text-slate-500 tracking-tight leading-none mb-0.5">Signature valid</span>
+                        <span class="relative z-10 text-[9.5px] font-black text-red-700 uppercase leading-tight break-words">Ký bởi ${escHtml(cleanName)}</span>
+                        ${dateLine ? `<span class="relative z-10 text-[8.5px] font-extrabold text-red-700 leading-tight mt-0.5">Ký ngày ${escHtml(dateLine)}</span>` : ''}
+                    </div>` : `
+                    <div class="mt-1.5 px-2 py-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/40 w-full min-h-[54px] flex items-center justify-center">
+                        <span class="text-[9px] font-bold text-amber-800 italic">⏳ ${escHtml(pendingText)}</span>
+                    </div>`}
+                </div>
+            `;
+        }
+        window.buildDigitalSigBlockHtml = buildDigitalSigBlockHtml;
+
+        function buildApproverSigColumnsHtml(approvedByList, fallbackName, fallbackAtText, requiredCount = 2, isPending = false) {
+            const list = Array.isArray(approvedByList) ? approvedByList.filter(Boolean) : [];
+            const cols = [];
+            if (list.length) {
+                list.forEach((ap, idx) => {
+                    cols.push(buildDigitalSigBlockHtml(
+                        list.length > 1 || requiredCount > 1 ? `Giám đốc duyệt ${idx + 1}` : 'Giám đốc phê duyệt',
+                        ap.name || ap.email || 'Giám đốc',
+                        ap.atText || fallbackAtText || ''
+                    ));
+                });
+                const rem = Math.max(0, Number(requiredCount || 1) - list.length);
+                for (let k = 0; k < rem; k++) {
+                    cols.push(buildDigitalSigBlockHtml(
+                        `Giám đốc duyệt ${list.length + k + 1}`,
+                        '',
+                        '',
+                        { isPending: true, pendingText: 'Chờ Giám đốc ký duyệt' }
+                    ));
+                }
+            } else if (!isPending && fallbackName) {
+                const parts = String(fallbackName).split(/\s*&\s*/).map(s => s.trim()).filter(Boolean);
+                if (parts.length > 1) {
+                    parts.forEach((nm, idx) => {
+                        cols.push(buildDigitalSigBlockHtml(`Giám đốc duyệt ${idx + 1}`, nm, fallbackAtText || ''));
+                    });
+                } else {
+                    cols.push(buildDigitalSigBlockHtml('Giám đốc phê duyệt', parts[0] || fallbackName, fallbackAtText || ''));
+                }
+            } else {
+                const cnt = Math.max(1, Number(requiredCount || 1));
+                for (let k = 0; k < cnt; k++) {
+                    cols.push(buildDigitalSigBlockHtml(
+                        cnt > 1 ? `Giám đốc duyệt ${k + 1}` : 'Giám đốc phê duyệt',
+                        '',
+                        '',
+                        { isPending: true, pendingText: 'Chờ Giám đốc ký duyệt' }
+                    ));
+                }
+            }
+            return cols;
+        }
+
         function openPaymentReceiptModal(data, onConfirmSave) {
             currentPaymentReceiptData = data || null;
             currentPaymentReceiptConfirmCb = (typeof onConfirmSave === 'function') ? onConfirmSave : null;
@@ -21259,7 +21624,8 @@
             const isStockIn = (data.voucherMode === 'stock_in');
             const isStockOut = (data.voucherMode === 'stock_out');
             const isDecision = (data.voucherMode === 'decision');
-            const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income' || isDecision || isStockIn || isStockOut);
+            const isProposal = (data.voucherMode === 'proposal');
+            const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income' || isDecision || isProposal || isStockIn || isStockOut);
             const isIncome = (data.voucherMode === 'income');
             const isExpense = (data.voucherMode === 'expense');
             const isAdvance = (data.voucherMode === 'advance');
@@ -21650,12 +22016,28 @@
             } else if (body && isExpense) {
                 const tot = Number(data.paidNow || 0);
                 const _isRefDep = Boolean(data.isRefundDeposit || /trả cọc|hoàn trả cọc|hủy đặt phòng|trả lại cọc/i.test(String(data.category || '') + ' ' + String(data.description || '') + ' ' + String(data.title || '')));
+                const _draftBanner = data.isDraftPreview
+                    ? `<div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 text-[11px] font-extrabold text-center">⏳ BẢN XEM TRƯỚC PHIẾU CHỜ DUYỆT (${escHtml(data.approvalProgressText || 'Chưa phát hành chính thức')})</div>`
+                    : '';
+                const _kycLinkedHtml = data.linkedProposalCode
+                    ? `<div class="rounded-xl bg-amber-50/70 border border-amber-300 px-3 py-2 flex items-center justify-between gap-2 text-[11px]"><span class="font-bold text-amber-900">📄 Căn cứ Đề nghị thanh toán:</span><b class="font-mono font-black text-amber-950 bg-white px-2 py-0.5 rounded border border-amber-300">${escHtml(data.linkedProposalCode)}</b></div>`
+                    : (!_isRefDep && !data.hideKycHint ? `<div class="rounded-xl bg-rose-50/70 border border-rose-200 px-3 py-1.5 text-[10px] font-bold text-rose-800">⚠️ Chưa gắn Phiếu Đề Xuất / Đề Nghị Thanh Toán (KYC/) đã duyệt.</div>` : '');
+                const _expReqSig = buildDigitalSigBlockHtml('Người lập / Đề xuất chi', data.staffName || 'Nhân sự', data.requestedAtText || _createdFullStr);
+                const _expAppSigs = buildApproverSigColumnsHtml(data.approvedByList, data.approvedByName || '', data.approvedAtText || _createdFullStr, data.requiredApprovals || 1, Boolean(data.isDraftPreview));
+                const _expSigCols = [_expReqSig, ..._expAppSigs];
+                const _expSigGridCls = _expSigCols.length >= 3 ? 'grid-cols-3' : 'grid-cols-2';
+                const _expSigHtml = `<div class="pt-2.5 border-t border-slate-200 grid ${_expSigGridCls} gap-2">${_expSigCols.join('')}</div>`;
+                const _expProofHtml = (data.proofImg || data.photo)
+                    ? `<div class="pt-2 border-t border-slate-200 space-y-1"><p class="text-[10px] font-extrabold text-slate-600 uppercase">📎 Ảnh chứng từ thanh toán đính kèm:</p><img src="${escHtml(data.proofImg || data.photo)}" class="max-h-44 mx-auto rounded-xl border border-slate-200 object-contain bg-white"></div>`
+                    : '';
+
                 if (_isRefDep) {
                     const _initDep = Number(data.initialDepositAmt || tot);
                     const _cancelFee = Number(data.cancelFeeAmt || Math.max(0, _initDep - tot));
                     const _refRoomId = data.roomLabel || ((String(data.description || '').match(/phòng\s*([\w.]+)/i)?.[1]) || '-');
                     if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-receipt mr-1.5 text-amber-300"></i>PHIẾU CHI TIỀN TRẢ CỌC`;
                     body.innerHTML = `
+                        ${_draftBanner}
                         ${confirmNotice}
                         <div class="bg-white rounded-2xl border border-emerald-200 border-t-4 border-t-emerald-700 p-3.5 space-y-2.5 shadow-sm">
                             ${_renderBrandTop(`<p>Số phiếu: <b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></p><p>Ngày tạo: <b>${escHtml(data.periodText || _dateOnlyStr)}</b></p><p>Giờ: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
@@ -21680,32 +22062,36 @@
                                 <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide">💰 CHI TIẾT SỐ TIỀN TRẢ CỌC</p>
                                 <div class="flex justify-between gap-2"><span class="text-slate-700">• Tiền cọc ban đầu:</span><b class="font-mono text-slate-900 whitespace-nowrap">${formatVndDots(_initDep)} đ</b></div>
                                 <div class="flex justify-between gap-2"><span class="text-slate-600">• Phí khấu trừ / Phí hủy:</span><span class="font-mono text-slate-700">${formatVndDots(_cancelFee)} đ</span></div>
-                                <div class="flex justify-between gap-2"><span class="text-slate-600">• Khác:</span><span class="font-mono text-slate-700">0 đ</span></div>
                                 <div class="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
                                     <span class="font-black text-emerald-900 text-[11px] uppercase">TỔNG SỐ TIỀN TRẢ CỌC:</span>
                                     <span class="font-mono font-black text-emerald-700 text-[15px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
                                 </div>
                                 <p class="italic text-[10px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
                             </div>
+                            ${_expProofHtml}
                             ${noteHtml}
+                            ${_expSigHtml}
                         </div>
                         ${actionBtnsHtml}
                     `;
                 } else {
                     body.innerHTML = `
+                        ${_draftBanner}
                         ${confirmNotice}
-                        <div class="bg-white rounded-2xl border border-emerald-200 border-t-4 border-t-emerald-700 p-3.5 space-y-2.5 shadow-sm">
+                        <div class="bg-white rounded-2xl border border-rose-200 border-t-4 border-t-rose-700 p-3.5 space-y-2.5 shadow-sm">
                             ${_renderBrandTop(`<p>Số phiếu: <b class="font-mono text-slate-900">${escHtml(data.receiptNo || '-')}</b></p><p>Ngày tạo: <b>${escHtml(data.periodText || _dateOnlyStr)}</b></p><p>Giờ: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
                             <div class="text-center space-y-0.5 pt-0.5">
                                 <h3 class="text-[16px] font-black text-rose-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU CHI TIỀN')}</h3>
                                 <p class="text-[10px] text-slate-500">Ngày lập: ${escHtml(data.periodText || _dateOnlyStr)}${_timeOnlyStr ? ` • Giờ lập: ${escHtml(_timeOnlyStr)}` : ''}</p>
                             </div>
+                            ${_kycLinkedHtml}
                             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px]">
                                 <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide mb-1">📅 THÔNG TIN CHUNG</p>
                                 <div class="flex justify-between gap-2"><span class="text-slate-500">Người lập:</span><b class="text-slate-900 text-right">${escHtml(data.staffName || 'Nhân sự')}</b></div>
                                 <div class="flex justify-between gap-2"><span class="text-slate-500">Người nhận:</span><b class="text-slate-900 text-right">${escHtml(data.payeeName || data.subjectName || 'Theo nội dung chi')}</b></div>
                                 <div class="flex justify-between gap-2"><span class="text-slate-500">Ngày chi:</span><b class="text-slate-900">${escHtml(data.periodText || _dateOnlyStr)}</b></div>
-                                <div class="flex justify-between gap-2"><span class="text-slate-500">Hình thức:</span><b class="text-slate-900">${escHtml(_payMethodStr)}</b></div>
+                                <div class="flex justify-between gap-2"><span class="text-slate-500">Hình thức / Quỹ chi:</span><b class="text-slate-900">${escHtml(_payMethodStr)}</b></div>
+                                ${data.acctCode ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Mã kế toán:</span><b class="font-mono text-indigo-800">${escHtml(data.acctCode)}</b></div>` : ''}
                             </div>
                             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1 text-[11px]">
                                 <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide mb-1">📝 NỘI DUNG CHI</p>
@@ -21714,22 +22100,79 @@
                             </div>
                             <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11px]">
                                 <p class="font-extrabold text-slate-800 text-[10px] uppercase tracking-wide">💰 CHI TIẾT SỐ TIỀN</p>
-                                <div class="flex justify-between gap-2"><span class="text-slate-700">• ${escHtml(data.category || 'Khoản chi')}</span><b class="font-mono text-slate-900 whitespace-nowrap">${formatVndDots(tot)} đ</b></div>
-                                <div class="flex justify-between gap-2"><span class="text-slate-600">• Phí phát sinh / Khác</span><span class="font-mono text-slate-700">0 đ</span></div>
-                                <div class="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2">
-                                    <span class="font-black text-emerald-900 text-[11px] uppercase">TỔNG SỐ TIỀN CHI:</span>
-                                    <span class="font-mono font-black text-emerald-700 text-[15px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
+                                <div class="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 flex items-center justify-between gap-2">
+                                    <span class="font-black text-rose-950 text-[11px] uppercase">TỔNG SỐ TIỀN CHI:</span>
+                                    <span class="font-mono font-black text-rose-700 text-[15px] whitespace-nowrap">−${formatVndDots(tot)} đ</span>
                                 </div>
-                                <p class="italic text-[10px] text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(tot))}</p>
+                                <p class="italic text-[10px] text-slate-600">Bằng chữ: <b>${escHtml(readMoneyVND(tot))}</b></p>
                             </div>
+                            ${_expProofHtml}
                             ${noteHtml}
+                            ${_expSigHtml}
                         </div>
                         ${actionBtnsHtml}
                     `;
                 }
+            } else if (body && isProposal) {
+                const tot = Number(data.paidNow || 0);
+                const _draftBanner = data.isDraftPreview
+                    ? `<div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 text-[11px] font-extrabold text-center">⏳ PHIẾU ĐỀ XUẤT / ĐỀ NGHỊ THANH TOÁN ĐANG CHỜ DUYỆT (${escHtml(data.approvalProgressText || 'Chưa đủ chữ ký')})</div>`
+                    : '';
+                const _opList = Array.isArray(data.directorOpinions) ? data.directorOpinions : [];
+                const _opBlockHtml = _opList.length ? `
+                    <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-1.5 text-[10.5px]">
+                        <p class="text-[9.5px] font-extrabold text-slate-600 uppercase">💬 Ý kiến Ban Giám đốc:</p>
+                        ${_opList.map(op => `<div class="p-1.5 rounded-lg bg-white border ${op.action === 'reject' ? 'border-rose-200 text-rose-900' : 'border-emerald-200 text-emerald-950'}"><b>${escHtml(cleanSignerDisplayName(op.name || 'Giám đốc'))}</b> (${escHtml(op.atText || '')}): ${escHtml(op.opinion || 'Đồng ý.')}</div>`).join('')}
+                    </div>` : '';
+                const _propReqSig = buildDigitalSigBlockHtml('Người đề xuất / Đề nghị TT', data.requestedByName || data.staffName || 'Nhân sự', data.requestedAtText || _createdFullStr);
+                const _propAppSigs = buildApproverSigColumnsHtml(data.approvedByList, data.approvedByName || '', data.approvedAtText || '', data.requiredApprovals || 2, Boolean(data.isDraftPreview));
+                const _propSigCols = [_propReqSig, ..._propAppSigs];
+                body.innerHTML = `
+                    ${_draftBanner}
+                    ${confirmNotice}
+                    <div class="bg-white rounded-2xl border-2 border-amber-400 border-t-4 border-t-amber-700 p-4 space-y-3 shadow-sm">
+                        ${_renderBrandTop(`<p>Số phiếu: <b class="font-mono text-amber-900">${escHtml(data.receiptNo || 'KYC/')}</b></p><p>Ngày lập: <b>${escHtml(data.periodText || _dateOnlyStr)}</b></p><p>Giờ: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
+                        <div class="text-center space-y-0.5 pt-0.5">
+                            <p class="text-[9.5px] font-extrabold text-amber-700 uppercase tracking-widest">PHIẾU XIN Ý KIẾN TRƯỚC KHI CHI</p>
+                            <h3 class="text-[15px] font-black text-slate-900 tracking-wide uppercase">${escHtml(data.title || 'PHIẾU YÊU CẦU - ĐỀ XUẤT / ĐỀ NGHỊ THANH TOÁN')}</h3>
+                        </div>
+                        <div class="rounded-xl bg-amber-50/60 border border-amber-200 p-3 space-y-1 text-[11px]">
+                            <div class="flex justify-between gap-2"><span class="text-slate-600">Người đề nghị:</span><b class="text-slate-900 text-right">${escHtml(data.requestedByName || data.staffName || '-')}</b></div>
+                            ${data.subjectName ? `<div class="flex justify-between gap-2"><span class="text-slate-600">Chức vụ / Mã NV:</span><b class="text-slate-900 text-right">${escHtml(data.subjectName)}</b></div>` : ''}
+                            <div class="flex justify-between gap-2"><span class="text-slate-600">Hạng mục:</span><b class="text-amber-950 text-right">${escHtml(data.category || 'Đề nghị thanh toán')}</b></div>
+                            ${data.linkedKpcCode ? `<div class="flex justify-between gap-2"><span class="text-indigo-800 font-bold">Bổ sung cho Phiếu chi:</span><b class="font-mono font-black text-indigo-900">${escHtml(data.linkedKpcCode)}</b></div>` : ''}
+                        </div>
+                        <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-1 text-[11px]">
+                            <p class="text-[10px] font-extrabold text-slate-500 uppercase">📝 Nội dung yêu cầu / Đề nghị thanh toán:</p>
+                            <p class="font-bold text-slate-900">${escHtml(data.proposalTitle || '')}</p>
+                            <p class="text-slate-800 leading-relaxed whitespace-pre-wrap">${escHtml(data.description || '-')}</p>
+                        </div>
+                        ${tot > 0 ? `
+                        <div class="p-3 rounded-xl bg-amber-50 border-2 border-amber-300 space-y-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-black text-amber-950 text-[11px] uppercase">SỐ TIỀN ĐỀ NGHỊ / DỰ TRÙ:</span>
+                                <span class="font-mono font-black text-amber-800 text-[15px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
+                            </div>
+                            <p class="text-[10px] italic text-slate-700">Bằng chữ: <b>${escHtml(readMoneyVND(tot))}</b></p>
+                        </div>` : ''}
+                        ${_opBlockHtml}
+                        ${noteHtml}
+                        <div class="pt-2.5 border-t border-slate-200 grid ${_propSigCols.length >= 3 ? 'grid-cols-3' : 'grid-cols-2'} gap-2">
+                            ${_propSigCols.join('')}
+                        </div>
+                    </div>
+                    ${actionBtnsHtml}
+                `;
             } else if (body && isDecision) {
                 const tot = Number(data.paidNow || 0);
+                const _draftBanner = data.isDraftPreview
+                    ? `<div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 text-[11px] font-extrabold text-center">⏳ DỰ THẢO QUYẾT ĐỊNH CHỜ DUYỆT (${escHtml(data.approvalProgressText || 'Chưa cấp số KQĐ/')})</div>`
+                    : '';
+                const _decReqSig = buildDigitalSigBlockHtml('Người lập / Đề xuất', data.requestedByName || data.staffName || 'Ban Giám đốc', data.requestedAtText || _createdFullStr);
+                const _decAppSigs = buildApproverSigColumnsHtml(data.approvedByList, data.approvedByName || data.staffName || '', data.approvedAtText || _createdFullStr, data.requiredApprovals || 2, Boolean(data.isDraftPreview));
+                const _decSigCols = (data.requestedByName ? [_decReqSig, ..._decAppSigs] : _decAppSigs);
                 body.innerHTML = `
+                    ${_draftBanner}
                     ${confirmNotice}
                     <div class="bg-white rounded-2xl border-2 border-violet-400 border-t-4 border-t-violet-800 p-4 space-y-3 shadow-sm">
                         ${_renderBrandTop(`<p>Số QĐ: <b class="font-mono text-violet-900">${escHtml(data.receiptNo || 'KQĐ/')}</b></p><p>Ngày ban hành: <b>${escHtml(_dateOnlyStr)}</b></p><p>Giờ: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
@@ -21752,15 +22195,17 @@
                             <span class="font-mono font-black text-emerald-700 text-[15px] whitespace-nowrap">${formatVndDots(tot)} đ</span>
                         </div>` : ''}
                         ${noteHtml}
-                        <div class="pt-2 border-t border-slate-200 text-[10px] text-slate-600 flex flex-wrap items-center justify-between gap-2">
-                            <span>Ban hành &amp; duyệt: <b class="text-slate-900">${escHtml(data.staffName || 'Ban Giám đốc')}</b></span>
-                            <span>Thời gian: <b class="text-slate-900">${escHtml(_createdFullStr)}</b></span>
+                        <div class="pt-2.5 border-t border-slate-200 grid ${_decSigCols.length >= 3 ? 'grid-cols-3' : (_decSigCols.length === 2 ? 'grid-cols-2' : 'grid-cols-1')} gap-2">
+                            ${_decSigCols.join('')}
                         </div>
                     </div>
                     ${actionBtnsHtml}
                 `;
             } else if (body && isIncome) {
                 const tot = Number(data.paidNow || 0);
+                const _draftBanner = data.isDraftPreview
+                    ? `<div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-400 text-amber-950 text-[11px] font-extrabold text-center">⏳ BẢN XEM TRƯỚC PHIẾU THU CHỜ DUYỆT (${escHtml(data.approvalProgressText || 'Chưa ghi sổ')})</div>`
+                    : '';
                 const _srcBadges = [];
                 if (data.refReceiptCode) {
                     const _isKbl = String(data.refReceiptCode).toUpperCase().startsWith('KBL/');
@@ -21784,8 +22229,15 @@
                     : '';
                 const _payerTxt = data.payerName || data.guestName || data.subjectName || data.payeeName || 'Khách hàng / Đối tượng nộp';
                 const _acctMeta = data.acctCode ? `${escHtml(data.acctCode)}` : '';
+                const _kptCollectorSig = buildDigitalSigBlockHtml(
+                    'Người thu tiền / Thủ quỹ',
+                    data.staffName || 'Nhân sự',
+                    _createdFullStr,
+                    { isPending: Boolean(data.isDraftPreview), pendingText: 'Chờ xác nhận thu' }
+                );
 
                 body.innerHTML = `
+                    ${_draftBanner}
                     ${confirmNotice}
                     <div class="bg-white rounded-2xl border-2 border-dashed border-emerald-500 p-4 space-y-3 shadow-sm">
                         ${_renderBrandTop(`<p>Số phiếu: <b class="font-mono text-emerald-900">${escHtml(data.receiptNo || 'KPT/')}</b></p><p>Ngày thu: <b>${escHtml(data.periodText || _dateOnlyStr)}</b></p><p>Giờ thu: <b>${escHtml(_timeOnlyStr || '-')}</b></p>`)}
@@ -21824,19 +22276,15 @@
 
                         ${noteHtml}
 
-                        <div class="pt-2 grid grid-cols-2 gap-3 text-center text-[9.5px] text-slate-700 border-t border-slate-200">
-                            <div>
-                                <p class="font-extrabold text-slate-900">Người nộp tiền</p>
-                                <p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p>
-                                <div class="h-8"></div>
-                            </div>
-                            <div>
-                                <p class="font-extrabold text-slate-900">Người thu tiền / Thủ quỹ</p>
-                                <p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p>
-                                <div class="h-8 flex items-center justify-center">
-                                    <span class="inline-block -rotate-6 border-2 border-emerald-600 text-emerald-700 font-black px-2 py-0.5 rounded text-[9px] tracking-wider bg-emerald-50">✓ ĐÃ THU TIỀN</span>
+                        <div class="pt-2.5 grid grid-cols-2 gap-3 text-center text-[9.5px] text-slate-700 border-t border-slate-200 items-start">
+                            <div class="flex flex-col items-center">
+                                <p class="font-extrabold text-slate-900 text-[10px]">Người nộp tiền</p>
+                                <p class="text-[8.5px] italic text-slate-500">(Ký, ghi rõ họ tên)</p>
+                                <div class="h-12 flex items-end justify-center pb-1">
+                                    <span class="text-[9.5px] font-bold text-slate-700">${escHtml(_payerTxt)}</span>
                                 </div>
                             </div>
+                            ${_kptCollectorSig}
                         </div>
                     </div>
                     ${actionBtnsHtml}
@@ -25647,7 +26095,13 @@ ${detailText}`,
                     checkIn: linkedKhd?.checkIn || linkedBk?.checkIn || l.checkIn || '',
                     checkOut: linkedKhd?.checkOut || linkedBk?.checkOut || l.checkOut || '',
                     source: linkedKhd?.source || linkedBk?.source || l.source || '',
+                    approvedByList: Array.isArray(l.approvedByList) ? l.approvedByList : [],
                     approvedByName: approversTxt,
+                    approvedAtText: l.approvedAtText || createdFull,
+                    requestedAtText: l.requestedAtText || createdFull,
+                    proofImg: l.proofImg || l.photo || '',
+                    linkedProposalCode: l.linkedProposalCode || ((operationsList || []).find(o => o.kind === 'approval' && o.isProposalReq && o.done && o.status === 'approved' && (o.linkedKpcCode === l.docCode || o.linkedKpcId === l.id))?.docCode || ''),
+                    hideKycHint: Boolean(l.refSettlementKey || ['DC01','DC02','TM07','NV06','NV07'].includes(String(l.acctCode || '').toUpperCase())),
                     flowText: flowParts.join(' → '),
                     description: l.desc || '-',
                     periodText: fmtVNDate(l.date || ''),
@@ -25934,7 +26388,7 @@ ${detailText}`,
                 { title: 'Phiếu Chi', code: getNextDocCode('KPC/', ledgerList), desc: 'Lập phiếu chi tiền thủ công vào sổ quỹ', color: 'border-rose-300 bg-rose-50/50 text-rose-900', btn: 'bg-rose-600 hover:bg-rose-700', action: "openManualDocModal('KPC')" },
                 { title: 'Phiếu Nhập Kho', code: getNextDocCode('KPN/', fnbMovementsList), desc: 'Ghi nhận nhập hàng hóa / vật tư vào kho', color: 'border-sky-300 bg-sky-50/50 text-sky-900', btn: 'bg-sky-600 hover:bg-sky-700', action: "openManualDocModal('KPN')" },
                 { title: 'Phiếu Xuất Kho', code: getNextDocCode('KPX/', fnbMovementsList), desc: 'Ghi nhận xuất hàng hóa / vật tư khỏi kho', color: 'border-orange-300 bg-orange-50/50 text-orange-900', btn: 'bg-orange-600 hover:bg-orange-700', action: "openManualDocModal('KPX')" },
-                { title: 'Phiếu Yêu Cầu - Đề Xuất', code: getNextDocCode('KYC/', operationsList), desc: 'Trình 2 Giám đốc xem xét mua sắm / đề xuất (có ý kiến GĐ)', color: 'border-amber-400 bg-amber-50/70 text-amber-950', btn: 'bg-amber-600 hover:bg-amber-700', action: "openProposalReqModal()" },
+                { title: 'Phiếu Yêu Cầu - Đề Xuất / Đề Nghị TT', code: getNextDocCode('KYC/', operationsList), desc: 'Xin ý kiến trước khi chi (mua nước suối, sân vườn, sửa điện nước...) hoặc bổ sung đề nghị thanh toán cho KPC/', color: 'border-amber-400 bg-amber-50/70 text-amber-950', btn: 'bg-amber-600 hover:bg-amber-700', action: "openProposalReqModal()" },
                 { title: 'Quyết Định', code: getNextDocCode('KQĐ/', (operationsList || []).filter(o => o.kind === 'hr_decision')), desc: 'Lập tờ Quyết định KQĐ/ (trình 2 Giám đốc cùng duyệt)', color: 'border-purple-300 bg-purple-50/60 text-purple-950', btn: 'bg-purple-600 hover:bg-purple-700', action: "openManualDecisionModal()" },
                 { title: 'Đơn Nhân Sự (KNP / KTU / KTV)', code: 'Phúc lợi', desc: 'Xin nghỉ phép, tạm ứng lương hoặc đơn xin thôi việc', color: 'border-indigo-300 bg-indigo-50/50 text-indigo-950', btn: 'bg-indigo-600 hover:bg-indigo-700', action: "closeDocCreateHubModal(); openWelfareQuickModal();" }
             ];
@@ -26308,7 +26762,7 @@ ${detailText}`,
             if (amtEl) amtEl.value = (p + i) > 0 ? formatVndDots(p + i) : '';
         }
 
-        function openManualDocModal(type) {
+        function openManualDocModal(type, prefill = null) {
             closeDocCreateHubModal();
             const isFnb = (type === 'KPN' || type === 'KPX');
             const isKpn = (type === 'KPN');
@@ -26335,7 +26789,20 @@ ${detailText}`,
             if (document.getElementById('manualDocLinkedCode')) document.getElementById('manualDocLinkedCode').value = '';
             clearManualDocProof();
             document.getElementById('manualDocLinkedCodeWrap')?.classList.toggle('hidden', !isKpn);
+            document.getElementById('manualDocProposalWrap')?.classList.toggle('hidden', type !== 'KPC');
             document.getElementById('manualDocProofWrap')?.classList.toggle('hidden', type !== 'KPC');
+            const propSel = document.getElementById('manualDocProposalSel');
+            if (propSel && type === 'KPC') {
+                const allProps = (operationsList || [])
+                    .filter(o => o.kind === 'approval' && o.isProposalReq && o.status !== 'rejected')
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+                const approvedProps = allProps.filter(o => o.done && o.status === 'approved');
+                const pendingProps = allProps.filter(o => !o.done);
+                propSel.innerHTML = `<option value="">⏳ Chưa có — Bổ sung Đề nghị thanh toán (KYC/) sau (treo nhắc nhở)</option>`
+                    + approvedProps.map(p => `<option value="${escHtml(p.docCode || '')}">✅ ${escHtml(p.docCode || 'KYC/')} — ${escHtml(p.title || '')}${p.estAmt > 0 ? ' (' + money(p.estAmt) + ')' : ''}</option>`).join('')
+                    + pendingProps.map(p => `<option value="${escHtml(p.docCode || '')}">⏳ ${escHtml(p.docCode || 'KYC/')} [CHỜ DUYỆT] — ${escHtml(p.title || '')}</option>`).join('');
+                if (prefill?.linkedProposalCode) propSel.value = prefill.linkedProposalCode;
+            }
 
             // Always show standard category selector!
             document.getElementById('manualDocCatWrap').classList.remove('hidden');
@@ -26393,6 +26860,11 @@ ${detailText}`,
 
             const defaultPurpose = (MANUAL_DOC_PURPOSES[type] && MANUAL_DOC_PURPOSES[type][0]?.key) || '';
             setManualDocPurpose(defaultPurpose);
+            if (prefill) {
+                if (prefill.desc && document.getElementById('manualDocDesc')) document.getElementById('manualDocDesc').value = prefill.desc;
+                if (Number(prefill.amt || 0) > 0 && document.getElementById('manualDocAmt')) document.getElementById('manualDocAmt').value = formatVndDots(prefill.amt);
+                if (prefill.partner && document.getElementById('manualDocPartner')) document.getElementById('manualDocPartner').value = prefill.partner;
+            }
             document.getElementById('manualDocModal')?.classList.remove('hidden');
         }
 
@@ -26451,6 +26923,7 @@ ${detailText}`,
             const roleLbl = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
             const staffCode = user?.staffCode || user?.code || (user?.id ? String(user.id).slice(-5).toUpperCase() : 'NV');
             const linkedDocCode = (document.getElementById('manualDocLinkedCode')?.value || '').trim();
+            const linkedProposalCode = type === 'KPC' ? String(document.getElementById('manualDocProposalSel')?.value || '').trim().toUpperCase() : '';
             const reqCnt = requiresMultiExecApproval() ? 2 : 1;
             const now = new Date();
             const typeNames = { KPT: 'Phiếu Thu', KPC: 'Phiếu Chi', KPN: 'Phiếu Nhập Kho', KPX: 'Phiếu Xuất Kho' };
@@ -26470,6 +26943,7 @@ ${detailText}`,
                 mappedExpenseCode,
                 partnerName,
                 linkedDocCode,
+                linkedProposalCode,
                 proofImg: _pendingManualDocProofImg || '',
                 excludeFromPnl,
                 date: dateVal,
@@ -26707,7 +27181,7 @@ ${detailText}`,
         window.calcManualDocImportTotal = calcManualDocImportTotal;
         window.calcManualDocLoanTotal = calcManualDocLoanTotal;
 
-        function openProposalReqModal() {
+        function openProposalReqModal(prefill = null) {
             closeDocCreateHubModal();
             const user = getCurrentStaffProfile();
             const nextCode = getNextDocCode('KYC/', operationsList);
@@ -26715,9 +27189,30 @@ ${detailText}`,
             document.getElementById('propStaffName').innerText = user?.name || 'Chưa rõ';
             document.getElementById('propStaffCode').innerText = user?.staffCode || user?.code || (user?.id ? String(user.id).slice(-5).toUpperCase() : 'NV');
             document.getElementById('propStaffRole').innerText = ROLE_LABELS[user?.role] || user?.role || 'Nhân viên';
-            document.getElementById('propTitle').value = '';
-            document.getElementById('propContent').value = '';
-            document.getElementById('propEstAmt').value = '';
+            document.getElementById('propTitle').value = prefill?.title || '';
+            document.getElementById('propContent').value = prefill?.content || '';
+            document.getElementById('propEstAmt').value = Number(prefill?.estAmt || 0) > 0 ? formatVndDots(prefill.estAmt) : '';
+            const catEl = document.getElementById('propCategory');
+            if (catEl && prefill?.category) {
+                if (Array.from(catEl.options).some(o => o.value === prefill.category)) catEl.value = prefill.category;
+            }
+            const kpcSel = document.getElementById('propLinkedKpcSel');
+            if (kpcSel) {
+                const kpcs = (ledgerList || [])
+                    .filter(l => String(l.docCode || '').startsWith('KPC/'))
+                    .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+                const pendKpcs = (operationsList || [])
+                    .filter(o => o.kind === 'approval' && o.isManualDocReq && o.docType === 'KPC' && !o.done && o.status !== 'rejected');
+                kpcSel.innerHTML = `<option value="">-- Lập mới (xin ý kiến duyệt trước khi chi) --</option>`
+                    + kpcs.map(l => `<option value="${escHtml(l.docCode)}|ledger|${escHtml(l.id)}">${escHtml(l.docCode)} — ${escHtml(l.desc || l.cat || 'Phiếu chi')} (${money(l.amt || 0)})</option>`).join('')
+                    + pendKpcs.map(p => `<option value="PENDING_KPC|operations|${escHtml(p.id)}">[KPC CHỜ DUYỆT] ${escHtml(p.desc || p.text || '')} (${money(p.amt || 0)})</option>`).join('');
+                if (prefill?.linkedKpcValue) {
+                    kpcSel.value = prefill.linkedKpcValue;
+                } else if (prefill?.linkedKpcCode) {
+                    const matchOpt = Array.from(kpcSel.options).find(o => o.value.startsWith(prefill.linkedKpcCode + '|'));
+                    if (matchOpt) kpcSel.value = matchOpt.value;
+                }
+            }
             document.getElementById('proposalReqModal')?.classList.remove('hidden');
         }
 
@@ -26731,6 +27226,8 @@ ${detailText}`,
             const body = (document.getElementById('propContent').value || '').trim();
             const category = document.getElementById('propCategory').value || 'Đề xuất khác';
             const estAmt = parseVndNumber(document.getElementById('propEstAmt').value);
+            const rawLinkedKpc = String(document.getElementById('propLinkedKpcSel')?.value || '').trim();
+            const [linkedKpcCode, linkedKpcCol, linkedKpcId] = rawLinkedKpc ? rawLinkedKpc.split('|') : ['', '', ''];
             if (!title) { toast('⚠️ Nhập tiêu đề ngắn gọn của đề xuất!'); return; }
             if (!body) { toast('⚠️ Nhập nội dung yêu cầu chi tiết!'); return; }
             if (!db) { toast('⚠️ Chưa kết nối dữ liệu Cloud!'); return; }
@@ -26765,7 +27262,10 @@ ${detailText}`,
                 title,
                 content: body,
                 estAmt: Number.isFinite(estAmt) ? estAmt : 0,
-                text: `[${docCode}] ${title}`,
+                linkedKpcCode: linkedKpcCode && linkedKpcCode !== 'PENDING_KPC' ? linkedKpcCode : '',
+                linkedKpcCol: linkedKpcCol || '',
+                linkedKpcId: linkedKpcId || '',
+                text: `[${docCode}] ${title}${linkedKpcCode && linkedKpcCode !== 'PENDING_KPC' ? ' (Bổ sung ' + linkedKpcCode + ')' : ''}`,
                 requestedById: user?.id || '',
                 requestedByEmail: (user?.email || '').toLowerCase(),
                 requestedByName: user?.name || 'Nhân viên',
@@ -26780,8 +27280,10 @@ ${detailText}`,
                 createdAt: now.toISOString(),
                 createdAtMs: now.getTime()
             });
-            toast(`✅ Đã gửi ${docCode} trình ${reqCnt} Giám đốc!`);
+            toast(`✅ Đã gửi ${docCode} trình ${reqCnt} Giám đốc!${linkedKpcId ? ' (Chứng từ bổ sung vẫn treo nhắc nhở cho đến khi duyệt xong)' : ''}`);
             renderDocArchiveList();
+            if (typeof renderMissingProofCard === 'function') renderMissingProofCard();
+            if (!document.getElementById('missingProofDocsModal')?.classList.contains('hidden') && typeof renderMissingProofDocsModal === 'function') renderMissingProofDocsModal();
             } finally {
                 releaseSubmitLock('proposal_req_submit');
             }
@@ -27941,16 +28443,20 @@ ${detailText}`,
                 if (s.includes('sale') || s.includes('nội bộ')) return 'CP50';
                 return 'CP33';
             };
+            const sumOrdersVal = (ordersArr) => Array.isArray(ordersArr)
+                ? ordersArr.reduce((s, o) => s + Number(o?.price || 0) * Number(o?.qty || 0), 0)
+                : 0;
 
             let txCount = 0;
-            const invoicedBkIds = new Set();
+            const invoicedRoomBkIds = new Set();
+            const invoicedFnbBkIds = new Set();
             const invoicedDocCodes = new Set();
             const invoiceLinkedKptCodes = new Set();
 
-            // NGUỒN 1: DOANH THU PHÁT SINH TỪ HÓA ĐƠN CHÍNH THỨC (KHD / invoices)
+            // NGUỒN 1A: HÓA ĐƠN THANH TOÁN CHÍNH THỨC (invoice_ktd — KHD/)
             const finalizedKtd = (operationsList || []).filter(o => o && o.kind === 'invoice_ktd' && (o.status === 'paid' || o.status === 'debt'));
             finalizedKtd.forEach(inv => {
-                if (inv.bkId) invoicedBkIds.add(inv.bkId);
+                if (inv.bkId) invoicedRoomBkIds.add(inv.bkId);
                 if (inv.docCode) invoicedDocCodes.add(String(inv.docCode).toUpperCase());
                 if (inv.linkedKptCode) invoiceLinkedKptCodes.add(String(inv.linkedKptCode).toUpperCase());
                 if (!_matchFinReportDate(inv.date || inv.checkOut || inv.createdAt, _finReportFilter, selectedYm)) return;
@@ -27967,7 +28473,8 @@ ${detailText}`,
                 };
                 const baseRoom = Number(inv.baseRoomCost || 0);
                 const surch = Number(inv.earlyCheckInFee || 0) + Number(inv.lateCheckOutFee || 0);
-                const fnbVal = Number(inv.fnbSum || 0);
+                const linkedBkForInv = inv.bkId ? (bookingsList || []).find(b => b.id === inv.bkId) : null;
+                const fnbVal = Number(inv.fnbSum || 0) || sumOrdersVal(inv.orders) || sumOrdersVal(linkedBkForInv?.orders);
                 const discVal = Number(inv.disc || 0);
                 const otaDisc = Number(inv.otaDiscount || 0);
                 const otaComm = Number(inv.otaCommission || 0);
@@ -27977,7 +28484,10 @@ ${detailText}`,
 
                 if (baseRoom > 0) addAmt(resolveRoomDtCode(inv.source, inv.isOta), baseRoom, { ...invMeta, cat: 'Doanh thu tiền phòng (KHD)' });
                 if (surch > 0) addAmt('DT07', surch, { ...invMeta, cat: 'Phụ thu CI sớm / CO trễ (KHD)' });
-                if (fnbVal > 0) addAmt('DT06', fnbVal, { ...invMeta, cat: 'Doanh thu F&B / Dịch vụ (KHD)' });
+                if (fnbVal > 0) {
+                    if (inv.bkId) invoicedFnbBkIds.add(inv.bkId);
+                    addAmt('DT06', fnbVal, { ...invMeta, cat: 'Doanh thu bán hàng F&B (KHD)' });
+                }
                 if (discVal > 0) addAmt('GT02', discVal, { ...invMeta, cat: 'Giảm trừ Voucher / KM (KHD)' });
                 if (otaDisc > 0) addAmt('GT01', otaDisc, { ...invMeta, cat: 'Giảm giá homestay chịu trên OTA (KHD)' });
                 if (otaComm > 0) addAmt(resolveOtaCommCode(inv.source), otaComm, { ...invMeta, cat: `Hoa hồng ${inv.source || 'OTA'} (KHD)` });
@@ -27986,12 +28496,12 @@ ${detailText}`,
                 if (preOffset > 0) addAmt('DC02', -preOffset, { ...invMeta, cat: 'Cấn trừ tiền thu trước vào Hóa đơn (KHD)' });
             });
 
-            // Hóa đơn cũ trong collection invoices (chỉ cộng nếu chưa có trong invoice_ktd)
+            // NGUỒN 1B: HÓA ĐƠN LƯU TRÚ CŨ TRONG COLLECTION invoices (chỉ cộng nếu chưa có ở invoice_ktd)
             (invoicesList || []).forEach(inv => {
                 const ic = String(inv.invCode || '').toUpperCase();
                 if (ic && invoicedDocCodes.has(ic)) return;
-                if (inv.bkId && invoicedBkIds.has(inv.bkId)) return;
-                if (inv.bkId) invoicedBkIds.add(inv.bkId);
+                if (inv.bkId && invoicedRoomBkIds.has(inv.bkId)) return;
+                if (inv.bkId) invoicedRoomBkIds.add(inv.bkId);
                 if (ic) invoicedDocCodes.add(ic);
                 if (!_matchFinReportDate(inv.date || inv.checkOut, _finReportFilter, selectedYm)) return;
                 txCount++;
@@ -28007,22 +28517,25 @@ ${detailText}`,
                 };
                 const baseRoom = Number(inv.baseRoomCost ?? inv.roomCost ?? 0);
                 const surch = Number(inv.roomSurchargeTotal || (Number(inv.earlyCheckInFee || 0) + Number(inv.lateCheckOutFee || 0)));
-                const fnbVal = Number(inv.fnbSum || 0);
+                const fnbVal = Number(inv.fnbSum || 0) || sumOrdersVal(inv.orders);
                 const discVal = Number(inv.disc || 0);
                 const depOffset = Number(inv.dep || 0);
                 if (baseRoom > 0) addAmt(resolveRoomDtCode(inv.source, inv.isOta), baseRoom, { ...invMeta, cat: 'Doanh thu tiền phòng (HĐ)' });
                 if (surch > 0) addAmt('DT07', surch, { ...invMeta, cat: 'Phụ thu giờ phòng (HĐ)' });
-                if (fnbVal > 0) addAmt('DT06', fnbVal, { ...invMeta, cat: 'Doanh thu bán hàng F&B (HĐ)' });
+                if (fnbVal > 0) {
+                    if (inv.bkId) invoicedFnbBkIds.add(inv.bkId);
+                    addAmt('DT06', fnbVal, { ...invMeta, cat: 'Doanh thu bán hàng F&B (HĐ)' });
+                }
                 if (discVal > 0) addAmt('GT02', discVal, { ...invMeta, cat: 'Giảm trừ Voucher (HĐ)' });
                 if (depOffset > 0) addAmt('DC01', -depOffset, { ...invMeta, cat: 'Cấn trừ tiền cọc khi trả phòng (HĐ)' });
             });
 
-            // Công nợ OTA đã trả phòng nhưng chưa có KHD (hỗ trợ dữ liệu OTA cũ)
+            // NGUỒN 1C: CÔNG NỢ OTA ĐÃ TRẢ PHÒNG NHƯNG CHƯA CÓ KHD (chỉ tính tiền phòng OTA, KHÔNG chặn DT06 F&B!)
             (operationsList || []).forEach(o => {
                 if (o.kind !== 'debt' || o.debtType !== 'ota') return;
                 if (o.linkedKtdCode && invoicedDocCodes.has(String(o.linkedKtdCode).toUpperCase())) return;
-                if (o.bkId && invoicedBkIds.has(o.bkId)) return;
-                if (o.bkId) invoicedBkIds.add(o.bkId);
+                if (o.bkId && invoicedRoomBkIds.has(o.bkId)) return;
+                if (o.bkId) invoicedRoomBkIds.add(o.bkId);
                 if (!_matchFinReportDate(o.issuedDate || o.checkOut || o.createdAt, _finReportFilter, selectedYm)) return;
                 const dMeta = {
                     date: String(o.issuedDate || o.checkOut || o.createdAt || '').slice(0, 10),
@@ -28042,6 +28555,27 @@ ${detailText}`,
                 if (oDisc > 0) addAmt('GT01', oDisc, { ...dMeta, cat: 'Giảm giá OTA chịu' });
                 if (oComm > 0) addAmt(resolveOtaCommCode(o.source), oComm, { ...dMeta, cat: `Hoa hồng ${o.source || 'OTA'}` });
                 if (oTax > 0) addAmt('CP49', oTax, { ...dMeta, cat: 'Thuế OTA & Thuế khấu lưu' });
+            });
+
+            // NGUỒN 1D: ĐƠN ĐÃ TRẢ PHÒNG CÓ BÁN F&B NHƯNG CHƯA GHI NHẬN DT06 Ở HÓA ĐƠN (vd: thanh toán trước 100% / OTA cũ)
+            (bookingsList || []).forEach(bk => {
+                if (!bk || bk.status !== 'checked_out') return;
+                if (invoicedFnbBkIds.has(bk.id)) return;
+                const bkFnb = sumOrdersVal(bk.orders);
+                if (bkFnb <= 0) return;
+                if (!_matchFinReportDate(bk.checkOut || bk.checkIn || bk.createdAt, _finReportFilter, selectedYm)) return;
+                invoicedFnbBkIds.add(bk.id);
+                txCount++;
+                addAmt('DT06', bkFnb, {
+                    date: String(bk.checkOut || bk.checkIn || '').slice(0, 10),
+                    ms: Date.parse(bk.checkOut || bk.createdAt || '') || 0,
+                    docCode: bk.checkoutKtdCode || getBookingKid(bk) || 'F&B',
+                    tabKey: '',
+                    rawId: '',
+                    bookingKid: getBookingKid(bk),
+                    cat: 'Doanh thu bán hàng F&B (Đơn đã trả phòng)',
+                    desc: `${bk.guest || '-'} • ${bk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(bk.roomId, false)} (${(bk.orders || []).map(o => `${o.name} x${o.qty}`).join(', ')})`
+                });
             });
 
             // NGUỒN 2: SỔ QUỸ THỰC THU / THỰC CHI (ledgerList — KPT/ & KPC/)
@@ -28087,15 +28621,23 @@ ${detailText}`,
                     }
                     const _lDocUp = String(l.docCode || '').toUpperCase();
                     const _refRecUp = String(l.refReceiptCode || '').toUpperCase();
-                    const _alreadyCountedInv = (
-                        (_lDocUp && invoiceLinkedKptCodes.has(_lDocUp))
-                        || (_refRecUp && invoicedDocCodes.has(_refRecUp))
-                        || (l.refId && invoicedBkIds.has(l.refId) && code.startsWith('DT'))
-                        || (l.refType === 'invoice' && l.refId && invoicedDocCodes.has(String(l.refId).toUpperCase()))
-                    );
+                    const _isFnbDt = (code === 'DT06');
+                    const _alreadyCountedInv = _isFnbDt
+                        ? (
+                            (_lDocUp && invoiceLinkedKptCodes.has(_lDocUp) && l.refId && invoicedFnbBkIds.has(l.refId))
+                            || (_refRecUp && invoicedDocCodes.has(_refRecUp) && l.refId && invoicedFnbBkIds.has(l.refId))
+                            || (l.refId && invoicedFnbBkIds.has(l.refId))
+                        )
+                        : (
+                            (_lDocUp && invoiceLinkedKptCodes.has(_lDocUp))
+                            || (_refRecUp && invoicedDocCodes.has(_refRecUp))
+                            || (l.refId && invoicedRoomBkIds.has(l.refId) && code.startsWith('DT'))
+                            || (l.refType === 'invoice' && l.refId && invoicedDocCodes.has(String(l.refId).toUpperCase()))
+                        );
                     if (code.startsWith('DT') && _alreadyCountedInv) {
                         return;
                     }
+                    if (_isFnbDt && l.refId) invoicedFnbBkIds.add(l.refId);
                     if (code === 'DT09') {
                         addAmt('DT09', amt, _ledMeta);
                         addAmt('DC01', -amt, { ..._ledMeta, cat: 'Kết chuyển cọc khách hủy sang DT09' });
@@ -28119,7 +28661,17 @@ ${detailText}`,
                 }
             });
 
-            // NGUỒN 3: KHO HÀNG HÓA & VẬT TƯ (KPN/ +Nhập, KPX/ −Xuất & ghi GV01/CP)
+            // NGUỒN 3: KHO HÀNG HÓA & VẬT TƯ (KPN/ +Nhập, KPX/ −Xuất & ghi GV01/CP, RETURN đảo ngược GV01)
+            // Tra cứu chéo với fnbLogsList & bookingsList để đảm bảo Nguyên tắc Phù hợp (chỉ ghi GV01 vào Lãi/Lỗ khi phòng đã check-out hoặc xuất bán rời)
+            const logByDocCode = {};
+            (fnbLogsList || []).forEach(lg => {
+                const dc = String(lg?.docCode || '').toUpperCase();
+                if (dc) logByDocCode[dc] = lg;
+            });
+            let fnbInHouseCost = 0;
+            let fnbInHouseSale = 0;
+            const inHouseFnbRooms = new Set();
+
             (fnbMovementsList || []).forEach(m => {
                 if (!_matchFinReportDate(m.date || m.createdAt, _finReportFilter, selectedYm)) return;
                 const itemObj = (fnbList || []).find(f => f.id === m.fnbId);
@@ -28128,20 +28680,32 @@ ${detailText}`,
                 if (val <= 0) return;
                 const mCode = String(m.docCode || '').toUpperCase();
                 const mvAcct = String(m.acctCode || itemObj?.acctCode || '').toUpperCase();
+                const matchedLog = mCode ? logByDocCode[mCode] : null;
+                const linkedBkId = m.bkId || matchedLog?.bookingId || '';
+                const linkedBk = linkedBkId ? (bookingsList || []).find(b => b.id === linkedBkId) : null;
+                const isStillCheckedIn = Boolean(linkedBk && linkedBk.status === 'checked_in');
+
                 const _mvMeta = {
                     date: String(m.date || m.createdAt || '').slice(0, 10),
                     ms: Number(m.createdAtMs || Date.parse(m.createdAt || m.date || '') || 0),
                     docCode: m.docCode || (m.type === 'OUT' ? 'KPX' : 'KPN'),
                     tabKey: m.type === 'OUT' ? 'KPX' : 'KPN',
                     rawId: m.id || '',
-                    bookingKid: m.bookingKid || '',
+                    bookingKid: m.bookingKid || (linkedBk ? getBookingKid(linkedBk) : ''),
                     cat: m.type === 'OUT' ? 'Xuất kho' : (m.type === 'RETURN' ? 'Trả hàng về kho' : 'Nhập kho'),
                     desc: `${m.itemName || itemObj?.name || 'Hàng hóa'} (${m.qty || 0} ${m.unit || itemObj?.unit || ''})${m.note ? ' — ' + m.note : ''}`
                 };
-                if (m.type === 'IN' || m.type === 'RETURN') {
-                    if (mvAcct && !(m.type === 'IN' && mCode && ledgerKpnCodes.has(mCode))) {
+                if (m.type === 'IN') {
+                    if (mvAcct && !(mCode && ledgerKpnCodes.has(mCode))) {
                         txCount++;
                         addAmt(mvAcct, val, _mvMeta);
+                    }
+                } else if (m.type === 'RETURN') {
+                    txCount++;
+                    if (mvAcct) addAmt(mvAcct, val, _mvMeta);
+                    if (!isStillCheckedIn) {
+                        if (/^HH/.test(mvAcct)) addAmt('GV01', -val, { ..._mvMeta, cat: 'Giảm giá vốn do trả hàng về kho (KPN)' });
+                        else if (/^VT/.test(mvAcct)) addAmt(VT_TO_CP_EXPENSE_MAP[mvAcct] || 'CP46', -val, { ..._mvMeta, cat: 'Giảm chi phí do trả vật tư về kho (KPN)' });
                     }
                 } else if (m.type === 'OUT') {
                     txCount++;
@@ -28153,7 +28717,13 @@ ${detailText}`,
                         if (/^HH/.test(mvAcct)) expCode = 'GV01';
                         else if (/^VT/.test(mvAcct)) expCode = VT_TO_CP_EXPENSE_MAP[mvAcct] || 'CP46';
                     }
-                    if (expCode) {
+                    if (expCode === 'GV01' && isStillCheckedIn) {
+                        // Phòng đang ở chưa trả phòng -> chưa chốt DT06 & GV01 vào Lãi/Lỗ (hiển thị ở mục Đang phục vụ)
+                        fnbInHouseCost += val;
+                        const sellPrice = Number(matchedLog?.price || itemObj?.price || 0);
+                        fnbInHouseSale += Number(matchedLog?.total || (sellPrice * Number(m.qty || 0)) || 0);
+                        inHouseFnbRooms.add(linkedBk.isFullHome ? 'Nguyên căn' : getRoomDisplayName(linkedBk.roomId, false));
+                    } else if (expCode) {
                         addAmt(expCode, val, { ..._mvMeta, cat: expCode === 'GV01' ? 'Giá vốn hàng bán F&B (KPX)' : `Chi phí xuất kho (${expCode})` });
                     }
                 }
@@ -28230,6 +28800,13 @@ ${detailText}`,
             const totalCp = sumRows(cpRows);
             const netProfit = grossProfit - totalCp;
 
+            // Tính riêng Hiệu quả kinh doanh F&B (DT06 − GV01)
+            const fnbRev = Number(bucket['DT06'] || 0);
+            const fnbCogs = Number(bucket['GV01'] || 0);
+            const fnbProfit = fnbRev - fnbCogs;
+            const fnbMarginPct = fnbRev > 0 ? Math.round((fnbProfit / fnbRev) * 1000) / 10 : 0;
+            const showFnbCard = (fnbRev !== 0 || fnbCogs !== 0 || fnbInHouseCost > 0 || fnbInHouseSale > 0);
+
             const renderSection = (title, rows, totalLabel, totalVal, accentCls, signPrefix = '', isCashSection = false) => {
                 if (!rows.length) return '';
                 const fmtSigned = (v) => {
@@ -28259,28 +28836,89 @@ ${detailText}`,
                     </div>`;
             };
 
-            const hasAny = dtRows.length || gtRows.length || gvRows.length || cpRows.length || tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length;
+            const hasAny = dtRows.length || gtRows.length || gvRows.length || cpRows.length || tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length || showFnbCard;
             if (!hasAny) {
                 body.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-400 font-bold">Chưa có danh mục nào phát sinh trong kỳ đã chọn.</div>`;
                 if (metaEl) metaEl.innerText = '0 danh mục phát sinh';
                 return;
             }
 
+            const _selYrNum = parseInt(String(selectedYm || CURRENT_YM).slice(0, 4), 10) || new Date().getFullYear();
+            const _selMoNum = parseInt(String(selectedYm || CURRENT_YM).slice(5, 7), 10) || (new Date().getMonth() + 1);
+            const _pad2 = (n) => String(n).padStart(2, '0');
+            let _startISO = `${_selYrNum}-${_pad2(_selMoNum)}-01`;
+            let _endISO = `${_selYrNum}-${_pad2(_selMoNum)}-${_pad2(new Date(_selYrNum, _selMoNum, 0).getDate())}`;
+            if (_finReportFilter === 'QUARTER') {
+                const q = Math.ceil(_selMoNum / 3);
+                const qStartM = (q - 1) * 3 + 1;
+                const qEndM = q * 3;
+                _startISO = `${_selYrNum}-${_pad2(qStartM)}-01`;
+                _endISO = `${_selYrNum}-${_pad2(qEndM)}-${_pad2(new Date(_selYrNum, qEndM, 0).getDate())}`;
+            } else if (_finReportFilter === 'YEAR') {
+                _startISO = `${_selYrNum}-01-01`;
+                _endISO = `${_selYrNum}-12-31`;
+            } else if (_finReportFilter === 'ALL') {
+                const _allDates = [];
+                Object.values(bucketDetails).forEach(arr => arr.forEach(it => { if (/^\d{4}-\d{2}-\d{2}$/.test(it.date || '')) _allDates.push(it.date); }));
+                Object.values(cashDetails).forEach(arr => arr.forEach(it => { if (/^\d{4}-\d{2}-\d{2}$/.test(it.date || '')) _allDates.push(it.date); }));
+                _allDates.sort();
+                _startISO = _allDates[0] || TODAY_STR;
+                _endISO = _allDates[_allDates.length - 1] || TODAY_STR;
+            }
+            const [_sy, _sm, _sd] = _startISO.split('-');
+            const [_ey, _em, _ed] = _endISO.split('-');
+            const periodRangeText = (_sy === _ey)
+                ? `Kỳ báo cáo: Từ ngày ${_sd} tháng ${_sm} đến ngày ${_ed} tháng ${_em} năm ${_ey}`
+                : `Kỳ báo cáo: Từ ngày ${_sd} tháng ${_sm} năm ${_sy} đến ngày ${_ed} tháng ${_em} năm ${_ey}`;
             const periodLabel = _finReportFilter === 'ALL' ? 'Tất cả thời gian'
-                : (_finReportFilter === 'YEAR' ? `Năm ${String(selectedYm).slice(0, 4)}`
-                : (_finReportFilter === 'QUARTER' ? `Quý ${Math.ceil((parseInt(String(selectedYm).slice(5, 7), 10) || 1) / 3)}/${String(selectedYm).slice(0, 4)}`
-                : `Tháng ${String(selectedYm).slice(5, 7)}/${String(selectedYm).slice(0, 4)}`));
-            window._lastFinReportDetails = { bucketDetails, cashDetails, periodLabel };
+                : (_finReportFilter === 'YEAR' ? `Năm ${_selYrNum}`
+                : (_finReportFilter === 'QUARTER' ? `Quý ${Math.ceil(_selMoNum / 3)}/${_selYrNum}`
+                : `Tháng ${_pad2(_selMoNum)}/${_selYrNum}`));
+            window._lastFinReportDetails = { bucketDetails, cashDetails, periodLabel: `${periodLabel} (${periodRangeText})` };
+
+            const fnbSummaryHtml = showFnbCard ? `
+                <div class="bg-white rounded-2xl border-2 border-amber-300 overflow-hidden shadow-xs">
+                    <div class="px-3 py-2 bg-amber-50 border-b border-amber-200 flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-[11px] uppercase text-amber-950">🍜 Hiệu Quả Kinh Doanh F&amp;B (Bán Hàng)</span>
+                        ${fnbRev > 0 ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${fnbProfit >= 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">Biên lãi: ${fnbMarginPct}%</span>` : ''}
+                    </div>
+                    <div class="grid grid-cols-3 divide-x divide-slate-200 text-center text-[11px]">
+                        <button type="button" onclick="openFinReportDetailModal('DT06', 'Doanh thu bán hàng F&B', false)" class="p-2.5 hover:bg-emerald-50/70 transition cursor-pointer">
+                            <span class="text-[9.5px] font-bold text-slate-500 uppercase block">Giá bán thu (DT06)</span>
+                            <b class="text-xs sm:text-sm font-black text-emerald-700 font-mono">+${money(fnbRev)}</b>
+                        </button>
+                        <button type="button" onclick="openFinReportDetailModal('GV01', 'Giá vốn hàng bán F&B', false)" class="p-2.5 hover:bg-orange-50/70 transition cursor-pointer">
+                            <span class="text-[9.5px] font-bold text-slate-500 uppercase block">Giá vốn (GV01)</span>
+                            <b class="text-xs sm:text-sm font-black text-orange-700 font-mono">−${money(fnbCogs)}</b>
+                        </button>
+                        <div class="p-2.5 ${fnbProfit >= 0 ? 'bg-emerald-50/50' : 'bg-rose-50/60'}">
+                            <span class="text-[9.5px] font-bold text-slate-600 uppercase block">Lợi nhuận F&amp;B</span>
+                            <b class="text-xs sm:text-sm font-black ${fnbProfit >= 0 ? 'text-emerald-800' : 'text-rose-700'} font-mono">${fnbProfit >= 0 ? '+' : '−'}${money(Math.abs(fnbProfit))}</b>
+                        </div>
+                    </div>
+                    ${(fnbInHouseCost > 0 || fnbInHouseSale > 0) ? `
+                    <div class="px-3 py-2 bg-sky-50 border-t border-sky-200 text-[10.5px] text-sky-950 font-semibold">
+                        ⏳ <b>Đang phục vụ tại phòng chưa trả (${escHtml(Array.from(inHouseFnbRooms).join(', '))}):</b> Giá bán tạm tính <b>${money(fnbInHouseSale)}</b> • Giá vốn <b>${money(fnbInHouseCost)}</b> — sẽ tự động ghi vào DT06 &amp; GV01 khi khách trả phòng (xuất KHD/).
+                    </div>` : ''}
+                    ${(fnbCogs > 0 && fnbRev === 0) ? `
+                    <div class="px-3 py-2 bg-rose-50 border-t border-rose-200 text-[10.5px] text-rose-900 font-semibold">
+                        ⚠️ <b>Cảnh báo đối soát:</b> Có phiếu xuất bán hàng (GV01 = ${money(fnbCogs)}) nhưng chưa có doanh thu bán hàng (DT06 = 0đ). Kiểm tra lại xem đã xuất hóa đơn KHD/ hoặc phiếu thu KPT/ bán hàng chưa.
+                    </div>` : ''}
+                </div>` : '';
 
             body.innerHTML = `
+                <div class="p-3 rounded-2xl bg-indigo-950 text-white border border-indigo-700 text-center space-y-0.5 shadow-xs">
+                    <p class="text-[11px] font-black uppercase tracking-wide text-amber-300">BÁO CÁO TÀI CHÍNH • ${escHtml(configState?.brand?.name || "K'DASAR HOMESTAY")}</p>
+                    <p class="text-xs font-extrabold text-white">${escHtml(periodRangeText)}</p>
+                </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-200">
                         <span class="text-[9.5px] font-extrabold text-emerald-700 uppercase block">Doanh thu thuần</span>
                         <b class="text-sm font-black text-emerald-900 font-mono">${money(netDt)}</b>
                     </div>
                     <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200">
-                        <span class="text-[9.5px] font-extrabold text-amber-800 uppercase block">Giá vốn F&amp;B (GV)</span>
-                        <b class="text-sm font-black text-amber-950 font-mono">${money(totalGv)}</b>
+                        <span class="text-[9.5px] font-extrabold text-amber-800 uppercase block">Lãi gộp F&amp;B</span>
+                        <b class="text-sm font-black ${fnbProfit >= 0 ? 'text-amber-950' : 'text-rose-700'} font-mono">${fnbProfit >= 0 ? '+' : '−'}${money(Math.abs(fnbProfit))}</b>
                     </div>
                     <div class="p-2.5 rounded-2xl bg-rose-50 border border-rose-200">
                         <span class="text-[9.5px] font-extrabold text-rose-700 uppercase block">Chi phí (CP)</span>
@@ -28292,32 +28930,34 @@ ${detailText}`,
                     </div>
                 </div>
 
+                ${fnbSummaryHtml}
+
                 <div class="space-y-2.5">
                     <h4 class="font-black text-[11px] uppercase text-indigo-950 tracking-wide px-1">Phần I — Báo Cáo Kết Quả Kinh Doanh (Lãi / Lỗ phát sinh chuẩn) • ${escHtml(periodLabel)}</h4>
-                    ${renderSection('1. Doanh thu phát sinh (DT — gồm trực tiếp &amp; OTA)', dtRows, 'Tổng doanh thu', totalDt, 'bg-emerald-50 text-emerald-950 border-emerald-200', '+')}
+                    ${renderSection('1. Doanh thu phát sinh (DT — gồm trực tiếp & OTA)', dtRows, 'Tổng doanh thu', totalDt, 'bg-emerald-50 text-emerald-950 border-emerald-200', '+')}
                     ${renderSection('2. Giảm trừ doanh thu (GT)', gtRows, 'Tổng giảm trừ', totalGt, 'bg-amber-50 text-amber-950 border-amber-200', '−')}
                     ${(dtRows.length || gtRows.length) ? `<div class="px-3.5 py-2 rounded-2xl bg-emerald-700 text-white flex justify-between items-center font-extrabold"><span>= DOANH THU THUẦN (DT − GT)</span><span class="font-mono">${money(netDt)}</span></div>` : ''}
-                    ${renderSection('3. Giá vốn hàng bán F&amp;B (GV)', gvRows, 'Tổng giá vốn hàng bán', totalGv, 'bg-orange-50 text-orange-950 border-orange-200', '−')}
+                    ${renderSection('3. Giá vốn hàng bán F&B (GV)', gvRows, 'Tổng giá vốn hàng bán', totalGv, 'bg-orange-50 text-orange-950 border-orange-200', '−')}
                     ${gvRows.length ? `<div class="px-3.5 py-2 rounded-2xl bg-teal-800 text-white flex justify-between items-center font-extrabold"><span>= LỢI NHUẬN GỘP (DT THUẦN − GV)</span><span class="font-mono">${grossProfit >= 0 ? '' : '−'}${money(Math.abs(grossProfit))}</span></div>` : ''}
-                    ${renderSection('4. Chi phí hoạt động, bán hàng, thuế &amp; tài chính (CP)', cpRows, 'Tổng chi phí', totalCp, 'bg-rose-50 text-rose-950 border-rose-200', '−')}
+                    ${renderSection('4. Chi phí hoạt động, bán hàng, thuế & tài chính (CP)', cpRows, 'Tổng chi phí', totalCp, 'bg-rose-50 text-rose-950 border-rose-200', '−')}
                     ${(dtRows.length || gtRows.length || gvRows.length || cpRows.length) ? `<div class="px-3.5 py-2.5 rounded-2xl ${netProfit >= 0 ? 'bg-indigo-900' : 'bg-rose-800'} text-white flex justify-between items-center font-black text-sm"><span>= LỢI NHUẬN RÒNG (DT THUẦN − GV − CP)</span><span class="font-mono">${netProfit >= 0 ? '+' : '−'}${money(Math.abs(netProfit))}</span></div>` : ''}
                 </div>
 
                 ${(tmRows.length || dcRows.length || ptRows.length || ppRows.length || hhVtRows.length || tsCcRows.length || nvRows.length) ? `
                 <div class="space-y-2.5 pt-2 border-t-2 border-dashed border-slate-300">
                     <h4 class="font-black text-[11px] uppercase text-slate-800 tracking-wide px-1">Phần II — Dòng Tiền Quỹ, Đặt Cọc, Công Nợ, Tồn Kho &amp; Nguồn Vốn (Không tính Lãi/Lỗ)</h4>
-                    ${renderSection('Quỹ tiền &amp; tài khoản (TM — Biến động ròng thực thu/chi)', tmRows, 'Tổng biến động ròng quỹ (TM)', sumRows(tmRows), 'bg-sky-50 text-sky-950 border-sky-200', '', true)}
+                    ${renderSection('Quỹ tiền & tài khoản (TM — Biến động ròng thực thu/chi)', tmRows, 'Tổng biến động ròng quỹ (TM)', sumRows(tmRows), 'bg-sky-50 text-sky-950 border-sky-200', '', true)}
                     ${renderSection('Tiền khách đặt cọc / trả trước còn giữ (DC — đã trừ cọc cấn trừ KHD)', dcRows, 'Số dư biến động cọc (DC)', sumRows(dcRows), 'bg-purple-50 text-purple-950 border-purple-200')}
-                    ${renderSection('Công nợ phải thu &amp; Đặt cọc thuê nhà (PT)', ptRows, 'Tổng phải thu chưa thu', sumRows(ptRows), 'bg-indigo-50 text-indigo-950 border-indigo-200')}
+                    ${renderSection('Công nợ phải thu & Đặt cọc thuê nhà (PT)', ptRows, 'Tổng phải thu chưa thu', sumRows(ptRows), 'bg-indigo-50 text-indigo-950 border-indigo-200')}
                     ${renderSection('Công nợ phải trả NCC (PP)', ppRows, 'Tổng phải trả chưa thanh toán', sumRows(ppRows), 'bg-orange-50 text-orange-950 border-orange-200')}
-                    ${renderSection('Biến động tồn kho Hàng hóa &amp; Vật tư (HH / VT: +Nhập −Xuất)', hhVtRows, 'Giá trị biến động tồn kho ròng', sumRows(hhVtRows), 'bg-teal-50 text-teal-950 border-teal-200')}
-                    ${renderSection('Tài sản &amp; Công cụ dụng cụ (TS / CC)', tsCcRows, 'Tổng phát sinh', sumRows(tsCcRows), 'bg-slate-100 text-slate-900 border-slate-300')}
-                    ${renderSection('Vốn chủ, Khoản vay &amp; Trả gốc / Rút vốn (NV: +Vào −Ra)', nvRows, 'Biến động nguồn vốn ròng', sumRows(nvRows), 'bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200')}
+                    ${renderSection('Biến động tồn kho Hàng hóa & Vật tư (HH / VT: +Nhập −Xuất)', hhVtRows, 'Giá trị biến động tồn kho ròng', sumRows(hhVtRows), 'bg-teal-50 text-teal-950 border-teal-200')}
+                    ${renderSection('Tài sản & Công cụ dụng cụ (TS / CC)', tsCcRows, 'Tổng phát sinh', sumRows(tsCcRows), 'bg-slate-100 text-slate-900 border-slate-300')}
+                    ${renderSection('Vốn chủ, Khoản vay & Trả gốc / Rút vốn (NV: +Vào −Ra)', nvRows, 'Biến động nguồn vốn ròng', sumRows(nvRows), 'bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200')}
                 </div>` : ''}
             `;
 
             const activeCatCount = dtRows.length + gtRows.length + gvRows.length + cpRows.length + tmRows.length + dcRows.length + ptRows.length + ppRows.length + hhVtRows.length + tsCcRows.length + nvRows.length;
-            if (metaEl) metaEl.innerText = `${periodLabel} • ${activeCatCount} danh mục phát sinh (124+ mã, ẩn mục = 0) • ${txCount} chứng từ`;
+            if (metaEl) metaEl.innerText = `${periodRangeText} • ${activeCatCount} danh mục • ${txCount} chứng từ`;
         }
         window.openFinReportModal = openFinReportModal;
         window.closeFinReportModal = closeFinReportModal;
@@ -30835,6 +31475,34 @@ ${detailText}`,
             document.getElementById('tongKhoModal')?.classList.add('hidden');
         }
 
+        function _isKpcRequiringProposal(l) {
+            if (!l) return false;
+            const acct = String(l.acctCode || '').trim().toUpperCase();
+            if (['DC01', 'DC02', 'DC03', 'DC04', 'DC05', 'DC06', 'TM07', 'NV06', 'NV07'].includes(acct)) return false;
+            if (l.refSettlementKey) return false;
+            const txt = (String(l.cat || '') + ' ' + String(l.desc || '')).toLowerCase();
+            if (/trả cọc|hoàn trả cọc|hủy đặt phòng|trả lại cọc|chuyển quỹ nội bộ|quyết toán lương|trả nợ gốc|rút vốn/i.test(txt)) return false;
+            return true;
+        }
+
+        function _findProposalStatusForKpc(kpcDocCode, kpcId, linkedPropCode) {
+            const props = (operationsList || []).filter(o => o && o.kind === 'approval' && o.isProposalReq && o.status !== 'rejected');
+            const normCode = String(kpcDocCode || '').trim().toUpperCase();
+            const normProp = String(linkedPropCode || '').trim().toUpperCase();
+            const matched = props.filter(p => {
+                const pCode = String(p.docCode || '').trim().toUpperCase();
+                if (normProp && pCode === normProp) return true;
+                if (normCode && String(p.linkedKpcCode || '').trim().toUpperCase() === normCode) return true;
+                if (kpcId && String(p.linkedKpcId || '') === String(kpcId)) return true;
+                return false;
+            });
+            const approved = matched.find(p => p.done && p.status === 'approved');
+            if (approved) return { status: 'approved', prop: approved };
+            const pending = matched.find(p => !p.done);
+            if (pending) return { status: 'pending', prop: pending };
+            return { status: 'missing', prop: null };
+        }
+
         function collectMissingProofDocs() {
             const list = [];
             (Array.isArray(fnbPurchasesList) ? fnbPurchasesList : []).forEach(p => {
@@ -30854,14 +31522,25 @@ ${detailText}`,
                         amt: Number(p.totalCost || 0),
                         needLinked,
                         needProof,
+                        kycState: 'ok',
                         reasonText: reasons.join(' • '),
                         linkedDocCode: p.linkedDocCode || ''
                     });
                 }
             });
+            // Kiểm tra Phiếu Chi (KPC/) đã ghi sổ: ảnh chứng từ + BẮT BUỘC có Phiếu Yêu Cầu - Đề Xuất / Đề Nghị Thanh Toán (KYC/) ĐÃ DUYỆT
             (Array.isArray(ledgerList) ? ledgerList : []).forEach(l => {
                 const code = String(l.docCode || '');
-                if (code.startsWith('KPC/') && !l.proofImg) {
+                if (!code.startsWith('KPC/')) return;
+                const needProof = !l.proofImg && !l.photo;
+                const reqKyc = _isKpcRequiringProposal(l);
+                const kycInfo = reqKyc ? _findProposalStatusForKpc(code, l.id, l.linkedProposalCode) : { status: 'approved', prop: null };
+                const needKyc = reqKyc && kycInfo.status !== 'approved';
+                if (needProof || needKyc) {
+                    const reasons = [];
+                    if (kycInfo.status === 'missing') reasons.push('Bắt buộc bổ sung Đề nghị thanh toán / Phiếu đề xuất (KYC/)');
+                    else if (kycInfo.status === 'pending') reasons.push(`Đề nghị thanh toán ${kycInfo.prop?.docCode || 'KYC/'} ĐANG CHỜ DUYỆT (chưa duyệt xong vẫn treo nhắc nhở)`);
+                    if (needProof) reasons.push('Thiếu ảnh chứng từ thanh toán');
                     list.push({
                         kind: 'ledger',
                         col: 'ledger',
@@ -30871,8 +31550,36 @@ ${detailText}`,
                         title: l.desc || l.cat || 'Phiếu chi',
                         amt: Number(l.amt || 0),
                         needLinked: false,
-                        needProof: true,
-                        reasonText: 'Thiếu ảnh chứng từ thanh toán'
+                        needProof,
+                        kycState: kycInfo.status,
+                        pendingKycId: kycInfo.prop?.id || '',
+                        pendingKycCode: kycInfo.prop?.docCode || '',
+                        reasonText: reasons.join(' • ')
+                    });
+                }
+            });
+            // Kiểm tra Phiếu Chi đang chờ duyệt nhưng chưa có KYC/ đã duyệt
+            (Array.isArray(operationsList) ? operationsList : []).forEach(o => {
+                if (!o || o.kind !== 'approval' || !o.isManualDocReq || o.docType !== 'KPC' || o.done || o.status === 'rejected') return;
+                if (!_isKpcRequiringProposal(o)) return;
+                const kycInfo = _findProposalStatusForKpc('', o.id, o.linkedProposalCode);
+                if (kycInfo.status !== 'approved') {
+                    list.push({
+                        kind: 'kpc_pending',
+                        col: 'operations',
+                        id: o.id,
+                        code: 'KPC (Chờ duyệt)',
+                        date: o.date || '',
+                        title: o.desc || o.text || 'Phiếu chi chờ duyệt',
+                        amt: Number(o.amt || 0),
+                        needLinked: false,
+                        needProof: false,
+                        kycState: kycInfo.status,
+                        pendingKycId: kycInfo.prop?.id || '',
+                        pendingKycCode: kycInfo.prop?.docCode || '',
+                        reasonText: kycInfo.status === 'pending'
+                            ? `Đề nghị thanh toán ${kycInfo.prop?.docCode || 'KYC/'} ĐANG CHỜ DUYỆT (vẫn treo đến khi duyệt xong)`
+                            : 'Phiếu chi chờ duyệt chưa có Phiếu Đề Xuất / Đề Nghị Thanh Toán (KYC/)'
                     });
                 }
             });
@@ -30888,6 +31595,7 @@ ${detailText}`,
                         amt: Number(c.amt || 0),
                         needLinked: false,
                         needProof: true,
+                        kycState: 'ok',
                         reasonText: 'Thiếu ảnh chứng từ vốn'
                     });
                 }
@@ -30900,6 +31608,7 @@ ${detailText}`,
             const sub = document.getElementById('missingProofCardSub');
             if (!badge && !sub) return;
             const items = collectMissingProofDocs();
+            const kycMissing = items.filter(x => x.kycState === 'missing' || x.kycState === 'pending').length;
             const kpnMissing = items.filter(x => x.kind === 'purchase').length;
             if (badge) {
                 if (items.length > 0) {
@@ -30911,9 +31620,14 @@ ${detailText}`,
                 }
             }
             if (sub) {
-                sub.innerText = items.length > 0
-                    ? `${kpnMissing} phiếu nhập kho cần kiểm tra nguồn tiền • Chạm để mở & bổ sung ngay`
-                    : 'Tất cả phiếu nhập kho, phiếu chi & phiếu vốn đã có chứng từ đầy đủ.';
+                if (items.length > 0) {
+                    const parts = [];
+                    if (kycMissing > 0) parts.push(`${kycMissing} khoản chi thiếu/chờ duyệt Đề nghị TT (KYC/)`);
+                    if (kpnMissing > 0) parts.push(`${kpnMissing} phiếu nhập kho thiếu chứng từ`);
+                    sub.innerText = (parts.length ? parts.join(' • ') : `${items.length} chứng từ cần bổ sung`) + ' — Chạm để xử lý';
+                } else {
+                    sub.innerText = 'Tất cả phiếu chi đã đủ Đề nghị thanh toán (KYC/) đã duyệt & chứng từ.';
+                }
             }
         }
 
@@ -30925,25 +31639,70 @@ ${detailText}`,
             document.getElementById('missingProofDocsModal')?.classList.add('hidden');
         }
 
+        function openSupplementKycForKpc(colName, docId, docCode, title, amt) {
+            closeMissingProofDocsModal();
+            const valKey = colName === 'ledger' ? `${docCode}|ledger|${docId}` : `PENDING_KPC|operations|${docId}`;
+            openProposalReqModal({
+                category: 'Đề nghị thanh toán khoản chi',
+                title: `Đề nghị thanh toán: ${title}`,
+                content: `Bổ sung Phiếu Yêu Cầu - Đề Xuất / Đề Nghị Thanh Toán cho ${docCode}: ${title}.`,
+                estAmt: Number(amt || 0),
+                linkedKpcValue: valKey,
+                linkedKpcCode: docCode
+            });
+        }
+        window.openSupplementKycForKpc = openSupplementKycForKpc;
+
+        async function linkApprovedKycToKpc(colName, docId, docCode) {
+            const approvedProps = (operationsList || [])
+                .filter(o => o.kind === 'approval' && o.isProposalReq && o.done && o.status === 'approved')
+                .sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+            if (!approvedProps.length) {
+                toast('⚠️ Chưa có Phiếu Đề Xuất (KYC/) nào đã duyệt — hãy bấm "Lập Đề nghị thanh toán (KYC/)"!');
+                return;
+            }
+            openActionModal(
+                `Gắn KYC/ Đã Duyệt Cho ${docCode}`,
+                'Chỉ cho phép gắn Phiếu Yêu Cầu - Đề Xuất (KYC/) đã được Ban Giám đốc phê duyệt:',
+                `<select id="linkKycPickSel" class="w-full border border-amber-300 rounded-xl p-2.5 text-xs font-bold bg-white">${approvedProps.map(p => `<option value="${escHtml(p.docCode || '')}">✅ ${escHtml(p.docCode || 'KYC/')} — ${escHtml(p.title || '')}${p.estAmt > 0 ? ' (' + money(p.estAmt) + ')' : ''}</option>`).join('')}</select>`,
+                async () => {
+                    const chosen = String(document.getElementById('linkKycPickSel')?.value || '').trim().toUpperCase();
+                    if (!chosen) return false;
+                    await updateDoc(pubDoc(colName, docId), { linkedProposalCode: chosen, proposalApproved: true });
+                    toast(`✅ Đã gắn ${chosen} (đã duyệt) vào ${docCode}!`);
+                    if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
+                    renderMissingProofDocsModal();
+                    renderMissingProofCard();
+                },
+                '✓ Xác nhận gắn KYC/'
+            );
+        }
+        window.linkApprovedKycToKpc = linkApprovedKycToKpc;
+
         function renderMissingProofDocsModal() {
             const body = document.getElementById('missingProofDocsBody');
             const sub = document.getElementById('missingProofModalSub');
             if (!body) return;
             const items = collectMissingProofDocs();
             if (sub) sub.innerText = items.length > 0
-                ? `Phát hiện ${items.length} chứng từ cần bổ sung nguồn tiền hoặc ảnh biên lai`
+                ? `Còn ${items.length} chứng từ treo nhắc nhở (thiếu Đề nghị thanh toán KYC/ đã duyệt hoặc ảnh biên lai)`
                 : 'Không còn chứng từ nào thiếu thông tin';
             if (!items.length) {
-                body.innerHTML = `<div class="p-8 text-center text-emerald-700 font-bold bg-white rounded-2xl border border-emerald-200">✅ Toàn bộ phiếu nhập kho, phiếu chi và phiếu nguồn vốn đều đã đủ chứng từ!</div>`;
+                body.innerHTML = `<div class="p-8 text-center text-emerald-700 font-bold bg-white rounded-2xl border border-emerald-200">✅ Toàn bộ phiếu chi đã đủ Đề nghị thanh toán (KYC/) đã duyệt, phiếu nhập kho &amp; phiếu vốn đều đầy đủ chứng từ!</div>`;
                 return;
             }
             const kindBadge = (k) => k === 'purchase'
                 ? '<span class="px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 font-extrabold text-[10px]">Nhập kho</span>'
                 : (k === 'ledger'
                     ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-900 font-extrabold text-[10px]">Phiếu chi</span>'
-                    : '<span class="px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 font-extrabold text-[10px]">Phiếu vốn</span>');
-            body.innerHTML = items.map(it => `
-                <div class="bg-white rounded-2xl border border-amber-200 p-3 space-y-2 shadow-2xs">
+                    : (k === 'kpc_pending'
+                        ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-extrabold text-[10px]">Phiếu chi chờ duyệt</span>'
+                        : '<span class="px-1.5 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 font-extrabold text-[10px]">Phiếu vốn</span>'));
+            body.innerHTML = items.map(it => {
+                const isPendingKyc = it.kycState === 'pending';
+                const safeTitleAttr = escHtml(it.title || '').replace(/'/g, '&#39;');
+                return `
+                <div class="bg-white rounded-2xl border-2 ${isPendingKyc ? 'border-amber-300' : 'border-rose-200'} p-3 space-y-2 shadow-2xs">
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="flex items-center gap-1.5 flex-wrap">
@@ -30952,18 +31711,26 @@ ${detailText}`,
                                 <span class="text-[10px] text-slate-500 font-semibold">${escHtml(fmtVNDate(it.date))}</span>
                             </div>
                             <p class="font-bold text-slate-900 mt-1 break-words">${escHtml(it.title)}</p>
-                            <p class="text-[10.5px] font-bold text-rose-700 mt-0.5">⚠️ ${escHtml(it.reasonText)}</p>
+                            <p class="text-[10.5px] font-bold ${isPendingKyc ? 'text-amber-800' : 'text-rose-700'} mt-0.5">${isPendingKyc ? '⏳' : '⚠️'} ${escHtml(it.reasonText)}</p>
                         </div>
                         <div class="text-right shrink-0">
                             <p class="font-extrabold text-slate-900">${it.amt > 0 ? money(it.amt) : '0 đ'}</p>
                         </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 pt-1.5 border-t border-slate-100">
+                    <div class="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-slate-100">
+                        ${it.kycState === 'missing' ? `
+                            <button type="button" onclick="openSupplementKycForKpc('${it.col}', '${it.id}', '${escHtml(it.code)}', '${safeTitleAttr}', ${Number(it.amt || 0)})" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[10.5px]">📝 Lập Đề nghị thanh toán (KYC/)</button>
+                            <button type="button" onclick="linkApprovedKycToKpc('${it.col}', '${it.id}', '${escHtml(it.code)}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10.5px]">🔗 Gắn KYC/ đã duyệt</button>
+                        ` : ''}
+                        ${isPendingKyc && it.pendingKycId ? `
+                            <button type="button" onclick="closeMissingProofDocsModal();openApprovalDetailModal('${it.pendingKycId}')" class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[10.5px]">👁️ Xem &amp; Duyệt ${escHtml(it.pendingKycCode || 'KYC/')}</button>
+                        ` : ''}
                         ${it.needLinked ? `<button type="button" onclick="linkMissingDocCodeToPurchase('${it.id}')" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10.5px]">🔗 Gắn mã phiếu chi / vốn</button>` : ''}
                         ${it.needProof ? `<label class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10.5px] cursor-pointer">📎 Tải ảnh chứng từ<input type="file" accept="image/*" class="hidden" onchange="uploadMissingProofForDoc('${it.col}', '${it.id}', this)"></label>` : ''}
                     </div>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         async function linkMissingDocCodeToPurchase(purchaseId) {
