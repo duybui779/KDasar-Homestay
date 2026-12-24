@@ -804,7 +804,7 @@
                     <p class="text-[10px] text-slate-500">Không hỗ trợ chọn ảnh có sẵn từ thư viện/máy. Ảnh chụp sẽ tự đóng dấu <b>K' Dasar Homestay</b> và <b>Giờ - ngày/tháng/năm</b>.</p>
                 </div>
 
-                <button type="button" onclick="submitDaily()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold text-xs uppercase shadow-md">
+                <button type="button" id="btnSubmitDaily" onclick="submitDaily()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold text-xs uppercase shadow-md transition">
                     <i class="fa-solid fa-paper-plane mr-1.5"></i>Gửi Báo Cáo Ngày
                 </button>
 
@@ -2185,11 +2185,11 @@
                         </button>
                     </div>
                     <div id="allKidStatusPills" class="flex flex-wrap gap-1.5"></div>
-                    <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-6 gap-1.5 text-[10px]"></div>
+                    <div id="allKidKpiStrip" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 text-[10px]"></div>
                 </div>
                 <div class="flex-1 overflow-auto bg-slate-50 p-2 sm:p-3">
                     <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto shadow-xs">
-                        <table class="w-full text-[11px] text-left border-collapse min-w-[1260px]">
+                        <table class="w-full text-[11px] text-left border-collapse min-w-[1410px]">
                             <thead class="bg-slate-900 text-white text-[10px] uppercase tracking-wider sticky top-0 z-10">
                                 <tr>
                                     <th class="px-2 py-2.5 font-extrabold whitespace-nowrap text-center">STT</th>
@@ -2198,7 +2198,8 @@
                                     <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Ngày Đặt</th>
                                     <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Nhận Phòng</th>
                                     <th class="px-2.5 py-2.5 font-extrabold whitespace-nowrap text-center">Trả Phòng</th>
-                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Tiền Cọc / Thu Trước</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[145px]">Tiền Cọc</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold min-w-[145px] bg-sky-950/90">Thu Nhận Phòng</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[145px]">Trả Phòng (TT)</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[155px]">Công Nợ</th>
                                     <th class="px-2.5 py-2.5 font-extrabold min-w-[125px] bg-emerald-950/90">Thực Thu</th>
@@ -3616,8 +3617,11 @@
         let capitalEntriesList = [];
         let _pendingGuestCccdImg = "";
         let _pendingGuestCccdFile = null;
+        let _pendingGuestCccdCompressPromise = null;
+        let _guestCccdSelectSeq = 0;
         let _editingGuestRegId = "";
         let _isSavingGuestReg = false;
+        let _isSubmittingDaily = false;
         let customFinCategoriesList = [];
         let invoicesList = [];
         let staffList = [];
@@ -4767,67 +4771,148 @@
             document.getElementById('actionModal').classList.remove('hidden');
         }
 
-        function compressImageUnder200KB(file, startMaxW, cb) {
-            if (!file) { cb('', 0); return; }
-            const TARGET_BYTES = 160 * 1024;
-            const reader = new FileReader();
-            reader.onload = e => {
-                const img = new Image();
-                img.onload = () => {
-                    let width = Math.min(img.width, startMaxW || 1100);
-                    let height = Math.round(img.height * (width / img.width));
-                    let quality = 0.78;
-                    let dataUrl = '';
+        function withTimeout(promise, ms = 25000, timeoutMsg = 'Quá thời gian kết nối mạng — vui lòng kiểm tra 4G/Wi-Fi và thử lại!') {
+            let timer = null;
+            const timeoutPromise = new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(timeoutMsg)), ms);
+            });
+            return Promise.race([promise, timeoutPromise]).finally(() => {
+                if (timer) clearTimeout(timer);
+            });
+        }
 
-                    for (let attempt = 0; attempt < 14; attempt++) {
-                        const cv = document.createElement('canvas');
-                        cv.width = width;
-                        cv.height = height;
-                        const ctx = cv.getContext('2d');
-                        ctx.drawImage(img, 0, 0, width, height);
-                        dataUrl = cv.toDataURL('image/jpeg', quality);
-                        const approxBytes = Math.round((dataUrl.length - 22) * 0.75);
-                        if (approxBytes <= TARGET_BYTES) {
-                            cb(dataUrl, Math.round(approxBytes / 1024));
-                            return;
-                        }
-                        if (quality > 0.40) {
-                            quality -= 0.12;
-                        } else {
-                            width = Math.round(width * 0.78);
-                            height = Math.round(height * 0.78);
-                            quality = 0.62;
-                        }
-                    }
-                    const finalKB = Math.round(((dataUrl.length - 22) * 0.75) / 1024);
-                    cb(dataUrl, finalKB);
-                };
-                img.src = e.target.result;
+        function compressImageUnder200KB(file, startMaxW, cb, targetBytes = 120 * 1024) {
+            if (!file) { cb('', 0); return; }
+            const TARGET_BYTES = Math.max(45 * 1024, Number(targetBytes || 120 * 1024));
+            let settled = false;
+            let objUrl = '';
+            const finish = (dataUrl, kb) => {
+                if (settled) return;
+                settled = true;
+                if (safetyTimer) clearTimeout(safetyTimer);
+                if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} objUrl = ''; }
+                try { cb(dataUrl || '', kb || 0); } catch (e) { console.error('compressImageUnder200KB cb:', e); }
             };
-            reader.readAsDataURL(file);
+            const safetyTimer = setTimeout(() => {
+                console.warn('compressImageUnder200KB timeout');
+                finish('', 0);
+            }, 15000);
+
+            try {
+                objUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.decoding = 'async';
+                img.onload = () => {
+                    try {
+                        const natW = img.naturalWidth || img.width || 0;
+                        const natH = img.naturalHeight || img.height || 0;
+                        if (!natW || !natH) { finish('', 0); return; }
+
+                        let width = Math.min(natW, startMaxW || 960);
+                        let height = Math.max(1, Math.round(natH * (width / natW)));
+                        let quality = 0.74;
+                        let dataUrl = '';
+
+                        const cv = document.createElement('canvas');
+                        const ctx = cv.getContext('2d');
+                        for (let attempt = 0; attempt < 7; attempt++) {
+                            cv.width = width;
+                            cv.height = height;
+                            ctx.clearRect(0, 0, width, height);
+                            ctx.drawImage(img, 0, 0, width, height);
+                            dataUrl = cv.toDataURL('image/jpeg', quality);
+                            const approxBytes = Math.round(Math.max(0, dataUrl.length - 22) * 0.75);
+                            if (approxBytes <= TARGET_BYTES) {
+                                cv.width = 0; cv.height = 0;
+                                finish(dataUrl, Math.round(approxBytes / 1024));
+                                return;
+                            }
+                            if (quality > 0.46) {
+                                quality = Number((quality - 0.14).toFixed(2));
+                            } else {
+                                width = Math.max(320, Math.round(width * 0.76));
+                                height = Math.max(240, Math.round(natH * (width / natW)));
+                                quality = 0.56;
+                            }
+                        }
+                        cv.width = 0; cv.height = 0;
+                        const finalKB = Math.round((Math.max(0, dataUrl.length - 22) * 0.75) / 1024);
+                        finish(dataUrl, finalKB);
+                    } catch (err) {
+                        console.error('compressImageUnder200KB draw:', err);
+                        finish('', 0);
+                    }
+                };
+                img.onerror = () => {
+                    console.warn('compressImageUnder200KB: ảnh không đọc được (có thể định dạng HEIC hoặc file lỗi)');
+                    finish('', 0);
+                };
+                img.src = objUrl;
+            } catch (err) {
+                console.error('compressImageUnder200KB init:', err);
+                finish('', 0);
+            }
         }
 
         function stampPhoto(file, cb) {
             if (!file) { cb(''); return; }
-            const reader = new FileReader();
-            reader.onload = e => {
-                const img = new Image();
-                img.onload = () => {
-                    const cv = document.createElement('canvas');
-                    const s = Math.min(1, 520 / img.width);
-                    cv.width = img.width * s; cv.height = img.height * s;
-                    const ctx = cv.getContext('2d');
-                    ctx.drawImage(img, 0, 0, cv.width, cv.height);
-                    ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
-                    ctx.fillRect(0, cv.height - 26, cv.width, 26);
-                    ctx.fillStyle = '#fde047';
-                    ctx.font = 'bold 11px sans-serif';
-                    ctx.fillText('⏱ ' + new Date().toLocaleString('vi-VN') + ' | ' + configState.brand.name, 8, cv.height - 9);
-                    cb(cv.toDataURL('image/jpeg', 0.75));
-                };
-                img.src = e.target.result;
+            let settled = false;
+            let objUrl = '';
+            const finish = (dataUrl) => {
+                if (settled) return;
+                settled = true;
+                if (safetyTimer) clearTimeout(safetyTimer);
+                if (objUrl) { try { URL.revokeObjectURL(objUrl); } catch (_) {} objUrl = ''; }
+                try { cb(dataUrl || ''); } catch (e) { console.error('stampPhoto cb:', e); }
             };
-            reader.readAsDataURL(file);
+            const safetyTimer = setTimeout(() => {
+                console.warn('stampPhoto timeout');
+                finish('');
+            }, 15000);
+
+            try {
+                objUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.decoding = 'async';
+                img.onload = () => {
+                    try {
+                        const natW = img.naturalWidth || img.width || 0;
+                        const natH = img.naturalHeight || img.height || 0;
+                        if (!natW || !natH) { finish(''); return; }
+                        const s = Math.min(1, 640 / natW);
+                        const cw = Math.max(1, Math.round(natW * s));
+                        const ch = Math.max(1, Math.round(natH * s));
+                        const cv = document.createElement('canvas');
+                        cv.width = cw; cv.height = ch;
+                        const ctx = cv.getContext('2d');
+                        ctx.drawImage(img, 0, 0, cw, ch);
+                        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+                        ctx.fillRect(0, ch - 26, cw, 26);
+                        ctx.fillStyle = '#fde047';
+                        ctx.font = 'bold 11px sans-serif';
+                        ctx.fillText('⏱ ' + new Date().toLocaleString('vi-VN') + ' | ' + configState.brand.name, 8, ch - 9);
+                        let q = 0.72;
+                        let out = cv.toDataURL('image/jpeg', q);
+                        while (out.length > 175000 && q > 0.42) {
+                            q = Number((q - 0.12).toFixed(2));
+                            out = cv.toDataURL('image/jpeg', q);
+                        }
+                        cv.width = 0; cv.height = 0;
+                        finish(out);
+                    } catch (err) {
+                        console.error('stampPhoto draw:', err);
+                        finish('');
+                    }
+                };
+                img.onerror = () => {
+                    console.warn('stampPhoto: ảnh không đọc được');
+                    finish('');
+                };
+                img.src = objUrl;
+            } catch (err) {
+                console.error('stampPhoto init:', err);
+                finish('');
+            }
         }
 
         function copyTextSafe(text, msg) {
@@ -5724,7 +5809,11 @@
                 });
                 const kblCodesSet = new Set([...depRefCodes, ...kblDocs.map(k => String(k.docCode || '').trim()).filter(Boolean)]);
                 const kblLinkedKptCodes = new Set(kblDocs.map(k => String(k.linkedKptCode || '').trim()).filter(Boolean));
-                const depKbls = kblDocs.filter(o => o.receiptType === 'deposit' || o.receiptType === 'prepaid' || o.receiptType === 'checkin' || depRefCodes.has(String(o.docCode || '').trim()));
+                const prepaidKbls = kblDocs.filter(o => o.receiptType === 'prepaid' || o.receiptType === 'checkin');
+                const prepaidKblIds = new Set(prepaidKbls.map(k => k.id));
+                const onlyDepKbls = kblDocs.filter(o => !prepaidKblIds.has(o.id) && (o.receiptType === 'deposit' || depRefCodes.has(String(o.docCode || '').trim())));
+                const onlyDepKblIds = new Set(onlyDepKbls.map(k => k.id));
+                const depKbls = [...onlyDepKbls, ...prepaidKbls];
                 const depKblIds = new Set(depKbls.map(k => k.id));
                 const coKbls = kblDocs.filter(o => !depKblIds.has(o.id));
 
@@ -5775,33 +5864,55 @@
                     if (!matchKpt) return;
                     _knownKblIds.add(o.id);
                     kblDocs.push(o);
-                    if (o.receiptType === 'deposit' || o.receiptType === 'prepaid' || o.receiptType === 'checkin' || depRefCodes.has(String(o.docCode || '').trim())) {
+                    if (o.receiptType === 'prepaid' || o.receiptType === 'checkin') {
+                        prepaidKbls.push(o);
+                        prepaidKblIds.add(o.id);
                         depKbls.push(o);
+                        depKblIds.add(o.id);
+                    } else if (o.receiptType === 'deposit' || depRefCodes.has(String(o.docCode || '').trim())) {
+                        onlyDepKbls.push(o);
+                        onlyDepKblIds.add(o.id);
+                        depKbls.push(o);
+                        depKblIds.add(o.id);
                     } else {
                         coKbls.push(o);
                     }
                 });
-                const depKpts = kptDocs.filter(l => {
+                const prepaidKpts = kptDocs.filter(l => {
                     const c = String(l.cat || '').toLowerCase();
-                    return c.includes('cọc') || c.includes('thu trước') || c.includes('nhận phòng') || depKbls.some(k => k.linkedKptCode === l.docCode);
+                    return c.includes('thu trước') || c.includes('nhận phòng') || prepaidKbls.some(k => k.linkedKptCode && k.linkedKptCode === l.docCode);
                 });
+                const _prepaidKptIds = new Set(prepaidKpts.map(l => l.id));
+                const onlyDepKpts = kptDocs.filter(l => {
+                    if (_prepaidKptIds.has(l.id)) return false;
+                    const c = String(l.cat || '').toLowerCase();
+                    return c.includes('cọc') || onlyDepKbls.some(k => k.linkedKptCode && k.linkedKptCode === l.docCode);
+                });
+                const depKpts = [...onlyDepKpts, ...prepaidKpts];
                 const coKpts = kptDocs.filter(l => {
+                    if (_prepaidKptIds.has(l.id)) return false;
                     const c = String(l.cat || '').toLowerCase();
                     return (c.includes('trả phòng') && !c.includes('thu trước')) || c.includes('dịch vụ tại quầy') || coKbls.some(k => k.linkedKptCode === l.docCode);
                 });
                 const debtKpts = kptDocs.filter(l => l.refType === 'debt' && debtIds.has(l.refId));
 
-                // Also pull depositReceiptCode if KBL doc isn't synced yet
+                // Chứng từ Tiền Cọc riêng
                 const depCodesArr = [];
-                for (const k of depKbls) depCodesArr.push({ code: k.docCode, type: 'kbl', id: k.id });
+                for (const k of onlyDepKbls) depCodesArr.push({ code: k.docCode, type: 'kbl', id: k.id });
                 for (const b of bks) {
-                    if (b.depositReceiptCode && !depKbls.some(k => k.docCode === b.depositReceiptCode)) {
+                    if (b.depositReceiptCode && !onlyDepKbls.some(k => k.docCode === b.depositReceiptCode) && !prepaidKbls.some(k => k.docCode === b.depositReceiptCode)) {
                         const foundKbl = allOps.find(o => o && o.kind === 'receipt_kbl' && o.docCode === b.depositReceiptCode);
                         depCodesArr.push({ code: b.depositReceiptCode, type: 'kbl', id: foundKbl?.id || '' });
                     }
                 }
-                for (const l of depKpts) depCodesArr.push({ code: l.docCode, type: 'kpt', id: l.id });
+                for (const l of onlyDepKpts) depCodesArr.push({ code: l.docCode, type: 'kpt', id: l.id });
                 const depAttachments = _uniqueDocAttachments(depCodesArr);
+
+                // Chứng từ Thu Nhận Phòng (Thu trước / Check-in) riêng
+                const prepaidCodesArr = [];
+                for (const k of prepaidKbls) prepaidCodesArr.push({ code: k.docCode, type: 'kbl', id: k.id });
+                for (const l of prepaidKpts) prepaidCodesArr.push({ code: l.docCode, type: 'kpt', id: l.id });
+                const prepaidAttachments = _uniqueDocAttachments(prepaidCodesArr);
 
                 const coCodesSet = [];
                 for (const k of coKbls) coCodesSet.push({ code: k.docCode, type: 'kbl', id: k.id });
@@ -5862,12 +5973,18 @@
                 });
                 const coAttachments = _uniqueDocAttachments(coCodesSet);
 
-                // Compute displayed amounts
-                const depositTotalDirect = depRaw + prepaidRaw;
-                const depositTotalFromKbl = depKbls.reduce((s, k) => s + Number(k.amt || 0), 0);
-                const depositDisplayAmt = isOta
-                    ? (depositTotalDirect > 0 ? depositTotalDirect : 0)
-                    : Math.max(depositTotalDirect, depositTotalFromKbl);
+                // Compute displayed amounts (tách bạch Tiền Cọc và Thu Nhận Phòng / Thu Trước)
+                const onlyDepFromKbl = onlyDepKbls.reduce((s, k) => s + Number(k.amt || 0), 0);
+                const onlyDepFromKpt = onlyDepKpts.reduce((s, l) => s + Number(l.amt || 0), 0);
+                const depositOnlyDisplayAmt = isOta
+                    ? (depRaw > 0 ? depRaw : 0)
+                    : Math.max(depRaw, onlyDepFromKbl, onlyDepFromKpt);
+
+                const prepaidFromKbl = prepaidKbls.reduce((s, k) => s + Number(k.amt || 0), 0);
+                const prepaidFromKpt = prepaidKpts.reduce((s, l) => s + Number(l.amt || 0), 0);
+                const prepaidDisplayAmt = Math.max(prepaidRaw, prepaidFromKbl, prepaidFromKpt);
+
+                const depositDisplayAmt = depositOnlyDisplayAmt + prepaidDisplayAmt;
 
                 const checkoutAmtFromKbl = coKbls.reduce((s, k) => s + Number(k.amt || 0), 0);
                 const checkoutAmtFromKpt = coKpts.reduce((s, l) => s + Number(l.amt || 0), 0);
@@ -5924,8 +6041,11 @@
                     prepaidRaw,
                     discRaw,
                     fnbRaw,
+                    depositOnlyDisplayAmt,
+                    prepaidDisplayAmt,
                     depositDisplayAmt,
                     depAttachments,
+                    prepaidAttachments,
                     checkoutPaidAmt,
                     coAttachments,
                     debtDocs,
@@ -6034,7 +6154,10 @@
                 for (const r of recs) {
                     if (!r.kid) continue;
                     // KBL receipts
-                    const kblIdsToSync = new Set(r.depAttachments.filter(a => a.type === 'kbl' && a.id).map(a => a.id));
+                    const kblIdsToSync = new Set([
+                        ...r.depAttachments.filter(a => a.type === 'kbl' && a.id).map(a => a.id),
+                        ...(r.prepaidAttachments || []).filter(a => a.type === 'kbl' && a.id).map(a => a.id)
+                    ]);
                     for (const a of r.coAttachments) { if (a.type === 'kbl' && a.id) kblIdsToSync.add(a.id); }
                     for (const oid of kblIdsToSync) {
                         if (updatedOpIds.has(oid)) continue;
@@ -6059,6 +6182,7 @@
                     // Ledger (KPT) docs
                     const ledIdsToSync = new Set([
                         ...r.depAttachments.filter(a => a.type === 'kpt' && a.id).map(a => a.id),
+                        ...(r.prepaidAttachments || []).filter(a => a.type === 'kpt' && a.id).map(a => a.id),
                         ...r.coAttachments.filter(a => a.type === 'kpt' && a.id).map(a => a.id),
                         ...r.debtKpts.map(k => k.id).filter(Boolean)
                     ]);
@@ -6170,6 +6294,7 @@
                 if (q) {
                     const docCodes = [
                         ...r.depAttachments.map(a => a.code),
+                        ...(r.prepaidAttachments || []).map(a => a.code),
                         ...r.coAttachments.map(a => a.code),
                         ...r.debtDocs.map(d => d.docCode || ''),
                         ...r.debtKpts.map(k => k.docCode || '')
@@ -6202,7 +6327,8 @@
             };
 
             // KPI strip
-            const sumDep = list.reduce((s, r) => s + r.depositDisplayAmt, 0);
+            const sumDepOnly = list.reduce((s, r) => s + Number(r.depositOnlyDisplayAmt || 0), 0);
+            const sumPrepaid = list.reduce((s, r) => s + Number(r.prepaidDisplayAmt || 0), 0);
             const sumCo = list.reduce((s, r) => s + r.checkoutPaidAmt, 0);
             const sumDebtUnpaid = list.reduce((s, r) => s + (r.debtIsPaid ? 0 : (r.hasUnpaidDebt ? r.unpaidDebtAmt : (r.isOta ? r.effectiveDebtAmt : 0))), 0);
             const sumActual = list.reduce((s, r) => s + calcActualReceived(r), 0);
@@ -6210,7 +6336,8 @@
             if (kpiEl) {
                 kpiEl.innerHTML = `
                     <div class="bg-slate-50 border border-slate-200 rounded-xl px-2 py-1.5"><span class="text-slate-500 block">Hiển thị</span><b class="text-slate-900">${list.length} đơn</b></div>
-                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5"><span class="text-emerald-700 block">Cọc / Thu trước</span><b class="text-emerald-800">${money(sumDep)}</b></div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl px-2 py-1.5"><span class="text-emerald-700 block">Tiền cọc</span><b class="text-emerald-800">${money(sumDepOnly)}</b></div>
+                    <div class="bg-cyan-50 border border-cyan-200 rounded-xl px-2 py-1.5"><span class="text-cyan-800 block">Thu nhận phòng</span><b class="text-cyan-900">${money(sumPrepaid)}</b></div>
                     <div class="bg-sky-50 border border-sky-200 rounded-xl px-2 py-1.5"><span class="text-sky-700 block">Thu trả phòng</span><b class="text-sky-800">${money(sumCo)}</b></div>
                     <div class="bg-rose-50 border border-rose-200 rounded-xl px-2 py-1.5"><span class="text-rose-700 block">Công nợ chưa thu</span><b class="text-rose-800">${money(sumDebtUnpaid)}</b></div>
                     <div class="bg-teal-50 border-2 border-teal-400 rounded-xl px-2 py-1.5"><span class="text-teal-800 font-bold block">Tổng thực thu</span><b class="text-teal-900">${money(sumActual)}</b></div>
@@ -6232,19 +6359,29 @@
                 const kidColor = r.isComplete ? 'text-emerald-700' : 'text-rose-700';
                 const rowBg = r.isComplete ? 'bg-emerald-50/25 hover:bg-emerald-50/60' : 'bg-white hover:bg-rose-50/40';
 
-                // Tiền cọc cell
+                // Tiền cọc cell (chỉ hiển thị tiền cọc đặt phòng)
+                const depOnlyAmt = Number(r.depositOnlyDisplayAmt || 0);
                 let depHtml = '';
                 if (r.isOta) {
-                    const realGot = r.depositDisplayAmt;
                     depHtml = `
-                        <div class="font-extrabold ${realGot > 0 ? 'text-emerald-700' : 'text-rose-700'}">${realGot > 0 ? money(realGot) : '0đ'} ${realGot === 0 && !r.debtIsPaid ? '<span class="text-[9px] font-extrabold text-amber-700">(Ghi nợ)</span>' : ''}</div>
+                        <div class="font-extrabold ${depOnlyAmt > 0 ? 'text-emerald-700' : 'text-rose-700'}">${depOnlyAmt > 0 ? money(depOnlyAmt) : '0đ'} ${depOnlyAmt === 0 && !r.debtIsPaid ? '<span class="text-[9px] font-extrabold text-amber-700">(Ghi nợ)</span>' : ''}</div>
                         <div class="text-[9px] text-purple-700 font-semibold">Phiếu OTA: ${money(r.otaNetExpected || r.baseRoomCost)}</div>
                     `;
                 } else {
-                    depHtml = `<div class="font-extrabold text-slate-900">${r.depositDisplayAmt > 0 ? money(r.depositDisplayAmt) : '0đ'}</div>`;
+                    depHtml = `<div class="font-extrabold ${depOnlyAmt > 0 ? 'text-emerald-800' : 'text-slate-400'}">${depOnlyAmt > 0 ? money(depOnlyAmt) : '0đ'}</div>`;
                 }
                 if (r.depAttachments.length) {
                     depHtml += `<div class="flex flex-wrap gap-1 mt-1">${r.depAttachments.map(_renderDocChipHtml).join('')}</div>`;
+                }
+
+                // Thu nhận phòng cell (khoản thu từ nút Thu trước / thu lúc Nhận phòng)
+                const preAmt = Number(r.prepaidDisplayAmt || 0);
+                let prepaidHtml = `<div class="font-extrabold ${preAmt > 0 ? 'text-cyan-800' : 'text-slate-400'}">${preAmt > 0 ? money(preAmt) : '0đ'}</div>`;
+                if (preAmt > 0) {
+                    prepaidHtml += `<div class="text-[9px] text-cyan-700 font-semibold">Thu trước / Nhận phòng</div>`;
+                }
+                if (Array.isArray(r.prepaidAttachments) && r.prepaidAttachments.length) {
+                    prepaidHtml += `<div class="flex flex-wrap gap-1 mt-1">${r.prepaidAttachments.map(_renderDocChipHtml).join('')}</div>`;
                 }
 
                 // Trả phòng cell
@@ -6323,6 +6460,7 @@
                         <td class="px-2 py-2.5 text-center whitespace-nowrap font-bold text-slate-800">${r.checkIn ? fmtVNDate(r.checkIn) : '-'}</td>
                         <td class="px-2 py-2.5 text-center whitespace-nowrap font-bold text-slate-800">${r.checkOut ? fmtVNDate(r.checkOut) : '-'}</td>
                         <td class="px-2.5 py-2.5">${depHtml}</td>
+                        <td class="px-2.5 py-2.5 bg-cyan-50/35">${prepaidHtml}</td>
                         <td class="px-2.5 py-2.5">${coHtml}</td>
                         <td class="px-2.5 py-2.5">${debtHtml}</td>
                         <td class="px-2.5 py-2.5 bg-teal-50/40">${actualHtml}</td>
@@ -6436,6 +6574,7 @@
                         list = list.filter(r => {
                             const docCodes = [
                                 ...r.depAttachments.map(a => a.code),
+                                ...(r.prepaidAttachments || []).map(a => a.code),
                                 ...r.coAttachments.map(a => a.code),
                                 ...r.debtDocs.map(d => d.docCode || ''),
                                 ...r.debtKpts.map(k => k.docCode || '')
@@ -6512,11 +6651,13 @@
                     'Số công nợ OTA / Khách (VNĐ)',
                     'Công nợ chưa thu (VNĐ)',
                     'Trạng thái công nợ',
-                    'Tiền cọc / Thu trước (VNĐ)',
+                    'Tiền cọc (VNĐ)',
+                    'Thu nhận phòng / Thu trước (VNĐ)',
                     'Thu trả phòng tại quầy (VNĐ)',
                     'Công nợ đã thu về (VNĐ)',
                     'Tổng thực thu (VNĐ)',
-                    'Chứng từ Cọc / Thu trước',
+                    'Chứng từ Tiền cọc',
+                    'Chứng từ Thu nhận phòng',
                     'Chứng từ Trả phòng (KHD/KBL/KPT)',
                     'Chứng từ Công nợ (KCN/KPT)',
                     'Tình trạng lưu trú',
@@ -6591,6 +6732,7 @@
                     const actualVal = calcActualVal(r);
 
                     const depCodesTxt = (r.depAttachments || []).map(a => a.code).filter(Boolean).join(', ');
+                    const prepaidCodesTxt = (r.prepaidAttachments || []).map(a => a.code).filter(Boolean).join(', ');
                     const coCodesTxt = (r.coAttachments || []).map(a => a.code).filter(Boolean).join(', ');
                     const debtCodesTxt = [
                         ...(r.debtDocs || []).map(d => d.docCode).filter(Boolean),
@@ -6626,11 +6768,13 @@
                         debtTotalAmt,
                         debtUnpaid,
                         debtStatusTxt,
-                        Number(r.depositDisplayAmt || 0),
+                        Number(r.depositOnlyDisplayAmt || 0),
+                        Number(r.prepaidDisplayAmt || 0),
                         Number(r.checkoutPaidAmt || 0),
                         debtPaidGot,
                         actualVal,
                         depCodesTxt,
+                        prepaidCodesTxt,
                         coCodesTxt,
                         debtCodesTxt,
                         stayStatusLabel(r.status),
@@ -6654,6 +6798,7 @@
                             debtTotal: 0,
                             debtUnpaid: 0,
                             depAmt: 0,
+                            prepaidAmt: 0,
                             coAmt: 0,
                             actual: 0
                         });
@@ -6668,7 +6813,8 @@
                     agg.otaTaxTotal += otaTaxTotal;
                     agg.debtTotal += debtTotalAmt;
                     agg.debtUnpaid += debtUnpaid;
-                    agg.depAmt += Number(r.depositDisplayAmt || 0);
+                    agg.depAmt += Number(r.depositOnlyDisplayAmt || 0);
+                    agg.prepaidAmt += Number(r.prepaidDisplayAmt || 0);
                     agg.coAmt += Number(r.checkoutPaidAmt || 0);
                     agg.actual += actualVal;
                 });
@@ -6684,7 +6830,7 @@
                     const s1HeaderRowIdx = 3; // 0-indexed (Excel row 4)
                     const s1StartDataRow = s1HeaderRowIdx + 2; // Excel 1-indexed row 5
                     const s1EndDataRow = s1StartDataRow + rows1.length - 1;
-                    const s1SumCols = [5, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31];
+                    const s1SumCols = [5, 11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31, 32];
 
                     const s1Aoa = [
                         [`${brandName} — BẢNG TỔNG HỢP NGUỒN THU TỪ DANH SÁCH ĐẶT PHÒNG`],
@@ -6727,7 +6873,8 @@
                         'Tổng thuế OTA (VNĐ)',
                         'Số công nợ OTA / Khách (VNĐ)',
                         'Công nợ chưa thu (VNĐ)',
-                        'Tiền cọc / Thu trước (VNĐ)',
+                        'Tiền cọc (VNĐ)',
+                        'Thu nhận phòng (VNĐ)',
                         'Thu trả phòng (VNĐ)',
                         'Tổng thực thu (VNĐ)'
                     ];
@@ -6736,12 +6883,12 @@
                         .map(a => [
                             a.source, a.type, a.orders, a.nights,
                             a.negotiated, a.surchFnb, a.otaGross, a.otaDiscComm,
-                            a.otaTaxTotal, a.debtTotal, a.debtUnpaid, a.depAmt, a.coAmt, a.actual
+                            a.otaTaxTotal, a.debtTotal, a.debtUnpaid, a.depAmt, a.prepaidAmt, a.coAmt, a.actual
                         ]);
                     const s2HeaderRowIdx = 3;
                     const s2StartRow = s2HeaderRowIdx + 2;
                     const s2EndRow = s2StartRow + rows2.length - 1;
-                    const s2SumCols = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
+                    const s2SumCols = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
                     const s2Aoa = [
                         [`${brandName} — TỔNG HỢP NGUỒN THU THEO KÊNH ĐẶT PHÒNG`],
                         [`Phạm vi: ${scopeLabel} • Ngày xuất: ${nowText}`],
@@ -6890,8 +7037,10 @@
                     ${typeof buildInternalAuditTrailHtml === 'function' ? buildInternalAuditTrailHtml(r.primary) : ''}
                     <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
                         <p class="font-extrabold text-slate-800 uppercase text-[10px]">Tổng hợp tiền &amp; Chứng từ đính kèm</p>
-                        <div class="flex justify-between"><span>Tiền cọc + Thu trước:</span><b class="text-emerald-700">${money(r.depositDisplayAmt)}</b></div>
-                        ${r.depAttachments.length ? `<div class="flex flex-wrap gap-1">${r.depAttachments.map(_renderDocChipHtml).join('')}</div>` : '<p class="text-[10px] text-slate-400">Chưa có biên lai cọc/thu trước.</p>'}
+                        <div class="flex justify-between"><span>Tiền cọc đặt phòng:</span><b class="text-emerald-700">${money(r.depositOnlyDisplayAmt || 0)}</b></div>
+                        ${r.depAttachments.length ? `<div class="flex flex-wrap gap-1">${r.depAttachments.map(_renderDocChipHtml).join('')}</div>` : '<p class="text-[10px] text-slate-400">Chưa có biên lai đặt cọc.</p>'}
+                        <div class="flex justify-between pt-1 border-t border-slate-100"><span>Thu nhận phòng (Thu trước):</span><b class="text-cyan-800">${money(r.prepaidDisplayAmt || 0)}</b></div>
+                        ${(r.prepaidAttachments || []).length ? `<div class="flex flex-wrap gap-1">${r.prepaidAttachments.map(_renderDocChipHtml).join('')}</div>` : '<p class="text-[10px] text-slate-400">Chưa có khoản thu trước / thu nhận phòng.</p>'}
                         <div class="flex justify-between pt-1 border-t border-slate-100"><span>Thanh toán khi trả phòng:</span><b class="text-sky-800">${money(r.checkoutPaidAmt)}</b></div>
                         ${r.coAttachments.length ? `<div class="flex flex-wrap gap-1">${r.coAttachments.map(_renderDocChipHtml).join('')}</div>` : '<p class="text-[10px] text-slate-400">Chưa có biên lai trả phòng / dịch vụ tại quầy.</p>'}
                         <div class="flex justify-between pt-1 border-t border-slate-100"><span>Công nợ:</span><b class="${r.debtIsPaid ? 'text-emerald-700' : (r.effectiveDebtAmt > 0 ? 'text-rose-700' : 'text-slate-500')}">${money(r.effectiveDebtAmt)} ${r.effectiveDebtAmt > 0 ? (r.debtIsPaid ? '(Đã thu về)' : '(Ghi nợ)') : ''}</b></div>
@@ -13999,13 +14148,29 @@
             ctx.fillStyle = '#FFFFFF';
             ctx.fillText(tsText, padX, h - barH + Math.round(barH * 0.54));
 
-            // Compress <= ~180KB for Firestore safety
-            let q = 0.78;
+            // Nén gọn <= ~125KB (giảm cả chất lượng lẫn kích thước nếu ảnh nhiều chi tiết) để gửi 4G cực nhanh
+            let q = 0.74;
             let dataUrl = canvas.toDataURL('image/jpeg', q);
-            while (dataUrl.length > 240000 && q > 0.35) {
-                q -= 0.1;
+            while (dataUrl.length > 170000 && q > 0.42) {
+                q = Number((q - 0.12).toFixed(2));
                 dataUrl = canvas.toDataURL('image/jpeg', q);
             }
+            if (dataUrl.length > 170000) {
+                const smCv = document.createElement('canvas');
+                let sw = Math.round(w * 0.72);
+                let sh = Math.round(h * 0.72);
+                const smCtx = smCv.getContext('2d');
+                for (let step = 0; step < 3 && dataUrl.length > 170000; step++) {
+                    smCv.width = sw;
+                    smCv.height = sh;
+                    smCtx.drawImage(canvas, 0, 0, sw, sh);
+                    dataUrl = smCv.toDataURL('image/jpeg', 0.62);
+                    sw = Math.max(360, Math.round(sw * 0.78));
+                    sh = Math.max(270, Math.round(sh * 0.78));
+                }
+                smCv.width = 0; smCv.height = 0;
+            }
+            canvas.width = 0; canvas.height = 0;
 
             dailyCapturedPhotoData = dataUrl;
             dailyCapturedPhotoTime = tsText;
@@ -14036,6 +14201,7 @@
         }
 
         async function submitDaily() {
+            if (_isSubmittingDaily) return;
             const inp = document.getElementById('inpDaily');
             const v = (inp?.value || '').trim();
             const user = getCurrentStaffProfile();
@@ -14047,21 +14213,49 @@
                 toast('⚠️ Chưa kết nối dữ liệu Cloud!');
                 return;
             }
-            const now = new Date();
-            await addDoc(pubCol('operations'), {
-                kind: 'report',
-                by: user ? user.name : 'NHÂN SỰ',
-                text: v,
-                photo: dailyCapturedPhotoData || '',
-                photoTime: dailyCapturedPhotoTime || '',
-                date: TODAY_STR,
-                time: now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
-                createdAtMs: now.getTime()
-            });
-            if (inp) inp.value = '';
-            clearDailyCapturedPhoto();
-            renderDailyReportsList();
-            toast('✅ Đã nộp Báo cáo ngày!');
+            _isSubmittingDaily = true;
+            const btn = document.getElementById('btnSubmitDaily');
+            const origHtml = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.classList.add('opacity-60', 'cursor-not-allowed');
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang gửi Báo Cáo Ngày...';
+            }
+            try {
+                const now = new Date();
+                const payload = {
+                    kind: 'report',
+                    by: user ? user.name : 'NHÂN SỰ',
+                    text: v,
+                    photo: dailyCapturedPhotoData || '',
+                    photoTime: dailyCapturedPhotoTime || '',
+                    date: TODAY_STR,
+                    time: now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+                    createdAtMs: now.getTime()
+                };
+                const ref = await withTimeout(
+                    addDoc(pubCol('operations'), payload),
+                    25000,
+                    'Gửi báo cáo quá lâu (25s) — kiểm tra sóng 4G/Wi-Fi rồi bấm gửi lại!'
+                );
+                if (ref?.id && !operationsList.some(o => o.id === ref.id)) {
+                    operationsList.unshift({ id: ref.id, ...payload });
+                }
+                if (inp) inp.value = '';
+                clearDailyCapturedPhoto();
+                renderDailyReportsList();
+                toast('✅ Đã nộp Báo cáo ngày thành công!');
+            } catch (err) {
+                console.error('submitDaily error:', err);
+                toast('⛔ Không gửi được Báo cáo ngày: ' + (err?.message || err?.code || 'vui lòng thử lại'));
+            } finally {
+                _isSubmittingDaily = false;
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('opacity-60', 'cursor-not-allowed');
+                    btn.innerHTML = origHtml || '<i class="fa-solid fa-paper-plane mr-1.5"></i>Gửi Báo Cáo Ngày';
+                }
+            }
         }
 
         // ================= KHO F&B & NHẬP XUẤT TỒN =================
@@ -27499,25 +27693,19 @@ ${detailText}`,
         function handleManualDocProofUpload(input) {
             const file = input?.files?.[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const img = new Image();
-                img.onload = () => {
-                    const maxW = 1000;
-                    const scale = Math.min(1, maxW / img.width);
-                    const c = document.createElement('canvas');
-                    c.width = Math.round(img.width * scale);
-                    c.height = Math.round(img.height * scale);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    _pendingManualDocProofImg = c.toDataURL('image/jpeg', 0.72);
-                    const pImg = document.getElementById('manualDocProofPreview');
-                    const clrBtn = document.getElementById('manualDocProofClearBtn');
-                    if (pImg) { pImg.src = _pendingManualDocProofImg; pImg.classList.remove('hidden'); }
-                    if (clrBtn) clrBtn.classList.remove('hidden');
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+            toast('⏳ Đang nén ảnh chứng từ...');
+            compressImageUnder200KB(file, 960, (dataUrl, kb) => {
+                if (!dataUrl) {
+                    toast('⛔ Không đọc được ảnh này (kiểm tra định dạng JPG/PNG rồi thử lại).');
+                    return;
+                }
+                _pendingManualDocProofImg = dataUrl;
+                const pImg = document.getElementById('manualDocProofPreview');
+                const clrBtn = document.getElementById('manualDocProofClearBtn');
+                if (pImg) { pImg.src = _pendingManualDocProofImg; pImg.classList.remove('hidden'); }
+                if (clrBtn) clrBtn.classList.remove('hidden');
+                toast(`✅ Đã đính kèm ảnh chứng từ (~${kb}KB)`);
+            }, 130 * 1024);
         }
         function clearManualDocProof() {
             _pendingManualDocProofImg = '';
@@ -30187,7 +30375,6 @@ ${detailText}`,
             _populateGuestRegistryRoomSelects();
             renderGuestRegistryTable();
             document.getElementById('guestRegistryModal')?.classList.remove('hidden');
-            if (typeof forceSyncInternalCollections === 'function') forceSyncInternalCollections();
         }
         function closeGuestRegistryModal() {
             document.getElementById('guestRegistryModal')?.classList.add('hidden');
@@ -30321,38 +30508,51 @@ ${detailText}`,
             document.getElementById('guestRegistryFormModal')?.classList.remove('hidden');
         }
 
-        function _compressCccdPromise(file, maxW = 850) {
+        function _compressCccdPromise(file, maxW = 800, targetBytes = 105 * 1024) {
             return new Promise((resolve) => {
-                compressImageUnder200KB(file, maxW, (dataUrl) => resolve(dataUrl || ''));
+                compressImageUnder200KB(file, maxW, (dataUrl) => resolve(dataUrl || ''), targetBytes);
             });
         }
 
-        async function _fastQrScanForBatch(file) {
-            // Fast single-pass scan (no slow 8x jsQR high-contrast loop) so batch upload stays snappy on mobile
-            if ('BarcodeDetector' in window) {
-                try {
-                    const detector = new BarcodeDetector({ formats: ['qr_code'] });
-                    const bmp = await createImageBitmap(file);
-                    const codes = await detector.detect(bmp);
-                    if (bmp.close) bmp.close();
-                    for (const c of codes) {
-                        const p = _parseVnCccdQrRaw(c.rawValue);
-                        if (p) return p;
+        async function _fastQrScanForBatch(file, timeoutMs = 1800) {
+            const scanTask = (async () => {
+                if ('BarcodeDetector' in window) {
+                    let bmp = null;
+                    try {
+                        const detector = new BarcodeDetector({ formats: ['qr_code'] });
+                        bmp = await createImageBitmap(file);
+                        const codes = await detector.detect(bmp);
+                        for (const c of codes) {
+                            const p = _parseVnCccdQrRaw(c.rawValue);
+                            if (p) return p;
+                        }
+                        return null;
+                    } catch (e) {
+                    } finally {
+                        if (bmp && bmp.close) { try { bmp.close(); } catch (_) {} }
                     }
+                }
+                if (typeof window.jsQR !== 'function') return null;
+                let bmp = null;
+                try {
+                    bmp = await createImageBitmap(file);
+                    const w = bmp.width || 0, h = bmp.height || 0;
+                    if (!w || !h) return null;
+                    const cv = _makeRegionCanvas(bmp, Math.round(w * 0.5), 0, Math.round(w * 0.5), Math.round(h * 0.55), 560, false);
+                    const raw = _decodeCanvasWithJsQr(cv);
+                    cv.width = 0; cv.height = 0;
+                    return _parseVnCccdQrRaw(raw);
+                } catch (e) {
                     return null;
-                } catch (e) {}
-            }
-            if (typeof window.jsQR !== 'function') return null;
+                } finally {
+                    if (bmp && bmp.close) { try { bmp.close(); } catch (_) {} }
+                }
+            })();
             try {
-                const bmp = await createImageBitmap(file);
-                const w = bmp.width || 0, h = bmp.height || 0;
-                // Only scan the top-right CCCD QR corner at 640px max
-                const cv = _makeRegionCanvas(bmp, Math.round(w * 0.5), 0, Math.round(w * 0.5), Math.round(h * 0.55), 640, false);
-                if (bmp.close) bmp.close();
-                const raw = _decodeCanvasWithJsQr(cv);
-                return _parseVnCccdQrRaw(raw);
-            } catch (e) {}
-            return null;
+                return await withTimeout(scanTask, timeoutMs, 'QR scan timeout');
+            } catch (_) {
+                return null;
+            }
         }
 
         async function handleGuestBatchCccdUpload(input) {
@@ -30360,7 +30560,7 @@ ${detailText}`,
             if (!files.length) return;
             if (!db) { toast('⚠️ Chưa kết nối dữ liệu đám mây!'); return; }
             const bar = document.getElementById('grBatchProgressBar');
-            if (bar) { bar.classList.remove('hidden'); bar.innerText = `⚡ Đang tải nhanh ${files.length} ảnh CCCD...`; }
+            if (bar) { bar.classList.remove('hidden'); bar.innerText = `⚡ Đang xử lý lần lượt ${files.length} ảnh CCCD...`; }
             const user = getCurrentStaffProfile();
             const roomSelVal = document.getElementById('grRoomFilter')?.value;
             const defaultRoom = (roomSelVal && roomSelVal !== 'ALL')
@@ -30374,19 +30574,23 @@ ${detailText}`,
 
             let autoCount = 0;
             let savedCount = 0;
-            const CONCURRENCY = 3;
-            for (let start = 0; start < files.length; start += CONCURRENCY) {
-                const chunk = files.slice(start, start + CONCURRENCY);
-                await Promise.all(chunk.map(async (file, offset) => {
-                    const idx = start + offset;
-                    const [parsed, cccdImg] = await Promise.all([
-                        _fastQrScanForBatch(file).catch(() => null),
-                        _compressCccdPromise(file, 850).catch(() => '')
-                    ]);
+            let failedCount = 0;
+            // Xử lý tuần tự 1 ảnh/lượt để không tràn RAM trên điện thoại và không nghẽn 4G
+            for (let idx = 0; idx < files.length; idx++) {
+                const file = files[idx];
+                try {
+                    if (bar) bar.innerText = `⏳ Đang nén ảnh ${idx + 1}/${files.length}...`;
+                    const cccdImg = await _compressCccdPromise(file, 800, 105 * 1024);
+                    if (!cccdImg) {
+                        failedCount++;
+                        continue;
+                    }
+                    const parsed = await _fastQrScanForBatch(file, 1500);
                     if (parsed && (parsed.fullName || parsed.cccd)) autoCount++;
                     const nowMs = Date.now() + idx;
                     const payload = {
                         fullName: parsed?.fullName || '',
+                        dob: parsed?.dob || '',
                         cccd: parsed?.cccd || '',
                         phone: '',
                         address: parsed?.address || '',
@@ -30394,37 +30598,48 @@ ${detailText}`,
                         checkOut: formOut,
                         roomId: defaultRoom,
                         note: (parsed?.fullName || parsed?.cccd) ? '' : 'Chưa đọc được tự động — bấm Sửa để nhập',
-                        ...(cccdImg ? { cccdImg } : {}),
+                        cccdImg,
                         createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
                         createdByEmail: user?.email || '',
                         createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
                         createdAtMs: nowMs
                     };
-                    try {
-                        const ref = await addDoc(pubCol('guest_registry'), payload);
+                    if (bar) bar.innerText = `☁️ Đang lưu ảnh ${idx + 1}/${files.length} lên Sổ Lưu Trú...`;
+                    const ref = await withTimeout(
+                        addDoc(pubCol('guest_registry'), payload),
+                        25000,
+                        `Hết thời gian lưu ảnh #${idx + 1}`
+                    );
+                    if (ref?.id && !guestRegistryList.some(x => x.id === ref.id)) {
                         guestRegistryList.unshift({ id: ref.id, ...payload });
-                        savedCount++;
-                        if (bar) bar.innerText = `⚡ Đã lưu nhanh ${savedCount}/${files.length} ảnh...`;
-                    } catch (err) {
-                        console.error('batch CCCD save:', err);
                     }
-                }));
-                renderGuestRegistryTable();
+                    savedCount++;
+                    renderGuestRegistryTable();
+                } catch (err) {
+                    failedCount++;
+                    console.error(`batch CCCD save #${idx + 1}:`, err);
+                }
             }
             if (input) input.value = '';
             renderGuestRegistryTable();
             if (bar) {
-                bar.innerHTML = `<span class="text-emerald-800">✅ Đã lưu <b>${savedCount}/${files.length} người</b> (tự điền QR: <b>${autoCount}</b> • chờ nhập sau: <b>${savedCount - autoCount}</b>). Bấm <b>✏️ Sửa</b> để bổ sung thông tin nếu cần.</span>`;
+                bar.innerHTML = failedCount > 0
+                    ? `<span class="text-amber-900">⚠️ Đã lưu <b>${savedCount}/${files.length} người</b> (lỗi <b>${failedCount}</b> ảnh — kiểm tra mạng hoặc chụp lại định dạng JPG). Tự điền QR: <b>${autoCount}</b>.</span>`
+                    : `<span class="text-emerald-800">✅ Đã lưu <b>${savedCount}/${files.length} người</b> (tự điền QR: <b>${autoCount}</b> • chờ nhập sau: <b>${savedCount - autoCount}</b>). Bấm <b>✏️ Sửa</b> để bổ sung thông tin nếu cần.</span>`;
             }
-            toast(`✅ Đã thêm ${savedCount} người từ ${files.length} ảnh CCCD!`);
+            toast(failedCount > 0
+                ? `⚠️ Đã lưu ${savedCount}/${files.length} ảnh (${failedCount} ảnh lỗi).`
+                : `✅ Đã thêm ${savedCount} người từ ${files.length} ảnh CCCD!`);
         }
 
         function closeGuestRegistryFormModal() {
             document.getElementById('guestRegistryFormModal')?.classList.add('hidden');
         }
         function clearGuestCccdPhoto() {
+            _guestCccdSelectSeq++;
             _pendingGuestCccdImg = '';
             _pendingGuestCccdFile = null;
+            _pendingGuestCccdCompressPromise = null;
             const wrap = document.getElementById('grPhotoPreviewWrap'); if (wrap) wrap.classList.add('hidden');
             const img = document.getElementById('grPhotoPreviewImg'); if (img) img.src = '';
             const cam = document.getElementById('grCameraInput'); if (cam) cam.value = '';
@@ -30566,54 +30781,79 @@ ${detailText}`,
             }
             const file = allFiles[0];
             if (!file) return;
+            const seq = ++_guestCccdSelectSeq;
             _pendingGuestCccdFile = file;
+            _pendingGuestCccdImg = '';
             const statusEl = document.getElementById('grQrStatusTxt');
-            if (statusEl) statusEl.innerText = '⏳ Đang quét mã QR trên ảnh CCCD (cả góc phải & tăng nét)...';
+            const imgEl = document.getElementById('grPhotoPreviewImg');
             document.getElementById('grPhotoPreviewWrap')?.classList.remove('hidden');
+            if (statusEl) statusEl.innerText = '⚡ Đang nén ảnh CCCD siêu nhẹ để lưu ngay...';
 
-            const parsed = await _tryDecodeVietnameseCccdQr(file);
+            // 1. Nén ảnh TRƯỚC (nhanh < 0.3s, ≤ 110KB) để bấm Lưu được ngay lập tức, không bị QR chặn
+            const compressTask = new Promise((resolve) => {
+                compressImageUnder200KB(file, 850, (dataUrl, kb) => {
+                    if (seq !== _guestCccdSelectSeq) { resolve(''); return; }
+                    _pendingGuestCccdImg = dataUrl || '';
+                    if (imgEl) imgEl.src = _pendingGuestCccdImg;
+                    if (_pendingGuestCccdImg) {
+                        if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Ảnh CCCD đã sẵn sàng (~${kb}KB) — Bấm Lưu ngay được!</span> <span class="text-slate-500 font-semibold">(Đang thử quét QR nền...)</span>`;
+                    } else {
+                        if (statusEl) statusEl.innerHTML = `<span class="text-rose-700 font-bold">⛔ Không đọc được ảnh này (kiểm tra định dạng JPG/PNG rồi chụp/chọn lại).</span>`;
+                    }
+                    resolve(_pendingGuestCccdImg);
+                }, 110 * 1024);
+            });
+            _pendingGuestCccdCompressPromise = compressTask;
+            const readyImg = await compressTask;
+            if (seq !== _guestCccdSelectSeq) return;
+            if (_pendingGuestCccdCompressPromise === compressTask) _pendingGuestCccdCompressPromise = null;
+            if (!readyImg) return;
+
+            // 2. Quét QR nhanh chạy nền (giới hạn 2 giây, không khóa nút Lưu)
+            const parsed = await _fastQrScanForBatch(file, 2000);
+            if (seq !== _guestCccdSelectSeq) return;
             if (parsed) {
-                if (parsed.cccd) document.getElementById('grCccdInp').value = parsed.cccd;
-                if (parsed.fullName) document.getElementById('grFullNameInp').value = parsed.fullName;
+                if (parsed.cccd && document.getElementById('grCccdInp')) document.getElementById('grCccdInp').value = parsed.cccd;
+                if (parsed.fullName && document.getElementById('grFullNameInp')) document.getElementById('grFullNameInp').value = parsed.fullName;
                 if (parsed.dob && document.getElementById('grDobInp')) document.getElementById('grDobInp').value = parsed.dob;
-                if (parsed.address) document.getElementById('grAddrInp').value = parsed.address;
+                if (parsed.address && document.getElementById('grAddrInp')) document.getElementById('grAddrInp').value = parsed.address;
                 if (statusEl) statusEl.innerHTML = `<span class="text-emerald-700 font-extrabold">✅ Đã tự đọc QR CCCD & điền Họ tên, Ngày sinh, Số CCCD, Địa chỉ!</span>`;
                 toast('✅ Đã quét QR CCCD và tự điền thông tin!');
+            } else if (statusEl) {
+                statusEl.innerHTML = `<span class="text-emerald-800 font-bold">✅ Đã lưu sẵn ảnh CCCD.</span> <span class="text-slate-600">Chưa thấy QR rõ nét — bấm <b>Lưu Sổ Lưu Trú</b> luôn hoặc dùng <b>📷 Quét QR Live</b> / <b>🤖 Đọc chữ (OCR)</b>.</span>`;
             }
-
-            compressImageUnder200KB(file, 1000, (dataUrl) => {
-                _pendingGuestCccdImg = dataUrl || '';
-                const img = document.getElementById('grPhotoPreviewImg');
-                if (img) img.src = _pendingGuestCccdImg;
-                if (!parsed && statusEl) {
-                    statusEl.innerHTML = `<span class="text-amber-700 font-bold">⚠️ Chưa đọc được mã QR trên ảnh này.</span> Hãy chụp thẳng, gần và đủ sáng hơn ở góc <b>mã QR trên cùng bên phải</b> mặt trước CCCD (hoặc điền tay).`;
-                }
-            });
         }
 
         async function saveGuestRegistryEntry() {
             if (_isSavingGuestReg) return;
-            const fullName = (document.getElementById('grFullNameInp')?.value || '').trim();
-            const dob = (document.getElementById('grDobInp')?.value || '').trim();
-            const cccd = (document.getElementById('grCccdInp')?.value || '').trim();
-            const phone = (document.getElementById('grPhoneInp')?.value || '').trim();
-            const address = (document.getElementById('grAddrInp')?.value || '').trim();
-            const checkIn = document.getElementById('grCheckInInp')?.value || TODAY_STR;
-            const checkOut = document.getElementById('grCheckOutInp')?.value || checkIn;
-            const roomId = document.getElementById('grRoomInp')?.value || '';
-            const note = (document.getElementById('grNoteInp')?.value || '').trim();
-
-            if (!fullName && !cccd && !_pendingGuestCccdImg) {
-                toast('⚠️ Vui lòng chụp/tải ảnh CCCD hoặc nhập ít nhất Họ tên / Số CCCD!');
-                return;
-            }
             if (!db) { toast('⚠️ Chưa kết nối dữ liệu đám mây!'); return; }
 
             _isSavingGuestReg = true;
             const btn = document.getElementById('grSaveBtn');
             const origTxt = btn ? btn.innerText : '';
-            if (btn) { btn.disabled = true; btn.innerText = 'Đang lưu...'; }
             try {
+                // Nếu người dùng bấm Lưu rất nhanh khi ảnh vẫn đang nén → chờ nén xong trước (không bao giờ mất ảnh!)
+                if (_pendingGuestCccdCompressPromise) {
+                    if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang nén ảnh...'; }
+                    await _pendingGuestCccdCompressPromise.catch(() => '');
+                }
+
+                const fullName = (document.getElementById('grFullNameInp')?.value || '').trim();
+                const dob = (document.getElementById('grDobInp')?.value || '').trim();
+                const cccd = (document.getElementById('grCccdInp')?.value || '').trim();
+                const phone = (document.getElementById('grPhoneInp')?.value || '').trim();
+                const address = (document.getElementById('grAddrInp')?.value || '').trim();
+                const checkIn = document.getElementById('grCheckInInp')?.value || TODAY_STR;
+                const checkOut = document.getElementById('grCheckOutInp')?.value || checkIn;
+                const roomId = document.getElementById('grRoomInp')?.value || '';
+                const note = (document.getElementById('grNoteInp')?.value || '').trim();
+
+                if (!fullName && !cccd && !_pendingGuestCccdImg) {
+                    toast('⚠️ Vui lòng chụp/tải ảnh CCCD hoặc nhập ít nhất Họ tên / Số CCCD!');
+                    return;
+                }
+
+                if (btn) { btn.disabled = true; btn.innerText = '☁️ Đang lưu...'; }
                 const user = getCurrentStaffProfile();
                 const nowMs = Date.now();
                 if (_editingGuestRegId) {
@@ -30624,7 +30864,11 @@ ${detailText}`,
                         updatedAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
                         updatedAtMs: nowMs
                     };
-                    await updateDoc(pubDoc('guest_registry', _editingGuestRegId), patch);
+                    await withTimeout(
+                        updateDoc(pubDoc('guest_registry', _editingGuestRegId), patch),
+                        25000,
+                        'Lưu quá lâu (25s) — kiểm tra mạng 4G/Wi-Fi rồi bấm Lưu lại!'
+                    );
                     const idx = guestRegistryList.findIndex(x => x.id === _editingGuestRegId);
                     if (idx >= 0) guestRegistryList[idx] = { ...guestRegistryList[idx], ...patch };
                     _editingGuestRegId = '';
@@ -30640,15 +30884,21 @@ ${detailText}`,
                         createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
                         createdAtMs: nowMs
                     };
-                    const ref = await addDoc(pubCol('guest_registry'), payload);
-                    guestRegistryList.unshift({ id: ref.id, ...payload });
+                    const ref = await withTimeout(
+                        addDoc(pubCol('guest_registry'), payload),
+                        25000,
+                        'Lưu quá lâu (25s) — kiểm tra mạng 4G/Wi-Fi rồi bấm Lưu lại!'
+                    );
+                    if (ref?.id && !guestRegistryList.some(x => x.id === ref.id)) {
+                        guestRegistryList.unshift({ id: ref.id, ...payload });
+                    }
                     closeGuestRegistryFormModal();
                     renderGuestRegistryTable();
                     toast(`✅ Đã lưu 1 khách lưu trú${fullName ? ': ' + fullName : ' (chưa nhập tên — bấm Sửa để bổ sung)'}!`);
                 }
             } catch (err) {
                 console.error('saveGuestRegistryEntry:', err);
-                toast('⛔ Lỗi lưu sổ lưu trú: ' + (err.message || err.code || err));
+                toast('⛔ Lỗi lưu sổ lưu trú: ' + (err?.message || err?.code || err));
             } finally {
                 _isSavingGuestReg = false;
                 if (btn) { btn.disabled = false; btn.innerText = origTxt || '✓ Lưu Sổ Lưu Trú'; }
@@ -31007,19 +31257,23 @@ ${detailText}`,
                 const checkIn = bk.checkIn || TODAY_STR;
                 const checkOut = bk.checkOut || checkIn;
                 const phone = bk.phone || '';
-                const filesToSave = _bdCccdPhotos.map(p => p.file);
-
+                const itemsToSave = _bdCccdPhotos.slice();
+                const failedItems = [];
                 let autoCount = 0;
                 let savedCount = 0;
-                const CONCURRENCY = 3;
-                for (let start = 0; start < filesToSave.length; start += CONCURRENCY) {
-                    const chunk = filesToSave.slice(start, start + CONCURRENCY);
-                    await Promise.all(chunk.map(async (file, offset) => {
-                        const idx = start + offset;
-                        const [parsed, cccdImg] = await Promise.all([
-                            _fastQrScanForBatch(file).catch(() => null),
-                            _compressCccdPromise(file, 850).catch(() => '')
-                        ]);
+
+                // Xử lý tuần tự 1 ảnh/lượt (nén gọn <= 105KB trước, QR nhanh <= 1.5s, lưu có timeout 25s)
+                for (let idx = 0; idx < itemsToSave.length; idx++) {
+                    const item = itemsToSave[idx];
+                    const file = item.file;
+                    try {
+                        if (prog) prog.innerText = `⏳ Đang nén ảnh ${idx + 1}/${itemsToSave.length}...`;
+                        const cccdImg = await _compressCccdPromise(file, 800, 105 * 1024);
+                        if (!cccdImg) {
+                            failedItems.push(item);
+                            continue;
+                        }
+                        const parsed = await _fastQrScanForBatch(file, 1500);
                         if (parsed && (parsed.fullName || parsed.cccd)) autoCount++;
                         const nowMs = Date.now() + idx;
                         const payload = {
@@ -31033,33 +31287,69 @@ ${detailText}`,
                             roomId,
                             bookingId: bk.id,
                             note: (parsed?.fullName || parsed?.cccd) ? `Đoàn ${bk.guest || ''}`.trim() : 'Chưa đọc được tự động — bấm Sửa để nhập',
-                            ...(cccdImg ? { cccdImg } : {}),
+                            cccdImg,
                             createdByName: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự',
                             createdByEmail: user?.email || '',
                             createdAtText: new Date(nowMs).toLocaleString('vi-VN', { hour12: false }),
                             createdAtMs: nowMs
                         };
-                        const ref = await addDoc(pubCol('guest_registry'), payload);
-                        guestRegistryList.unshift({ id: ref.id, ...payload });
+                        if (prog) prog.innerText = `☁️ Đang đẩy ảnh ${idx + 1}/${itemsToSave.length} về Sổ Lưu Trú...`;
+                        const ref = await withTimeout(
+                            addDoc(pubCol('guest_registry'), payload),
+                            25000,
+                            `Lưu ảnh #${idx + 1} quá lâu (25s)`
+                        );
+                        if (ref?.id && !guestRegistryList.some(x => x.id === ref.id)) {
+                            guestRegistryList.unshift({ id: ref.id, ...payload });
+                        }
                         savedCount++;
-                        if (prog) prog.innerText = `⚡ Đã đẩy ${savedCount}/${filesToSave.length} ảnh về Sổ Lưu Trú...`;
-                    }));
+                        if (prog) prog.innerText = `✅ Đã đẩy ${savedCount}/${itemsToSave.length} ảnh về Sổ Lưu Trú...`;
+                    } catch (fileErr) {
+                        console.error(`submitBookingDeclareCccd file #${idx + 1}:`, fileErr);
+                        failedItems.push(item);
+                    }
                 }
 
-                // Mark booking (and group siblings if any) as declared so "Khai Báo" button hides automatically
+                if (savedCount === 0) {
+                    if (prog) prog.innerHTML = `<span class="text-rose-700">⛔ Không lưu được ảnh nào (${failedItems.length} ảnh lỗi). Kiểm tra sóng 4G/Wi-Fi hoặc chụp lại ảnh JPG rồi bấm gửi lại.</span>`;
+                    toast('⛔ Không gửi được ảnh CCCD nào — kiểm tra kết nối mạng hoặc chụp lại!');
+                    return;
+                }
+
+                // Mark booking (and group siblings if any) as declared when all saved (or at least 1 saved)
                 const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
                 const groupBks = (typeof getGroupBookings === 'function') ? getGroupBookings(bk) : [bk];
                 const targets = groupBks.length > 0 ? groupBks : [bk];
                 await Promise.all(targets.map(async b => {
+                    const prevCnt = Number(b.guestDeclaredCount || 0);
+                    const totalCnt = prevCnt + savedCount;
                     b.guestDeclared = true;
-                    b.guestDeclaredCount = savedCount;
+                    b.guestDeclaredCount = totalCnt;
                     b.guestDeclaredAtText = nowText;
-                    await updateDoc(pubDoc('bookings', b.id), {
-                        guestDeclared: true,
-                        guestDeclaredCount: savedCount,
-                        guestDeclaredAtText: nowText
-                    });
+                    await withTimeout(
+                        updateDoc(pubDoc('bookings', b.id), {
+                            guestDeclared: true,
+                            guestDeclaredCount: totalCnt,
+                            guestDeclaredAtText: nowText
+                        }),
+                        20000,
+                        'Cập nhật trạng thái phòng quá lâu'
+                    ).catch(() => {});
                 }));
+
+                if (failedItems.length > 0) {
+                    // Chỉ giữ lại các ảnh bị lỗi để bấm gửi lại nhanh, không phải chụp lại ảnh đã lưu
+                    itemsToSave.forEach(p => {
+                        if (!failedItems.includes(p)) { try { URL.revokeObjectURL(p.previewUrl); } catch (_) {} }
+                    });
+                    _bdCccdPhotos = failedItems;
+                    renderBookingDeclareThumbs();
+                    if (prog) prog.innerHTML = `<span class="text-amber-900">⚠️ Đã đẩy thành công <b>${savedCount}/${itemsToSave.length}</b> ảnh. Còn <b>${failedItems.length} ảnh lỗi</b> — bấm nút bên dưới để gửi lại các ảnh này.</span>`;
+                    toast(`⚠️ Đã lưu ${savedCount}/${itemsToSave.length} CCCD (${failedItems.length} ảnh lỗi, có thể bấm gửi lại)!`);
+                    renderCalendarMatrix();
+                    renderRoomsTab();
+                    return;
+                }
 
                 clearBookingDeclarePhotos();
                 closeBookingDeclareCccdModal();
@@ -31782,29 +32072,23 @@ ${detailText}`,
         function onCapProofFileSelected(input) {
             const file = input?.files?.[0];
             if (!file) return;
-            const reader = new FileReader();
-            reader.onload = ev => {
-                const img = new Image();
-                img.onload = () => {
-                    const maxW = 1024;
-                    let w = img.width, h = img.height;
-                    if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
-                    const c = document.createElement('canvas');
-                    c.width = w; c.height = h;
-                    c.getContext('2d').drawImage(img, 0, 0, w, h);
-                    _pendingCapProofImg = c.toDataURL('image/jpeg', 0.72);
-                    const pBox = document.getElementById('capProofPreviewBox');
-                    const pImg = document.getElementById('capProofPreviewImg');
-                    const pName = document.getElementById('capProofFileName');
-                    const eHint = document.getElementById('capProofEmptyHint');
-                    if (pImg) pImg.src = _pendingCapProofImg;
-                    if (pName) pName.innerText = file.name || 'chung-tu.jpg';
-                    if (pBox) pBox.classList.remove('hidden');
-                    if (eHint) eHint.classList.add('hidden');
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+            toast('⏳ Đang nén ảnh chứng từ góp vốn...');
+            compressImageUnder200KB(file, 960, (dataUrl, kb) => {
+                if (!dataUrl) {
+                    toast('⛔ Không đọc được ảnh chứng từ (thử chụp lại định dạng JPG/PNG).');
+                    return;
+                }
+                _pendingCapProofImg = dataUrl;
+                const pBox = document.getElementById('capProofPreviewBox');
+                const pImg = document.getElementById('capProofPreviewImg');
+                const pName = document.getElementById('capProofFileName');
+                const eHint = document.getElementById('capProofEmptyHint');
+                if (pImg) pImg.src = _pendingCapProofImg;
+                if (pName) pName.innerText = `${file.name || 'chung-tu.jpg'} (~${kb}KB)`;
+                if (pBox) pBox.classList.remove('hidden');
+                if (eHint) eHint.classList.add('hidden');
+                toast(`✅ Đã nén ảnh chứng từ (~${kb}KB)`);
+            }, 130 * 1024);
         }
         function clearCapProofImg() {
             _pendingCapProofImg = '';
@@ -32378,30 +32662,28 @@ ${detailText}`,
         function uploadMissingProofForDoc(colName, docId, inputEl) {
             const file = inputEl?.files?.[0];
             if (!file || !db) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                const img = new Image();
-                img.onload = async () => {
-                    const maxW = 1000;
-                    const scale = Math.min(1, maxW / img.width);
-                    const c = document.createElement('canvas');
-                    c.width = Math.round(img.width * scale);
-                    c.height = Math.round(img.height * scale);
-                    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-                    const dataUrl = c.toDataURL('image/jpeg', 0.72);
-                    try {
-                        await updateDoc(pubDoc(colName, docId), { proofImg: dataUrl });
-                        toast('✅ Đã bổ sung ảnh chứng từ!');
-                        if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
-                        renderMissingProofDocsModal();
-                        renderMissingProofCard();
-                    } catch (e) {
-                        toast('⚠️ Lỗi tải ảnh chứng từ: ' + (e.message || e.code || 'thử lại'));
-                    }
-                };
-                img.src = ev.target.result;
-            };
-            reader.readAsDataURL(file);
+            toast('⏳ Đang nén & tải ảnh chứng từ lên hệ thống...');
+            compressImageUnder200KB(file, 960, async (dataUrl, kb) => {
+                if (!dataUrl) {
+                    toast('⛔ Không đọc được ảnh này (hãy chọn ảnh JPG/PNG khác).');
+                    if (inputEl) inputEl.value = '';
+                    return;
+                }
+                try {
+                    await withTimeout(
+                        updateDoc(pubDoc(colName, docId), { proofImg: dataUrl }),
+                        25000,
+                        'Tải ảnh chứng từ quá lâu (25s) — kiểm tra mạng rồi thử lại!'
+                    );
+                    toast(`✅ Đã bổ sung ảnh chứng từ (~${kb}KB)!`);
+                    renderMissingProofDocsModal();
+                    renderMissingProofCard();
+                } catch (e) {
+                    toast('⚠️ Lỗi tải ảnh chứng từ: ' + (e?.message || e?.code || 'thử lại'));
+                } finally {
+                    if (inputEl) inputEl.value = '';
+                }
+            }, 130 * 1024);
         }
 
         async function syncTongKhoData() {
@@ -33165,5 +33447,282 @@ ${detailText}`,
         </div>
     </div>
 
+    <!-- ================= UNIVERSAL MODAL BACK-ARROW & NAVIGATION HISTORY STACK ================= -->
+    <script>
+    (function initUniversalModalBackNavigation() {
+        if (window.__kdasarModalBackNavInited) return;
+        window.__kdasarModalBackNavInited = true;
+
+        const EXCLUDED_MODAL_IDS = new Set(['firebaseLoginModal', 'urgentModal', 'globalLoadingOverlay']);
+        const TRANSIENT_NO_RESTORE_IDS = new Set(['actionModal', 'bankPasswordConfirmModal']);
+
+        const _navStack = [];
+        const _prevVisible = new Map();
+        const _pendingPrune = new Map();
+        let _clearAllTimer = null;
+        let _isBackNavigating = false;
+
+        function _getManagedModals() {
+            const list = [];
+            document.querySelectorAll('div[id]').forEach(el => {
+                if (EXCLUDED_MODAL_IDS.has(el.id)) return;
+                const cls = el.className || '';
+                if (typeof cls === 'string' && cls.includes('fixed') && cls.includes('inset-0')) {
+                    list.push(el);
+                }
+            });
+            return list;
+        }
+
+        function _isVisible(el) {
+            return Boolean(el && !el.classList.contains('hidden'));
+        }
+
+        function _anyManagedVisible() {
+            for (const vis of _prevVisible.values()) {
+                if (vis) return true;
+            }
+            return false;
+        }
+
+        function _createBackButton(modalId, theme) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-modal-back-btn', '1');
+            btn.setAttribute('data-modal-for', modalId);
+            btn.setAttribute('title', 'Trở về cửa sổ trước');
+            btn.setAttribute('aria-label', 'Trở về');
+            if (theme === 'lightbox') {
+                btn.className = 'absolute top-4 left-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white font-bold text-base flex items-center justify-center transition shadow-sm z-10';
+            } else if (theme === 'light') {
+                btn.className = 'w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 border border-slate-200 font-bold text-sm flex items-center justify-center shrink-0 transition';
+            } else {
+                btn.className = 'w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 text-white font-bold text-sm flex items-center justify-center shrink-0 transition';
+            }
+            btn.innerHTML = '<i class="fa-solid fa-arrow-left"></i>';
+            btn.addEventListener('click', function(ev) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                window.navigateBackFromModal(modalId);
+            });
+            return btn;
+        }
+
+        function _injectBackArrowIntoModal(modalEl) {
+            if (!modalEl || modalEl.querySelector('[data-modal-back-btn="1"]')) return;
+            const modalId = modalEl.id;
+
+            // Special Case 1: Lightbox overlay
+            if (modalId === 'lightboxModal') {
+                modalEl.insertBefore(_createBackButton(modalId, 'lightbox'), modalEl.firstChild);
+                return;
+            }
+
+            // Special Case 2: bookingDetailModal (replace left spacer div in white header)
+            if (modalId === 'bookingDetailModal') {
+                const header = modalEl.querySelector('div > div:first-child');
+                if (header) {
+                    const spacer = header.querySelector('.w-8.h-8');
+                    const btn = _createBackButton(modalId, 'light');
+                    if (spacer && spacer.tagName === 'DIV') {
+                        spacer.replaceWith(btn);
+                    } else {
+                        header.insertBefore(btn, header.firstChild);
+                    }
+                    return;
+                }
+            }
+
+            // Standard modals: locate card header bar
+            const card = modalEl.firstElementChild;
+            if (!card) return;
+            const header = card.firstElementChild;
+            if (!header) return;
+
+            const hCls = typeof header.className === 'string' ? header.className : '';
+            const isLightHeader = !hCls.includes('text-white');
+            const backBtn = _createBackButton(modalId, isLightHeader ? 'light' : 'dark');
+
+            const firstChild = header.firstElementChild;
+            if (!firstChild) {
+                header.appendChild(backBtn);
+                return;
+            }
+
+            const wrap = document.createElement('div');
+            wrap.className = 'flex items-center gap-2 min-w-0';
+            header.insertBefore(wrap, firstChild);
+            wrap.appendChild(backBtn);
+            wrap.appendChild(firstChild);
+        }
+
+        function _cleanupModalBeforeHide(modalId) {
+            try {
+                if (modalId === 'dailyReportModal' && typeof window.stopDailyCameraStream === 'function') {
+                    window.stopDailyCameraStream();
+                } else if (modalId === 'guestLiveQrModal' && typeof window.closeGuestLiveQrScanner === 'function') {
+                    window.closeGuestLiveQrScanner();
+                } else if (modalId === 'ktdInvoiceModal' && typeof window.closeKtdInvoiceModal === 'function') {
+                    window.closeKtdInvoiceModal();
+                } else if (modalId === 'actionModal' && typeof window.closeActionModal === 'function') {
+                    window.closeActionModal();
+                } else if (modalId === 'lightboxModal' && typeof window.closeLightbox === 'function') {
+                    window.closeLightbox();
+                } else if (modalId === 'invoiceModal' && typeof window.closeInvoiceModal === 'function') {
+                    window.closeInvoiceModal();
+                }
+            } catch (e) {
+                console.warn('Modal back cleanup:', modalId, e);
+            }
+            const el = document.getElementById(modalId);
+            if (el) el.classList.add('hidden');
+            _prevVisible.set(modalId, false);
+        }
+
+        function _refreshRestoredModalIfNeeded(modalId) {
+            try {
+                if (modalId === 'allBookingsKidModal' && typeof window.renderAllBookingsKidTable === 'function') {
+                    window.renderAllBookingsKidTable();
+                } else if (modalId === 'bookingDetailModal' && typeof window.refreshOpenBookingDetailIfVisible === 'function') {
+                    window.refreshOpenBookingDetailIfVisible();
+                }
+            } catch (e) {}
+        }
+
+        function _updateBackButtonHints() {
+            document.querySelectorAll('[data-modal-back-btn="1"]').forEach(btn => {
+                const mid = btn.getAttribute('data-modal-for');
+                const idx = _navStack.lastIndexOf(mid);
+                let hasPrev = false;
+                for (let i = idx - 1; i >= 0; i--) {
+                    const cand = _navStack[i];
+                    if (cand === mid) continue;
+                    const cel = document.getElementById(cand);
+                    if (!cel) continue;
+                    if (TRANSIENT_NO_RESTORE_IDS.has(cand) && !_isVisible(cel)) continue;
+                    hasPrev = true;
+                    break;
+                }
+                btn.title = hasPrev ? 'Trở về cửa sổ trước' : 'Quay lại màn hình chính';
+            });
+        }
+
+        window.navigateBackFromModal = function(currentModalId) {
+            _isBackNavigating = true;
+            try {
+                _pendingPrune.forEach(t => clearTimeout(t));
+                _pendingPrune.clear();
+                if (_clearAllTimer) { clearTimeout(_clearAllTimer); _clearAllTimer = null; }
+
+                // 1. Đóng popup hiện tại sạch sẽ (dừng camera/lock nếu có)
+                _cleanupModalBeforeHide(currentModalId);
+
+                // 2. Xóa popup hiện tại (và các lớp phía trên nó nếu có) khỏi stack
+                const idx = _navStack.lastIndexOf(currentModalId);
+                if (idx >= 0) {
+                    _navStack.splice(idx);
+                }
+
+                // 3. Tìm popup liền trước có thể khôi phục
+                let prevId = null;
+                while (_navStack.length > 0) {
+                    const cand = _navStack[_navStack.length - 1];
+                    const candEl = document.getElementById(cand);
+                    if (!candEl || cand === currentModalId) {
+                        _navStack.pop();
+                        continue;
+                    }
+                    if (TRANSIENT_NO_RESTORE_IDS.has(cand) && !_isVisible(candEl)) {
+                        _navStack.pop();
+                        continue;
+                    }
+                    prevId = cand;
+                    break;
+                }
+
+                // 4. Mở lại popup liền trước (giữ nguyên bộ lọc & vị trí cuộn)
+                if (prevId) {
+                    const prevEl = document.getElementById(prevId);
+                    if (prevEl && prevEl.classList.contains('hidden')) {
+                        prevEl.classList.remove('hidden');
+                        _prevVisible.set(prevId, true);
+                    }
+                    _refreshRestoredModalIfNeeded(prevId);
+                }
+                _updateBackButtonHints();
+            } finally {
+                setTimeout(() => { _isBackNavigating = false; _updateBackButtonHints(); }, 30);
+            }
+        };
+
+        function _handleModalVisibilityChange(modalEl) {
+            const id = modalEl.id;
+            const nowVis = _isVisible(modalEl);
+            const wasVis = _prevVisible.get(id) === true;
+            if (nowVis === wasVis) return;
+            _prevVisible.set(id, nowVis);
+
+            if (_isBackNavigating) return;
+
+            if (nowVis) {
+                if (_clearAllTimer) { clearTimeout(_clearAllTimer); _clearAllTimer = null; }
+                _pendingPrune.forEach(t => clearTimeout(t));
+                _pendingPrune.clear();
+
+                const existingIdx = _navStack.indexOf(id);
+                if (existingIdx >= 0) _navStack.splice(existingIdx, 1);
+                _navStack.push(id);
+                _updateBackButtonHints();
+            } else {
+                if (_pendingPrune.has(id)) clearTimeout(_pendingPrune.get(id));
+                const t = setTimeout(() => {
+                    _pendingPrune.delete(id);
+                    if (_isBackNavigating) return;
+                    if (!_isVisible(modalEl)) {
+                        const i = _navStack.lastIndexOf(id);
+                        if (i >= 0) _navStack.splice(i, 1);
+                        _updateBackButtonHints();
+                    }
+                }, 260);
+                _pendingPrune.set(id, t);
+
+                if (!_anyManagedVisible()) {
+                    if (_clearAllTimer) clearTimeout(_clearAllTimer);
+                    _clearAllTimer = setTimeout(() => {
+                        _clearAllTimer = null;
+                        if (!_isBackNavigating && !_anyManagedVisible()) {
+                            _navStack.length = 0;
+                            _updateBackButtonHints();
+                        }
+                    }, 600);
+                }
+            }
+        }
+
+        function _boot() {
+            const modals = _getManagedModals();
+            const obs = new MutationObserver((mutations) => {
+                const seen = new Set();
+                for (const m of mutations) {
+                    if (m.type === 'attributes' && m.attributeName === 'class' && m.target && !seen.has(m.target)) {
+                        seen.add(m.target);
+                        _handleModalVisibilityChange(m.target);
+                    }
+                }
+            });
+            modals.forEach(el => {
+                _injectBackArrowIntoModal(el);
+                _prevVisible.set(el.id, _isVisible(el));
+                obs.observe(el, { attributes: true, attributeFilter: ['class'] });
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', _boot);
+        } else {
+            _boot();
+        }
+    })();
+    </script>
 </body>
 </html>
