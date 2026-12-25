@@ -2,15 +2,15 @@
 <html lang="vi" class="scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar</title>
-    <link rel="manifest" href="./manifest.json">
+    <link rel="manifest" href="./manifest-public.json">
     <meta name="theme-color" content="#0e3326">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="K' Dasar Ops">
-    <link rel="apple-touch-icon" href="./icon.svg">
+    <meta name="apple-mobile-web-app-title" content="K' Dasar Homestay">
+    <link rel="apple-touch-icon" href="./icon-192.png">
     <meta name="description" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
     <meta property="og:title" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar">
     <meta property="og:description" content="Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
@@ -46,7 +46,7 @@
     </script>
     <style>
         body {
-            background-color: #faf8f5;
+            background-color: #fdf8f2;
             color: #1e293b;
             overflow-x: hidden;
             -webkit-tap-highlight-color: transparent;
@@ -76,18 +76,12 @@
         .group:hover .img-zoom {
             transform: scale(1.06);
         }
-        .hidden { display: none !important; }
         @media print {
-            body * { visibility: hidden; }
-            #invoicePrintArea, #invoicePrintArea * { visibility: visible; }
-            #invoicePrintArea { position: absolute; left: 0; top: 0; width: 100%; }
-            .no-print { display: none !important; }
+            .no-print, #mainPublicNavbar, .tet-petals-layer { display: none !important; }
+            body { background: #ffffff !important; }
         }
 
         /* ===== GIAO DIỆN TẾT ĐINH MÙI 2027 • NÚI RỪNG TÂY NGUYÊN ===== */
-        body {
-            background-color: #fdf8f2;
-        }
         .tet-brocade-line {
             height: 4px;
             background: repeating-linear-gradient(
@@ -183,7 +177,7 @@
     <!-- ========================================================================= -->
     <!-- PHẦN 1: GIAO DIỆN WEBSITE KHÁCH HÀNG (PUBLIC GUEST WEBSITE)               -->
     <!-- ========================================================================= -->
-    <div id="publicWebsiteView" class="no-print">
+    <div id="publicWebsiteView">
         <!-- NAVBAR -->
         <header id="mainPublicNavbar" class="fixed top-0 inset-x-0 z-[60] glass-nav tet-nav-accent transition-all">
             <div class="tet-banner-pill text-amber-200 text-[10px] sm:text-[11px] font-extrabold tracking-wide text-center py-1 px-2 flex items-center justify-center gap-2">
@@ -192,14 +186,10 @@
                 <span>🌸</span>
             </div>
             <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2">
-                <a href="#home" class="flex items-center gap-2.5 sm:gap-3 group min-w-0">
-                    <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-pine-900 text-amber-400 flex items-center justify-center text-base sm:text-xl shadow-md group-hover:bg-pine-800 transition shrink-0">
-                        <i class="fa-solid fa-tree"></i>
-                    </div>
-                    <div class="min-w-0">
-                        <span id="navBrandTitle" class="font-serif font-extrabold text-sm sm:text-xl tracking-wide text-pine-950 block leading-none truncate">K'DASAR HOMESTAY</span>
-                        <span id="navBrandSub" class="text-[9px] sm:text-[11px] font-semibold text-pine-700 tracking-wider sm:tracking-widest uppercase mt-1 block truncate">Đạ Sar • Lạc Dương • Đà Lạt</span>
-                    </div>
+                <a href="#home" class="flex flex-col justify-center group min-w-0">
+                    <img src="./logo-kdasar.png" alt="K' Dasar Homestay" class="h-6 sm:h-8 w-auto max-w-[180px] sm:max-w-[240px] object-contain object-left">
+                    <span id="navBrandTitle" class="sr-only">K'DASAR HOMESTAY</span>
+                    <span id="navBrandSub" class="text-[9px] sm:text-[10px] font-bold text-pine-700 tracking-wider uppercase mt-0.5 block truncate">Đạ Sar • Lạc Dương • Lâm Đồng</span>
                 </a>
 
                 <nav class="hidden lg:flex items-center gap-5 text-sm font-bold text-slate-700">
@@ -317,7 +307,7 @@
             <div class="relative z-[4] max-w-7xl mx-auto w-full my-auto text-center lg:text-left grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
                 <div class="lg:col-span-8 space-y-5">
                     <div class="inline-flex items-center gap-2 bg-white/15 backdrop-blur-md border border-white/25 text-amber-300 text-xs font-bold px-4 py-1.5 rounded-full">
-                        <i class="fa-solid fa-sparkles"></i>
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
                         <span id="heroBadgeText">Ẩn mình giữa rừng thông Đạ Sar • Tiểu khu 144A, Lạc Dương</span>
                     </div>
                     <h1 id="heroTitleDisplay" class="font-serif text-3xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight">
@@ -434,7 +424,7 @@
                     </p>
 
                     <div class="grid grid-cols-2 gap-3 sm:gap-4 pt-2">
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-start gap-3">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                             <div class="w-9 h-9 rounded-xl bg-pine-100 text-pine-800 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-house-chimney-window"></i>
                             </div>
@@ -443,7 +433,7 @@
                                 <p class="text-[11px] text-slate-500 mt-0.5">Linh hoạt đặt lẻ hoặc bao trọn khu</p>
                             </div>
                         </div>
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-start gap-3">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                             <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-fire-burner"></i>
                             </div>
@@ -452,7 +442,7 @@
                                 <p class="text-[11px] text-slate-500 mt-0.5">Tiệc nướng ngoài trời se lạnh</p>
                             </div>
                         </div>
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-start gap-3">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                             <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-circle-dot"></i>
                             </div>
@@ -461,7 +451,7 @@
                                 <p class="text-[11px] text-slate-500 mt-0.5">Giải trí thả ga ngay tại home</p>
                             </div>
                         </div>
-                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-start gap-3">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start gap-3">
                             <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
                                 <i class="fa-solid fa-hand-holding-heart"></i>
                             </div>
@@ -524,7 +514,7 @@
                     </p>
                 </div>
 
-                <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs inline-flex items-center gap-1 self-start">
+                <div class="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm inline-flex items-center gap-1 self-start">
                     <button type="button" onclick="setPriceMultiplier(1)" id="multBtn_1" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-pine-900 text-white transition">Giá 1 đêm</button>
                     <button type="button" onclick="setPriceMultiplier(2)" id="multBtn_2" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Gói 2 đêm</button>
                     <button type="button" onclick="setPriceMultiplier(3)" id="multBtn_3" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Gói 3 đêm</button>
@@ -654,7 +644,7 @@
                                     </a>
                                 </div>
                             </div>
-                            <button type="button" onclick="copyHotline()" class="bg-white hover:bg-pine-50 border border-slate-300 text-pine-900 px-3 py-2 rounded-xl text-xs font-extrabold shadow-2xs shrink-0 transition">
+                            <button type="button" onclick="copyHotline()" class="bg-white hover:bg-pine-50 border border-slate-300 text-pine-900 px-3 py-2 rounded-xl text-xs font-extrabold shadow-sm shrink-0 transition">
                                 <i class="fa-regular fa-copy mr-1"></i>Sao chép
                             </button>
                         </div>
@@ -739,11 +729,9 @@
         <footer class="bg-pine-950 text-pine-200 py-12 px-4 sm:px-6 lg:px-8 border-t border-white/10">
             <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-8 pb-8 border-b border-white/10 text-xs">
                 <div class="space-y-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-xl bg-amber-500 text-pine-950 flex items-center justify-center text-base font-bold">
-                            <i class="fa-solid fa-tree"></i>
-                        </div>
-                        <span id="ftrBrandName" class="font-serif font-extrabold text-lg text-white">K'DASAR HOMESTAY</span>
+                    <div class="inline-flex items-center bg-white/95 px-3 py-2 rounded-xl shadow-sm">
+                        <img src="./logo-kdasar.png" alt="K' Dasar Homestay" class="h-6 sm:h-7 w-auto object-contain">
+                        <span id="ftrBrandName" class="sr-only">K'DASAR HOMESTAY</span>
                     </div>
                     <p class="leading-relaxed text-pine-300">
                         Điểm dừng chân bình yên giữa rừng thông Đạ Sar, Lạc Dương, Lâm Đồng.
@@ -762,18 +750,19 @@
                     <h4 class="font-extrabold text-white uppercase tracking-wider mb-3">Thông tin liên hệ</h4>
                     <p><a href="https://maps.app.goo.gl/JaitcraUrkRKqaxS8" target="_blank" rel="noopener noreferrer" onclick="trackWebEvent('click_map', 'Mở chỉ đường Google Maps (Footer)')" class="hover:text-amber-300 transition"><i class="fa-solid fa-location-dot text-amber-400 mr-2"></i><span id="ftrAddress">Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng</span></a></p>
                     <p><i class="fa-solid fa-phone text-amber-400 mr-2"></i>Hotline / Zalo: <strong id="ftrHotline" class="text-white">0367.079.249</strong></p>
-                    <p><i class="fa-solid fa-envelope text-amber-400 mr-2"></i>Email: <strong class="text-white">kdasarhomestay@gmail.com</strong></p>
-                    <p><i class="fa-solid fa-clock text-amber-400 mr-2"></i><span id="ftrCheckTimes">Check-in: 14:00 • Check-out: 12:00</span></p>
+                    <p><i class="fa-solid fa-envelope text-amber-400 mr-2"></i>Email: <strong id="ftrEmail" class="text-white">kdasarhomestay@gmail.com</strong></p>
+                    <p><i class="fa-solid fa-globe text-amber-400 mr-2"></i>Website: <a href="https://kdasarhomestay.com" target="_blank" rel="noopener noreferrer" class="text-white font-bold hover:text-amber-300">kdasarhomestay.com</a></p>
+                    <p><i class="fa-solid fa-clock text-amber-400 mr-2"></i><span id="ftrCheckTimes">Check-in: Từ 14:00 • Check-out: Trước 12:00 trưa</span></p>
                 </div>
             </div>
             <div class="max-w-7xl mx-auto pt-6 text-center sm:text-left text-[11px] text-pine-400">
-                <p>© 2026 K'Dasar Homestay Đạ Sar - Lạc Dương. Bảo lưu mọi quyền.</p>
+                <p>© <span id="ftrCopyrightYear">2026</span> K'Dasar Homestay Đạ Sar - Lạc Dương. Bảo lưu mọi quyền.</p>
             </div>
         </footer>
     </div>
 
     <!-- MODAL ĐẶT PHÒNG NHANH CỦA KHÁCH -->
-    <div id="guestBookingModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-xs z-[90] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
+    <div id="guestBookingModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-[90] hidden flex items-center justify-center p-3 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 my-auto">
             <div class="bg-pine-900 text-white p-5 flex items-center justify-between">
                 <div>
@@ -783,10 +772,16 @@
                 <button type="button" onclick="closeGuestBookingModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center">✕</button>
             </div>
 
-            <form onsubmit="event.preventDefault(); confirmGuestModalBooking();" class="p-5 space-y-3.5 text-xs sm:text-sm">
-                <div>
-                    <label for="mdlRoom" class="block text-xs font-bold text-slate-600 mb-1">Hạng phòng lựa chọn</label>
-                    <select id="mdlRoom" onchange="updateGuestModalCalc()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-pine-950"></select>
+            <form id="guestBookingModalForm" onsubmit="event.preventDefault(); confirmGuestModalBooking();" class="p-5 space-y-3.5 text-xs sm:text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label for="mdlRoom" class="block text-xs font-bold text-slate-600 mb-1">Hạng phòng lựa chọn</label>
+                        <select id="mdlRoom" onchange="updateGuestModalCalc()" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-pine-950"></select>
+                    </div>
+                    <div>
+                        <label for="mdlGuests" class="block text-xs font-bold text-slate-600 mb-1">Số khách</label>
+                        <input id="mdlGuests" type="number" min="1" max="20" value="2" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-semibold">
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -801,8 +796,8 @@
                 </div>
 
                 <div class="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-[11px] font-bold text-sky-950 flex items-center justify-between gap-2">
-                    <span>Quy định: <b>Check In 14:00</b></span>
-                    <span><b>Check out: 12:00</b></span>
+                    <span>Quy định: <b>Check-in <span id="mdlCheckInTime">Từ 14:00</span></b></span>
+                    <span><b>Check-out <span id="mdlCheckOutTime">Trước 12:00 trưa</span></b></span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -839,12 +834,12 @@
 
     <!-- MODAL PHIẾU XÁC NHẬN SAU KHI KHÁCH ĐẶT PHÒNG -->
     <div id="receiptModal" class="fixed inset-0 bg-slate-950/85 z-[95] hidden flex items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 border border-emerald-200">
-            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto">
+        <div id="receiptModalCard" class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 border border-emerald-200">
+            <div id="receiptStatusIcon" class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto">
                 <i class="fa-solid fa-circle-check"></i>
             </div>
-            <h3 class="font-serif text-xl font-extrabold text-pine-950">Đã Gửi Yêu Cầu Lên Hệ Thống!</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
+            <h3 id="receiptStatusTitle" class="font-serif text-xl font-extrabold text-pine-950">Đã Gửi Yêu Cầu Lên Hệ Thống!</h3>
+            <p id="receiptStatusDesc" class="text-xs text-slate-600 leading-relaxed">
                 Thông tin đặt phòng của quý khách đã được chuyển tới bộ phận Lễ tân &amp; Email <strong>K'Dasar Homestay</strong>. Bạn có thể sao chép phiếu dưới đây để nhắn Zalo xác nhận ngay.
             </p>
             <div id="receiptSummaryBox" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-left text-xs space-y-1 text-slate-700 font-medium"></div>
@@ -912,11 +907,14 @@
             const now = new Date();
             return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         }
-        const TODAY_STR = getTodayISO();
         function addDaysISO(baseISO, deltaDays) {
             const [y, m, d] = baseISO.split('-').map(Number);
             const dt = new Date(y, m - 1, d + deltaDays);
             return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+        function isValidVnPhone(raw) {
+            const cleaned = String(raw || '').replace(/[\s.\-()]/g, '');
+            return /^(?:\+?84|0)\d{8,10}$/.test(cleaned);
         }
         function money(v) { return Math.round(Number(v || 0)).toLocaleString('vi-VN') + 'đ'; }
         function fmtVNDate(iso) { if (!iso) return ''; const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
@@ -937,9 +935,11 @@
         const CLEAN_DEFAULT_CONFIG = {
             brand: {
                 name: "K'DASAR HOMESTAY",
-                sub: 'Đạ Sar • Lạc Dương • Đà Lạt',
+                sub: 'Đạ Sar • Lạc Dương • Lâm Đồng',
                 phone: '0367.079.249',
-                address: 'Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng',
+                email: 'kdasarhomestay@gmail.com',
+                website: 'kdasarhomestay.com',
+                address: 'Tiểu Khu 144A - Lạc Dương - Lâm Đồng',
                 checkInTime: 'Từ 14:00',
                 checkOutTime: 'Trước 12:00 trưa'
             },
@@ -1004,13 +1004,14 @@
                 { cat: 'activity', title: 'Khu lửa trại ghế gỗ & Bếp nướng ngoài trời view đồi', sub: 'Sân BBQ & Giải trí', url: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=900&q=80' },
                 { cat: 'nature', title: "Cổng chào K'Dasar & Con đường đá dẫn vào nhà gỗ", sub: 'Không gian & Rừng thông', url: 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=900&q=80' }
             ],
-            rooms: [{ id: 'P.01' }],
-            holidayPolicies: []
+            rooms: [{ id: 'P.01' }, { id: 'P.02' }, { id: 'P.03' }, { id: 'P.04' }, { id: 'P.05' }, { id: 'P.06' }],
+            holidayPolicies: [],
+            deletedWebRoomIds: []
         };
 
         let configState = JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG));
         let hasLocalWebCache = false;
-        let cloudWebLoaded = false;
+        let cloudWebLoaded = !db;
         let webMediaDocs = {};
         let webRoomsDocs = [];
         let webGalleryDocs = [];
@@ -1068,6 +1069,8 @@
                 if (cached.about) configState.about = { ...configState.about, ...cached.about };
                 if (Array.isArray(cached.webRooms) && cached.webRooms.length > 0) configState.webRooms = cached.webRooms;
                 if (Array.isArray(cached.gallery) && cached.gallery.length > 0) configState.gallery = cached.gallery;
+                if (Array.isArray(cached.holidayPolicies)) configState.holidayPolicies = cached.holidayPolicies;
+                if (Array.isArray(cached.deletedWebRoomIds)) configState.deletedWebRoomIds = cached.deletedWebRoomIds;
                 hasLocalWebCache = true;
                 return true;
             } catch (e) { return false; }
@@ -1079,7 +1082,9 @@
                     hero: configState.hero,
                     about: configState.about,
                     webRooms: configState.webRooms,
-                    gallery: configState.gallery
+                    gallery: configState.gallery,
+                    holidayPolicies: configState.holidayPolicies || [],
+                    deletedWebRoomIds: configState.deletedWebRoomIds || []
                 }));
                 hasLocalWebCache = true;
             } catch (e) {}
@@ -1097,13 +1102,20 @@
             if (webMediaDocs.hero?.url) configState.hero.bgImage = webMediaDocs.hero.url;
             if (webMediaDocs.about1?.url) configState.about.img1 = webMediaDocs.about1.url;
             if (webMediaDocs.about2?.url) configState.about.img2 = webMediaDocs.about2.url;
+            const deletedIds = new Set(Array.isArray(configState.deletedWebRoomIds) ? configState.deletedWebRoomIds : []);
             if (webRoomsDocs.length > 0) {
                 const byId = new Map(webRoomsDocs.map(r => [r.id, r]));
-                const merged = CLEAN_DEFAULT_CONFIG.webRooms.map(defR => byId.has(defR.id) ? { ...defR, ...byId.get(defR.id) } : defR);
+                const merged = [];
+                CLEAN_DEFAULT_CONFIG.webRooms.forEach(defR => {
+                    if (deletedIds.has(defR.id) && !byId.has(defR.id)) return;
+                    merged.push(byId.has(defR.id) ? { ...defR, ...byId.get(defR.id) } : defR);
+                });
                 webRoomsDocs.forEach(docR => {
                     if (!CLEAN_DEFAULT_CONFIG.webRooms.some(d => d.id === docR.id)) merged.push(docR);
                 });
                 configState.webRooms = merged.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
+            } else if (deletedIds.size > 0 && Array.isArray(configState.webRooms)) {
+                configState.webRooms = configState.webRooms.filter(r => !deletedIds.has(r.id));
             }
             if (webGalleryDocs.length > 0) {
                 configState.gallery = [...webGalleryDocs].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -1115,37 +1127,63 @@
             return arr.filter(p => p && p.status !== 'inactive' && Number(p.percent) > 0 && Number.isFinite(parseLocalDateTimeMs(p.startAt)) && Number.isFinite(parseLocalDateTimeMs(p.endAt)))
                 .sort((a, b) => Number(b.approvedAtMs || b.createdAtMs || 0) - Number(a.approvedAtMs || a.createdAtMs || 0));
         }
-        function getActiveHolidayPolicyForWindow(startIsoDate, endIsoDate) {
+        function getHolidayPolicyForNight(nightIso) {
             const list = getApprovedHolidayPolicies();
             if (!list.length) return null;
-            let winStartMs, winEndMs;
-            if (startIsoDate) {
-                winStartMs = new Date(`${startIsoDate}T14:00:00`).getTime();
-                winEndMs = endIsoDate ? new Date(`${endIsoDate}T12:00:00`).getTime() : winStartMs + 86400000;
-                if (!Number.isFinite(winEndMs) || winEndMs <= winStartMs) winEndMs = winStartMs + 86400000;
-            } else {
-                winStartMs = Date.now();
-                winEndMs = winStartMs;
-            }
+            const winStartMs = nightIso ? new Date(`${nightIso}T14:00:00`).getTime() : Date.now();
+            const winEndMs = nightIso ? new Date(`${nightIso}T23:59:59`).getTime() : winStartMs;
             for (const p of list) {
                 const pStart = parseLocalDateTimeMs(p.startAt);
                 const pEnd = parseLocalDateTimeMs(p.endAt);
-                if (startIsoDate ? (winStartMs < pEnd && winEndMs > pStart) : (winStartMs >= pStart && winStartMs <= pEnd)) return p;
+                if (nightIso ? (winStartMs < pEnd && winEndMs > pStart) : (winStartMs >= pStart && winStartMs <= pEnd)) return p;
             }
             return null;
         }
+        function calcSingleNightPrice(base, pol) {
+            if (!pol) return { price: base, deltaPct: 0, isAdjusted: false, label: '' };
+            const rawPct = Math.max(0, Number(pol.percent || 0));
+            const isInc = pol.direction !== 'decrease';
+            const pct = isInc ? rawPct : Math.min(100, rawPct);
+            const price = isInc ? Math.round(base * (1 + pct / 100)) : Math.max(0, Math.round(base * (1 - pct / 100)));
+            return { price, deltaPct: isInc ? pct : -pct, isAdjusted: true, label: `${isInc ? '+' : '-'}${pct}% Lễ - Tết` };
+        }
         function calcHolidayAdjustedUnitPrice(basePrice, startIsoDate, endIsoDate) {
             const base = Math.max(0, Number(basePrice || 0));
-            const pol = getActiveHolidayPolicyForWindow(startIsoDate, endIsoDate);
-            if (!pol) return { unitPrice: base, basePrice: base, policy: null, deltaPct: 0, isAdjusted: false, label: '' };
-            const pct = Math.max(0, Number(pol.percent || 0));
-            const isInc = pol.direction !== 'decrease';
-            const adjusted = isInc ? Math.round(base * (1 + pct / 100)) : Math.max(0, Math.round(base * (1 - pct / 100)));
-            return { unitPrice: adjusted, basePrice: base, policy: pol, deltaPct: isInc ? pct : -pct, isAdjusted: true, label: `${isInc ? '+' : '-'}${pct}% Lễ - Tết` };
+            if (!startIsoDate) {
+                const pol = getHolidayPolicyForNight(null);
+                const one = calcSingleNightPrice(base, pol);
+                return { unitPrice: one.price, totalPrice: one.price, basePrice: base, nights: 1, holidayNights: one.isAdjusted ? 1 : 0, policy: pol, deltaPct: one.deltaPct, isAdjusted: one.isAdjusted, label: one.label };
+            }
+            const nights = endIsoDate ? calcNights(startIsoDate, endIsoDate) : 1;
+            let total = 0;
+            let holidayNights = 0;
+            let firstPol = null;
+            let firstDelta = 0;
+            let firstLabel = '';
+            for (let k = 0; k < nights; k++) {
+                const nightIso = addDaysISO(startIsoDate, k);
+                const pol = getHolidayPolicyForNight(nightIso);
+                const one = calcSingleNightPrice(base, pol);
+                total += one.price;
+                if (one.isAdjusted) {
+                    holidayNights++;
+                    if (!firstPol) {
+                        firstPol = pol;
+                        firstDelta = one.deltaPct;
+                        firstLabel = one.label;
+                    }
+                }
+            }
+            const avgUnit = Math.round(total / Math.max(1, nights));
+            const isAdjusted = holidayNights > 0;
+            const summaryLabel = isAdjusted
+                ? (holidayNights === nights ? firstLabel : `${holidayNights}/${nights} đêm ${firstLabel}`)
+                : '';
+            return { unitPrice: avgUnit, totalPrice: total, basePrice: base, nights, holidayNights, policy: firstPol, deltaPct: firstDelta, isAdjusted, label: summaryLabel };
         }
 
         function attachPublicListeners() {
-            if (!db) return;
+            if (!db) { cloudWebLoaded = true; renderPublicWebsite(); return; }
             onSnapshot(cfgDocRef(), snap => {
                 cloudWebLoaded = true;
                 if (snap.exists()) {
@@ -1159,7 +1197,8 @@
                         webRooms: webRoomsDocs.length ? webRoomsDocs : (Array.isArray(data.webRooms) && data.webRooms.length ? data.webRooms : CLEAN_DEFAULT_CONFIG.webRooms),
                         gallery: webGalleryDocs.length ? webGalleryDocs : (Array.isArray(data.gallery) && data.gallery.length ? data.gallery : CLEAN_DEFAULT_CONFIG.gallery),
                         rooms: Array.isArray(data.rooms) && data.rooms.length ? data.rooms : CLEAN_DEFAULT_CONFIG.rooms,
-                        holidayPolicies: Array.isArray(data.holidayPolicies) ? data.holidayPolicies : []
+                        holidayPolicies: Array.isArray(data.holidayPolicies) ? data.holidayPolicies : [],
+                        deletedWebRoomIds: Array.isArray(data.deletedWebRoomIds) ? data.deletedWebRoomIds : []
                     };
                 }
                 rebuildEffectiveWebLists();
@@ -1169,6 +1208,7 @@
 
             onSnapshot(pubCol('web_media'), snap => {
                 cloudWebLoaded = true;
+                webMediaDocs = {};
                 snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
@@ -1246,6 +1286,9 @@
                 }
                 (async () => {
                     try {
+                        if (auth && !auth.currentUser) {
+                            try { await signInAnonymously(auth); } catch (e) {}
+                        }
                         const geo = await resolveVisitorGeoSafe();
                         await addDoc(pubCol('web_analytics'), {
                             eventType: String(eventType || '').slice(0, 40),
@@ -1256,7 +1299,7 @@
                             country: geo.country,
                             device: detectVisitorDevice(),
                             source: detectTrafficSource(),
-                            date: TODAY_STR,
+                            date: getTodayISO(),
                             timeStr: new Date().toLocaleString('vi-VN'),
                             createdAt: new Date().toISOString()
                         });
@@ -1284,47 +1327,57 @@
             const ab = configState.about;
             const telClean = String(b.phone || '').replace(/[^0-9+]/g, '');
 
-            document.getElementById('navBrandTitle').innerText = b.name;
-            document.getElementById('navBrandSub').innerText = b.sub;
-            document.getElementById('navHotlineText').innerText = b.phone;
-            document.getElementById('navHotlineLink').href = 'tel:' + telClean;
-            document.getElementById('cntAddressDisplay').innerText = b.address;
-            document.getElementById('cntHotlineLink').innerText = b.phone;
-            document.getElementById('cntHotlineLink').href = 'tel:' + telClean;
-            document.getElementById('cntCheckInTime').innerText = b.checkInTime;
-            document.getElementById('cntCheckOutTime').innerText = b.checkOutTime;
-            document.getElementById('ftrBrandName').innerText = b.name;
-            document.getElementById('ftrAddress').innerText = b.address;
-            document.getElementById('ftrHotline').innerText = b.phone;
-            document.getElementById('ftrCheckTimes').innerText = `Check-in: ${b.checkInTime} • Check-out: ${b.checkOutTime}`;
+            const setText = (id, v) => { const el = document.getElementById(id); if (el) el.innerText = v; };
+            setText('navBrandTitle', b.name);
+            setText('navBrandSub', b.sub);
+            setText('navHotlineText', b.phone);
+            const navHotline = document.getElementById('navHotlineLink');
+            if (navHotline) navHotline.href = 'tel:' + telClean;
+            setText('cntAddressDisplay', b.address);
+            const cntHotline = document.getElementById('cntHotlineLink');
+            if (cntHotline) { cntHotline.innerText = b.phone; cntHotline.href = 'tel:' + telClean; }
+            setText('cntCheckInTime', b.checkInTime);
+            setText('cntCheckOutTime', b.checkOutTime);
+            setText('mdlCheckInTime', b.checkInTime);
+            setText('mdlCheckOutTime', b.checkOutTime);
+            setText('ftrBrandName', b.name);
+            setText('ftrAddress', b.address);
+            setText('ftrHotline', b.phone);
+            setText('ftrEmail', b.email || 'kdasarhomestay@gmail.com');
+            setText('ftrCheckTimes', `Check-in: ${b.checkInTime} • Check-out: ${b.checkOutTime}`);
+            setText('ftrCopyrightYear', String(new Date().getFullYear()));
 
             const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
             const heroEl = document.getElementById('home');
             if (heroEl && h.bgImage && readyToRenderImages) {
                 heroEl.style.backgroundImage = `linear-gradient(to bottom, rgba(7, 29, 21, 0.55), rgba(7, 29, 21, 0.42), rgba(7, 29, 21, 0.88)), url('${h.bgImage}')`;
             }
-            document.getElementById('heroBadgeText').innerText = h.badge;
-            document.getElementById('heroTitleDisplay').innerText = h.title;
-            document.getElementById('heroSubtitleDisplay').innerText = h.subtitle;
+            setText('heroBadgeText', h.badge);
+            setText('heroTitleDisplay', h.title);
+            setText('heroSubtitleDisplay', h.subtitle);
 
             if (configState.webRooms.length) {
-                const minP = Math.min(...configState.webRooms.map(r => Number(r.price || 0)));
-                document.getElementById('heroCardRoomMin').innerText = `Giá phòng chỉ từ ${money(minP)}/đêm`;
+                const adjPrices = configState.webRooms.map(r => calcHolidayAdjustedUnitPrice(Number(r.price || 0), null, null));
+                const minAdj = adjPrices.reduce((best, cur) => (cur.unitPrice < best.unitPrice ? cur : best), adjPrices[0]);
+                setText('heroCardRoomMin', `Giá phòng chỉ từ ${money(minAdj.unitPrice)}/đêm${minAdj.isAdjusted ? ` (${minAdj.label})` : ''}`);
                 const fullR = configState.webRooms.find(r => r.id === 'fullhome') || configState.webRooms[configState.webRooms.length - 1];
-                document.getElementById('heroCardFullHome').innerText = `${fullR.name}: ${money(fullR.price)}`;
+                const fullAdj = calcHolidayAdjustedUnitPrice(Number(fullR.price || 0), null, null);
+                setText('heroCardFullHome', `${fullR.name}: ${money(fullAdj.unitPrice)}${fullAdj.isAdjusted ? ` (${fullAdj.label})` : ''}`);
             }
 
-            document.getElementById('aboutTagline').innerText = ab.tagline;
-            document.getElementById('aboutHeading').innerText = ab.heading;
-            document.getElementById('aboutPara1').innerText = ab.para1;
-            document.getElementById('aboutPara2').innerText = ab.para2;
+            setText('aboutTagline', ab.tagline);
+            setText('aboutHeading', ab.heading);
+            setText('aboutPara1', ab.para1);
+            setText('aboutPara2', ab.para2);
             if (readyToRenderImages) {
-                document.getElementById('aboutImg1').src = ab.img1;
-                document.getElementById('aboutImg2').src = ab.img2;
+                const img1 = document.getElementById('aboutImg1');
+                const img2 = document.getElementById('aboutImg2');
+                if (img1) img1.src = ab.img1;
+                if (img2) img2.src = ab.img2;
             }
-            document.getElementById('aboutStatNum').innerText = ab.statNum;
-            document.getElementById('aboutStatTitle').innerText = ab.statTitle;
-            document.getElementById('aboutStatSub').innerText = ab.statSub;
+            setText('aboutStatNum', ab.statNum);
+            setText('aboutStatTitle', ab.statTitle);
+            setText('aboutStatSub', ab.statSub);
 
             const optsHtml = configState.webRooms.map(r => `<option value="${escHtml(r.name)}|${r.price}|${escHtml(r.id)}">${escHtml(r.name)} (${money(r.price)}/đêm)</option>`).join('');
             ['heroRoomSelect', 'cntRoom', 'mdlRoom'].forEach(id => {
@@ -1352,15 +1405,22 @@
             renderPublicRoomsGrid();
         }
 
+        function openGuestBookingModalByRoomIndex(idx) {
+            const rm = configState.webRooms[idx];
+            if (!rm) { openGuestBookingModal(''); return; }
+            openGuestBookingModal(`${rm.name}|${rm.price}|${rm.id}`);
+        }
+
         function renderPublicRoomsGrid() {
             const grid = document.getElementById('roomsShowcaseGrid');
             if (!grid) return;
             const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
-            grid.innerHTML = configState.webRooms.map((rm) => {
-                const hpInfo = calcHolidayAdjustedUnitPrice(Number(rm.price || 0), null, null);
-                const displayTotal = hpInfo.unitPrice * priceMultiplier;
+            const today = getTodayISO();
+            const pkgEnd = addDaysISO(today, priceMultiplier);
+            grid.innerHTML = configState.webRooms.map((rm, idx) => {
+                const hpInfo = calcHolidayAdjustedUnitPrice(Number(rm.price || 0), today, pkgEnd);
+                const displayTotal = hpInfo.totalPrice;
                 const origTotal = Number(rm.price || 0) * priceMultiplier;
-                const optVal = `${rm.name}|${rm.price}|${rm.id}`;
                 const roomImgSrc = readyToRenderImages ? rm.image : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
                 return `<article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm card-hover flex flex-col justify-between">
                     <div>
@@ -1389,9 +1449,9 @@
                     <div class="px-5 pb-5 sm:px-6 sm:pb-6 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                         <div>
                             <span class="text-[11px] font-bold text-slate-400 uppercase block">${priceMultiplier === 1 ? 'Giá niêm yết / đêm' : `Tổng gói ${priceMultiplier} đêm`}${hpInfo.isAdjusted ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${hpInfo.deltaPct > 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${escHtml(hpInfo.label)}</span>` : ''}</span>
-                            <span class="text-xl sm:text-2xl font-extrabold text-pine-900">${money(displayTotal)}</span>${hpInfo.isAdjusted ? ` <span class="text-xs text-slate-400 line-through font-semibold ml-1">${money(origTotal)}</span>` : ''}
+                            <span class="text-xl sm:text-2xl font-extrabold text-pine-900">${money(displayTotal)}</span>${hpInfo.isAdjusted && displayTotal !== origTotal ? ` <span class="text-xs text-slate-400 line-through font-semibold ml-1">${money(origTotal)}</span>` : ''}
                         </div>
-                        <button type="button" onclick="openGuestBookingModal('${escHtml(optVal)}')" class="bg-pine-900 hover:bg-pine-800 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-md transition shrink-0">
+                        <button type="button" onclick="openGuestBookingModalByRoomIndex(${idx})" class="bg-pine-900 hover:bg-pine-800 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-md transition shrink-0">
                             Đặt phòng này
                         </button>
                     </div>
@@ -1399,6 +1459,11 @@
             }).join('');
         }
 
+        function getFilteredGalleryList() {
+            return configState.gallery
+                .map((item, idx) => ({ ...item, origIndex: idx }))
+                .filter(item => currentGalleryFilter === 'all' || item.cat === currentGalleryFilter);
+        }
         function filterGallery(cat) {
             currentGalleryFilter = cat;
             document.querySelectorAll('.gal-filter-btn').forEach(btn => {
@@ -1414,12 +1479,11 @@
             if (galAllBtn) galAllBtn.innerText = `Tất cả ảnh (${configState.gallery.length})`;
             if (!grid) return;
             const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
-            const filtered = configState.gallery.map((item, idx) => ({ ...item, origIndex: idx }))
-                .filter(item => currentGalleryFilter === 'all' || item.cat === currentGalleryFilter);
+            const filtered = getFilteredGalleryList();
             grid.innerHTML = filtered.map((item, i) => {
                 const spanClass = (currentGalleryFilter === 'all' && (i === 0 || i === 5)) ? 'md:col-span-2 md:row-span-2 h-52 sm:h-72 md:h-full' : 'h-44 sm:h-56';
                 const galImgSrc = readyToRenderImages ? item.url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-                return `<div onclick="openLightbox(${item.origIndex})" class="${spanClass} relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer group shadow-xs border border-slate-200/60 bg-pine-950/15">
+                return `<div onclick="openLightbox(${item.origIndex})" class="${spanClass} relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer group shadow-sm border border-slate-200/60 bg-pine-950/15">
                     <img src="${escHtml(galImgSrc)}" onerror="this.src='https://placehold.co/600x450/144534/ffffff?text=KDasar'" alt="${escHtml(item.title)}" class="w-full h-full object-cover img-zoom">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent opacity-85"></div>
                     <div class="absolute bottom-3 left-3 right-3 text-white">
@@ -1430,31 +1494,44 @@
             }).join('');
         }
 
-        function openLightbox(idx) {
-            currentLightboxIndex = idx;
-            const item = configState.gallery[idx];
+        function openLightbox(origIdx) {
+            const filtered = getFilteredGalleryList();
+            const pos = filtered.findIndex(x => x.origIndex === origIdx);
+            if (pos >= 0) {
+                currentLightboxIndex = pos;
+                const item = filtered[pos];
+                document.getElementById('lightboxImg').src = item.url;
+                document.getElementById('lightboxTitle').innerText = item.title;
+                document.getElementById('lightboxSub').innerText = `${item.sub} (${pos + 1}/${filtered.length})`;
+                document.getElementById('lightboxModal').classList.remove('hidden');
+                return;
+            }
+            const item = configState.gallery[origIdx];
             if (!item) return;
+            currentLightboxIndex = 0;
             document.getElementById('lightboxImg').src = item.url;
             document.getElementById('lightboxTitle').innerText = item.title;
-            document.getElementById('lightboxSub').innerText = `${item.sub} (${idx + 1}/${configState.gallery.length})`;
+            document.getElementById('lightboxSub').innerText = `${item.sub} (${origIdx + 1}/${configState.gallery.length})`;
             document.getElementById('lightboxModal').classList.remove('hidden');
         }
         function closeLightbox() { document.getElementById('lightboxModal')?.classList.add('hidden'); }
         function stepLightbox(delta) {
-            if (!configState.gallery.length) return;
-            currentLightboxIndex = (currentLightboxIndex + delta + configState.gallery.length) % configState.gallery.length;
-            openLightbox(currentLightboxIndex);
+            const filtered = getFilteredGalleryList();
+            if (!filtered.length) return;
+            currentLightboxIndex = (currentLightboxIndex + delta + filtered.length) % filtered.length;
+            openLightbox(filtered[currentLightboxIndex].origIndex);
         }
 
         function enforceGuestDatePair(inId, outId, changedWhich) {
+            const today = getTodayISO();
             const inEl = document.getElementById(inId);
             const outEl = document.getElementById(outId);
-            if (!inEl || !outEl) return { ci: TODAY_STR, co: addDaysISO(TODAY_STR, 1) };
-            inEl.min = TODAY_STR;
-            let ci = inEl.value || TODAY_STR;
-            if (ci < TODAY_STR) {
-                ci = TODAY_STR;
-                inEl.value = TODAY_STR;
+            if (!inEl || !outEl) return { ci: today, co: addDaysISO(today, 1) };
+            inEl.min = today;
+            let ci = inEl.value || today;
+            if (ci < today) {
+                ci = today;
+                inEl.value = today;
                 if (changedWhich) toast('⚠️ Không thể chọn ngày lùi về trước hôm nay!');
             }
             const minOut = addDaysISO(ci, 1);
@@ -1470,27 +1547,29 @@
 
         function updateHeroEstimate(changedWhich) {
             const { ci, co } = enforceGuestDatePair('heroCheckIn', 'heroCheckOut', changedWhich);
-            const val = document.getElementById('heroRoomSelect').value || '';
+            const val = document.getElementById('heroRoomSelect')?.value || '';
             const basePrice = Number(val.split('|')[1] || 400000);
             const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
-            const nights = calcNights(ci, co);
-            document.getElementById('heroEstimateText').innerText = `Tạm tính: ${nights} đêm • ${money(nights * hpInfo.unitPrice)}${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+            const nights = hpInfo.nights;
+            const el = document.getElementById('heroEstimateText');
+            if (el) el.innerText = `Tạm tính: ${nights} đêm • ${money(hpInfo.totalPrice)}${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
         }
         function applyHeroToModal() {
             openGuestBookingModal(
-                document.getElementById('heroRoomSelect').value,
-                document.getElementById('heroCheckIn').value,
-                document.getElementById('heroCheckOut').value
+                document.getElementById('heroRoomSelect')?.value || '',
+                document.getElementById('heroCheckIn')?.value || '',
+                document.getElementById('heroCheckOut')?.value || ''
             );
         }
         function openGuestBookingModal(optVal, customCi, customCo) {
+            const today = getTodayISO();
             const sel = document.getElementById('mdlRoom');
             if (optVal && sel) sel.value = optVal;
             const chosenLabel = (optVal || sel?.value || '').split('|')[0] || 'Trang chủ';
             trackWebEvent('click_book', `Bấm Đặt phòng: ${chosenLabel}`);
-            const initCi = customCi || document.getElementById('heroCheckIn').value || TODAY_STR;
-            const safeCi = initCi < TODAY_STR ? TODAY_STR : initCi;
-            const initCo = customCo || document.getElementById('heroCheckOut').value || addDaysISO(safeCi, 1);
+            const initCi = customCi || document.getElementById('heroCheckIn')?.value || today;
+            const safeCi = initCi < today ? today : initCi;
+            const initCo = customCo || document.getElementById('heroCheckOut')?.value || addDaysISO(safeCi, 1);
             const safeCo = initCo <= safeCi ? addDaysISO(safeCi, 1) : initCo;
             document.getElementById('mdlCheckIn').value = safeCi;
             document.getElementById('mdlCheckOut').value = safeCo;
@@ -1500,21 +1579,49 @@
         function closeGuestBookingModal() { document.getElementById('guestBookingModal')?.classList.add('hidden'); }
         function updateGuestModalCalc(changedWhich) {
             const { ci, co } = enforceGuestDatePair('mdlCheckIn', 'mdlCheckOut', changedWhich);
-            const val = document.getElementById('mdlRoom').value || '';
+            const val = document.getElementById('mdlRoom')?.value || '';
             const basePrice = Number(val.split('|')[1] || 400000);
             const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
-            const nights = calcNights(ci, co);
-            document.getElementById('mdlNightsLabel').innerText = `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
-            document.getElementById('mdlTotalPrice').innerText = money(nights * hpInfo.unitPrice);
+            const nights = hpInfo.nights;
+            const avgTxt = hpInfo.isAdjusted && hpInfo.holidayNights < nights
+                ? `${nights} đêm • TB ${money(hpInfo.unitPrice)}/đêm (${hpInfo.label})`
+                : `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+            document.getElementById('mdlNightsLabel').innerText = avgTxt;
+            document.getElementById('mdlTotalPrice').innerText = money(hpInfo.totalPrice);
         }
         function updateContactPriceCalc(changedWhich) {
             const { ci, co } = enforceGuestDatePair('cntCheckIn', 'cntCheckOut', changedWhich);
-            const val = document.getElementById('cntRoom').value || '';
+            const val = document.getElementById('cntRoom')?.value || '';
             const basePrice = Number(val.split('|')[1] || 400000);
             const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
-            const nights = calcNights(ci, co);
-            document.getElementById('cntCalcDetail').innerText = `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
-            document.getElementById('cntCalcTotal').innerText = money(nights * hpInfo.unitPrice);
+            const nights = hpInfo.nights;
+            const avgTxt = hpInfo.isAdjusted && hpInfo.holidayNights < nights
+                ? `${nights} đêm • TB ${money(hpInfo.unitPrice)}/đêm (${hpInfo.label})`
+                : `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+            document.getElementById('cntCalcDetail').innerText = avgTxt;
+            document.getElementById('cntCalcTotal').innerText = money(hpInfo.totalPrice);
+        }
+
+        function mapTierToRoomId(tierId) {
+            if (tierId === 'fullhome') return 'FULL';
+            const rooms = Array.isArray(configState.rooms) ? configState.rooms : [];
+            const has = (id) => rooms.some(r => r && r.id === id);
+            if (tierId === 'vip') {
+                if (has('P.06')) return 'P.06';
+                const vipR = rooms.find(r => /vip|bida|06/i.test(`${r.id || ''} ${r.name || ''}`));
+                if (vipR) return vipR.id;
+            }
+            if (tierId === 'double') {
+                if (has('P.04')) return 'P.04';
+                const dblR = rooms.find(r => /2 giường|gia đình|double|04|05/i.test(`${r.id || ''} ${r.name || ''}`));
+                if (dblR) return dblR.id;
+            }
+            const webRm = (configState.webRooms || []).find(r => r.id === tierId);
+            if (webRm && webRm.code) {
+                const m = String(webRm.code).match(/P\.\d+/i);
+                if (m && has(m[0].toUpperCase())) return m[0].toUpperCase();
+            }
+            return rooms[0]?.id || 'P.01';
         }
 
         async function sendBookingEmailViaWeb3Forms(payload) {
@@ -1555,7 +1662,7 @@
 
         async function saveGuestWebBookingRequest(payload) {
             const isFull = payload.tierId === 'fullhome';
-            const mappedRoomId = isFull ? 'FULL' : (configState.rooms[0]?.id || 'P.01');
+            const mappedRoomId = mapTierToRoomId(payload.tierId);
             const nowStr = new Date().toLocaleString('vi-VN');
             if (auth && !auth.currentUser) {
                 try { await signInAnonymously(auth); } catch (e) {}
@@ -1564,7 +1671,9 @@
                 if (!db) throw new Error('Chưa kết nối Firestore');
                 await addDoc(pubCol('bookings'), {
                     roomId: mappedRoomId,
+                    requestedTierId: payload.tierId || '',
                     requestedTierName: payload.roomName,
+                    requestedGuests: Number(payload.guests || 2),
                     isFullHome: isFull,
                     checkIn: payload.ci,
                     checkOut: payload.co,
@@ -1590,8 +1699,31 @@
             ]);
             const dbOk = dbResult.status === 'fulfilled' && dbResult.value?.ok;
             const mailOk = mailResult.status === 'fulfilled' && mailResult.value?.ok;
+            const anyOk = Boolean(dbOk || mailOk);
 
             lastReceiptText = `ĐẶT PHÒNG ${configState.brand.name}\n- Khách hàng: ${payload.name}\n- SĐT/Zalo: ${payload.phone}\n- Hạng phòng: ${payload.roomName}\n- Nhận phòng: ${fmtVNDate(payload.ci)} | Trả phòng: ${fmtVNDate(payload.co)} (${payload.nights} đêm)\n- Tạm tính: ${money(payload.total)}${payload.note ? `\n- Ghi chú: ${payload.note}` : ''}`;
+
+            const cardEl = document.getElementById('receiptModalCard');
+            const iconEl = document.getElementById('receiptStatusIcon');
+            const titleEl = document.getElementById('receiptStatusTitle');
+            const descEl = document.getElementById('receiptStatusDesc');
+            if (anyOk) {
+                if (cardEl) cardEl.className = 'bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 border border-emerald-200';
+                if (iconEl) {
+                    iconEl.className = 'w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mx-auto';
+                    iconEl.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+                }
+                if (titleEl) titleEl.innerText = 'Đã Gửi Yêu Cầu Lên Hệ Thống!';
+                if (descEl) descEl.innerHTML = `Thông tin đặt phòng của quý khách đã được chuyển tới ${dbOk ? 'bộ phận Lễ tân' : ''}${dbOk && mailOk ? ' &amp; ' : ''}${mailOk ? 'Email' : ''} <strong>K'Dasar Homestay</strong>. Bạn có thể sao chép phiếu dưới đây để nhắn Zalo xác nhận ngay.`;
+            } else {
+                if (cardEl) cardEl.className = 'bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-center space-y-4 border border-amber-300';
+                if (iconEl) {
+                    iconEl.className = 'w-14 h-14 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mx-auto';
+                    iconEl.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+                }
+                if (titleEl) titleEl.innerText = 'Chưa Gửi Được Tự Động — Copy Gửi Zalo Ngay!';
+                if (descEl) descEl.innerHTML = `Kết nối mạng tạm gián đoạn nên hệ thống chưa tự gửi yêu cầu được. Quý khách vui lòng bấm <strong>Copy gửi Zalo</strong> hoặc gọi Hotline <strong>${escHtml(configState.brand.phone || '0367.079.249')}</strong> để Lễ tân giữ phòng ngay nhé!`;
+            }
 
             document.getElementById('receiptSummaryBox').innerHTML = `
                 <p>👤 Khách hàng: <b>${escHtml(payload.name)}</b> (${escHtml(payload.phone)})</p>
@@ -1601,47 +1733,79 @@
                 ${payload.note ? `<p>📝 Ghi chú: <i>${escHtml(payload.note)}</i></p>` : ''}
             `;
             document.getElementById('receiptModal').classList.remove('hidden');
-            toast(dbOk || mailOk ? '✅ Đã gửi yêu cầu đặt phòng thành công!' : '⚠️ Vui lòng bấm Copy gửi Zalo để xác nhận ngay!');
+            toast(anyOk ? '✅ Đã gửi yêu cầu đặt phòng thành công!' : '⚠️ Lỗi kết nối — Vui lòng bấm Copy gửi Zalo để xác nhận ngay!');
+            return anyOk;
         }
 
         async function confirmGuestModalBooking() {
+            const today = getTodayISO();
             const [roomName, unitPriceStr, tierId] = (document.getElementById('mdlRoom').value || '').split('|');
             const ci = document.getElementById('mdlCheckIn').value;
             const co = document.getElementById('mdlCheckOut').value;
+            const guests = Math.max(1, Number(document.getElementById('mdlGuests')?.value || 2));
             const name = document.getElementById('mdlName').value.trim();
             const phone = document.getElementById('mdlPhone').value.trim();
             const note = document.getElementById('mdlNote').value.trim();
-            if (!name || phone.length < 8) { toast('⚠️ Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ!'); return; }
-            if (!ci || ci < TODAY_STR) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
+            if (!name || !isValidVnPhone(phone)) { toast('⚠️ Vui lòng nhập đầy đủ họ tên và SĐT Việt Nam hợp lệ (VD: 09xxxxxxxx)!'); return; }
+            if (!ci || ci < today) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
             if (!co || co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!'); return; }
-            const nights = calcNights(ci, co);
             const hp = calcHolidayAdjustedUnitPrice(Number(unitPriceStr || 400000), ci, co);
             const btn = document.getElementById('mdlSubmitBtn');
             btn.disabled = true;
             btn.innerText = 'Đang gửi...';
-            closeGuestBookingModal();
-            await saveGuestWebBookingRequest({ name, phone, roomName, tierId, ci, co, nights, total: nights * hp.unitPrice, note });
-            btn.disabled = false;
-            btn.innerText = 'Gửi Yêu Cầu Đặt Phòng';
+            try {
+                closeGuestBookingModal();
+                const ok = await saveGuestWebBookingRequest({
+                    name, phone,
+                    roomName: `${roomName} (${guests} khách)`,
+                    tierId, guests, ci, co,
+                    nights: hp.nights,
+                    total: hp.totalPrice,
+                    note
+                });
+                if (ok) {
+                    document.getElementById('mdlName').value = '';
+                    document.getElementById('mdlPhone').value = '';
+                    document.getElementById('mdlNote').value = '';
+                }
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Gửi Yêu Cầu Đặt Phòng';
+            }
         }
 
         async function submitContactBooking() {
+            const today = getTodayISO();
             const name = document.getElementById('cntName').value.trim();
             const phone = document.getElementById('cntPhone').value.trim();
             const ci = document.getElementById('cntCheckIn').value;
             const co = document.getElementById('cntCheckOut').value;
             const [roomName, unitPriceStr, tierId] = (document.getElementById('cntRoom').value || '').split('|');
-            const guests = document.getElementById('cntGuests').value;
+            const guests = Math.max(1, Number(document.getElementById('cntGuests')?.value || 2));
             const note = document.getElementById('cntNote').value.trim();
-            if (!name || phone.length < 8) { toast('⚠️ Vui lòng nhập đầy đủ họ tên và số điện thoại hợp lệ!'); return; }
-            if (!ci || ci < TODAY_STR) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
+            if (!name || !isValidVnPhone(phone)) { toast('⚠️ Vui lòng nhập đầy đủ họ tên và SĐT Việt Nam hợp lệ (VD: 09xxxxxxxx)!'); return; }
+            if (!ci || ci < today) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
             if (!co || co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!'); return; }
-            const nights = calcNights(ci, co);
             const hp = calcHolidayAdjustedUnitPrice(Number(unitPriceStr || 400000), ci, co);
             const btn = document.getElementById('cntSubmitBtn');
             btn.disabled = true;
-            await saveGuestWebBookingRequest({ name, phone, roomName: `${roomName} (${guests} khách)`, tierId, ci, co, nights, total: nights * hp.unitPrice, note });
-            btn.disabled = false;
+            try {
+                const ok = await saveGuestWebBookingRequest({
+                    name, phone,
+                    roomName: `${roomName} (${guests} khách)`,
+                    tierId, guests, ci, co,
+                    nights: hp.nights,
+                    total: hp.totalPrice,
+                    note
+                });
+                if (ok) {
+                    document.getElementById('cntName').value = '';
+                    document.getElementById('cntPhone').value = '';
+                    document.getElementById('cntNote').value = '';
+                }
+            } finally {
+                btn.disabled = false;
+            }
         }
 
         function copyHotline() {
@@ -1665,6 +1829,7 @@
             updateHeroEstimate,
             applyHeroToModal,
             openGuestBookingModal,
+            openGuestBookingModalByRoomIndex,
             closeGuestBookingModal,
             updateGuestModalCalc,
             updateContactPriceCalc,
@@ -1676,10 +1841,11 @@
         });
 
         function bootstrapPublicWebsite() {
-            const tomorrow = addDaysISO(TODAY_STR, 1);
+            const today = getTodayISO();
+            const tomorrow = addDaysISO(today, 1);
             ['heroCheckIn', 'cntCheckIn', 'mdlCheckIn'].forEach(id => {
                 const el = document.getElementById(id);
-                if (el) { el.min = TODAY_STR; el.value = TODAY_STR; }
+                if (el) { el.min = today; el.value = today; }
             });
             ['heroCheckOut', 'cntCheckOut', 'mdlCheckOut'].forEach(id => {
                 const el = document.getElementById(id);
@@ -1695,6 +1861,9 @@
                 }
             }, 2200);
             setTimeout(() => trackWebEvent('visit', "Truy cập Website K' Dasar Homestay"), 800);
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+                navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+            }
         }
 
         if (document.readyState === 'loading') {
