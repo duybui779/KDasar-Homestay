@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" class="scroll-smooth">
+<html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>K' Dasar Ops | Ứng Dụng Quản Lý Nội Bộ</title>
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#0e3326">
@@ -4126,20 +4128,30 @@
         let _internalRenderTimer = null;
         let _publicRenderTimer = null;
         let _webCacheTimer = null;
-        function scheduleInternalRender(delay = 80) {
+        window._kdasarDataVer = window._kdasarDataVer || { bookings: 0, operations: 0, ledger: 0, invoices: 0 };
+        function _bumpDataVer(key) {
+            if (!window._kdasarDataVer) window._kdasarDataVer = { bookings: 0, operations: 0, ledger: 0, invoices: 0 };
+            window._kdasarDataVer[key] = (window._kdasarDataVer[key] || 0) + 1;
+        }
+        function scheduleInternalRender(delay = 140) {
             if (!isInternalSession) return;
             clearTimeout(_internalRenderTimer);
             _internalRenderTimer = setTimeout(() => {
                 _internalRenderTimer = null;
-                if (isInternalSession) renderInternalApp();
+                if (!isInternalSession) return;
+                if (typeof requestAnimationFrame === 'function') {
+                    requestAnimationFrame(() => { if (isInternalSession) renderInternalApp(); });
+                } else {
+                    renderInternalApp();
+                }
             }, delay);
         }
         function schedulePublicRender(delay = 180) {
-            if (isInternalSession) return;
+            if (isInternalSession || !document.getElementById('publicWebsiteView')) return;
             clearTimeout(_publicRenderTimer);
             _publicRenderTimer = setTimeout(() => {
                 _publicRenderTimer = null;
-                if (!isInternalSession && typeof renderPublicWebsite === 'function') renderPublicWebsite();
+                if (!isInternalSession && document.getElementById('publicWebsiteView') && typeof renderPublicWebsite === 'function') renderPublicWebsite();
             }, delay);
         }
         function scheduleSaveWebCache(delay = 600) {
@@ -4152,6 +4164,8 @@
 
         // ================= LẮNG NGHE DỮ LIỆU FIRESTORE REALTIME =================
         let _firestoreUnsubs = [];
+        let _webCmsUnsubs = [];
+        let _webCmsListenersAttached = false;
         let _lastListenerAuthUid = '';
         let _forceSyncRunning = false;
         let _lastForceSyncAt = 0;
@@ -4162,6 +4176,11 @@
                 const unsub = _firestoreUnsubs.pop();
                 try { if (typeof unsub === 'function') unsub(); } catch (e) {}
             }
+            while (_webCmsUnsubs.length) {
+                const unsub = _webCmsUnsubs.pop();
+                try { if (typeof unsub === 'function') unsub(); } catch (e) {}
+            }
+            _webCmsListenersAttached = false;
             listenersAttached = false;
         }
 
@@ -4200,14 +4219,14 @@
 
                 // Các collection còn lại dùng Promise.allSettled để 1 bảng chậm/lỗi không làm treo cả hệ thống
                 const tasks = [
-                    ['bookings', snap => { bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['bookings', snap => { bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); _bumpDataVer('bookings'); }],
                     ['fnb_items', snap => { fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
                     ['fnb_purchases', snap => { fnbPurchasesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
                     ['fnb_movements', snap => { fnbMovementsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
                     ['fnb_logs', snap => { fnbLogsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
-                    ['ledger', snap => { ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
-                    ['operations', snap => { operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
-                    ['invoices', snap => { invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
+                    ['ledger', snap => { ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() })); _bumpDataVer('ledger'); }],
+                    ['operations', snap => { operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() })); _bumpDataVer('operations'); }],
+                    ['invoices', snap => { invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); _bumpDataVer('invoices'); }],
                     ['guest_registry', snap => { guestRegistryList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
                     ['capital_entries', snap => { capitalEntriesList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
                     ['work_plans', snap => { workPlansList = snap.docs.map(d => ({ id: d.id, ...d.data() })); }],
@@ -4263,10 +4282,46 @@
             }
         });
 
+        function ensureWebCmsListenersAttached() {
+            if (!db || _webCmsListenersAttached) return;
+            _webCmsListenersAttached = true;
+            const regWebSub = (unsub) => { if (typeof unsub === 'function') _webCmsUnsubs.push(unsub); return unsub; };
+
+            regWebSub(onSnapshot(pubCol('web_media'), snap => {
+                cloudWebLoaded = true;
+                webMediaDocs = {};
+                snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
+                rebuildEffectiveWebLists();
+                scheduleSaveWebCache();
+                schedulePublicRender();
+                if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
+            }, err => console.warn('Snapshot web_media:', err.code || err.message)));
+
+            regWebSub(onSnapshot(pubCol('web_rooms'), snap => {
+                cloudWebLoaded = true;
+                webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
+                rebuildEffectiveWebLists();
+                scheduleSaveWebCache();
+                schedulePublicRender();
+                if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
+            }, err => console.warn('Snapshot web_rooms:', err.code || err.message)));
+
+            regWebSub(onSnapshot(pubCol('web_gallery'), snap => {
+                cloudWebLoaded = true;
+                webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
+                rebuildEffectiveWebLists();
+                scheduleSaveWebCache();
+                schedulePublicRender();
+                if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
+            }, err => console.warn('Snapshot web_gallery:', err.code || err.message)));
+        }
+        window.ensureWebCmsListenersAttached = ensureWebCmsListenersAttached;
+
         function attachFirestoreListeners() {
             if (!db || listenersAttached) return;
             listenersAttached = true;
             const regSub = (unsub) => { if (typeof unsub === 'function') _firestoreUnsubs.push(unsub); return unsub; };
+            const hasPublicView = Boolean(document.getElementById('publicWebsiteView'));
 
             regSub(onSnapshot(cfgDocRef(), snap => {
                 cloudWebLoaded = true;
@@ -4313,9 +4368,9 @@
                     };
                     migrateLegacyEmbeddedMediaIfNeeded(data);
                 }
-                rebuildEffectiveWebLists();
+                if (hasPublicView || _webCmsListenersAttached) rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
-                schedulePublicRender();
+                if (hasPublicView) schedulePublicRender();
                 if (typeof refreshTaskPointsBadge === 'function') refreshTaskPointsBadge();
                 if (typeof refreshAttendanceQuickCard === 'function') refreshAttendanceQuickCard();
                 if (typeof syncFeatureFlagsUI === 'function') syncFeatureFlagsUI();
@@ -4325,50 +4380,28 @@
                 console.warn('Snapshot config:', err.code || err.message);
             }));
 
-            regSub(onSnapshot(pubCol('web_media'), snap => {
-                cloudWebLoaded = true;
-                webMediaDocs = {};
-                snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
-                rebuildEffectiveWebLists();
-                scheduleSaveWebCache();
-                schedulePublicRender();
-                if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
-            }, err => console.warn('Snapshot web_media:', err.code || err.message)));
-
-            regSub(onSnapshot(pubCol('web_rooms'), snap => {
-                cloudWebLoaded = true;
-                webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
-                rebuildEffectiveWebLists();
-                scheduleSaveWebCache();
-                schedulePublicRender();
-                if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
-            }, err => console.warn('Snapshot web_rooms:', err.code || err.message)));
-
-            regSub(onSnapshot(pubCol('web_gallery'), snap => {
-                cloudWebLoaded = true;
-                webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
-                rebuildEffectiveWebLists();
-                scheduleSaveWebCache();
-                schedulePublicRender();
-                if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
-            }, err => console.warn('Snapshot web_gallery:', err.code || err.message)));
+            if (hasPublicView || activeTab === 'webcms') {
+                ensureWebCmsListenersAttached();
+            }
 
             if (!isInternalSession) return;
 
             regSub(onSnapshot(pubCol('bookings'), snap => {
                 bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                scheduleInternalRender(20);
+                _bumpDataVer('bookings');
+                scheduleInternalRender(100);
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
             }, err => console.warn('Snapshot bookings:', err.code || err.message)));
 
             regSub(onSnapshot(pubCol('ledger'), snap => {
                 ledgerList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                _bumpDataVer('ledger');
                 scheduleInternalRender();
             }, err => console.warn('Snapshot ledger:', err.code || err.message)));
 
             regSub(onSnapshot(pubCol('fnb_items'), snap => {
                 fnbList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                scheduleInternalRender(20);
+                scheduleInternalRender(100);
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
             }, err => console.warn('Snapshot fnb_items:', err.code || err.message)));
 
@@ -4465,6 +4498,7 @@
 
             regSub(onSnapshot(pubCol('invoices'), snap => {
                 invoicesList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                _bumpDataVer('invoices');
                 scheduleInternalRender();
             }, err => console.warn('Snapshot invoices:', err.code || err.message)));
 
@@ -4487,6 +4521,7 @@
 
             regSub(onSnapshot(pubCol('operations'), snap => {
                 operationsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                _bumpDataVer('operations');
                 scheduleInternalRender();
             }, err => console.warn('Snapshot operations:', err.code || err.message)));
 
@@ -4665,20 +4700,17 @@
                     }
                     updatePublicAdminQuickTools();
                     openInternalAppView();
-                    forceSyncInternalCollections({ force: authChanged, minIntervalMs: 15000 }).then(async () => {
-                        await ensureLoggedStaffProfileExists();
+                    ensureLoggedStaffProfileExists().then(() => {
                         const curP = getCurrentStaffProfile();
                         if (curP) saveCachedStaffProfile(curP);
-                        if (isInternalSession) scheduleInternalRender(20);
                     }).catch(() => {});
                 } else {
                     isInternalSession = false;
+                    clearCachedStaffProfile();
+                    detachFirestoreListeners();
+                    _lastListenerAuthUid = nextUid;
                     document.getElementById('internalAppView')?.classList.add('hidden');
                     document.getElementById('firebaseLoginModal')?.classList.remove('hidden');
-                    if (authChanged) {
-                        _lastListenerAuthUid = nextUid;
-                        restartFirestoreListeners();
-                    }
                     updatePublicAdminQuickTools();
                 }
             });
@@ -4689,8 +4721,6 @@
                 } catch (err) {
                     console.warn('Custom token:', err.code || err.message);
                 }
-            } else if (!auth.currentUser && !authResolvedOnce) {
-                if (db && !listenersAttached) attachFirestoreListeners();
             }
         }
 
@@ -4725,7 +4755,7 @@
             }
             const fullDirPerms = { calendar: true, rooms: true, dash: true, inv: true, inbox: true, fin: true, webcms: true, staffView: true, webNotify: true, webAnalytics: true };
             if (!existing) {
-                const isFirstAccount = staffList.length === 0;
+                const isFirstAccount = staffList.length === 0 && staffSnapshotLoaded && isDefaultDir;
                 const makeDirector = isDefaultDir || isFirstAccount;
                 const displayName = firebaseUser.displayName || emailLow.split('@')[0];
                 const curYear = new Date().getFullYear();
@@ -4766,10 +4796,11 @@
         }
 
         const STAFF_PROFILE_CACHE_KEY = 'kdasar_last_staff_profile_v1';
+        let _lastSavedStaffProfileJson = '';
         function saveCachedStaffProfile(profile) {
             if (!profile || !profile.email) return;
             try {
-                localStorage.setItem(STAFF_PROFILE_CACHE_KEY, JSON.stringify({
+                const payload = JSON.stringify({
                     id: profile.id || '',
                     staffCode: profile.staffCode || '',
                     role: profile.role || '',
@@ -4777,7 +4808,10 @@
                     name: profile.name || '',
                     email: String(profile.email || '').trim().toLowerCase(),
                     perms: profile.perms || null
-                }));
+                });
+                if (payload === _lastSavedStaffProfileJson) return;
+                _lastSavedStaffProfileJson = payload;
+                localStorage.setItem(STAFF_PROFILE_CACHE_KEY, payload);
             } catch (e) {}
         }
         function loadCachedStaffProfile(emailLow) {
@@ -4790,6 +4824,7 @@
             return null;
         }
         function clearCachedStaffProfile() {
+            _lastSavedStaffProfileJson = '';
             try { localStorage.removeItem(STAFF_PROFILE_CACHE_KEY); } catch (e) {}
         }
 
@@ -5092,12 +5127,10 @@
 
             const firstAllowed = ['calendar', 'dash', 'inv', 'inbox', 'fin', 'webcms'].find(t => perms[t] !== false) || 'calendar';
             showTab(firstAllowed);
-            populateWebsiteCmsEditor();
             if (typeof refreshTaskPointsBadge === 'function') refreshTaskPointsBadge();
             if (typeof refreshAttendanceQuickCard === 'function') refreshAttendanceQuickCard();
             if (typeof syncFeatureFlagsUI === 'function') syncFeatureFlagsUI();
             if (typeof updateWorkPlansHubCounts === 'function') updateWorkPlansHubCounts();
-            renderInternalApp();
         }
 
         function switchToPublicWebsite() {
@@ -5361,6 +5394,7 @@
                 fallbackCopy();
             }
         }
+        window.copyTextSafe = copyTextSafe;
 
         // =========================================================================
         // LIGHTBOX & STUB AN TOÀN (TRANG CÔNG KHAI ĐÃ TÁCH RIÊNG SANG INDEX.HTML)
@@ -5463,7 +5497,7 @@
             if (t === 'inv') renderInvTab();
             if (t === 'inbox') {
                 renderWebPendingRequests();
-                renderFinTab();
+                renderInboxViewOnly();
                 markInternalChatsSeen();
                 if (typeof updateWorkPlansHubCounts === 'function') updateWorkPlansHubCounts();
             }
@@ -5473,11 +5507,12 @@
                 if (typeof renderPrinterSettingsCardSummary === 'function') renderPrinterSettingsCardSummary();
             }
             if (t === 'webcms') {
+                if (typeof ensureWebCmsListenersAttached === 'function') ensureWebCmsListenersAttached();
                 populateWebsiteCmsEditor();
                 if (canSeeWebAnalytics(user) && typeof renderAnalyticsSection === 'function') renderAnalyticsSection();
             }
             if (t === 'account') renderAccountTab();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            window.scrollTo(0, 0);
         }
 
         function fmtLedgerDateTime(item) {
@@ -5792,10 +5827,16 @@
             return parseVndNumber(r.depositDisplayAmt || 0) + parseVndNumber(r.checkoutPaidAmt || 0) + debtGot;
         }
 
+        let _kidRecsCacheKey = '';
+        let _kidRecsCacheVal = null;
         function _buildBookingKidRecords() {
             const allBks = Array.isArray(bookingsList) ? bookingsList : [];
             const allOps = Array.isArray(operationsList) ? operationsList : [];
             const allLed = Array.isArray(ledgerList) ? ledgerList : [];
+            const allInvsLen = (typeof invoicesList !== 'undefined' && Array.isArray(invoicesList)) ? invoicesList.length : 0;
+            const _dv = window._kdasarDataVer || { bookings: 0, operations: 0, ledger: 0, invoices: 0 };
+            const _cacheKey = `${_dv.bookings || 0}|${_dv.operations || 0}|${_dv.ledger || 0}|${_dv.invoices || 0}|${allBks.length}|${allOps.length}|${allLed.length}|${allInvsLen}`;
+            if (_kidRecsCacheVal && _kidRecsCacheKey === _cacheKey) return _kidRecsCacheVal;
             const kidMap = _buildDeterministicKidMap();
 
             // Group bookings by groupBookingId || id
@@ -5951,6 +5992,7 @@
                 for (const b of bks) {
                     if (b.depositReceiptCode && !onlyDepKbls.some(k => k.docCode === b.depositReceiptCode) && !prepaidKbls.some(k => k.docCode === b.depositReceiptCode)) {
                         const foundKbl = allOps.find(o => o && o.kind === 'receipt_kbl' && o.docCode === b.depositReceiptCode);
+                        if (foundKbl && foundKbl.status === 'draft') continue;
                         depCodesArr.push({ code: b.depositReceiptCode, type: 'kbl', id: foundKbl?.id || '' });
                     }
                 }
@@ -6109,6 +6151,8 @@
                     isComplete
                 });
             }
+            _kidRecsCacheKey = _cacheKey;
+            _kidRecsCacheVal = records;
             return records;
         }
 
@@ -7706,13 +7750,20 @@
             document.getElementById('ktdModalTitle').innerHTML = `<i class="fa-solid fa-file-invoice-dollar text-amber-300"></i> HÓA ĐƠN THANH TOÁN — ${escHtml(ktdCode)}`;
             document.getElementById('ktdModalSub').innerText = `${kid ? `Mã ${kid} • ` : ''}${data.guestName || '-'} • Phòng ${data.roomLabel || '-'}`;
 
+            const remainNowModal = Math.max(0, parseVndNumber(data.remain ?? data.amt ?? 0));
+            const isCashKtd = (data.accountCode === 'TM01');
             const proofSectionHtml = status === 'draft' ? `
                 <div class="mt-2 pt-2 border-t border-slate-200 space-y-1.5 no-print">
-                    <label class="block text-[10px] font-extrabold text-slate-700 uppercase">📷 Gửi kèm biên lai chuyển khoản (tuỳ chọn khi lưu nháp)</label>
+                    <label class="block text-[10px] font-extrabold text-slate-700 uppercase">📷 ${remainNowModal > 0 && !isCashKtd ? 'Ảnh biên lai chuyển khoản (BẮT BUỘC khi xác nhận thanh toán): *' : 'Gửi kèm biên lai chuyển khoản (tuỳ chọn khi lưu nháp / tiền mặt)'}</label>
                     <input type="file" accept="image/*" onchange="onKtdProofFileChange(this)" class="w-full text-[10px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-100 file:text-indigo-800 file:font-extrabold">
                     <div id="ktdProofPreviewWrap" class="${_activeKtdProofImg ? '' : 'hidden'} pt-1">
                         <img id="ktdProofPreviewImg" src="${_activeKtdProofImg || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}" alt="Ảnh biên lai CK" class="max-h-36 mx-auto rounded-xl border border-slate-200 object-contain">
                     </div>
+                    ${remainNowModal > 0 ? `
+                    <label class="flex items-start gap-2 text-[10.5px] font-bold text-rose-950 bg-rose-50 border border-rose-200 rounded-xl p-2 cursor-pointer mt-1">
+                        <input id="ktdConfirmTransferredChk" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0">
+                        <span>Tôi xác nhận <b>đã thực sự nhận đủ ${money(remainNowModal)}</b>${isCashKtd ? ' (Tiền mặt)' : ' (Chuyển khoản)'} trước khi xuất Phiếu thu KPT/.</span>
+                    </label>` : ''}
                 </div>` : (_activeKtdProofImg ? `
                 <div class="mt-2 pt-2 border-t border-slate-200 no-print">
                     <p class="text-[10px] font-extrabold text-slate-600 uppercase mb-1">Ảnh biên lai CK đính kèm:</p>
@@ -7730,7 +7781,7 @@
                 if (callbacks.onConvertDebt) {
                     btns.push(`<button type="button" onclick="_runKtdCallback('onConvertDebt')" class="flex-1 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-[11px] shadow-sm">⚠️ Chuyển công nợ</button>`);
                 }
-                const remainNow = Math.max(0, parseVndNumber(data.remain ?? data.amt ?? 0));
+                const remainNow = remainNowModal;
                 const confirmLabel = remainNow <= 0
                     ? '✅ Xác nhận Hoàn tất & Xuất Hóa đơn KHD/ (Đã thu đủ 0đ)'
                     : '✅ Xác nhận thanh toán &amp; Xuất Phiếu thu (KPT/)';
@@ -7754,6 +7805,22 @@
             }
             const cb = _activeKtdContext?.callbacks?.[key];
             if (typeof cb !== 'function') return;
+            if (key === 'onConfirmPaid') {
+                const d = _activeKtdContext?.data || {};
+                const remainNow = Math.max(0, parseVndNumber(d.remain ?? d.amt ?? 0));
+                if (remainNow > 0) {
+                    const isCashKtd = (d.accountCode === 'TM01');
+                    if (!isCashKtd && !_activeKtdProofImg) {
+                        toast('⛔ Vui lòng tải ảnh biên lai chuyển khoản trước khi xác nhận thanh toán hóa đơn KHD/!');
+                        return;
+                    }
+                    const chk = document.getElementById('ktdConfirmTransferredChk');
+                    if (chk && !chk.checked) {
+                        toast('⛔ Vui lòng tích ô xác nhận đã thực sự nhận đủ tiền trước khi xuất Phiếu thu KPT/!');
+                        return;
+                    }
+                }
+            }
             window._ktdCallbackRunning = true;
             const footBtns = Array.from(document.querySelectorAll('#ktdModalFooter button'));
             footBtns.forEach(b => { b.disabled = true; b.classList.add('opacity-60', 'cursor-not-allowed'); });
@@ -7772,21 +7839,50 @@
         }
         window._runKtdCallback = _runKtdCallback;
 
-        async function confirmDraftKblReceipt(kblId) {
+        async function _finalizeDraftKblReceiptToOfficial(kblId, proofImg = '') {
             window._confirmingKblIds = window._confirmingKblIds || new Set();
-            if (window._confirmingKblIds.has(kblId)) { toast('⏳ Đang xác nhận biên lai, vui lòng không bấm lặp!'); return; }
-            const r = (operationsList || []).find(o => o.id === kblId && o.kind === 'receipt_kbl');
-            if (!r) { toast('⚠️ Không tìm thấy biên lai đặt cọc!'); return; }
-            if (r.status === 'paid' && r.linkedKptCode) { toast(`Biên lai ${r.docCode} đã xác nhận (${r.linkedKptCode}) rồi!`); return; }
+            if (window._confirmingKblIds.has(kblId)) { toast('⏳ Đang xác nhận biên lai, vui lòng không bấm lặp!'); return false; }
+            let r = (operationsList || []).find(o => o.id === kblId && o.kind === 'receipt_kbl');
+            if (!r && db && kblId) {
+                try {
+                    const _kblSnap = await getDoc(pubDoc('operations', kblId));
+                    if (_kblSnap.exists()) {
+                        const _d = _kblSnap.data();
+                        if (_d && _d.kind === 'receipt_kbl') {
+                            r = { id: _kblSnap.id, ..._d };
+                            if (Array.isArray(operationsList) && !operationsList.some(o => o && o.id === r.id)) {
+                                operationsList.push(r);
+                            }
+                        }
+                    }
+                } catch (_) {}
+            }
+            if (!r) { toast('⚠️ Không tìm thấy biên lai nháp!'); return false; }
+            if (r.status === 'paid' && r.paidConfirmed && r.linkedKptCode) {
+                toast(`Biên lai ${r.docCode} đã xuất chính thức (${r.linkedKptCode}) rồi!`);
+                window._lastConfirmedKblCode = r.docCode || '';
+                window._lastConfirmedKptCode = r.linkedKptCode || '';
+                return { kblCode: r.docCode, kptCode: r.linkedKptCode };
+            }
+            const isCash = (r.accountCode === 'TM01');
+            if (!isCash && !proofImg) {
+                toast('⛔ Chưa có ảnh biên lai chuyển khoản! Vui lòng tải ảnh giao dịch trước khi hủy mã QR.');
+                return false;
+            }
             window._confirmingKblIds.add(kblId);
-            showGlobalDocLock(`Đang xác nhận biên lai ${r.docCode || ''}...`);
+            showGlobalDocLock(`Đang xuất Biên lai CHÍNH THỨC ${r.docCode || ''}...`);
             try {
                 const isPrepaid = r.receiptType === 'prepaid' || r.receiptType === 'checkin';
+                const amtVal = parseVndNumber(r.amt || 0);
+                const confUser = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
+                const confByName = confUser ? `${ROLE_LABELS[confUser.role] || ''} ${confUser.name}`.trim() : 'Nhân sự';
+                const confByEmail = confUser?.email || '';
+                const confAtText = new Date().toLocaleString('vi-VN', { hour12: false });
                 const kptCode = await recordLedgerEntry(
                     'IN',
-                    isPrepaid ? 'Thu trước nhận phòng' : 'Phiếu thu đặt cọc',
+                    isPrepaid ? 'Thu tiền phòng (Thu trước)' : 'Phiếu thu tiền đặt cọc',
                     `${isPrepaid ? 'Xác nhận thu trước' : 'Xác nhận nhận cọc'} biên lai ${r.docCode} — ${mask(r.guestName || '')} (${r.roomLabel || ''})`,
-                    parseVndNumber(r.amt || 0),
+                    amtVal,
                     'booking',
                     r.bkId || '',
                     getTodayISO(),
@@ -7795,23 +7891,81 @@
                         accountCode: r.accountCode || 'TM02',
                         acctCode: isPrepaid ? 'DC02' : 'DC01',
                         docSubtype: isPrepaid ? 'prepaid' : 'deposit',
-                        bookingKid: r.bookingKid || resolveBookingKidById(r.bkId)
+                        bookingKid: r.bookingKid || resolveBookingKidById(r.bkId),
+                        proofImg: proofImg || ''
                     }
                 );
-                await updateDoc(pubDoc('operations', r.id), {
+                const linkedBk = r.bkId ? (bookingsList || []).find(b => b.id === r.bkId) : null;
+                if (linkedBk) {
+                    if (isPrepaid) {
+                        const newPre = parseVndNumber(linkedBk.prepaid || 0) + amtVal;
+                        const newPendingPre = Math.max(0, parseVndNumber(linkedBk.pendingPrepaid || 0) - amtVal);
+                        const newHist = [...(Array.isArray(linkedBk.prepaidHistory) ? linkedBk.prepaidHistory : []), {
+                            amt: amtVal,
+                            accountCode: r.accountCode || 'TM02',
+                            kblCode: r.docCode || '',
+                            kptCode: kptCode || '',
+                            proofImg: proofImg || '',
+                            byName: confByName,
+                            byEmail: confByEmail,
+                            atText: confAtText,
+                            status: 'paid'
+                        }];
+                        const bkPatch = {
+                            prepaid: newPre,
+                            pendingPrepaid: newPendingPre,
+                            prepaidByName: confByName,
+                            prepaidByEmail: confByEmail,
+                            prepaidAtText: confAtText,
+                            prepaidHistory: newHist
+                        };
+                        await updateDoc(pubDoc('bookings', linkedBk.id), bkPatch);
+                        Object.assign(linkedBk, bkPatch);
+                    } else {
+                        const newDep = parseVndNumber(linkedBk.dep || 0) + amtVal;
+                        const newPendingDep = Math.max(0, parseVndNumber(linkedBk.pendingDep || 0) - amtVal);
+                        const bkPatch = {
+                            dep: newDep,
+                            pendingDep: newPendingDep,
+                            depositStatus: 'paid',
+                            depositProofImg: proofImg || '',
+                            depositReceiptCode: r.docCode || linkedBk.depositReceiptCode || ''
+                        };
+                        await updateDoc(pubDoc('bookings', linkedBk.id), bkPatch);
+                        Object.assign(linkedBk, bkPatch);
+                    }
+                }
+                const opPatch = {
                     status: 'paid',
+                    paidConfirmed: true,
+                    qrCleared: true,
+                    qrContent: '',
+                    proofImg: proofImg || '',
                     linkedKptCode: kptCode || '',
-                    confirmedAtText: new Date().toLocaleString('vi-VN', { hour12: false })
-                });
-                r.status = 'paid';
-                r.linkedKptCode = kptCode || '';
-                toast(`✅ Đã xác nhận ${r.docCode} & xuất ${kptCode}!`);
+                    confirmedByName: confByName,
+                    confirmedByEmail: confByEmail,
+                    confirmedAtText: confAtText
+                };
+                await updateDoc(pubDoc('operations', r.id), opPatch);
+                Object.assign(r, opPatch);
+                window._lastConfirmedKblCode = r.docCode || '';
+                window._lastConfirmedKptCode = kptCode || '';
                 document.getElementById('invoiceModal')?.classList.add('hidden');
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+                return { kblCode: r.docCode, kptCode };
             } finally {
                 window._confirmingKblIds.delete(kblId);
                 hideGlobalDocLock();
             }
+        }
+        window._finalizeDraftKblReceiptToOfficial = _finalizeDraftKblReceiptToOfficial;
+
+        async function confirmDraftKblReceipt(kblId) {
+            const r = (operationsList || []).find(o => o.id === kblId && o.kind === 'receipt_kbl');
+            if (!r) { toast('⚠️ Không tìm thấy biên lai nháp!'); return; }
+            document.getElementById('invoiceModal')?.classList.add('hidden');
+            openArchiveDocument('KBL', kblId);
+            toast('📎 Vui lòng tải ảnh biên lai CK & tích xác nhận trước khi xuất Biên lai CHÍNH THỨC (hủy mã QR)!');
         }
         window.confirmDraftKblReceipt = confirmDraftKblReceipt;
 
@@ -7963,27 +8117,157 @@
 
         function buildInternalAuditTrailHtml(bk) {
             if (!bk) return '';
+            const grpBks = (typeof getGroupBookings === 'function' ? getGroupBookings(bk) : [bk]).filter(Boolean);
+            const bkIds = new Set(grpBks.map(b => b.id).filter(Boolean));
+            if (bk.id) bkIds.add(bk.id);
+            const kid = String((typeof getBookingKid === 'function' ? getBookingKid(bk) : bk.bookingKid) || '').trim().toUpperCase();
+            const depRefCodes = new Set(grpBks.map(b => String(b.depositReceiptCode || '').trim()).filter(Boolean));
+            const allOps = Array.isArray(operationsList) ? operationsList : [];
+            const allLed = Array.isArray(ledgerList) ? ledgerList : [];
             const rows = [];
-            rows.push(`<div>• <b>Đặt phòng:</b> ${escHtml(bk.createdByName || 'Chưa rõ')}${bk.createdByEmail ? ` <span class="text-slate-500">(${escHtml(bk.createdByEmail)})</span>` : ''}${bk.createdAtText ? ` — <span class="text-slate-500">${escHtml(bk.createdAtText)}</span>` : ''}</div>`);
-            if (bk.checkedInAtText) {
-                rows.push(`<div>• <b>Nhận phòng:</b> ${escHtml(bk.checkedInByName || 'Nhân sự')} — <span class="text-slate-500">${escHtml(bk.checkedInAtText)}</span></div>`);
+
+            const _matchesBkOrKid = (doc) => {
+                if (!doc) return false;
+                if (doc.bkId && bkIds.has(doc.bkId)) return true;
+                if (doc.refId && bkIds.has(doc.refId)) return true;
+                if (Array.isArray(doc.coBkIds) && doc.coBkIds.some(id => bkIds.has(id))) return true;
+                if (kid && doc.bookingKid && String(doc.bookingKid).trim().toUpperCase() === kid) return true;
+                if (doc.docCode && depRefCodes.has(String(doc.docCode).trim())) return true;
+                return false;
+            };
+            const _ledByCode = new Map();
+            const _ledByRefKbl = new Map();
+            allLed.forEach(l => {
+                if (!l || l.type !== 'IN') return;
+                const dc = String(l.docCode || '').trim().toUpperCase();
+                const rf = String(l.refReceiptCode || '').trim().toUpperCase();
+                if (dc) _ledByCode.set(dc, l);
+                if (rf) _ledByRefKbl.set(rf, l);
+            });
+            const _fmtWhoWhen = (name, email, when) => `${escHtml(name || 'Nhân sự')}${email ? ` <span class="text-slate-500">(${escHtml(email)})</span>` : ''}${when ? ` — <span class="text-slate-500">${escHtml(when)}</span>` : ''}`;
+
+            // 1. Đặt phòng
+            rows.push(`<div>• <b>Đặt phòng:</b> ${_fmtWhoWhen(bk.createdByName || 'Chưa rõ', bk.createdByEmail || '', bk.createdAtText || '')}</div>`);
+
+            // 2. Đặt cọc (đối chiếu receipt_kbl + ledger KPT/)
+            const seenKptIds = new Set();
+            const seenKblCodes = new Set();
+            const depKbls = allOps.filter(o => o && o.kind === 'receipt_kbl' && (o.receiptType === 'deposit' || depRefCodes.has(String(o.docCode || '').trim())) && _matchesBkOrKid(o));
+            depKbls.forEach(k => {
+                const kCode = String(k.docCode || '').trim();
+                if (kCode) seenKblCodes.add(kCode.toUpperCase());
+                const matchedLed = (k.linkedKptCode ? _ledByCode.get(String(k.linkedKptCode).trim().toUpperCase()) : null) || (kCode ? _ledByRefKbl.get(kCode.toUpperCase()) : null);
+                if (matchedLed?.id) seenKptIds.add(matchedLed.id);
+                const kptCode = k.linkedKptCode || matchedLed?.docCode || '';
+                const stTxt = k.status === 'draft' ? 'Nháp chờ CK' : 'Chính thức';
+                const who = k.confirmedByName || k.createdByName || k.by || matchedLed?.by || bk.depositConfirmedByName || bk.createdByName || 'Nhân sự';
+                const email = k.confirmedByEmail || k.createdByEmail || matchedLed?.createdByEmail || bk.createdByEmail || '';
+                const when = k.confirmedAtText || k.createdAtText || matchedLed?.createdAtText || bk.depositConfirmedAtText || '';
+                const tags = [Number(k.amt || 0) > 0 ? money(k.amt) : '', kCode, kptCode, stTxt].filter(Boolean).join(' • ');
+                rows.push(`<div>• <b>Đặt cọc (${escHtml(tags)}):</b> ${_fmtWhoWhen(who, email, when)}</div>`);
+            });
+            allLed.filter(l => {
+                if (!l || l.type !== 'IN' || seenKptIds.has(l.id)) return false;
+                const isDepLed = l.acctCode === 'DC01' || l.docSubtype === 'deposit' || /đặt cọc|tiền cọc/i.test(String(l.cat || ''));
+                if (!isDepLed) return false;
+                const rf = String(l.refReceiptCode || '').trim().toUpperCase();
+                return _matchesBkOrKid(l) || (rf && seenKblCodes.has(rf));
+            }).forEach(l => {
+                seenKptIds.add(l.id);
+                const tags = [money(l.amt || 0), l.refReceiptCode || '', l.docCode || '', 'Chính thức'].filter(Boolean).join(' • ');
+                rows.push(`<div>• <b>Đặt cọc (${escHtml(tags)}):</b> ${_fmtWhoWhen(l.by || bk.createdByName || 'Nhân sự', l.createdByEmail || '', l.createdAtText || '')}</div>`);
+            });
+
+            // 3. Nhận phòng (tất cả phòng trong đoàn)
+            const ciBk = grpBks.find(b => b.checkedInAtText || b.checkedInByName);
+            if (ciBk) {
+                rows.push(`<div>• <b>Nhận phòng:</b> ${_fmtWhoWhen(ciBk.checkedInByName || 'Nhân sự', ciBk.checkedInByEmail || '', ciBk.checkedInAtText || '')}</div>`);
             }
-            if (bk.prepaidByName || Number(bk.prepaid || 0) > 0) {
-                rows.push(`<div>• <b>Thu tiền trước:</b> ${escHtml(bk.prepaidByName || 'Chưa ghi nhận')}${bk.prepaidByEmail ? ` <span class="text-slate-500">(${escHtml(bk.prepaidByEmail)})</span>` : ''}${bk.prepaidAtText ? ` — <span class="text-slate-500">${escHtml(bk.prepaidAtText)}</span>` : ''}</div>`);
+
+            // 4. Thu tiền trước / Thu nhận phòng (đối chiếu receipt_kbl + ledger KPT/ + prepaidHistory)
+            const preLineSeen = new Set();
+            const preKbls = allOps.filter(o => o && o.kind === 'receipt_kbl' && (o.receiptType === 'prepaid' || o.receiptType === 'checkin') && Number(o.amt || 0) > 0 && _matchesBkOrKid(o));
+            let renderedPreCount = 0;
+            preKbls.forEach(k => {
+                const kCode = String(k.docCode || '').trim();
+                const kUp = kCode.toUpperCase();
+                if (kUp) seenKblCodes.add(kUp);
+                const matchedLed = (k.linkedKptCode ? _ledByCode.get(String(k.linkedKptCode).trim().toUpperCase()) : null) || (kUp ? _ledByRefKbl.get(kUp) : null);
+                if (matchedLed?.id) seenKptIds.add(matchedLed.id);
+                const kptCode = k.linkedKptCode || matchedLed?.docCode || '';
+                if (kUp) preLineSeen.add(kUp);
+                if (kptCode) preLineSeen.add(kptCode.toUpperCase());
+                const stTxt = k.status === 'draft' ? 'Nháp chờ CK' : 'Chính thức';
+                const who = k.confirmedByName || k.createdByName || k.by || matchedLed?.by || bk.prepaidByName || ciBk?.checkedInByName || bk.checkedInByName || 'Nhân sự';
+                const email = k.confirmedByEmail || k.createdByEmail || matchedLed?.createdByEmail || bk.prepaidByEmail || ciBk?.checkedInByEmail || '';
+                const when = k.confirmedAtText || k.createdAtText || matchedLed?.createdAtText || bk.prepaidAtText || ciBk?.checkedInAtText || bk.checkedInAtText || '';
+                const tags = [money(k.amt || 0), kCode, kptCode, stTxt].filter(Boolean).join(' • ');
+                rows.push(`<div>• <b>Thu tiền trước (${escHtml(tags)}):</b> ${_fmtWhoWhen(who, email, when)}</div>`);
+                renderedPreCount++;
+            });
+            allLed.filter(l => {
+                if (!l || l.type !== 'IN' || seenKptIds.has(l.id)) return false;
+                const isPreLed = l.acctCode === 'DC02' || l.docSubtype === 'prepaid' || /thu trước|nhận phòng/i.test(String(l.cat || ''));
+                if (!isPreLed) return false;
+                const rf = String(l.refReceiptCode || '').trim().toUpperCase();
+                const dc = String(l.docCode || '').trim().toUpperCase();
+                if ((rf && preLineSeen.has(rf)) || (dc && preLineSeen.has(dc))) return false;
+                return _matchesBkOrKid(l) || (rf && seenKblCodes.has(rf));
+            }).forEach(l => {
+                seenKptIds.add(l.id);
+                const dc = String(l.docCode || '').trim().toUpperCase();
+                const rf = String(l.refReceiptCode || '').trim().toUpperCase();
+                if (dc) preLineSeen.add(dc);
+                if (rf) preLineSeen.add(rf);
+                const who = l.by || bk.prepaidByName || ciBk?.checkedInByName || 'Nhân sự';
+                const when = l.createdAtText || bk.prepaidAtText || ciBk?.checkedInAtText || '';
+                const tags = [money(l.amt || 0), l.refReceiptCode || '', l.docCode || '', 'Chính thức'].filter(Boolean).join(' • ');
+                rows.push(`<div>• <b>Thu tiền trước (${escHtml(tags)}):</b> ${_fmtWhoWhen(who, l.createdByEmail || '', when)}</div>`);
+                renderedPreCount++;
+            });
+            grpBks.forEach(gb => {
+                const hist = Array.isArray(gb.prepaidHistory) ? gb.prepaidHistory : [];
+                hist.forEach(h => {
+                    const hk = String(h.kblCode || '').trim().toUpperCase();
+                    const hp = String(h.kptCode || '').trim().toUpperCase();
+                    if ((hk && preLineSeen.has(hk)) || (hp && preLineSeen.has(hp))) return;
+                    const tags = [money(h.amt || 0), h.kblCode || '', h.kptCode || '', 'Chính thức'].filter(Boolean).join(' • ');
+                    rows.push(`<div>• <b>Thu tiền trước (${escHtml(tags)}):</b> ${_fmtWhoWhen(h.byName || gb.prepaidByName || ciBk?.checkedInByName || 'Nhân sự', h.byEmail || '', h.atText || '')}</div>`);
+                    renderedPreCount++;
+                });
+            });
+            const grpPrepaidTotal = grpBks.reduce((s, b) => s + Number(b.prepaid || 0), 0);
+            if (renderedPreCount === 0 && (grpPrepaidTotal > 0 || bk.prepaidByName)) {
+                const fallbackWho = bk.prepaidByName || ciBk?.prepaidByName || ciBk?.checkedInByName || bk.checkedInByName || 'Nhân sự';
+                const fallbackEmail = bk.prepaidByEmail || ciBk?.prepaidByEmail || ciBk?.checkedInByEmail || '';
+                const fallbackWhen = bk.prepaidAtText || ciBk?.prepaidAtText || ciBk?.checkedInAtText || '';
+                rows.push(`<div>• <b>Thu tiền trước${grpPrepaidTotal > 0 ? ` (${money(grpPrepaidTotal)})` : ''}:</b> ${_fmtWhoWhen(fallbackWho, fallbackEmail, fallbackWhen)}</div>`);
             }
-            const ords = Array.isArray(bk.orders) ? bk.orders : [];
-            if (ords.length) {
+
+            // 5. Dịch vụ F&B / Phụ thu (tất cả phòng trong đoàn)
+            grpBks.forEach(gb => {
+                const ords = Array.isArray(gb.orders) ? gb.orders : [];
                 ords.forEach(o => {
-                    const who = o.lastAddedByName || o.addedByName || 'Chưa ghi nhận';
+                    const who = o.lastAddedByName || o.addedByName || 'Nhân sự';
                     const email = o.addedByEmail || '';
                     const when = o.lastAddedAtText || o.addedAtText || '';
-                    rows.push(`<div>• <b>Dịch vụ "${escHtml(o.name || 'F&B')}" (×${Number(o.qty || 1)}):</b> ${escHtml(who)}${email ? ` <span class="text-slate-500">(${escHtml(email)})</span>` : ''}${when ? ` — <span class="text-slate-500">${escHtml(when)}</span>` : ''}</div>`);
+                    rows.push(`<div>• <b>Dịch vụ "${escHtml(o.name || 'F&B')}" (×${Number(o.qty || 1)}):</b> ${_fmtWhoWhen(who, email, when)}</div>`);
                 });
-            }
-            const relatedKtds = (operationsList || []).filter(o => o.kind === 'invoice_ktd' && (o.bkId === bk.id || (Array.isArray(o.coBkIds) && o.coBkIds.includes(bk.id))));
-            relatedKtds.forEach(k => {
-                rows.push(`<div>• <b>Hóa đơn ${escHtml(k.docCode || 'KHD/')}:</b> ${escHtml(k.createdByName || k.staffName || 'Hệ thống')}${k.createdByEmail ? ` <span class="text-slate-500">(${escHtml(k.createdByEmail)})</span>` : ''}${k.createdAtText ? ` — <span class="text-slate-500">${escHtml(k.createdAtText)}</span>` : ''}</div>`);
             });
+
+            // 6. Hóa đơn (KHD/) & Công nợ (KCN/)
+            const relatedKtds = allOps.filter(o => o && o.kind === 'invoice_ktd' && _matchesBkOrKid(o));
+            relatedKtds.forEach(k => {
+                const kSt = k.status === 'paid' ? 'Đã TT' : (k.status === 'debt' ? 'Công nợ' : 'Nháp chờ CK');
+                const kTags = [k.docCode || 'KHD/', k.linkedKptCode || '', kSt].filter(Boolean).join(' • ');
+                rows.push(`<div>• <b>Hóa đơn (${escHtml(kTags)}):</b> ${_fmtWhoWhen(k.createdByName || k.staffName || 'Hệ thống', k.createdByEmail || '', k.paidAtText || k.createdAtText || '')}</div>`);
+            });
+            const relatedDebts = allOps.filter(o => o && o.kind === 'debt' && o.debtType !== 'supplier' && _matchesBkOrKid(o));
+            relatedDebts.forEach(d => {
+                const dSt = d.paid ? 'Đã thu về' : 'Đang ghi nợ';
+                rows.push(`<div>• <b>Công nợ (${escHtml(d.docCode || 'KCN/')} • ${money(d.amt || 0)} • ${dSt}):</b> ${_fmtWhoWhen(d.createdByName || 'Hệ thống', '', d.paidDate ? `Thu ${fmtVNDate(d.paidDate)}` : (d.createdAtText || ''))}</div>`);
+            });
+
             return `
                 <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-300 text-[10px] text-slate-700 space-y-1">
                     <p class="font-extrabold text-slate-800 uppercase tracking-wide flex items-center gap-1">🔒 Truy vết nội bộ <span class="font-normal normal-case text-slate-500">(Chỉ xem nội bộ — Không in gửi khách)</span></p>
@@ -9429,10 +9713,110 @@
                     const remain = Math.max(0, roomCost - disc - depVal);
                     const previewReceiptNo = getNextDocCode('KBL/');
 
+                    const _runApproveWebSave = async (isOfficialDeposit = true, proofImg = '') => {
+                        if (hasConflictNow()) {
+                            toast(`❌ TRÙNG LỊCH! ${chosenRoom} vừa có khách đặt trước đó!`);
+                            return false;
+                        }
+                        const kid = bk.bookingKid || await allocateNextBookingKid(getTodayISO());
+                        const kblCode = await allocateNextDocCode('KBL/');
+                        const _isPaidNow = (depVal <= 0) || isOfficialDeposit;
+                        const _safeProof = _isPaidNow ? (proofImg || '') : '';
+                        let kptCode = '';
+                        if (depVal > 0 && isOfficialDeposit) {
+                            kptCode = await recordLedgerEntry(
+                                'IN',
+                                'Phiếu thu tiền đặt cọc',
+                                `Nhận cọc đặt phòng Web ${roomLabel} (${kblCode}) - ${mask(bk.guest)}`,
+                                depVal,
+                                'booking',
+                                bk.id,
+                                getTodayISO(),
+                                {
+                                    refReceiptCode: kblCode,
+                                    accountCode: acctCode,
+                                    acctCode: 'DC01',
+                                    docSubtype: 'deposit',
+                                    bookingKid: kid,
+                                    proofImg: _safeProof
+                                }
+                            );
+                        }
+                        const nowObj = new Date();
+                        const addedKblRef = await addDoc(pubCol('operations'), {
+                            kind: 'receipt_kbl',
+                            docCode: kblCode,
+                            receiptType: depVal > 0 ? 'deposit' : 'booking',
+                            status: _isPaidNow ? 'paid' : 'draft',
+                            paidConfirmed: _isPaidNow,
+                            qrCleared: _isPaidNow,
+                            qrContent: _isPaidNow ? '' : `Thu tien dat coc ${kblCode}`,
+                            proofImg: _safeProof,
+                            bkId: bk.id,
+                            bookingKid: kid,
+                            guestName: bk.guest || '',
+                            phone: bk.phone || '',
+                            roomLabel,
+                            source: bk.source || 'Website Khách',
+                            checkIn: bk.checkIn,
+                            checkOut: bk.checkOut,
+                            nights,
+                            roomCost,
+                            disc,
+                            dep: depVal,
+                            amt: depVal,
+                            remain,
+                            accountCode: acctCode,
+                            linkedKptCode: kptCode || '',
+                            by: approvedByName,
+                            staffName: approvedByName,
+                            createdByName: approvedByName,
+                            createdByEmail: approvedByEmail,
+                            confirmedByName: _isPaidNow ? approvedByName : '',
+                            confirmedByEmail: _isPaidNow ? approvedByEmail : '',
+                            confirmedAtText: _isPaidNow ? approvedAtText : '',
+                            date: getTodayISO(),
+                            createdAt: nowObj.toISOString(),
+                            createdAtText: approvedAtText,
+                            createdAtMs: nowObj.getTime()
+                        });
+                        window._lastSavedKblDocId = addedKblRef?.id || '';
+                        window._lastConfirmedKblCode = kblCode;
+                        window._lastConfirmedKptCode = kptCode || '';
+                        await updateDoc(pubDoc('bookings', bk.id), {
+                            bookingKid: kid,
+                            roomId: chosenRoom,
+                            isFullHome: isFull,
+                            defaultPrice: baseDefUnit,
+                            customPrice: unitP,
+                            dep: (depVal > 0 && !isOfficialDeposit) ? 0 : depVal,
+                            ...(depVal > 0 ? {
+                                pendingDep: isOfficialDeposit ? 0 : depVal,
+                                depositStatus: isOfficialDeposit ? 'paid' : 'draft',
+                                depositProofImg: _safeProof
+                            } : {}),
+                            depositReceiptCode: kblCode,
+                            status: 'booked',
+                            approvedByName,
+                            approvedByEmail,
+                            approvedAtText
+                        });
+                        toast(depVal > 0
+                            ? (isOfficialDeposit
+                                ? `✅ Đã xếp phòng (${kid}) • Biên lai CHÍNH THỨC ${kblCode} • Phiếu thu ${kptCode}!`
+                                : `📝 Đã xếp phòng (${kid}) • Biên lai cọc NHÁP ${kblCode} (giữ mã QR chờ CK)!`)
+                            : `✅ Đã xếp phòng (${kid}) • Biên lai ${kblCode}!`);
+                        return { kblCode, kptCode };
+                    };
+
                     openPaymentReceiptModal({
                         voucherMode: depVal > 0 ? 'deposit' : 'booking',
+                        status: depVal > 0 ? 'draft' : 'paid',
+                        paidConfirmed: depVal <= 0,
+                        qrCleared: depVal <= 0,
                         title: depVal > 0 ? 'BIÊN LAI XÁC NHẬN ĐẶT CỌC' : 'BIÊN LAI XÁC NHẬN ĐẶT PHÒNG',
                         receiptNo: previewReceiptNo,
+                        qrLabel: depVal > 0 ? `Thu tien dat coc ${previewReceiptNo}` : '',
                         guestName: bk.guest || '',
                         phone: bk.phone || '',
                         roomLabel,
@@ -9451,76 +9835,16 @@
                         note: bk.note || '',
                         staffName: approvedByName,
                         createdAtText: approvedAtText
-                    }, async () => {
-                        if (hasConflictNow()) {
-                            toast(`❌ TRÙNG LỊCH! ${chosenRoom} vừa có khách đặt trước đó!`);
-                            return;
+                    }, depVal > 0 ? {
+                        onSaveDraft: async (proofImg) => {
+                            const r = await _runApproveWebSave(false, proofImg || '');
+                            return r && r.kblCode ? r.kblCode : false;
+                        },
+                        onConfirmOfficial: async (proofImg) => {
+                            return await _runApproveWebSave(true, proofImg || '');
                         }
-                        const kid = bk.bookingKid || await allocateNextBookingKid(getTodayISO());
-                        const kblCode = await allocateNextDocCode('KBL/');
-                        let kptCode = '';
-                        if (depVal > 0) {
-                            kptCode = await recordLedgerEntry(
-                                'IN',
-                                'Phiếu thu tiền đặt cọc',
-                                `Nhận cọc đặt phòng Web ${roomLabel} (${kblCode}) - ${mask(bk.guest)}`,
-                                depVal,
-                                'booking',
-                                bk.id,
-                                getTodayISO(),
-                                {
-                                    refReceiptCode: kblCode,
-                                    accountCode: acctCode,
-                                    acctCode: 'DC01',
-                                    docSubtype: 'deposit',
-                                    bookingKid: kid
-                                }
-                            );
-                        }
-                        const nowObj = new Date();
-                        await addDoc(pubCol('operations'), {
-                            kind: 'receipt_kbl',
-                            docCode: kblCode,
-                            receiptType: depVal > 0 ? 'deposit' : 'booking',
-                            status: 'paid',
-                            bkId: bk.id,
-                            bookingKid: kid,
-                            guestName: bk.guest || '',
-                            phone: bk.phone || '',
-                            roomLabel,
-                            source: bk.source || 'Website Khách',
-                            checkIn: bk.checkIn,
-                            checkOut: bk.checkOut,
-                            nights,
-                            roomCost,
-                            disc,
-                            dep: depVal,
-                            amt: depVal,
-                            remain,
-                            accountCode: acctCode,
-                            linkedKptCode: kptCode || '',
-                            staffName: approvedByName,
-                            createdByName: approvedByName,
-                            createdByEmail: approvedByEmail,
-                            date: getTodayISO(),
-                            createdAt: nowObj.toISOString(),
-                            createdAtText: approvedAtText,
-                            createdAtMs: nowObj.getTime()
-                        });
-                        await updateDoc(pubDoc('bookings', bk.id), {
-                            bookingKid: kid,
-                            roomId: chosenRoom,
-                            isFullHome: isFull,
-                            defaultPrice: baseDefUnit,
-                            customPrice: unitP,
-                            dep: depVal,
-                            depositReceiptCode: kblCode,
-                            status: 'booked',
-                            approvedByName,
-                            approvedByEmail,
-                            approvedAtText
-                        });
-                        toast(`✅ Đã xếp phòng (${kid}) • Biên lai ${kblCode}${kptCode ? ` • Phiếu thu ${kptCode}` : ''}!`);
+                    } : async () => {
+                        await _runApproveWebSave(true, '');
                     });
                 }
             );
@@ -9559,8 +9883,16 @@
                 dateStr >= b.checkIn && dateStr < b.checkOut
             );
         }
+        function getBookingsCheckingOutOnDate(dateStr) {
+            return bookingsList.filter(b =>
+                b && b.status !== 'cancelled' && b.status !== 'web_pending' && b.status !== 'checked_out' &&
+                b.checkOut === dateStr && b.checkIn < dateStr
+            );
+        }
+        window.getBookingsCheckingOutOnDate = getBookingsCheckingOutOnDate;
 
         // === Vietnamese Lunar Calendar Converter (Ho Ngoc Duc, UTC+7) ===
+        const _lunarDateCache = new Map();
         function _vnJdFromDate(dd, mm, yy) {
             const a = Math.floor((14 - mm) / 12);
             const y = yy + 4800 - a;
@@ -9612,6 +9944,8 @@
             return i - 1;
         }
         function solarToLunarVN(dd, mm, yy) {
+            const cacheKey = `${yy}-${mm}-${dd}`;
+            if (_lunarDateCache.has(cacheKey)) return _lunarDateCache.get(cacheKey);
             const tz = 7.0;
             const dayNumber = _vnJdFromDate(dd, mm, yy);
             const k = Math.floor((dayNumber - 2415021.076998695) / 29.530588853);
@@ -9632,7 +9966,10 @@
             }
             if (lunarMonth > 12) lunarMonth -= 12;
             if (lunarMonth >= 11 && diff < 4) lunarYear -= 1;
-            return { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
+            const res = { day: lunarDay, month: lunarMonth, year: lunarYear, leap: lunarLeap };
+            if (_lunarDateCache.size > 1500) _lunarDateCache.clear();
+            _lunarDateCache.set(cacheKey, res);
+            return res;
         }
         function fmtLunarVNStr(dateStr) {
             const parts = String(dateStr || '').split('-').map(Number);
@@ -9696,10 +10033,12 @@
                 const isToday = (dStr === TODAY_STR);
                 const isPast = (dStr < TODAY_STR);
                 const dayBookings = getBookingsOnDate(dStr);
+                const checkoutTodayBookings = getBookingsCheckingOutOnDate(dStr);
 
                 const checkedInIds = new Set();
                 const depositIds = new Set();
                 const allActiveIds = new Set();
+                const checkoutTodayIds = new Set();
                 let fullCheckedIn = false;
                 let fullDeposit = false;
 
@@ -9716,10 +10055,17 @@
                         if (isStay) checkedInIds.add(b.roomId); else depositIds.add(b.roomId);
                     }
                 });
+                checkoutTodayBookings.forEach(b => {
+                    if (b.isFullHome) {
+                        configState.rooms.forEach(r => checkoutTodayIds.add(r.id));
+                    } else if (b.roomId) {
+                        checkoutTodayIds.add(b.roomId);
+                    }
+                });
 
                 const stayCount = checkedInIds.size;
                 const depCount = depositIds.size;
-                const activeCount = allActiveIds.size;
+                const checkoutTodayCount = checkoutTodayIds.size;
 
                 // Mặc định: Trống / Đã trả phòng -> màu trắng bình thường
                 let cellStyle = isPast
@@ -9727,28 +10073,33 @@
                     : 'bg-white border-slate-300 text-slate-800 hover:border-indigo-500';
                 let badgeHtml = `<span class="text-[8px] font-bold text-slate-400">0/${totalRooms}</span>`;
 
-                if (stayCount > 0 && depCount === 0) {
+                if (stayCount === 0 && depCount === 0 && checkoutTodayCount > 0) {
+                    cellStyle = isPast
+                        ? 'bg-amber-50/70 border-amber-300 text-amber-800'
+                        : 'bg-amber-50 border-amber-400 text-amber-950 hover:border-amber-600';
+                    badgeHtml = `<span class="text-[7.5px] font-extrabold text-amber-800">⏰ Trả ${checkoutTodayCount}p</span>`;
+                } else if (stayCount > 0 && depCount === 0) {
                     // Đang ở (nhận phòng) -> màu xanh lá cây
                     if (fullCheckedIn || (stayCount === totalRooms && totalRooms > 0)) {
                         cellStyle = `bg-emerald-600 border-emerald-700 text-white ${isPast ? 'opacity-85' : 'shadow-sm'}`;
-                        badgeHtml = `<span class="text-[8px] font-extrabold text-white">${fullCheckedIn ? 'Ở hết' : `${stayCount}/${totalRooms}`}</span>`;
+                        badgeHtml = `<span class="text-[8px] font-extrabold text-white">${fullCheckedIn ? 'Ở hết' : `${stayCount}/${totalRooms}`}${checkoutTodayCount > 0 ? ` ⏰${checkoutTodayCount}` : ''}</span>`;
                     } else {
                         cellStyle = `bg-emerald-100 border-emerald-500 text-emerald-950 ${isPast ? 'opacity-85' : ''}`;
-                        badgeHtml = `<span class="text-[8px] font-extrabold text-emerald-800">🟢 ${stayCount}/${totalRooms}</span>`;
+                        badgeHtml = `<span class="text-[7.5px] font-extrabold text-emerald-800">🟢 ${stayCount}/${totalRooms}${checkoutTodayCount > 0 ? ` ⏰${checkoutTodayCount}` : ''}</span>`;
                     }
                 } else if (depCount > 0 && stayCount === 0) {
                     // Đặt cọc -> màu đỏ
                     if (fullDeposit || (depCount === totalRooms && totalRooms > 0)) {
                         cellStyle = `bg-rose-600 border-rose-700 text-white ${isPast ? 'opacity-85' : 'shadow-sm'}`;
-                        badgeHtml = `<span class="text-[8px] font-extrabold text-white">${fullDeposit ? 'Nguyên căn' : `${depCount}/${totalRooms}`}</span>`;
+                        badgeHtml = `<span class="text-[8px] font-extrabold text-white">${fullDeposit ? 'Nguyên căn' : `${depCount}/${totalRooms}`}${checkoutTodayCount > 0 ? ` ⏰${checkoutTodayCount}` : ''}</span>`;
                     } else {
                         cellStyle = `bg-rose-100 border-rose-400 text-rose-950 ${isPast ? 'opacity-85' : ''}`;
-                        badgeHtml = `<span class="text-[8px] font-extrabold text-rose-700">🔴 ${depCount}/${totalRooms}</span>`;
+                        badgeHtml = `<span class="text-[7.5px] font-extrabold text-rose-700">🔴 ${depCount}/${totalRooms}${checkoutTodayCount > 0 ? ` ⏰${checkoutTodayCount}` : ''}</span>`;
                     }
                 } else if (stayCount > 0 && depCount > 0) {
                     // Vừa có phòng đang ở (xanh lá) vừa có phòng đặt cọc (đỏ)
                     cellStyle = `bg-gradient-to-br from-emerald-100 via-white to-rose-100 border-emerald-500 text-slate-900 ${isPast ? 'opacity-85' : ''}`;
-                    badgeHtml = `<span class="text-[7px] font-extrabold text-slate-900">🟢${stayCount} 🔴${depCount}</span>`;
+                    badgeHtml = `<span class="text-[7px] font-extrabold text-slate-900">🟢${stayCount} 🔴${depCount}${checkoutTodayCount > 0 ? ` ⏰${checkoutTodayCount}` : ''}</span>`;
                 }
 
                 const lv = solarToLunarVN(d, calViewMonth, calViewYear);
@@ -10268,9 +10619,12 @@
 
         function openDayDetailModal(dateStr) {
             const dayBookings = getBookingsOnDate(dateStr);
+            const checkoutTodayBookings = getBookingsCheckingOutOnDate(dateStr);
             const checkedOutBookings = bookingsList.filter(b =>
                 b.status === 'checked_out' && dateStr >= b.checkIn && dateStr <= b.checkOut
             );
+            const _dayUser = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
+            const _isDayExec = (typeof isExecutive === 'function') && isExecutive(_dayUser);
 
             const _normRid = (id) => String(id || '').replace(/^P\./i, '').trim().toLowerCase();
             const _findCfgRoom = (rid) => configState.rooms.find(r => r.id === rid || _normRid(r.id) === _normRid(rid)) || null;
@@ -10289,6 +10643,18 @@
                     } else {
                         unmatchedActive.push(b);
                     }
+                }
+            });
+
+            const checkoutTodayEntries = [];
+            checkoutTodayBookings.forEach(bk => {
+                if (bk.isFullHome) {
+                    configState.rooms.forEach(rm => {
+                        checkoutTodayEntries.push({ rm, bk });
+                    });
+                } else {
+                    const matchedRm = _findCfgRoom(bk.roomId) || { id: bk.roomId || 'KHAC', name: `Phòng ${getRoomDisplayName(bk.roomId, false)}` };
+                    checkoutTodayEntries.push({ rm: matchedRm, bk });
                 }
             });
 
@@ -10320,20 +10686,48 @@
             const freeAfter14hRooms = configState.rooms.filter(canBookFrom14h);
 
             document.getElementById('dayModalTitle').innerText = `Lịch ngày ${fmtVNDate(dateStr)} (${fmtLunarVNStr(dateStr)})`;
-            document.getElementById('dayModalSubtitle').innerText = `Đang ở: ${stayingEntries.length} • Mới nhận cọc: ${depositEntries.length} • Đã trả: ${checkedOutEntries.length} • Trống từ 14h: ${freeAfter14hRooms.length}`;
+            document.getElementById('dayModalSubtitle').innerText = `Đang ở: ${stayingEntries.length} • Trả 12h: ${checkoutTodayEntries.length} • Mới nhận cọc: ${depositEntries.length} • Đã trả: ${checkedOutEntries.length} • Trống từ 14h: ${freeAfter14hRooms.length}`;
+
+            const _fmtDayGuest = (bk) => {
+                const showFull = (bk.status === 'checked_in') || _isDayExec;
+                const nameTxt = showFull ? escHtml(bk.guest || '-') : escHtml(mask(bk.guest));
+                const phoneTxt = (showFull && bk.phone) ? ` • 📞 ${escHtml(bk.phone)}` : '';
+                return `<b>${nameTxt}</b>${phoneTxt}`;
+            };
 
             let bodyHtml = '';
 
+            // 0. Khách Trả Phòng Trước 12:00 Hôm Nay — giúp không bỏ sót ngày trả phòng (VD 27/12, 03/01)
+            if (checkoutTodayEntries.length) {
+                bodyHtml += `<div class="space-y-1.5">
+                    <span class="font-extrabold text-[11px] text-amber-900 uppercase block">⏰ Khách Trả Phòng Trước 12:00 Hôm Nay (${checkoutTodayEntries.length})</span>`;
+                bodyHtml += checkoutTodayEntries.map(({ rm, bk }) => {
+                    const isStaying = (bk.status === 'checked_in');
+                    const pillTxt = isStaying ? '🟢 Đang ở — Chờ trả 12:00' : '🔴 Đã đặt — Trả 12:00';
+                    const cardCls = isStaying ? 'bg-amber-50 border-amber-500' : 'bg-amber-50/70 border-amber-300';
+                    return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl border-2 ${cardCls} cursor-pointer flex justify-between items-center gap-2">
+                        <div class="min-w-0">
+                            <p class="font-extrabold text-amber-950">⏰ ${escHtml(rm.id)} - ${escHtml(rm.name)}</p>
+                            <p class="text-[10px] font-bold ${isStaying ? 'text-emerald-800' : 'text-rose-700'}">${pillTxt}</p>
+                            <p class="text-[11px] text-slate-800 break-words">Khách: ${_fmtDayGuest(bk)} (${fmtShortVN(bk.checkIn)} ➔ 12h ${fmtShortVN(bk.checkOut)})</p>
+                            <p class="text-[10px] font-bold text-amber-800 mt-0.5">Phòng trống để nhận khách mới từ 14:00</p>
+                        </div>
+                        <span class="bg-amber-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
+                    </div>`;
+                }).join('');
+                bodyHtml += `</div>`;
+            }
+
             // 1. Phòng Đang Ở (Màu xanh lá cây) — chỉ hiển thị khi có dữ liệu
             if (stayingEntries.length) {
-                bodyHtml += `<div class="space-y-1.5">
+                bodyHtml += `<div class="space-y-1.5 ${bodyHtml ? 'pt-2 border-t border-slate-200' : ''}">
                     <span class="font-extrabold text-[11px] text-emerald-800 uppercase block">🟢 Phòng Đang Ở (${stayingEntries.length})</span>`;
                 bodyHtml += stayingEntries.map(({ rm, bk }) => {
                     const isCheckoutToday = (bk.checkOut === dateStr);
                     return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-emerald-50 border-2 border-emerald-500 cursor-pointer flex justify-between items-center gap-2">
-                        <div>
-                            <p class="font-extrabold text-emerald-950">🟢 ${rm.id} - ${rm.name}</p>
-                            <p class="text-[11px] text-emerald-900">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ 12h ${fmtShortVN(bk.checkOut)})</p>
+                        <div class="min-w-0">
+                            <p class="font-extrabold text-emerald-950">🟢 ${escHtml(rm.id)} - ${escHtml(rm.name)}</p>
+                            <p class="text-[11px] text-emerald-900 break-words">Khách: ${_fmtDayGuest(bk)} (${fmtShortVN(bk.checkIn)} ➔ 12h ${fmtShortVN(bk.checkOut)})</p>
                             ${isCheckoutToday ? `<p class="text-[10px] font-extrabold text-amber-800 mt-0.5">⏰ Trả phòng 12:00 trưa • Nhận mới từ 14:00</p>` : ''}
                         </div>
                         <span class="bg-emerald-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
@@ -10349,10 +10743,11 @@
                 bodyHtml += depositEntries.map(({ rm, bk }) => {
                     const isCheckoutToday = (bk.checkOut === dateStr);
                     const depVal = parseVndNumber(bk.dep || 0);
+                    const pendDep = parseVndNumber(bk.pendingDep || 0);
                     return `<div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-rose-50 border-2 border-rose-400 cursor-pointer flex justify-between items-center gap-2">
-                        <div>
-                            <p class="font-extrabold text-rose-900">🔴 ${rm.id} - ${rm.name}</p>
-                            <p class="text-[11px] text-rose-800">Khách: <b>${mask(bk.guest)}</b> • Cọc: <b>${money(depVal)}</b> (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
+                        <div class="min-w-0">
+                            <p class="font-extrabold text-rose-900">🔴 ${escHtml(rm.id)} - ${escHtml(rm.name)}</p>
+                            <p class="text-[11px] text-rose-800 break-words">Khách: ${_fmtDayGuest(bk)} • Cọc: <b>${money(depVal)}</b>${pendDep > 0 ? ` <span class="text-amber-800">(Chờ CK: ${money(pendDep)})</span>` : ''} (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
                             ${isCheckoutToday ? `<p class="text-[10px] font-extrabold text-amber-800 mt-0.5">⏰ Trả phòng 12:00 trưa • Đặt tiếp từ 14:00</p>` : ''}
                         </div>
                         <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Chi tiết</span>
@@ -10368,8 +10763,8 @@
                 bodyHtml += checkedOutEntries.map(({ rm, bk }) => `
                     <div onclick="document.getElementById('dayDetailModal').classList.add('hidden');openBookingDetail('${bk.id}')" class="p-2.5 rounded-xl bg-white border border-slate-300 cursor-pointer flex justify-between items-center gap-2">
                         <div>
-                            <p class="font-extrabold text-slate-800">⚪ ${rm.id} - ${rm.name} <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">Đã trả phòng</span></p>
-                            <p class="text-[11px] text-slate-600">Khách: <b>${mask(bk.guest)}</b> (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
+                            <p class="font-extrabold text-slate-800">⚪ ${escHtml(rm.id)} - ${escHtml(rm.name)} <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">Đã trả phòng</span></p>
+                            <p class="text-[11px] text-slate-600">Khách: <b>${escHtml(_isDayExec ? (bk.guest || '-') : mask(bk.guest))}</b> (${fmtShortVN(bk.checkIn)} ➔ ${fmtShortVN(bk.checkOut)})</p>
                         </div>
                         <span class="bg-slate-700 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Xem lại</span>
                     </div>
@@ -10381,16 +10776,16 @@
             bodyHtml += `<div class="space-y-1.5 pt-2 border-t border-slate-200">
                 <div class="flex items-center justify-between">
                     <span class="font-extrabold text-[11px] text-indigo-800 uppercase">✨ Phòng Trống / Đặt Từ 14:00 (${freeAfter14hRooms.length})</span>
-                    ${freeAfter14hRooms.length === configState.rooms.length && configState.rooms.length > 0 ? `<button type="button" onclick="pickRoomFromDayModal('FULL', '${dateStr}')" class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">+ ${configState.fullHomeName}</button>` : ''}
+                    ${freeAfter14hRooms.length === configState.rooms.length && configState.rooms.length > 0 ? `<button type="button" onclick="pickRoomFromDayModal('FULL', '${dateStr}')" class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-lg">+ ${escHtml(configState.fullHomeName)}</button>` : ''}
                 </div>`;
             if (!freeAfter14hRooms.length) {
                 bodyHtml += `<p class="p-2.5 rounded-xl bg-white border border-slate-200 text-slate-400 text-center italic">Tất cả phòng đều kín lịch đêm nay.</p>`;
             } else {
                 bodyHtml += freeAfter14hRooms.map(rm => {
-                    const hadCheckoutToday = bookedMap[rm.id].some(b => b.checkOut === dateStr);
+                    const hadCheckoutToday = checkoutTodayEntries.some(e => isSameRoomId(e.rm.id, rm.id) || e.bk.isFullHome);
                     return `<div class="p-2.5 rounded-xl bg-white border border-slate-300 flex justify-between items-center gap-2">
                         <div>
-                            <p class="font-extrabold text-slate-800">⚪ ${rm.id} - ${rm.name}</p>
+                            <p class="font-extrabold text-slate-800">⚪ ${escHtml(rm.id)} - ${escHtml(rm.name)}</p>
                             <p class="text-[11px] text-emerald-700 font-bold">${money(rm.price)}/đêm ${hadCheckoutToday ? '<span class="text-amber-700">• Trống sau 12h (nhận từ 14h)</span>' : ''}</p>
                         </div>
                         <button type="button" onclick="pickRoomFromDayModal('${rm.id}', '${dateStr}')" class="bg-indigo-600 text-white px-3 py-1.5 rounded-xl font-bold text-[11px] shrink-0">${hadCheckoutToday ? '+ Đặt từ 14h' : '+ Đặt phòng'}</button>
@@ -10842,7 +11237,9 @@
             }));
             const totalRoom = roomBreakdown.reduce((s, x) => s + x.baseRoomCost, 0);
 
-            const executeSave = async (kblCode = '') => {
+            const executeSave = async (kblCode = '', saveOpts = {}) => {
+                const isOfficialDeposit = (dep <= 0) || (saveOpts.isOfficial !== false);
+                const proofImg = isOfficialDeposit ? (saveOpts.proofImg || '') : '';
                 _isSavingGroupBooking = true;
                 const btn = document.getElementById('grpSaveBtn');
                 if (btn) { btn.disabled = true; btn.innerText = 'Đang lưu...'; }
@@ -10850,7 +11247,7 @@
                     const busyAgain = findBusyRoom();
                     if (busyAgain) {
                         toast(`❌ TRÙNG LỊCH! Phòng ${getRoomDisplayName(busyAgain.rid, false)} vừa có khách đặt trước đó!`);
-                        return;
+                        return false;
                     }
                     const firstEnt = roomEntries[0];
                     const todayNow = getTodayISO();
@@ -10863,7 +11260,13 @@
                         checkOut: firstEnt.checkOut,
                         guest, year, phone,
                         source: src,
-                        dep, disc: 0,
+                        dep: (dep > 0 && !isOfficialDeposit) ? 0 : dep,
+                        ...(dep > 0 ? {
+                            pendingDep: isOfficialDeposit ? 0 : dep,
+                            depositStatus: isOfficialDeposit ? 'paid' : 'draft',
+                            depositProofImg: proofImg
+                        } : {}),
+                        disc: 0,
                         isOta: false, otaCode: '', otaDiscount: 0, otaCommission: 0, otaTax: 0, otaWithholdingTax: 0,
                         customPrice: firstEnt.price,
                         defaultPrice: firstEnt.defP,
@@ -10901,21 +11304,28 @@
                             createdAt: new Date().toISOString()
                         });
                     }
+                    let kptCode = '';
                     if (dep > 0) {
                         const depPayLabel = payMethod === 'TM01' ? 'Tiền mặt' : 'Chuyển khoản';
-                        const kptCode = await recordLedgerEntry(
-                            'IN',
-                            'Phiếu thu tiền đặt cọc',
-                            `Thu cọc nhóm ${rids.length} phòng (${roomLabel}) - ${mask(guest)} • ${depPayLabel}${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
-                            dep,
-                            'booking',
-                            groupId,
-                            todayNow,
-                            { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'DC01', docSubtype: 'deposit', bookingKid: newBookingKid }
-                        );
+                        if (isOfficialDeposit) {
+                            kptCode = await recordLedgerEntry(
+                                'IN',
+                                'Phiếu thu tiền đặt cọc',
+                                `Thu cọc nhóm ${rids.length} phòng (${roomLabel}) - ${mask(guest)} • ${depPayLabel}${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
+                                dep,
+                                'booking',
+                                groupId,
+                                todayNow,
+                                { refReceiptCode: kblCode || '', accountCode: payMethod, acctCode: 'DC01', docSubtype: 'deposit', bookingKid: newBookingKid, proofImg }
+                            );
+                        }
                         await saveKblReceiptRecord({
                             receiptCode: kblCode,
                             receiptType: 'deposit',
+                            status: isOfficialDeposit ? 'paid' : 'draft',
+                            paidConfirmed: isOfficialDeposit,
+                            qrCleared: isOfficialDeposit,
+                            proofImg,
                             bkId: groupId,
                             bookingKid: newBookingKid,
                             guestName: guest,
@@ -10934,10 +11344,17 @@
                             accountCode: payMethod,
                             roomBreakdown,
                             note: mergedNote,
-                            qrContent: `Thu tien coc nhom ${kblCode}`,
+                            qrContent: isOfficialDeposit ? '' : `Thu tien coc nhom ${kblCode}`,
                             linkedKptCode: kptCode || '',
-                            staffName: createdByName
+                            staffName: createdByName,
+                            createdByName,
+                            createdByEmail,
+                            confirmedByName: isOfficialDeposit ? createdByName : '',
+                            confirmedByEmail: isOfficialDeposit ? createdByEmail : '',
+                            confirmedAtText: isOfficialDeposit ? new Date().toLocaleString('vi-VN', { hour12: false }) : ''
                         });
+                        window._lastConfirmedKblCode = kblCode || '';
+                        window._lastConfirmedKptCode = kptCode || '';
                     }
                     const baseTotalPrice = roomEntries.reduce((s, e) => s + (e.defP * e.nights), 0);
                     if (totalRoom !== baseTotalPrice && typeof notifyDirectorPriceChange === 'function') {
@@ -10962,10 +11379,16 @@
                     if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
                     renderCalendarMatrix();
                     renderRoomsTab();
-                    toast(`✅ Đã tạo nhóm ${rids.length} phòng (${roomLabel}) • Mã ${newBookingKid}!`);
+                    toast(dep > 0
+                        ? (isOfficialDeposit
+                            ? `✅ Đã tạo nhóm ${rids.length} phòng • Biên lai CHÍNH THỨC ${kblCode} • Mã ${newBookingKid}!`
+                            : `📝 Đã tạo nhóm ${rids.length} phòng • Biên lai cọc NHÁP ${kblCode} (giữ mã QR chờ CK)!`)
+                        : `✅ Đã tạo nhóm ${rids.length} phòng (${roomLabel}) • Mã ${newBookingKid}!`);
+                    return { kblCode, kptCode };
                 } catch (err) {
                     console.error('saveGroupBooking:', err);
                     toast('⚠️ Lỗi lưu nhóm phòng: ' + (err.message || err.code || 'thử lại'));
+                    return false;
                 } finally {
                     _isSavingGroupBooking = false;
                     if (btn) { btn.disabled = false; btn.innerText = '👥 Lưu Nhóm Phòng'; }
@@ -10973,13 +11396,16 @@
             };
 
             if (dep <= 0) {
-                await executeSave('');
+                await executeSave('', { isOfficial: true });
                 return;
             }
             try {
                 const previewKblNo = getNextDocCode('KBL/', operationsList);
                 openPaymentReceiptModal({
                     voucherMode: 'deposit',
+                    status: 'draft',
+                    paidConfirmed: false,
+                    qrCleared: false,
                     title: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
                     receiptNo: previewKblNo,
                     qrLabel: `Thu tien dat coc ${previewKblNo}`,
@@ -11001,9 +11427,16 @@
                     note: mergedNote,
                     staffName: createdByName,
                     createdAtText: nowText
-                }, async () => {
-                    const realKblCode = await allocateNextDocCode('KBL/');
-                    await executeSave(realKblCode);
+                }, {
+                    onSaveDraft: async (proofImg) => {
+                        const realKblCode = await allocateNextDocCode('KBL/');
+                        const res = await executeSave(realKblCode, { isOfficial: false, proofImg: proofImg || '' });
+                        return res === false ? false : realKblCode;
+                    },
+                    onConfirmOfficial: async (proofImg) => {
+                        const realKblCode = await allocateNextDocCode('KBL/');
+                        return await executeSave(realKblCode, { isOfficial: true, proofImg: proofImg || '' });
+                    }
                 });
             } catch (err) {
                 console.error('saveGroupBooking receipt:', err);
@@ -11150,15 +11583,18 @@
                 const otaNetRoom = isOta ? Math.max(0, estRoomCost - otaDiscount - otaCommission - otaTax - otaWithholdingTax) : estRoomCost;
                 const estRemain = isOta ? 0 : Math.max(0, estRoomCost - disc - dep);
                 const hasDeposit = (dep > 0 && !isOta);
-                const doSaveBooking = async (kblCode = '') => {
-                    if (_isSavingBooking) return;
+                const depAccCode = document.getElementById('bookPayMethod')?.value || 'TM02';
+                const doSaveBooking = async (kblCode = '', saveOpts = {}) => {
+                    if (_isSavingBooking) return false;
+                    const isOfficialDeposit = !hasDeposit || (saveOpts.isOfficial !== false);
+                    const proofImg = isOfficialDeposit ? (saveOpts.proofImg || '') : '';
                     _isSavingBooking = true;
                     try {
                         // Kiểm tra lại trùng lịch & trùng OTA ngay trước khi ghi Firestore (E9)
                         const confAgain = findAnyConflict();
                         if (confAgain) {
                             toast(`❌ TRÙNG LỊCH! ${confAgain.rid === 'FULL' ? 'Có phòng' : confAgain.rid} vừa có khách đặt trước đó!`);
-                            return;
+                            return false;
                         }
                         if (isOta && otaCode) {
                             const dupAgain = findDuplicateOtaBooking(otaCode);
@@ -11166,7 +11602,7 @@
                                 const msg = formatDupOtaMessage(otaCode, dupAgain);
                                 toast(msg);
                                 if (typeof alert === 'function') alert(msg);
-                                return;
+                                return false;
                             }
                         }
                         const todayNow = getTodayISO();
@@ -11178,7 +11614,14 @@
                             checkIn: ci,
                             checkOut: co,
                             guest: finalGuest, year, phone,
-                            source: src, dep, disc,
+                            source: src,
+                            dep: (hasDeposit && !isOfficialDeposit) ? 0 : dep,
+                            ...(hasDeposit ? {
+                                pendingDep: isOfficialDeposit ? 0 : dep,
+                                depositStatus: isOfficialDeposit ? 'paid' : 'draft',
+                                depositProofImg: proofImg
+                            } : {}),
+                            disc,
                             isOta, otaCode, otaDiscount, otaCommission, otaTax, otaWithholdingTax,
                             customPrice: effectiveUnitPrice,
                             defaultPrice: defaultUnitPrice,
@@ -11237,23 +11680,29 @@
                                 });
                             }
                         }
+                        let kptCode = '';
                         if (hasDeposit) {
-                            const depAccCode = document.getElementById('bookPayMethod')?.value || 'TM02';
                             const depPayLabel = depAccCode === 'TM01' ? 'Tiền mặt' : 'Chuyển khoản';
-                            const kptCode = await recordLedgerEntry(
-                                'IN',
-                                'Phiếu thu tiền đặt cọc',
-                                `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)}) • ${depPayLabel}${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
-                                dep,
-                                'booking',
-                                docRef.id,
-                                todayNow,
-                                { refReceiptCode: kblCode || '', accountCode: depAccCode, acctCode: 'DC01', docSubtype: 'deposit', bookingKid: newBookingKid }
-                            );
+                            if (isOfficialDeposit) {
+                                kptCode = await recordLedgerEntry(
+                                    'IN',
+                                    'Phiếu thu tiền đặt cọc',
+                                    `Nhận cọc đặt phòng ${roomLabel} - ${mask(finalGuest)} (${fmtShortVN(ci)} ➔ ${fmtShortVN(co)}) • ${depPayLabel}${kblCode ? ` • Biên lai: ${kblCode}` : ''}`,
+                                    dep,
+                                    'booking',
+                                    docRef.id,
+                                    todayNow,
+                                    { refReceiptCode: kblCode || '', accountCode: depAccCode, acctCode: 'DC01', docSubtype: 'deposit', bookingKid: newBookingKid, proofImg }
+                                );
+                            }
                             if (kblCode) {
                                 await saveKblReceiptRecord({
                                     receiptCode: kblCode,
                                     receiptType: 'deposit',
+                                    status: isOfficialDeposit ? 'paid' : 'draft',
+                                    paidConfirmed: isOfficialDeposit,
+                                    qrCleared: isOfficialDeposit,
+                                    proofImg,
                                     bkId: docRef.id,
                                     bookingKid: newBookingKid,
                                     guestName: finalGuest,
@@ -11270,11 +11719,18 @@
                                     remain: estRemain,
                                     accountCode: depAccCode,
                                     amt: dep,
-                                    qrContent: `Thu tien dat coc ${kblCode}`,
+                                    qrContent: isOfficialDeposit ? '' : `Thu tien dat coc ${kblCode}`,
                                     linkedKptCode: kptCode || '',
-                                    staffName: createdByName
+                                    staffName: createdByName,
+                                    createdByName,
+                                    createdByEmail,
+                                    confirmedByName: isOfficialDeposit ? createdByName : '',
+                                    confirmedByEmail: isOfficialDeposit ? createdByEmail : '',
+                                    confirmedAtText: isOfficialDeposit ? new Date().toLocaleString('vi-VN', { hour12: false }) : ''
                                 });
                             }
+                            window._lastConfirmedKblCode = kblCode || '';
+                            window._lastConfirmedKptCode = kptCode || '';
                         }
 
                         const partnerObj = configState.partners.find(p => p.name === src);
@@ -11317,24 +11773,31 @@
                         renderRoomsTab();
                         scheduleInternalRender(0);
                         toast(hasDeposit
-                            ? `✅ Đã tạo ${newBookingKid} • Biên lai ${kblCode} • Phiếu thu cọc ${money(dep)}!`
+                            ? (isOfficialDeposit
+                                ? `✅ Đã tạo ${newBookingKid} • Biên lai CHÍNH THỨC ${kblCode} • Phiếu thu cọc ${money(dep)}!`
+                                : `📝 Đã tạo ${newBookingKid} • Biên lai cọc NHÁP ${kblCode} (giữ nguyên mã QR chờ CK)!`)
                             : `✅ Đã đặt phòng ${newBookingKid} thành công (Không thu tiền cọc)!`);
+                        return { kblCode, kptCode };
                     } catch (err) {
                         console.error('createCalendarBooking:', err);
                         toast('⚠️ Lỗi lưu đặt phòng: ' + (err.message || err.code || 'thử lại'));
+                        return false;
                     } finally {
                         _isSavingBooking = false;
                     }
                 };
 
                 if (!hasDeposit) {
-                    await doSaveBooking('');
+                    await doSaveBooking('', { isOfficial: true });
                     return;
                 }
 
                 const previewKblNo = getNextDocCode('KBL/', operationsList);
                 openPaymentReceiptModal({
                     voucherMode: 'deposit',
+                    status: 'draft',
+                    paidConfirmed: false,
+                    qrCleared: false,
                     title: 'BIÊN LAI THU TIỀN ĐẶT CỌC',
                     receiptNo: previewKblNo,
                     qrLabel: `Thu tien dat coc ${previewKblNo}`,
@@ -11359,13 +11822,20 @@
                     prepaid: 0,
                     paidNow: isOta ? 0 : dep,
                     remain: estRemain,
-                    accountCode: document.getElementById('bookPayMethod')?.value || 'TM02',
+                    accountCode: depAccCode,
                     note,
                     staffName: createdByName,
                     createdAtText
-                }, async () => {
-                    const realKblCode = await allocateNextDocCode('KBL/');
-                    await doSaveBooking(realKblCode);
+                }, {
+                    onSaveDraft: async (proofImg) => {
+                        const realKblCode = await allocateNextDocCode('KBL/');
+                        const res = await doSaveBooking(realKblCode, { isOfficial: false, proofImg: proofImg || '' });
+                        return res === false ? false : realKblCode;
+                    },
+                    onConfirmOfficial: async (proofImg) => {
+                        const realKblCode = await allocateNextDocCode('KBL/');
+                        return await doSaveBooking(realKblCode, { isOfficial: true, proofImg: proofImg || '' });
+                    }
                 });
             });
         }
@@ -11474,10 +11944,13 @@
                     </div>
                 </div>` : '';
             const _pausedKtd = bk.checkoutPaused ? (operationsList || []).find(o => o.kind === 'invoice_ktd' && (o.bkId === bk.id || (Array.isArray(o.coBkIds) && o.coBkIds.includes(bk.id))) && o.status === 'draft') : null;
-            const _draftKbls = (operationsList || []).filter(o => o.kind === 'receipt_kbl' && o.bkId === bk.id && o.status === 'draft');
+            const _grpBkIdSet = new Set(_detGroupBks.map(gb => gb.id));
+            _grpBkIdSet.add(bk.id);
+            const _draftKbls = (operationsList || []).filter(o => o.kind === 'receipt_kbl' && o.status === 'draft' && _grpBkIdSet.has(o.bkId));
+            const _kblDraftLabel = (rt) => rt === 'prepaid' ? 'Biên lai thu trước nháp' : (rt === 'checkin' ? 'Biên lai nhận phòng nháp' : 'Biên lai đặt cọc nháp');
             const _draftWorkflowHtml = [
                 _pausedKtd ? `<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-[10px] text-amber-950 space-y-1"><p class="font-extrabold">⏸️ Đã lưu nháp Hóa đơn thanh toán (${escHtml(_pausedKtd.docCode)}) — Tạm ngưng tính quá giờ</p><button type="button" onclick="openSavedKtdById('${_pausedKtd.id}')" class="px-2.5 py-1 rounded-lg bg-amber-600 text-white font-extrabold">Mở KHD / Xác nhận CK</button></div>` : '',
-                ..._draftKbls.map(dk => `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-[10px] text-sky-950 flex items-center justify-between gap-2"><span>📝 Biên lai đặt cọc nháp <b class="font-mono">${escHtml(dk.docCode)}</b> (${money(dk.amt || 0)})</span><button type="button" onclick="confirmDraftKblReceipt('${dk.id}')" class="px-2 py-1 rounded-lg bg-emerald-600 text-white font-extrabold shrink-0">✅ Xác nhận &amp; Xuất KPT/</button></div>`)
+                ..._draftKbls.map(dk => `<div class="p-2 rounded-xl bg-sky-50 border border-sky-300 text-[10px] text-sky-950 flex flex-wrap items-center justify-between gap-2"><span>📝 ${_kblDraftLabel(dk.receiptType)} <b class="font-mono">${escHtml(dk.docCode)}</b> (${money(dk.amt || 0)})</span><button type="button" onclick="openArchiveDocument('KBL', '${dk.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shrink-0">📷 Xem / Gửi CK &amp; Xuất chính thức</button></div>`)
             ].filter(Boolean).join('');
 
             const _fmtWeekdayVN = (isoStr) => {
@@ -11499,6 +11972,12 @@
                     : 'bg-rose-50/70 border-slate-200 text-slate-800');
             const _remainVal = remain;
             const _canEditPrice = isDir && !isOta && bk.status !== 'checked_out' && bk.status !== 'cancelled';
+            const _showFullGuestInfo = (bk.status === 'checked_in') || isExecutive(user);
+            const _displayGuestName = _showFullGuestInfo ? (bk.guest || '-') : mask(bk.guest);
+            const _cleanGuestPhone = String(bk.phone || '').trim();
+            const _telGuestPhone = _cleanGuestPhone.replace(/[^\d+]/g, '');
+            const _pendingDepAmt = _detGroupBks.reduce((s, gb) => s + Number(gb.pendingDep || 0), 0);
+            const _pendingPreAmt = _detGroupBks.reduce((s, gb) => s + Number(gb.pendingPrepaid || 0), 0);
 
             document.getElementById('bookingDetailBody').innerHTML = `
                 ${_draftWorkflowHtml}
@@ -11515,9 +11994,20 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold ${_statusCls}">${_statusDot} ${_statusLabel}</span>
                     </div>
-                    <div class="flex items-center gap-1.5 text-[12px] text-slate-700 pt-0.5">
-                        <i class="fa-solid fa-user-group text-slate-500 text-[11px]"></i>
-                        <span>Khách hàng: <b class="text-slate-900">${escHtml(mask(bk.guest))} ${bk.year ? `(${escHtml(String(bk.year))})` : ''}</b></span>
+                    <div class="space-y-1 text-[12px] text-slate-700 pt-0.5">
+                        <div class="flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-group text-slate-500 text-[11px]"></i>
+                            <span>Khách hàng: <b class="text-slate-900">${escHtml(_displayGuestName)} ${bk.year ? `(${escHtml(String(bk.year))})` : ''}</b></span>
+                        </div>
+                        ${_showFullGuestInfo ? `
+                        <div class="flex items-center flex-wrap gap-1.5 pl-4 text-[11.5px]">
+                            <i class="fa-solid fa-phone text-emerald-600 text-[10.5px]"></i>
+                            <span>SĐT:</span>
+                            ${_cleanGuestPhone
+                                ? `<a href="tel:${escHtml(_telGuestPhone)}" class="font-mono font-extrabold text-indigo-700 hover:underline">${escHtml(_cleanGuestPhone)}</a>
+                                   <button type="button" onclick="copyTextSafe('${escHtml(_telGuestPhone)}', '📋 Đã chép SĐT khách: ${escHtml(_cleanGuestPhone)}')" class="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-[10px] font-bold">Chép</button>`
+                                : `<span class="text-slate-400 italic">Chưa có SĐT</span>`}
+                        </div>` : ''}
                     </div>
                 </div>
 
@@ -11561,7 +12051,9 @@
                         <div>
                             <p class="text-[10px] font-semibold text-slate-500">Đã đặt cọc</p>
                             <p class="text-[14px] font-extrabold text-emerald-600 mt-0.5">${money(dep)}</p>
+                            ${_pendingDepAmt > 0 ? `<p class="text-[9px] text-amber-700 font-bold mt-0.5">⏳ Cọc chờ CK nháp: ${money(_pendingDepAmt)}</p>` : ''}
                             ${prepaid > 0 ? `<p class="text-[9px] text-sky-700 font-bold mt-0.5">Thu trước: ${money(prepaid)}</p>` : ''}
+                            ${_pendingPreAmt > 0 ? `<p class="text-[9px] text-amber-700 font-bold mt-0.5">⏳ Thu trước chờ CK: ${money(_pendingPreAmt)}</p>` : ''}
                         </div>
                         <div>
                             <p class="text-[10px] font-semibold text-slate-500">Còn lại cần thu</p>
@@ -11992,8 +12484,97 @@
                     const billing = calcBookingBilling({ ...bk, prepaid: newPrepaid });
                     const staffUser = getCurrentStaffProfile();
                     const staffName = staffUser ? `${ROLE_LABELS[staffUser.role] || ''} ${staffUser.name}`.trim() : 'Nhân sự';
+                    const _runPrepaidSave = async (realKblCode, isOfficialPaid = true, proofImg = '') => {
+                        const _preUser = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
+                        const _preByName = _preUser ? `${ROLE_LABELS[_preUser.role] || ''} ${_preUser.name}`.trim() : (staffName || 'Nhân sự');
+                        const _preByEmail = _preUser?.email || '';
+                        const _preAtText = new Date().toLocaleString('vi-VN', { hour12: false });
+                        let kptCode = '';
+                        if (isOfficialPaid) {
+                            kptCode = await recordLedgerEntry(
+                                'IN',
+                                'Thu tiền phòng (Thu trước)',
+                                `Thu trước tiền phòng ${roomLabel} - ${mask(bk.guest)} • Biên lai: ${realKblCode}`,
+                                addAmt,
+                                'booking',
+                                bk.id,
+                                TODAY_STR,
+                                { refReceiptCode: realKblCode, accountCode: preAccCode, acctCode: 'DC02', docSubtype: 'prepaid', bookingKid: getBookingKid(bk), proofImg: proofImg || '' }
+                            );
+                            const _newHist = [...(Array.isArray(bk.prepaidHistory) ? bk.prepaidHistory : []), {
+                                amt: addAmt,
+                                accountCode: preAccCode,
+                                kblCode: realKblCode,
+                                kptCode: kptCode || '',
+                                proofImg: proofImg || '',
+                                byName: _preByName,
+                                byEmail: _preByEmail,
+                                atText: _preAtText,
+                                status: 'paid'
+                            }];
+                            const _prePatch = {
+                                prepaid: newPrepaid,
+                                prepaidByName: _preByName,
+                                prepaidByEmail: _preByEmail,
+                                prepaidAtText: _preAtText,
+                                prepaidHistory: _newHist
+                            };
+                            await updateDoc(pubDoc('bookings', bk.id), _prePatch);
+                            Object.assign(bk, _prePatch);
+                        } else {
+                            const _newPendingPre = parseVndNumber(bk.pendingPrepaid || 0) + addAmt;
+                            await updateDoc(pubDoc('bookings', bk.id), { pendingPrepaid: _newPendingPre });
+                            bk.pendingPrepaid = _newPendingPre;
+                        }
+                        await saveKblReceiptRecord({
+                            receiptCode: realKblCode,
+                            receiptType: 'prepaid',
+                            status: isOfficialPaid ? 'paid' : 'draft',
+                            paidConfirmed: isOfficialPaid,
+                            qrCleared: isOfficialPaid,
+                            proofImg: isOfficialPaid ? (proofImg || '') : '',
+                            accountCode: preAccCode,
+                            bkId: bk.id,
+                            bookingKid: getBookingKid(bk),
+                            guestName: bk.guest || '',
+                            phone: bk.phone || '',
+                            roomLabel,
+                            source: bk.source || 'Trực tiếp',
+                            checkIn: bk.checkIn || '',
+                            checkOut: bk.checkOut || '',
+                            nights: billing.nights,
+                            baseRoomCost: billing.baseRoomCost,
+                            roomCost: billing.roomCost,
+                            fnbSum: billing.fnbSum,
+                            disc: billing.disc,
+                            dep: billing.dep,
+                            prevPrepaid: curPre,
+                            prepaid: isOfficialPaid ? newPrepaid : curPre,
+                            remain: billing.remain,
+                            note: bk.note || '',
+                            amt: addAmt,
+                            qrContent: isOfficialPaid ? '' : `Thu tien phong ${realKblCode}`,
+                            linkedKptCode: kptCode || '',
+                            staffName,
+                            createdByName: _preByName,
+                            createdByEmail: _preByEmail,
+                            confirmedByName: isOfficialPaid ? _preByName : '',
+                            confirmedByEmail: isOfficialPaid ? _preByEmail : '',
+                            confirmedAtText: isOfficialPaid ? _preAtText : ''
+                        });
+                        window._lastConfirmedKblCode = realKblCode;
+                        window._lastConfirmedKptCode = kptCode || '';
+                        renderRoomsTab();
+                        toast(isOfficialPaid
+                            ? `✅ Đã xuất Biên lai CHÍNH THỨC ${realKblCode} & Phiếu thu ${kptCode} (+${money(addAmt)})!`
+                            : `📝 Đã lưu Biên lai NHÁP ${realKblCode} chờ CK (+${money(addAmt)}) — giữ nguyên mã QR!`);
+                        return { kblCode: realKblCode, kptCode };
+                    };
                     openPaymentReceiptModal({
                         voucherMode: 'prepaid',
+                        status: 'draft',
+                        paidConfirmed: false,
+                        qrCleared: false,
                         title: 'BIÊN LAI THU TIỀN PHÒNG (THU TRƯỚC)',
                         receiptNo: previewKblNo,
                         accountCode: preAccCode,
@@ -12017,59 +12598,16 @@
                         note: bk.note || '',
                         staffName,
                         createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
-                    }, async () => {
-                        const realKblCode = await allocateNextDocCode('KBL/');
-                        const _preUser = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
-                        const _preByName = _preUser ? `${ROLE_LABELS[_preUser.role] || ''} ${_preUser.name}`.trim() : (staffName || 'Nhân sự');
-                        const _preByEmail = _preUser?.email || '';
-                        const _preAtText = new Date().toLocaleString('vi-VN', { hour12: false });
-                        const _prePatch = {
-                            prepaid: newPrepaid,
-                            prepaidByName: _preByName,
-                            prepaidByEmail: _preByEmail,
-                            prepaidAtText: _preAtText
-                        };
-                        await updateDoc(pubDoc('bookings', bk.id), _prePatch);
-                        Object.assign(bk, _prePatch);
-                        const kptCode = await recordLedgerEntry(
-                            'IN',
-                            'Thu tiền phòng (Thu trước)',
-                            `Thu trước tiền phòng ${roomLabel} - ${mask(bk.guest)} • Biên lai: ${realKblCode}`,
-                            addAmt,
-                            'booking',
-                            bk.id,
-                            TODAY_STR,
-                            { refReceiptCode: realKblCode, accountCode: preAccCode, acctCode: 'DC02', bookingKid: getBookingKid(bk) }
-                        );
-                        await saveKblReceiptRecord({
-                            receiptCode: realKblCode,
-                            receiptType: 'prepaid',
-                            accountCode: preAccCode,
-                            bkId: bk.id,
-                            bookingKid: getBookingKid(bk),
-                            guestName: bk.guest || '',
-                            phone: bk.phone || '',
-                            roomLabel,
-                            source: bk.source || 'Trực tiếp',
-                            checkIn: bk.checkIn || '',
-                            checkOut: bk.checkOut || '',
-                            nights: billing.nights,
-                            baseRoomCost: billing.baseRoomCost,
-                            roomCost: billing.roomCost,
-                            fnbSum: billing.fnbSum,
-                            disc: billing.disc,
-                            dep: billing.dep,
-                            prevPrepaid: curPre,
-                            prepaid: newPrepaid,
-                            remain: billing.remain,
-                            note: bk.note || '',
-                            amt: addAmt,
-                            qrContent: `Thu tien phong ${realKblCode}`,
-                            linkedKptCode: kptCode || '',
-                            staffName
-                        });
-                        renderRoomsTab();
-                        toast(`✅ Đã lập Biên lai ${realKblCode} & Phiếu thu ${kptCode} (+${money(addAmt)})!`);
+                    }, {
+                        onSaveDraft: async (proofImg) => {
+                            const realKblCode = await allocateNextDocCode('KBL/');
+                            await _runPrepaidSave(realKblCode, false, proofImg || '');
+                            return realKblCode;
+                        },
+                        onConfirmOfficial: async (proofImg) => {
+                            const realKblCode = await allocateNextDocCode('KBL/');
+                            return await _runPrepaidSave(realKblCode, true, proofImg || '');
+                        }
                     });
                 }
             );
@@ -12347,8 +12885,123 @@
                     const shouldEmitKpt = (addAmt > 0);
                     const ciBookingKid = getBookingKid(primaryCiBk);
 
+                    const _runCheckInSave = async (realKblCode, isOfficialPaid = true, proofImg = '') => {
+                        const _preUserEmail = ciUser?.email || '';
+                        const _prevPendingPre = parseVndNumber(primaryCiBk.pendingPrepaid || 0);
+                        let kptCode = '';
+                        for (const gb of selectedCiBks) {
+                            const gPatch = { ...patch };
+                            if (gb.id !== bk.id) {
+                                delete gPatch.roomId;
+                                delete gPatch.note;
+                                delete gPatch.roomHistory;
+                                delete gPatch.roomTransferNote;
+                                const gEarly = detectRealtimeEarlyCheckIn(gb);
+                                if (gEarly) {
+                                    gPatch.earlyCheckInTier = gEarly.tier;
+                                    gPatch.earlyCheckInPct = gEarly.pct;
+                                    gPatch.earlyCheckInLabel = gEarly.label;
+                                }
+                            }
+                            if (shouldEmitKpt && gb.id === primaryCiBk.id) {
+                                if (isOfficialPaid) {
+                                    gPatch.prepaid = newPrepaidPrimary;
+                                    gPatch.prepaidByName = ciUserName;
+                                    gPatch.prepaidByEmail = _preUserEmail;
+                                    gPatch.prepaidAtText = ciNowText;
+                                } else {
+                                    gPatch.pendingPrepaid = _prevPendingPre + addAmt;
+                                    delete gPatch.prepaid;
+                                }
+                            } else {
+                                delete gPatch.prepaid;
+                            }
+                            await updateDoc(pubDoc('bookings', gb.id), gPatch);
+                            Object.assign(gb, gPatch);
+                        }
+                        if (shouldEmitKpt && isOfficialPaid) {
+                            kptCode = await recordLedgerEntry(
+                                'IN',
+                                'Thu tiền phòng (Nhận phòng)',
+                                `Thu tiền nhận phòng ${activeRoomLabel} - ${mask(tempBk.guest)} • Biên lai: ${realKblCode}`,
+                                addAmt,
+                                'booking',
+                                primaryCiBk.id,
+                                TODAY_STR,
+                                { refReceiptCode: realKblCode, accountCode: ciAccCode, acctCode: 'DC02', docSubtype: 'prepaid', bookingKid: ciBookingKid, proofImg: proofImg || '' }
+                            );
+                            const _newHist = [...(Array.isArray(primaryCiBk.prepaidHistory) ? primaryCiBk.prepaidHistory : []), {
+                                amt: addAmt,
+                                accountCode: ciAccCode,
+                                kblCode: realKblCode,
+                                kptCode: kptCode || '',
+                                proofImg: proofImg || '',
+                                byName: ciUserName,
+                                byEmail: _preUserEmail,
+                                atText: ciNowText,
+                                status: 'paid'
+                            }];
+                            await updateDoc(pubDoc('bookings', primaryCiBk.id), { prepaidHistory: _newHist });
+                            primaryCiBk.prepaidHistory = _newHist;
+                        }
+                        await saveKblReceiptRecord({
+                            receiptCode: realKblCode,
+                            receiptType: 'checkin',
+                            status: (!shouldEmitKpt || isOfficialPaid) ? 'paid' : 'draft',
+                            paidConfirmed: (!shouldEmitKpt || isOfficialPaid),
+                            qrCleared: (!shouldEmitKpt || isOfficialPaid),
+                            proofImg: isOfficialPaid ? (proofImg || '') : '',
+                            accountCode: ciAccCode,
+                            bkId: primaryCiBk.id,
+                            bookingKid: ciBookingKid,
+                            guestName: tempBk.guest || '',
+                            phone: tempBk.phone || '',
+                            roomLabel: activeRoomLabel,
+                            source: tempBk.source || 'Trực tiếp',
+                            checkIn: tempBk.checkIn || '',
+                            checkOut: tempBk.checkOut || '',
+                            nights: totNights,
+                            baseRoomCost: totBase,
+                            roomCost: totRoom,
+                            roomBreakdown: ciRoomBreakdown.length > 1 ? ciRoomBreakdown : null,
+                            earlyCheckInPct: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.pct : 0) : 0,
+                            earlyCheckInFee: totEarly,
+                            earlyCheckInLabel: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.label : '') : 'Phụ thu check-in sớm (gộp đoàn)',
+                            fnbSum: totFnb,
+                            disc: totDisc,
+                            dep: totDep,
+                            prevPrepaid: totOldPre,
+                            prepaid: isOfficialPaid ? totNewPre : totOldPre,
+                            remain: totRemain,
+                            note: tempBk.note || '',
+                            amt: shouldEmitKpt ? addAmt : 0,
+                            qrContent: (shouldEmitKpt && !isOfficialPaid) ? `Thu tien phong ${realKblCode}` : '',
+                            linkedKptCode: kptCode,
+                            hideOtaDeductions: false,
+                            staffName: ciCustomerCreator,
+                            createdByName: ciUserName,
+                            createdByEmail: _preUserEmail,
+                            confirmedByName: isOfficialPaid ? ciUserName : '',
+                            confirmedByEmail: isOfficialPaid ? _preUserEmail : '',
+                            confirmedAtText: isOfficialPaid ? ciNowText : ''
+                        });
+                        window._lastConfirmedKblCode = realKblCode;
+                        window._lastConfirmedKptCode = kptCode || '';
+                        renderCalendarMatrix();
+                        renderRoomsTab();
+                        toast(shouldEmitKpt
+                            ? (isOfficialPaid
+                                ? `✅ Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}), xuất Biên lai CHÍNH THỨC ${realKblCode} & Phiếu thu ${kptCode} (${money(addAmt)})!`
+                                : `📝 Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}) & lưu Biên lai NHÁP ${realKblCode} chờ CK (giữ nguyên mã QR)!`)
+                            : `✅ Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}) & lập Biên lai ${realKblCode}!`);
+                        return { kblCode: realKblCode, kptCode };
+                    };
+
                     openPaymentReceiptModal({
                         voucherMode: shouldEmitKpt ? 'checkin' : 'booking',
+                        status: shouldEmitKpt ? 'draft' : 'paid',
+                        paidConfirmed: !shouldEmitKpt,
+                        qrCleared: !shouldEmitKpt,
                         title: shouldEmitKpt ? (selectedCiBks.length > 1 ? `BIÊN LAI THU TIỀN NHẬN ${selectedCiBks.length} PHÒNG` : 'BIÊN LAI THU TIỀN NHẬN PHÒNG') : 'BIÊN LAI NHẬN PHÒNG',
                         receiptNo: previewKblNo,
                         bookingKid: ciBookingKid,
@@ -12379,80 +13032,19 @@
                         note: tempBk.note || '',
                         staffName: ciCustomerCreator,
                         createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
-                    }, async () => {
+                    }, shouldEmitKpt ? {
+                        onSaveDraft: async (proofImg) => {
+                            const realKblCode = await allocateNextDocCode('KBL/');
+                            await _runCheckInSave(realKblCode, false, proofImg || '');
+                            return realKblCode;
+                        },
+                        onConfirmOfficial: async (proofImg) => {
+                            const realKblCode = await allocateNextDocCode('KBL/');
+                            return await _runCheckInSave(realKblCode, true, proofImg || '');
+                        }
+                    } : async () => {
                         const realKblCode = await allocateNextDocCode('KBL/');
-                        for (const gb of selectedCiBks) {
-                            const gPatch = { ...patch };
-                            if (gb.id !== bk.id) {
-                                delete gPatch.roomId;
-                                delete gPatch.note;
-                                delete gPatch.roomHistory;
-                                delete gPatch.roomTransferNote;
-                                const gEarly = detectRealtimeEarlyCheckIn(gb);
-                                if (gEarly) {
-                                    gPatch.earlyCheckInTier = gEarly.tier;
-                                    gPatch.earlyCheckInPct = gEarly.pct;
-                                    gPatch.earlyCheckInLabel = gEarly.label;
-                                }
-                            }
-                            if (shouldEmitKpt && gb.id === primaryCiBk.id) {
-                                gPatch.prepaid = newPrepaidPrimary;
-                            } else {
-                                delete gPatch.prepaid;
-                            }
-                            await updateDoc(pubDoc('bookings', gb.id), gPatch);
-                            Object.assign(gb, gPatch);
-                        }
-                        let kptCode = '';
-                        if (shouldEmitKpt) {
-                            kptCode = await recordLedgerEntry(
-                                'IN',
-                                'Thu tiền phòng (Nhận phòng)',
-                                `Thu tiền nhận phòng ${activeRoomLabel} - ${mask(tempBk.guest)} • Biên lai: ${realKblCode}`,
-                                addAmt,
-                                'booking',
-                                primaryCiBk.id,
-                                TODAY_STR,
-                                { refReceiptCode: realKblCode, accountCode: ciAccCode, acctCode: 'DC02', docSubtype: 'prepaid', bookingKid: ciBookingKid }
-                            );
-                        }
-                        await saveKblReceiptRecord({
-                            receiptCode: realKblCode,
-                            receiptType: 'checkin',
-                            accountCode: ciAccCode,
-                            bkId: primaryCiBk.id,
-                            bookingKid: ciBookingKid,
-                            guestName: tempBk.guest || '',
-                            phone: tempBk.phone || '',
-                            roomLabel: activeRoomLabel,
-                            source: tempBk.source || 'Trực tiếp',
-                            checkIn: tempBk.checkIn || '',
-                            checkOut: tempBk.checkOut || '',
-                            nights: totNights,
-                            baseRoomCost: totBase,
-                            roomCost: totRoom,
-                            roomBreakdown: ciRoomBreakdown.length > 1 ? ciRoomBreakdown : null,
-                            earlyCheckInPct: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.pct : 0) : 0,
-                            earlyCheckInFee: totEarly,
-                            earlyCheckInLabel: selectedCiBks.length === 1 ? (rtEarly ? rtEarly.label : '') : 'Phụ thu check-in sớm (gộp đoàn)',
-                            fnbSum: totFnb,
-                            disc: totDisc,
-                            dep: totDep,
-                            prevPrepaid: totOldPre,
-                            prepaid: totNewPre,
-                            remain: totRemain,
-                            note: tempBk.note || '',
-                            amt: shouldEmitKpt ? addAmt : 0,
-                            qrContent: shouldEmitKpt ? `Thu tien phong ${realKblCode}` : '',
-                            linkedKptCode: kptCode,
-                            hideOtaDeductions: false,
-                            staffName: ciCustomerCreator
-                        });
-                        renderCalendarMatrix();
-                        renderRoomsTab();
-                        toast(shouldEmitKpt
-                            ? `✅ Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}), lập Biên lai ${realKblCode} & Phiếu thu ${kptCode} (${money(addAmt)})!`
-                            : `✅ Đã nhận ${selectedCiBks.length} phòng (${activeRoomLabel}) & lập Biên lai ${realKblCode}!`);
+                        await _runCheckInSave(realKblCode, true, '');
                     });
                 }
             );
@@ -13176,7 +13768,15 @@
                         <span class="font-extrabold text-sm text-rose-700">🔴 ${escHtml(rm.id)} - ${escHtml(rm.name)}</span>
                         <span class="bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${escHtml(activeBk.isFullHome ? configState.fullHomeName : activeBk.source)}</span>
                     </div>
-                    <p class="text-[11px]">Khách: <b>${escHtml(mask(activeBk.guest))}</b> • ${fmtShortVN(activeBk.checkIn)} ➔ ${fmtShortVN(activeBk.checkOut)} (${nights} đêm)</p>
+                    ${(() => {
+                        const _showFullRmGuest = (activeBk.status === 'checked_in') || (typeof isExecutive === 'function' ? isExecutive(user) : isDir);
+                        const _rmGuestTxt = _showFullRmGuest ? (activeBk.guest || 'Khách') : mask(activeBk.guest);
+                        const _rmPhoneClean = String(activeBk.phone || '').trim();
+                        const _rmPhoneHtml = (_showFullRmGuest && _rmPhoneClean)
+                            ? ` • <a href="tel:${escHtml(_rmPhoneClean.replace(/[^\d+]/g, ''))}" class="text-sky-700 font-bold hover:underline">📞 ${escHtml(_rmPhoneClean)}</a>`
+                            : '';
+                        return `<p class="text-[11px]">Khách: <b>${escHtml(_rmGuestTxt)}</b>${_rmPhoneHtml} • ${fmtShortVN(activeBk.checkIn)} ➔ ${fmtShortVN(activeBk.checkOut)} (${nights} đêm)</p>`;
+                    })()}
                     ${activeBk.checkedInAtText ? `<p class="text-[10px] text-emerald-800 font-bold">🔑 Nhận phòng: ${escHtml(activeBk.checkedInByName || 'Nhân sự')} lúc ${escHtml(activeBk.checkedInAtText)}</p>` : ''}
                     ${activeBk.note ? `<p class="text-[11px] bg-rose-50 text-rose-800 px-2.5 py-1 rounded-lg border border-rose-200">📝 <b>Ghi chú:</b> ${escHtml(activeBk.note)}</p>` : ''}
 
@@ -13516,7 +14116,7 @@
             const _previewKtd = getNextDocCode('KHD/', operationsList);
             const _depReceiptCodes = coBks.map(x => x.depositReceiptCode).filter(Boolean);
             const _preKbls = (operationsList || [])
-                .filter(o => o.kind === 'receipt_kbl' && (o.receiptType === 'prepaid' || o.receiptType === 'checkin') && coBkIds.includes(o.bkId))
+                .filter(o => o.kind === 'receipt_kbl' && o.status !== 'draft' && (o.receiptType === 'prepaid' || o.receiptType === 'checkin') && coBkIds.includes(o.bkId))
                 .map(o => o.docCode)
                 .filter(Boolean);
 
@@ -13832,7 +14432,7 @@
             const roomLabel = bk.isFullHome ? configState.fullHomeName : getRoomDisplayName(bk.roomId, false);
             const user = getCurrentStaffProfile();
             const bookingKid = getBookingKid(bk);
-            const _preKbls = (operationsList || []).filter(o => o.kind === 'receipt_kbl' && (o.receiptType === 'prepaid' || o.receiptType === 'checkin') && o.bkId === bk.id).map(o => o.docCode).filter(Boolean);
+            const _preKbls = (operationsList || []).filter(o => o.kind === 'receipt_kbl' && o.status !== 'draft' && (o.receiptType === 'prepaid' || o.receiptType === 'checkin') && o.bkId === bk.id).map(o => o.docCode).filter(Boolean);
             openKtdPaymentInvoiceModal({
                 docCode: getNextDocCode('KHD/', operationsList) + ' (XEM TRƯỚC)',
                 status: 'preview',
@@ -18112,23 +18712,15 @@
             return Math.round((base / stdDays) * days) + allow;
         }
 
-        function renderFinTab() {
+        function renderInboxViewOnly() {
             const user = getCurrentStaffProfile();
             const exec = isExecutive(user);
-            const isDir = isDirectorOnly(user);
-            const canAnal = canSeeWebAnalytics(user);
-
             const dz = document.getElementById('directorZone');
             if (dz) dz.style.display = exec ? 'block' : 'none';
             const dec = document.getElementById('directExpenseCard');
             if (dec) dec.style.display = exec ? 'block' : 'none';
             const udc = document.getElementById('urgentDispatchCard');
             if (udc) udc.style.display = exec ? 'block' : 'none';
-
-            const analCard = document.getElementById('analyticsSectionCard');
-            if (analCard) analCard.style.display = canAnal ? 'block' : 'none';
-            const clearBtn = document.getElementById('btnClearAnalyticsLogs');
-            if (clearBtn) clearBtn.style.display = isDir ? 'inline-block' : 'none';
 
             const pendingDels = operationsList.filter(o => o.kind === 'pending_delete' && o.status === 'pending');
             const pendApps = operationsList.filter(o => o.kind === 'approval' && !o.done);
@@ -18342,19 +18934,33 @@
             if (activeTab === 'inbox' && document.visibilityState === 'visible') {
                 markInternalChatsSeen(false);
             }
+        }
+        window.renderInboxViewOnly = renderInboxViewOnly;
+
+        function renderFinTab() {
+            renderInboxViewOnly();
+            const user = getCurrentStaffProfile();
+            const exec = isExecutive(user);
+            const isDir = isDirectorOnly(user);
+            const canAnal = canSeeWebAnalytics(user);
+
+            const analCard = document.getElementById('analyticsSectionCard');
+            if (analCard) analCard.style.display = canAnal ? 'block' : 'none';
+            const clearBtn = document.getElementById('btnClearAnalyticsLogs');
+            if (clearBtn) clearBtn.style.display = isDir ? 'inline-block' : 'none';
 
             const advs = operationsList.filter(o => o.kind === 'advance');
             const advContainerEl = document.getElementById('advContainer');
             if (advContainerEl) {
                 advContainerEl.innerHTML = advs.map(a => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
-                <div><p class="font-bold">${a.text} (${a.by})</p><p class="text-[10px] text-slate-500">${money(a.amt)} • ${a.settled ? '🟢 Đã quyết toán' : '⏳ Đang treo'}</p></div>
+                <div><p class="font-bold">${escHtml(a.text)} (${escHtml(a.by)})</p><p class="text-[10px] text-slate-500">${money(a.amt)} • ${a.settled ? '🟢 Đã quyết toán' : '⏳ Đang treo'}</p></div>
                 ${!a.settled && exec ? `<button type="button" onclick="settleAdvanceModal('${a.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Quyết toán</button>` : ''}
             </div>`).join('');
             }
 
             const otas = operationsList.filter(o => o.kind === 'ota');
             document.getElementById('otaContainer').innerHTML = otas.map(o => `<div class="p-2.5 rounded-xl border bg-slate-50 flex justify-between items-center">
-                <div><p class="font-bold">${o.source} (${o.room}) • Hoa hồng: ${money(o.fee)}</p></div>
+                <div><p class="font-bold">${escHtml(o.source)} (${escHtml(o.room)}) • Hoa hồng: ${money(o.fee)}</p></div>
                 ${!o.approved && exec ? `<button type="button" onclick="approveOtaItem('${o.id}')" class="bg-purple-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Duyệt chi</button>` : ''}
             </div>`).join('');
 
@@ -18412,7 +19018,7 @@
                         <td class="p-2 text-right font-extrabold text-emerald-700">${money(netSalary)}</td>
                         <td class="p-2 text-center space-x-1">
                             <button type="button" onclick="openStaffDetailModal('${s.id}')" class="bg-indigo-100 text-indigo-800 px-2 py-1 rounded-lg font-bold text-[10px]">📄 ${docCount} ảnh</button>
-                            ${s.email !== user?.email && (isDir || exec) ? `<button type="button" onclick="requestDeleteItem('staff','${s.id}','Nhân sự ${s.name}')" class="bg-rose-100 text-rose-700 px-2 py-1 rounded-lg font-bold text-[10px]">Xóa</button>` : ''}
+                            ${s.email !== user?.email && (isDir || exec) ? `<button type="button" onclick="requestDeleteItem('staff','${escJsAttr(s.id)}','Nhân sự ${escJsAttr(s.name)}')" class="bg-rose-100 text-rose-700 px-2 py-1 rounded-lg font-bold text-[10px]">Xóa</button>` : ''}
                         </td>
                     </tr>`;
                 }).join('');
@@ -18440,14 +19046,14 @@
                     <div class="flex flex-wrap justify-between items-start gap-2">
                         <div>
                             <p class="font-extrabold text-indigo-700">
-                                <button type="button" onclick="openStaffDetailModal('${s.id}')" class="hover:underline text-left cursor-pointer ${isResigned ? 'line-through text-slate-600' : ''}">${s.name}</button>
-                                <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full ml-1">${getStaffRoleLabel(s)}</span>
+                                <button type="button" onclick="openStaffDetailModal('${escJsAttr(s.id)}')" class="hover:underline text-left cursor-pointer ${isResigned ? 'line-through text-slate-600' : ''}">${escHtml(s.name)}</button>
+                                <span class="text-[10px] bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full ml-1">${escHtml(getStaffRoleLabel(s))}</span>
                                 ${isResigned ? `<span class="text-[10px] bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full ml-1 font-extrabold">🚪 Đã thôi việc${s.resignDate ? ' (' + fmtVNDate(s.resignDate) + ')' : ''}</span>` : (isPendingApproval ? `<span class="text-[10px] bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full ml-1 font-extrabold">⏳ Chờ Giám đốc duyệt</span>` : '')}
                             </p>
-                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${s.email}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
-                            <p class="text-[10px] text-slate-600">Chế độ công: <b class="text-indigo-800">${getStaffWorkModeLabel(s)}</b> (${s.days || 0}/${stdDays} ngày) • Nghỉ phép thỏa thuận: <b class="text-teal-700">${agreedLeave} ngày</b> • Nghỉ trong tháng: <b class="text-rose-700">${offDays} ngày</b></p>
-                            <p class="text-[10px] text-slate-600">CCCD: <b>${s.cccd || 'Chưa cập nhật'}</b>${s.cccdDate ? ` (Cấp ${fmtVNDate(s.cccdDate)})` : ''}${s.cccdPlace ? ` • ${s.cccdPlace}` : ''}</p>
-                            <p class="text-[10px] text-slate-600">Lương cơ bản: <b class="text-indigo-800">${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b> • Thiết bị: <b>${s.equip || 'Không'}</b></p>
+                            <p class="text-[10px] text-slate-600 mt-0.5">Tài khoản: <b>${escHtml(s.email)}</b> • Ngày nhận việc: <b>${fmtVNDate(s.join)}</b> • Số ngày làm việc: <b class="text-indigo-700">${tenureDays} ngày</b></p>
+                            <p class="text-[10px] text-slate-600">Chế độ công: <b class="text-indigo-800">${escHtml(getStaffWorkModeLabel(s))}</b> (${s.days || 0}/${stdDays} ngày) • Nghỉ phép thỏa thuận: <b class="text-teal-700">${agreedLeave} ngày</b> • Nghỉ trong tháng: <b class="text-rose-700">${offDays} ngày</b></p>
+                            <p class="text-[10px] text-slate-600">CCCD: <b>${escHtml(s.cccd || 'Chưa cập nhật')}</b>${s.cccdDate ? ` (Cấp ${fmtVNDate(s.cccdDate)})` : ''}${s.cccdPlace ? ` • ${escHtml(s.cccdPlace)}` : ''}</p>
+                            <p class="text-[10px] text-slate-600">Lương cơ bản: <b class="text-indigo-800">${money(s.base)}</b> • Phụ cấp: <b class="text-emerald-700">${money(allow)}</b> • Thiết bị: <b>${escHtml(s.equip || 'Không')}</b></p>
                         </div>
                         <button type="button" onclick="openStaffDetailModal('${s.id}')" class="bg-indigo-600 text-white px-2.5 py-1.5 rounded-xl font-bold text-[10px] shrink-0">
                             <i class="fa-solid fa-id-card mr-1"></i>Hồ sơ &amp; Giấy tờ (${docCount})
@@ -18459,7 +19065,7 @@
 
             document.getElementById('partnerListContainer').innerHTML = configState.partners.map((pt, idx) => `
                 <div class="p-2 rounded-xl border bg-slate-50 flex justify-between items-center">
-                    <div><span class="font-extrabold">${pt.name}</span> <span class="ml-2 text-[11px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">${pt.rate}%</span></div>
+                    <div><span class="font-extrabold">${escHtml(pt.name)}</span> <span class="ml-2 text-[11px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">${escHtml(pt.rate)}%</span></div>
                     <button type="button" onclick="editPartnerRate(${idx})" class="bg-indigo-600 text-white px-2.5 py-1 rounded-lg font-bold text-[10px]">Sửa %</button>
                 </div>
             `).join('');
@@ -18468,11 +19074,11 @@
                 <div class="p-2.5 rounded-xl border bg-slate-50 space-y-1.5">
                     <div class="flex justify-between items-center">
                         <span class="text-[10px] font-extrabold text-indigo-700 uppercase">Phòng #${idx + 1}</span>
-                        ${configState.rooms.length > 1 ? `<button type="button" onclick="requestDeleteItem('room','${rm.id}','Phòng ${rm.id}')" class="text-[10px] text-rose-600 font-bold underline">Xóa</button>` : ''}
+                        ${configState.rooms.length > 1 ? `<button type="button" onclick="requestDeleteItem('room','${escJsAttr(rm.id)}','Phòng ${escJsAttr(rm.id)}')" class="text-[10px] text-rose-600 font-bold underline">Xóa</button>` : ''}
                     </div>
                     <div class="grid grid-cols-12 gap-1.5">
-                        <input id="rmIdInp_${idx}" type="text" value="${rm.id}" class="col-span-3 border rounded-lg px-2 py-1.5 font-extrabold text-indigo-700 bg-white text-center">
-                        <input id="rmNameInp_${idx}" type="text" value="${rm.name}" class="col-span-5 border rounded-lg px-2 py-1.5 font-semibold bg-white">
+                        <input id="rmIdInp_${idx}" type="text" value="${escHtml(rm.id)}" class="col-span-3 border rounded-lg px-2 py-1.5 font-extrabold text-indigo-700 bg-white text-center">
+                        <input id="rmNameInp_${idx}" type="text" value="${escHtml(rm.name)}" class="col-span-5 border rounded-lg px-2 py-1.5 font-semibold bg-white">
                         <input id="rmPriceInp_${idx}" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(rm.price)}" class="col-span-4 border rounded-lg px-2 py-1.5 font-extrabold text-emerald-700 bg-white text-right">
                     </div>
                 </div>
@@ -18480,7 +19086,7 @@
                 <div class="p-2.5 rounded-xl border-2 border-purple-300 bg-purple-50/70 space-y-1.5">
                     <span class="text-[10px] font-extrabold text-purple-900 uppercase block">Gói Thuê Nguyên Căn:</span>
                     <div class="grid grid-cols-12 gap-1.5">
-                        <input id="fhNameInp" type="text" value="${configState.fullHomeName}" class="col-span-7 border rounded-lg px-2.5 py-1.5 font-extrabold text-purple-900 bg-white">
+                        <input id="fhNameInp" type="text" value="${escHtml(configState.fullHomeName)}" class="col-span-7 border rounded-lg px-2.5 py-1.5 font-extrabold text-purple-900 bg-white">
                         <input id="fhPriceInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(configState.fullHomePrice)}" class="col-span-5 border rounded-lg px-2.5 py-1.5 font-extrabold text-purple-800 bg-white text-right">
                     </div>
                 </div>
@@ -18489,7 +19095,7 @@
 
             const vouchers = operationsList.filter(o => o.kind === 'voucher');
             document.getElementById('voucherBox').innerHTML = vouchers.map(v => `<div class="p-2 rounded-lg border bg-slate-50 flex justify-between">
-                <span><b class="font-mono text-indigo-700">${v.code}</b> (-${money(v.disc)}) • ${fmtShortVN(v.start)} ➔ ${fmtShortVN(v.end)}</span>
+                <span><b class="font-mono text-indigo-700">${escHtml(v.code)}</b> (-${money(v.disc)}) • ${fmtShortVN(v.start)} ➔ ${fmtShortVN(v.end)}</span>
                 <b class="${v.used ? 'text-rose-600' : 'text-emerald-600'}">${v.used ? 'Đã dùng' : 'Chưa dùng'}</b>
             </div>`).join('');
 
@@ -20549,7 +21155,7 @@
                 renderFinTab();
             } else if (activeTab === 'inbox') {
                 renderWebPendingRequests();
-                renderFinTab();
+                renderInboxViewOnly();
             } else if (activeTab === 'account') {
                 renderAccountTab();
             } else if (activeTab === 'webcms') {
@@ -23304,6 +23910,9 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         }
+        function escJsAttr(str) {
+            return escHtml(String(str ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
+        }
 
         const VN_BANK_PRESETS = [
             { bankId: 'BIDV', bankBin: '970418', bankLabel: 'Ngân hàng BIDV' },
@@ -23556,7 +24165,7 @@
             if (!db) return '';
             window._inFlightKblKeys = window._inFlightKblKeys || new Map();
             window._activeKblKeys = window._activeKblKeys || new Set();
-            const _kblLockKey = `${meta.bkId || ''}|${meta.receiptType || 'payment'}|${Number(meta.amt || 0)}`;
+            const _kblLockKey = `${meta.bkId || ''}|${meta.receiptType || 'payment'}|${meta.status || ''}|${Number(meta.amt || 0)}`;
             if (window._activeKblKeys.has(_kblLockKey) || (Date.now() - (window._inFlightKblKeys.get(_kblLockKey) || 0) < 5000)) {
                 toast('⏳ Biên lai này đang được lưu, đã chặn bấm đúp tránh nhảy số!');
                 return '';
@@ -23565,11 +24174,20 @@
             showGlobalDocLock('Đang xuất biên lai KBL/...');
             try {
             const nowObj = new Date();
+            const nowText = nowObj.toLocaleString('vi-VN', { hour12: false });
             const receiptCode = meta.receiptCode || await allocateNextDocCode('KBL/');
-            await addDoc(pubCol('operations'), {
+            const _resolvedStatus = meta.status || (meta.paidConfirmed === true ? 'paid' : (meta.linkedKptCode ? 'paid' : (['deposit', 'prepaid', 'checkin'].includes(meta.receiptType) && Number(meta.amt || 0) > 0 ? 'draft' : 'paid')));
+            const _isPaidOfficial = (_resolvedStatus === 'paid') || (meta.paidConfirmed === true) || (meta.qrCleared === true);
+            const _creatorNm = meta.createdByName || meta.staffName || 'Nhân sự';
+            const _creatorEm = meta.createdByEmail || '';
+            const addedRef = await addDoc(pubCol('operations'), {
                 kind: 'receipt_kbl',
                 docCode: receiptCode,
                 receiptType: meta.receiptType || 'payment',
+                status: _isPaidOfficial ? 'paid' : 'draft',
+                paidConfirmed: _isPaidOfficial,
+                qrCleared: _isPaidOfficial,
+                proofImg: meta.proofImg || '',
                 bkId: meta.bkId || '',
                 bookingKid: meta.bookingKid || resolveBookingKidById(meta.bkId),
                 guestName: meta.guestName || '',
@@ -23578,7 +24196,7 @@
                 source: meta.source || 'Trực tiếp',
                 amt: Math.max(0, Number(meta.amt || 0)),
                 amtWords: readMoneyVND(meta.amt || 0),
-                qrContent: meta.qrContent || '',
+                qrContent: _isPaidOfficial ? '' : (meta.qrContent || ''),
                 linkedKptCode: meta.linkedKptCode || '',
                 linkedInvCode: meta.linkedInvCode || '',
                 hideOtaDeductions: !!meta.hideOtaDeductions,
@@ -23627,11 +24245,17 @@
                 roomBreakdown: Array.isArray(meta.roomBreakdown) ? meta.roomBreakdown : null,
                 note: meta.note || '',
                 date: TODAY_STR,
-                by: meta.staffName || 'Nhân sự',
+                by: _creatorNm,
+                createdByName: _creatorNm,
+                createdByEmail: _creatorEm,
+                confirmedByName: _isPaidOfficial ? (meta.confirmedByName || _creatorNm) : '',
+                confirmedByEmail: _isPaidOfficial ? (meta.confirmedByEmail || _creatorEm) : '',
+                confirmedAtText: _isPaidOfficial ? (meta.confirmedAtText || nowText) : '',
                 createdAt: nowObj.toISOString(),
-                createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                createdAtText: nowText,
                 createdAtMs: nowObj.getTime()
             });
+            window._lastSavedKblDocId = addedRef?.id || '';
             window._inFlightKblKeys.set(_kblLockKey, Date.now());
             return receiptCode;
             } finally {
@@ -23751,11 +24375,21 @@
             return cols;
         }
 
+        let _activeKblProofImg = '';
+        let _activeKblDraftCb = null;
+        let _activeKblOfficialCb = null;
+        let _activeKblDraftDocId = '';
+
         function openPaymentReceiptModal(data, onConfirmSave) {
             currentPaymentReceiptData = data || null;
-            currentPaymentReceiptConfirmCb = (typeof onConfirmSave === 'function')
+            const _isKblWorkflowObj = Boolean(onConfirmSave && typeof onConfirmSave === 'object' && (typeof onConfirmSave.onSaveDraft === 'function' || typeof onConfirmSave.onConfirmOfficial === 'function'));
+            _activeKblDraftCb = (_isKblWorkflowObj && typeof onConfirmSave.onSaveDraft === 'function') ? onConfirmSave.onSaveDraft : null;
+            _activeKblOfficialCb = (_isKblWorkflowObj && typeof onConfirmSave.onConfirmOfficial === 'function') ? onConfirmSave.onConfirmOfficial : null;
+            _activeKblDraftDocId = data?.kblDocId || '';
+            _activeKblProofImg = data?.proofImg || '';
+            currentPaymentReceiptConfirmCb = (!_isKblWorkflowObj && typeof onConfirmSave === 'function')
                 ? onConfirmSave
-                : (typeof data?.onConfirm === 'function' ? data.onConfirm : null);
+                : ((!_isKblWorkflowObj && typeof data?.onConfirm === 'function') ? data.onConfirm : null);
             if (!data) return;
             const brand = configState.brand || { name: "K'DASAR HOMESTAY", address: '', phone: '' };
             const isStockIn = (data.voucherMode === 'stock_in');
@@ -23763,6 +24397,9 @@
             const isDecision = (data.voucherMode === 'decision');
             const isProposal = (data.voucherMode === 'proposal');
             const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income' || isDecision || isProposal || isStockIn || isStockOut);
+            const isKblMoneyMode = !isVoucher && ['deposit', 'prepaid', 'checkin'].includes(data.voucherMode) && Number(data.paidNow || 0) > 0;
+            const isOfficialPaid = !isVoucher && ((data.paidConfirmed === true) || (data.qrCleared === true) || (data.status === 'paid') || (Boolean(data.linkedKptCode) && data.status !== 'draft'));
+            const isDraftKbl = !isVoucher && !isOfficialPaid && (isKblMoneyMode || data.status === 'draft' || Boolean(_activeKblDraftCb || _activeKblOfficialCb));
             const isIncome = (data.voucherMode === 'income');
             const isExpense = (data.voucherMode === 'expense');
             const isAdvance = (data.voucherMode === 'advance');
@@ -23773,9 +24410,13 @@
             const titleEl = document.getElementById('payReceiptHeaderTitle');
             const subEl = document.getElementById('payReceiptHeaderSub');
             if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-receipt mr-1.5 text-amber-300"></i>${escHtml(data.title || 'PHIẾU THU / BIÊN LAI')}`;
-            if (subEl) subEl.innerText = currentPaymentReceiptConfirmCb
-                ? `Số phiếu: ${data.receiptNo || '-'} • Kiểm tra trước khi xác nhận lưu hệ thống`
-                : `Số biên lai: ${data.receiptNo || '-'} • Lưu ảnh để gửi cho khách`;
+            if (subEl) subEl.innerText = isDraftKbl
+                ? `Số biên lai: ${data.receiptNo || '-'} • NHÁP CHỜ CK (Giữ mã QR)`
+                : (isOfficialPaid
+                    ? `Số biên lai: ${data.receiptNo || '-'} • CHÍNH THỨC (Đã thanh toán & hủy QR)`
+                    : (currentPaymentReceiptConfirmCb
+                        ? `Số phiếu: ${data.receiptNo || '-'} • Kiểm tra trước khi xác nhận lưu hệ thống`
+                        : `Số biên lai: ${data.receiptNo || '-'} • Lưu ảnh để gửi cho khách`));
 
             const noteHtml = data.note
                 ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-[11px]">
@@ -23974,38 +24615,65 @@
                 `;
             }
 
-            const confirmNotice = currentPaymentReceiptConfirmCb
-                ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-semibold flex items-start gap-2">
-                    <span class="shrink-0">⏳</span>
-                    <span>Vui lòng kiểm tra kỹ thông tin phiếu. Bấm <b>Tải ảnh về máy</b> nếu cần gửi khách, sau đó bấm <b>Xác nhận &amp; Hoàn tất</b> để lưu vào hệ thống.</span>
+            const _hasKblWorkflow = Boolean(_activeKblDraftCb || _activeKblOfficialCb);
+            const _isCashKbl = (data.accountCode === 'TM01');
+            const confirmNotice = _hasKblWorkflow
+                ? `<div class="p-2.5 rounded-xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-[11px] font-semibold flex items-start gap-2 no-print">
+                    <span class="shrink-0">📝</span>
+                    <span><b>Biên lai đang ở tình trạng NHÁP (chờ CK).</b> Hãy lưu ảnh / gửi mã QR cho khách trước. <b>Mã QR chỉ được hủy khi đã nhận tiền thật</b>, đính kèm ảnh biên lai CK${_isCashKbl ? ' (TM01 không bắt buộc ảnh)' : ''} và tích xác nhận xuất <b>Biên lai CHÍNH THỨC</b>.</span>
                    </div>`
-                : '';
+                : (currentPaymentReceiptConfirmCb
+                    ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[11px] font-semibold flex items-start gap-2">
+                        <span class="shrink-0">⏳</span>
+                        <span>Vui lòng kiểm tra kỹ thông tin phiếu. Bấm <b>Tải ảnh về máy</b> nếu cần gửi khách, sau đó bấm <b>Xác nhận &amp; Hoàn tất</b> để lưu vào hệ thống.</span>
+                       </div>`
+                    : '');
 
-            const actionBtnsHtml = currentPaymentReceiptConfirmCb
-                ? `<div class="space-y-2 pt-1">
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md">
-                            📸 Tải ảnh về máy
+            const actionBtnsHtml = _hasKblWorkflow
+                ? `<div id="kblWorkflowActionWrap" class="space-y-2 pt-1 no-print">
+                    <div class="grid grid-cols-3 gap-2">
+                        <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2 rounded-xl font-extrabold text-[11px] flex items-center justify-center gap-1 shadow-md">
+                            📸 Lưu ảnh
                         </button>
-                        <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
-                            Hủy / Sửa lại
+                        <button type="button" onclick="printPaymentReceipt()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2 rounded-xl font-extrabold text-[11px] flex items-center justify-center gap-1 shadow-md">
+                            🖨️ In phiếu
+                        </button>
+                        <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2 rounded-xl font-bold text-[11px]">
+                            ${_activeKblDraftCb ? 'Hủy / Sửa' : 'Đóng'}
                         </button>
                     </div>
-                    <button type="button" id="btnConfirmPaymentReceipt" onclick="confirmAndSavePaymentReceipt()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5">
-                        ✅ Xác nhận &amp; Hoàn tất lưu hệ thống
-                    </button>
+                    ${_activeKblDraftCb ? `<button type="button" id="btnSaveDraftPaymentReceipt" onclick="saveDraftPaymentReceipt()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 py-2.5 rounded-xl font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5">
+                        📝 Lưu Biên lai NHÁP (Giữ mã QR chờ CK)
+                    </button>` : ''}
+                    ${_activeKblOfficialCb ? `<button type="button" id="btnConfirmOfficialPaymentReceipt" onclick="confirmOfficialPaymentReceipt()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5">
+                        ✅ Đã nhận tiền &amp; Xuất Biên lai CHÍNH THỨC (Hủy mã QR)
+                    </button>` : ''}
                    </div>`
-                : `<div class="grid grid-cols-3 gap-2 pt-1">
-                    <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
-                        📸 Lưu ảnh
-                    </button>
-                    <button type="button" onclick="printPaymentReceipt()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
-                        🖨️ In phiếu
-                    </button>
-                    <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
-                        Đóng
-                    </button>
-                   </div>`;
+                : (currentPaymentReceiptConfirmCb
+                    ? `<div class="space-y-2 pt-1">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-md">
+                                📸 Tải ảnh về máy
+                            </button>
+                            <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
+                                Hủy / Sửa lại
+                            </button>
+                        </div>
+                        <button type="button" id="btnConfirmPaymentReceipt" onclick="confirmAndSavePaymentReceipt()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-extrabold text-xs shadow-lg flex items-center justify-center gap-1.5">
+                            ✅ Xác nhận &amp; Hoàn tất lưu hệ thống
+                        </button>
+                       </div>`
+                    : `<div class="grid grid-cols-3 gap-2 pt-1">
+                        <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
+                            📸 Lưu ảnh
+                        </button>
+                        <button type="button" onclick="printPaymentReceipt()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
+                            🖨️ In phiếu
+                        </button>
+                        <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
+                            Đóng
+                        </button>
+                       </div>`);
 
             const _brandObj = (typeof configState !== 'undefined' && configState?.brand) ? configState.brand : {};
             const _bName = _brandObj.name || "K'DASAR HOMESTAY";
@@ -24493,18 +25161,31 @@
                             data.title || 'PHIẾU THU',
                             isExpense ? 'text-rose-800' : (isAdvance ? 'text-indigo-800' : 'text-slate-900'),
                             [
+                                isOfficialPaid ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-400 text-emerald-900 font-extrabold text-[10px] mr-1">✅ BIÊN LAI CHÍNH THỨC — ĐÃ THANH TOÁN</span>` : '',
+                                isDraftKbl ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-100 border border-amber-400 text-amber-950 font-extrabold text-[10px] mr-1">📝 BIÊN LAI NHÁP — CHỜ CHUYỂN KHOẢN</span>` : '',
                                 (data.bookingKid || resolveBookingKidById(data.bkId)) ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 font-mono font-extrabold text-[10px] mr-1">Mã KID: ${escHtml(data.bookingKid || resolveBookingKidById(data.bkId))}</span>` : '',
                                 data.debtCode ? `<span class="inline-block px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-900 font-mono font-extrabold text-[10px]">Phiếu công nợ: ${escHtml(data.debtCode)}</span>` : ''
                             ].filter(Boolean).join(' ')
                         )}
                         ${detailsHtml}
                         ${!isVoucher ? (() => {
+                            if (isOfficialPaid) {
+                                return `
+                                <div class="pt-2.5 border-t border-dashed border-emerald-300 space-y-2">
+                                    <div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-center space-y-0.5">
+                                        <p class="text-[10.5px] font-black uppercase">✅ ĐÃ XÁC NHẬN THANH TOÁN — MÃ QR ĐÃ ĐƯỢC HỦY VĨNH VIỄN</p>
+                                        ${data.linkedKptCode ? `<p class="text-[10px] font-mono font-bold text-emerald-800">Phiếu thu liên kết: ${escHtml(data.linkedKptCode)}</p>` : ''}
+                                        ${data.confirmedByName ? `<p class="text-[9.5px] text-emerald-800">Xác nhận bởi: <b>${escHtml(data.confirmedByName)}</b>${data.confirmedAtText ? ` lúc ${escHtml(data.confirmedAtText)}` : ''}</p>` : ''}
+                                    </div>
+                                    ${data.proofImg ? `<div class="text-center no-print"><p class="text-[9.5px] font-bold text-slate-600 mb-1">📎 Ảnh biên lai giao dịch đã lưu:</p><img src="${escHtml(data.proofImg)}" alt="Biên lai CK" onclick="openProofImageLightbox(this.src, 'Biên lai ${escHtml(data.receiptNo || '')}', '')" class="max-h-36 mx-auto rounded-xl border border-slate-300 object-contain cursor-pointer"></div>` : ''}
+                                </div>`;
+                            }
                             const qrAmt = Number(data.paidNow || 0) > 0 ? Number(data.paidNow || 0) : Number(data.remain || 0);
                             if (qrAmt <= 0) return '';
                             const qr = buildKDasarVietQR(data.receiptNo, qrAmt, data.qrLabel || data.title || data.typeLabel || '');
                             return `
                             <div class="pt-2.5 border-t border-dashed border-slate-300 text-center space-y-1">
-                                <p class="text-[10px] font-extrabold text-emerald-900 uppercase">📱 Quét mã QR chuyển khoản thanh toán</p>
+                                <p class="text-[10px] font-extrabold text-emerald-900 uppercase">📱 Quét mã QR chuyển khoản thanh toán ${isDraftKbl ? '(Giữ tới khi xác nhận nhận tiền)' : ''}</p>
                                 <img src="${qr.url}" data-qr-emv="${escHtml(qr.emvPayload || '')}" alt="VietQR" class="w-44 h-44 mx-auto object-contain rounded-xl border border-slate-200 bg-white p-1">
                                 <div class="text-[10px] text-slate-600 leading-snug space-y-0.5">
                                     <p class="font-bold text-slate-800">${escHtml(qr.bankLabel)} • STK: <span class="font-mono">${escHtml(qr.accountNo)}</span></p>
@@ -24519,6 +25200,24 @@
                         </div>
                         ${!isVoucher ? `<p class="text-center text-[9.5px] italic text-slate-500 pt-0.5">Cảm ơn Quý khách đã lưu trú tại ${escHtml(configState?.brand?.name || "K'Dasar Homestay")}! Chúc Quý khách có một kỳ nghỉ tuyệt vời.</p>` : ''}
                     </div>
+                    ${(isDraftKbl && _activeKblOfficialCb) ? `
+                    <div id="kblProofConfirmPanel" class="p-3 rounded-2xl bg-sky-50 border-2 border-sky-300 space-y-2 no-print">
+                        <p class="text-[10.5px] font-black text-sky-950 uppercase">📎 Xác nhận giao dịch để xuất Biên lai CHÍNH THỨC</p>
+                        <div class="space-y-1">
+                            <label class="block text-[10px] font-extrabold text-slate-700">${_isCashKbl ? 'Ảnh biên nhận tiền mặt (tuỳ chọn cho TM01):' : 'Ảnh biên lai chuyển khoản (BẮT BUỘC trước khi hủy QR): *'}</label>
+                            <div class="flex items-center gap-2">
+                                <input id="kblProofFileInp" type="file" accept="image/*" onchange="onKblProofFileChange(this)" class="flex-1 min-w-0 text-[10px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-sky-600 file:text-white file:font-extrabold">
+                                <button type="button" onclick="clearKblProofImg()" class="px-2 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-700 text-[10px] font-bold shrink-0">Xóa ảnh</button>
+                            </div>
+                            <div id="kblProofPreviewWrap" class="${_activeKblProofImg ? '' : 'hidden'} pt-1">
+                                <img id="kblProofPreviewImg" src="${_activeKblProofImg || 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}" alt="Ảnh biên lai giao dịch" class="max-h-36 mx-auto rounded-xl border border-sky-300 object-contain bg-white p-0.5">
+                            </div>
+                        </div>
+                        <label class="flex items-start gap-2 text-[10.5px] font-bold text-rose-950 bg-white border border-rose-200 rounded-xl p-2 cursor-pointer">
+                            <input id="kblConfirmTransferredChk" type="checkbox" class="mt-0.5 w-4 h-4 accent-emerald-600 shrink-0">
+                            <span>Tôi xác nhận <b>đã thực sự nhận đủ tiền</b> từ khách${_isCashKbl ? ' (Tiền mặt)' : ' (Chuyển khoản)'} và đồng ý phát hành <b>Biên lai CHÍNH THỨC</b> (hủy vĩnh viễn mã QR).</span>
+                        </label>
+                    </div>` : ''}
                     ${actionBtnsHtml}
                 `;
             }
@@ -24608,8 +25307,163 @@
             }
         }
 
+        function onKblProofFileChange(inp) {
+            const f = inp?.files?.[0];
+            if (!f) return;
+            stampPhoto(f, (dataUrl) => {
+                _activeKblProofImg = dataUrl || '';
+                const prev = document.getElementById('kblProofPreviewImg');
+                const wrap = document.getElementById('kblProofPreviewWrap');
+                if (prev && _activeKblProofImg) {
+                    prev.src = _activeKblProofImg;
+                    wrap?.classList.remove('hidden');
+                }
+            });
+        }
+        function clearKblProofImg() {
+            _activeKblProofImg = '';
+            const inp = document.getElementById('kblProofFileInp');
+            if (inp) inp.value = '';
+            const prev = document.getElementById('kblProofPreviewImg');
+            const wrap = document.getElementById('kblProofPreviewWrap');
+            if (prev) prev.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+            wrap?.classList.add('hidden');
+        }
+        async function saveDraftPaymentReceipt() {
+            if (_isSavingPaymentReceipt) {
+                toast('⏳ Hệ thống đang lưu biên lai nháp, vui lòng chờ...');
+                return;
+            }
+            if (typeof _activeKblDraftCb !== 'function') return;
+            _isSavingPaymentReceipt = true;
+            showGlobalDocLock('Đang lưu biên lai NHÁP (giữ nguyên mã QR)...');
+            const draftBtn = document.getElementById('btnSaveDraftPaymentReceipt');
+            const offBtn = document.getElementById('btnConfirmOfficialPaymentReceipt');
+            if (draftBtn) { draftBtn.disabled = true; draftBtn.innerText = '⏳ Đang lưu biên lai nháp...'; }
+            if (offBtn) offBtn.disabled = true;
+            const cb = _activeKblDraftCb;
+            const snapshotData = currentPaymentReceiptData ? { ...currentPaymentReceiptData } : null;
+            try {
+                const res = await cb(_activeKblProofImg || '');
+                const realCode = (typeof res === 'string' && res.startsWith('KBL/')) ? res : (res === false ? '' : (snapshotData?.receiptNo || ''));
+                if (res === false || !realCode) {
+                    if (draftBtn) { draftBtn.disabled = false; draftBtn.innerText = '📝 Lưu Biên lai NHÁP (Giữ mã QR chờ CK)'; }
+                    if (offBtn) offBtn.disabled = false;
+                    return;
+                }
+                const savedDocId = window._lastSavedKblDocId || _activeKblDraftDocId || '';
+                if (savedDocId && snapshotData) {
+                    openPaymentReceiptModal({
+                        ...snapshotData,
+                        receiptNo: realCode,
+                        kblDocId: savedDocId,
+                        status: 'draft',
+                        paidConfirmed: false,
+                        qrCleared: false,
+                        proofImg: _activeKblProofImg || ''
+                    }, {
+                        onConfirmOfficial: async (proofImg) => await _finalizeDraftKblReceiptToOfficial(savedDocId, proofImg)
+                    });
+                } else {
+                    _activeKblDraftCb = null;
+                    if (draftBtn) draftBtn.classList.add('hidden');
+                    const sub = document.getElementById('payReceiptHeaderSub');
+                    if (sub) sub.textContent = `Số biên lai: ${realCode} • ĐÃ LƯU NHÁP (Giữ mã QR chờ CK)`;
+                }
+                if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+                if (typeof renderCalendarMatrix === 'function' && activeTab === 'calendar') renderCalendarMatrix();
+                if (typeof renderRoomsTab === 'function' && activeTab === 'rooms') renderRoomsTab();
+                scheduleInternalRender(0);
+                toast(`📝 Đã lưu Biên lai NHÁP ${realCode} — Mã QR vẫn được giữ nguyên chờ khách chuyển khoản!`);
+            } catch (err) {
+                console.error('saveDraftPaymentReceipt error:', err);
+                toast('❌ Lỗi lưu biên lai nháp: ' + (err?.message || err?.code || 'không rõ'));
+                if (draftBtn) { draftBtn.disabled = false; draftBtn.innerText = '📝 Lưu Biên lai NHÁP (Giữ mã QR chờ CK)'; }
+                if (offBtn) offBtn.disabled = false;
+            } finally {
+                _isSavingPaymentReceipt = false;
+                hideGlobalDocLock();
+            }
+        }
+        async function confirmOfficialPaymentReceipt() {
+            if (_isSavingPaymentReceipt) {
+                toast('⏳ Hệ thống đang xác nhận biên lai chính thức, vui lòng chờ...');
+                return;
+            }
+            if (typeof _activeKblOfficialCb !== 'function' || !currentPaymentReceiptData) return;
+            const isCash = (currentPaymentReceiptData.accountCode === 'TM01');
+            const proof = _activeKblProofImg || '';
+            if (!isCash && !proof) {
+                toast('⛔ Chưa có ảnh biên lai chuyển khoản! Vui lòng tải ảnh giao dịch trước khi xuất Biên lai CHÍNH THỨC (mã QR vẫn được giữ nguyên).');
+                return;
+            }
+            const chk = document.getElementById('kblConfirmTransferredChk');
+            if (!chk?.checked) {
+                toast('⛔ Vui lòng tích ô xác nhận đã thực sự nhận đủ tiền trước khi xuất Biên lai CHÍNH THỨC & hủy mã QR!');
+                return;
+            }
+            _isSavingPaymentReceipt = true;
+            showGlobalDocLock('Đang phát hành Biên lai CHÍNH THỨC & hủy mã QR...');
+            const offBtn = document.getElementById('btnConfirmOfficialPaymentReceipt');
+            const draftBtn = document.getElementById('btnSaveDraftPaymentReceipt');
+            if (offBtn) { offBtn.disabled = true; offBtn.innerText = '⏳ Đang phát hành chính thức...'; }
+            if (draftBtn) draftBtn.disabled = true;
+            const cb = _activeKblOfficialCb;
+            const snapshotData = { ...currentPaymentReceiptData };
+            window._lastConfirmedKptCode = '';
+            window._lastConfirmedKblCode = '';
+            try {
+                const res = await cb(proof);
+                if (res === false) {
+                    if (offBtn) { offBtn.disabled = false; offBtn.innerText = '✅ Đã nhận tiền & Xuất Biên lai CHÍNH THỨC (Hủy mã QR)'; }
+                    if (draftBtn) draftBtn.disabled = false;
+                    return;
+                }
+                const confUser = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
+                const confByName = confUser ? `${ROLE_LABELS[confUser.role] || ''} ${confUser.name}`.trim() : 'Nhân sự';
+                const confAtText = new Date().toLocaleString('vi-VN', { hour12: false });
+                const finalKblNo = window._lastConfirmedKblCode || (res && typeof res === 'object' ? res.kblCode : '') || snapshotData.receiptNo;
+                const finalKptNo = window._lastConfirmedKptCode || (res && typeof res === 'object' ? res.kptCode : '') || snapshotData.linkedKptCode || '';
+                openPaymentReceiptModal({
+                    ...snapshotData,
+                    receiptNo: finalKblNo,
+                    status: 'paid',
+                    paidConfirmed: true,
+                    qrCleared: true,
+                    qrLabel: '',
+                    proofImg: proof,
+                    linkedKptCode: finalKptNo,
+                    confirmedByName: confByName,
+                    confirmedAtText: confAtText
+                }, null);
+                if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
+                if (typeof renderCalendarMatrix === 'function' && activeTab === 'calendar') renderCalendarMatrix();
+                if (typeof renderRoomsTab === 'function' && activeTab === 'rooms') renderRoomsTab();
+                scheduleInternalRender(0);
+                toast(`✅ Đã xuất Biên lai CHÍNH THỨC ${finalKblNo}${finalKptNo ? ` • Phiếu thu ${finalKptNo}` : ''} & hủy mã QR!`);
+            } catch (err) {
+                console.error('confirmOfficialPaymentReceipt error:', err);
+                toast('❌ Lỗi xuất biên lai chính thức: ' + (err?.message || err?.code || 'không rõ'));
+                if (offBtn) { offBtn.disabled = false; offBtn.innerText = '✅ Đã nhận tiền & Xuất Biên lai CHÍNH THỨC (Hủy mã QR)'; }
+                if (draftBtn) draftBtn.disabled = false;
+            } finally {
+                _isSavingPaymentReceipt = false;
+                hideGlobalDocLock();
+            }
+        }
+        Object.assign(window, {
+            onKblProofFileChange,
+            clearKblProofImg,
+            saveDraftPaymentReceipt,
+            confirmOfficialPaymentReceipt
+        });
+
         function closePaymentReceiptModal() {
             currentPaymentReceiptConfirmCb = null;
+            _activeKblDraftCb = null;
+            _activeKblOfficialCb = null;
+            _activeKblDraftDocId = '';
+            _activeKblProofImg = '';
             if (window._checkoutTxLocked) window._checkoutTxLocked = false;
             document.getElementById('paymentReceiptModal')?.classList.add('hidden');
         }
@@ -26068,7 +26922,8 @@
             const extraOrderRows = Array.isArray(d.orders) ? d.orders.length : 0;
 
             const qrAmt = Number(d.paidNow || 0) > 0 ? Number(d.paidNow || 0) : Number(d.remain || 0);
-            const showQr = qrAmt > 0;
+            const isPaidQrCleared = (d.paidConfirmed === true) || (d.qrCleared === true) || (d.status === 'paid') || (Boolean(d.linkedKptCode) && d.status !== 'draft');
+            const showQr = qrAmt > 0 && !isPaidQrCleared;
             const qrInfo = showQr ? buildKDasarVietQR(d.receiptNo, qrAmt, d.qrLabel || d.title || d.typeLabel || '') : null;
             const hasLocalQr = showQr && (typeof window.qrcode === 'function');
             const qrImg = (showQr && !hasLocalQr) ? await loadSafeCanvasImage(qrInfo.url, 1800) : null;
@@ -27252,8 +28107,8 @@
                     content: `${r.guestName || '-'} • ${r.roomLabel || '-'}${r.linkedKptCode ? ` • PT: ${r.linkedKptCode}` : ''}`,
                     shortContent: `${r.guestName || '-'} (${r.roomLabel || '-'})`,
                     amountText: money(r.amt || 0),
-                    amountCls: 'text-emerald-700',
-                    statusText: r.status === 'draft' ? '⏳ Nháp chờ CK' : (r.linkedKptCode ? `Phiếu thu: ${r.linkedKptCode}` : ''),
+                    amountCls: r.status === 'draft' ? 'text-amber-700' : 'text-emerald-700',
+                    statusText: r.status === 'draft' ? '⏳ Nháp chờ CK' : ('✅ Chính thức' + (r.linkedKptCode ? ` • ${r.linkedKptCode}` : '')),
                     sortMs: Number(r.createdAtMs || 0) || (dateISO ? new Date(dateISO).getTime() : 0),
                     rawId: r.id
                 });
@@ -28372,11 +29227,25 @@
                         : ((_kblMode === 'checkin' || _kblMode === 'prepaid')
                             ? Math.max(0, roomCostVal - _discVal - _depVal - _prevPreVal - _amtVal)
                             : 0));
+                const _isKblOfficial = (r.paidConfirmed === true) || (r.qrCleared === true) || (r.status === 'paid') || (Boolean(r.linkedKptCode) && r.status !== 'draft');
+                const _kblStatus = _isKblOfficial ? 'paid' : (r.status || 'draft');
+                const _kblWorkflow = (!_isKblOfficial && _kblStatus === 'draft' && _amtVal > 0 && ['deposit', 'prepaid', 'checkin'].includes(r.receiptType))
+                    ? { onConfirmOfficial: async (proofImg) => await _finalizeDraftKblReceiptToOfficial(r.id, proofImg) }
+                    : null;
                 openPaymentReceiptModal({
                     voucherMode: _kblMode,
+                    kblDocId: r.id,
+                    bookingKid: r.bookingKid || linkedBk?.bookingKid || resolveBookingKidById(r.bkId),
+                    status: _kblStatus,
+                    paidConfirmed: _isKblOfficial,
+                    qrCleared: _isKblOfficial,
+                    proofImg: r.proofImg || '',
+                    linkedKptCode: r.linkedKptCode || '',
+                    confirmedByName: r.confirmedByName || '',
+                    confirmedAtText: r.confirmedAtText || '',
                     title: titleMap[r.receiptType] || 'BIÊN LAI THU TIỀN',
                     receiptNo: r.docCode || 'KBL/',
-                    qrLabel: r.qrContent || `Thanh toan ${r.docCode || ''}`,
+                    qrLabel: _isKblOfficial ? '' : (r.qrContent || `Thanh toan ${r.docCode || ''}`),
                     guestName: r.guestName || linkedInv?.guest || linkedBk?.guest || '-',
                     phone: r.phone || linkedInv?.phone || linkedBk?.phone || '',
                     roomLabel: r.roomLabel || linkedInv?.room || '-',
@@ -28405,9 +29274,9 @@
                     orders: ordersVal,
                     roomBreakdown: Array.isArray(r.roomBreakdown) ? r.roomBreakdown : (Array.isArray(linkedInv?.roomBreakdown) ? linkedInv.roomBreakdown : null),
                     note: r.note || '',
-                    staffName: r.by || 'Nhân sự',
+                    staffName: r.by || r.createdByName || 'Nhân sự',
                     createdAtText: r.createdAtText || fmtVNDate(r.date || TODAY_STR)
-                });
+                }, _kblWorkflow);
                 return;
             }
             if (tabKey === 'KYC') {
@@ -34131,16 +35000,21 @@
                 if (el) { el.min = tomorrow; el.value = tomorrow; }
             });
 
-            loadWebCacheFromLocal();
-            renderPublicWebsite();
+            const hasPublicView = Boolean(document.getElementById('publicWebsiteView'));
+            if (hasPublicView) {
+                loadWebCacheFromLocal();
+                renderPublicWebsite();
+            }
             initFirebaseAuthSession();
 
-            setTimeout(() => {
-                if (!cloudWebLoaded && !hasLocalWebCache) {
-                    cloudWebLoaded = true;
-                    renderPublicWebsite();
-                }
-            }, 2200);
+            if (hasPublicView) {
+                setTimeout(() => {
+                    if (!cloudWebLoaded && !hasLocalWebCache) {
+                        cloudWebLoaded = true;
+                        renderPublicWebsite();
+                    }
+                }, 2200);
+            }
 
             // Internal app does not log guest website visit analytics
         }
@@ -36187,7 +37061,7 @@
                 };
                 await addDoc(pubCol('work_plans'), payload);
                 closeWorkPlanCreateModal();
-                if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
+                if (!listenersAttached && typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
                 updateWorkPlansHubCounts();
                 renderWorkPlansList();
                 toast(`✅ Đã phát hành kế hoạch ${docCode} giao cho ${assignee.name}!`);
@@ -36419,7 +37293,7 @@
             try {
                 await updateDoc(pubDoc('work_plans', wp.id), patch);
                 closeWorkPlanExecModal();
-                if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
+                if (!listenersAttached && typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
                 renderWorkPlansList();
                 updateWorkPlansHubCounts();
                 toast(submitFinal ? `✅ Đã gửi báo cáo ${wp.docCode} chờ Giám đốc duyệt!` : `💾 Đã lưu nháp ${wp.docCode} — bạn có thể quay lại làm tiếp sau!`);
@@ -36708,7 +37582,7 @@
                 ...extraPatch
             });
             closeWorkPlanReviewModal();
-            if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
+            if (!listenersAttached && typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
             updateWorkPlansHubCounts();
             renderWorkPlansList();
             refreshTaskPointsBadge();
@@ -36734,7 +37608,7 @@
                 pointsAwarded: 0
             });
             closeWorkPlanReviewModal();
-            if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
+            if (!listenersAttached && typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
             renderWorkPlansList();
             updateWorkPlansHubCounts();
             toast(`↩️ Đã chuyển ${wp.docCode} về trạng thái Yêu cầu làm lại!`);
@@ -37003,7 +37877,7 @@
                 createdAtText: now.toLocaleString('vi-VN', { hour12: false }),
                 createdAtMs: now.getTime()
             });
-            if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
+            if (!listenersAttached && typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
             refreshAttendanceQuickCard();
             renderAttendanceMonthModal();
             toast(`✅ Đã chấm công VÀO CA lúc ${hhmm}!`);
@@ -37033,7 +37907,7 @@
                 checkOutAtMs: now.getTime(),
                 workDayValue: 1
             });
-            if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
+            if (!listenersAttached && typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections({ force: true });
             refreshAttendanceQuickCard();
             renderAttendanceMonthModal();
             toast(`👋 Đã chấm công TAN CA lúc ${hhmm}!`);
