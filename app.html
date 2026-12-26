@@ -1159,8 +1159,6 @@
                     <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
                     <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
                     <button type="button" onclick="openDocTemplatesModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-sm">📄 Bộ 16 biểu mẫu</button>
-                    <button type="button" id="btnRenumberKhd" onclick="openRenumberKhdTool()" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-[11px] shadow-sm">🔢 Đánh lại số KHD/</button>
-                    <button type="button" id="btnRenumberKpt" onclick="openRenumberKptTool()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] shadow-sm">🔢 Đánh lại số KPT/</button>
                 </div>
                 <div id="docArchiveTabsBar" class="hidden"></div>
                 <div id="docArchiveAuditBar" class="hidden"></div>
@@ -2706,9 +2704,6 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button type="button" id="btnGoLiveReset" onclick="resetSystemTestDataForGoLive()" class="bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-800 px-3 py-2 rounded-xl font-extrabold text-xs flex items-center gap-1.5 transition" title="Chỉ Giám đốc: Xóa toàn bộ đơn đặt phòng &amp; chứng từ test để bắt đầu vận hành chính thức">
-                            <i class="fa-solid fa-trash-can"></i><span>Xóa dữ liệu test</span>
-                        </button>
                         <button type="button" onclick="openDocCreateHubModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl font-extrabold text-xs shadow-sm flex items-center gap-1.5">
                             <i class="fa-solid fa-plus"></i><span>Tạo Chứng Từ</span>
                         </button>
@@ -2783,35 +2778,52 @@
                     </div>
                 </div>
 
-                <!-- Mục 1: Bảng Kê Thu & Chi Chi Tiết -->
-                <div class="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden">
-                    <button type="button" onclick="toggleAccordion('acc-dash-ledger')" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 transition">
-                        <div class="flex items-center space-x-2.5">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">1</span>
-                            <div>
-                                <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Bảng Kê Thu &amp; Chi Chi Tiết (Kèm Lũy Kế)</h4>
-                                <p class="text-[10px] text-indigo-700">Nhận cọc = Thu • Trả cọc hủy = Chi • Mua hàng hóa = Chi</p>
+                <!-- Mục 1: Bảng Kê Chi Tiết Thu - Chi (Mở Popup) -->
+                <div id="cashLedgerHubCard" class="bg-white rounded-2xl border-2 border-indigo-200 shadow-sm overflow-hidden">
+                    <button type="button" onclick="openCashLedgerPopupModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-indigo-50/40 hover:bg-indigo-50 transition cursor-pointer">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-indigo-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-table-list"></i></span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-indigo-950 uppercase">Bảng Kê Chi Tiết Thu - Chi</h4>
+                                    <span id="ledgerCardCountBadge" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-indigo-100 text-indigo-800 shrink-0">0 giao dịch</span>
+                                </div>
+                                <p id="ledgerCardSub" class="text-[10px] text-indigo-700 truncate">Cột Thu (xanh) • Cột Chi (đỏ) • Cột Lũy kế • Nhấp để mở &amp; xuất Excel</p>
                             </div>
                         </div>
-                        <i id="icon-acc-dash-ledger" class="fa-solid fa-chevron-down text-indigo-500 text-xs transition-transform duration-200 rotate-180"></i>
+                        <i class="fa-solid fa-chevron-right text-indigo-600 text-xs shrink-0"></i>
                     </button>
+                </div>
 
-                    <div id="acc-dash-ledger" class="px-3.5 pb-3.5 pt-3 border-t border-indigo-100 space-y-2.5 text-xs">
-                        <div class="flex flex-wrap items-center justify-between gap-1.5">
-                            <div class="flex gap-1">
-                                <button type="button" onclick="setLedgerTypeFilter('ALL')" id="fltLed_ALL" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
-                                <button type="button" onclick="setLedgerTypeFilter('IN')" id="fltLed_IN" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">🟢 Khoản Thu (+)</button>
-                                <button type="button" onclick="setLedgerTypeFilter('OUT')" id="fltLed_OUT" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-rose-50 text-rose-800 border border-rose-200">🔴 Khoản Chi (-)</button>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <span id="ledgerCountBadge" class="text-[10px] font-bold text-slate-500">0 giao dịch</span>
-                                <button type="button" onclick="exportCashLedgerCumulativeExcel()" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm flex items-center gap-1 transition" title="Xuất Excel Bảng kê Thu &amp; Chi chi tiết kèm lũy kế">
-                                    <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
-                                </button>
+                <!-- Báo Cáo Đối Soát Kết Quả Kinh Doanh (P&L) -->
+                <div id="pnlReconcileHubCard" class="bg-white rounded-2xl border-2 border-emerald-400 shadow-sm overflow-hidden">
+                    <button type="button" onclick="openPnlReconcileModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/50 hover:bg-emerald-50 transition cursor-pointer">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-[#0f4c3a] text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-scale-balanced"></i></span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Báo Cáo Đối Soát Kết Quả Kinh Doanh (P&amp;L)</h4>
+                                    <span id="pnlReconcileCardBadge" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0">Đối soát</span>
+                                </div>
+                                <p id="pnlReconcileCardSub" class="text-[10px] text-emerald-800 truncate">Phần A &amp; B chuẩn • Tự động kiểm tra sai lệch &amp; cảnh báo tài chính</p>
                             </div>
                         </div>
-                        <div id="cashLedgerList" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
-                    </div>
+                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
+                <!-- Sổ Quỹ Tiền Mặt & Ngân Hàng (TM01 / TM02 / TM03) -->
+                <div id="cashBankBookHubCard" class="bg-white rounded-2xl border-2 border-teal-400 shadow-sm overflow-hidden">
+                    <button type="button" onclick="openCashBankBookModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-teal-50/50 hover:bg-teal-50 transition cursor-pointer">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-7 h-7 rounded-xl bg-teal-800 text-amber-300 font-extrabold text-xs flex items-center justify-center shrink-0"><i class="fa-solid fa-vault"></i></span>
+                            <div class="min-w-0">
+                                <h4 class="font-extrabold text-xs sm:text-sm text-teal-950 uppercase">Sổ Quỹ Tiền Mặt &amp; Ngân Hàng (TM01 / TM02 / TM03)</h4>
+                                <p id="cashBankBookCardSub" class="text-[10px] text-teal-800 truncate">Tổng hợp 3 quỹ • Tiền khả dụng vs. Tiền cọc giữ hộ (DC01-02) • Lũy kế chi tiết</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-teal-700 text-xs shrink-0"></i>
+                    </button>
                 </div>
 
                 <!-- Hoa Hồng OTA, Khách Nợ & Phải Trả NCC (PP01) -->
@@ -15158,40 +15170,79 @@
                 return matchMonth && matchType;
             }).reverse();
 
-            document.getElementById('ledgerCountBadge').innerText = `${filteredRows.length} giao dịch`;
+            const cntBadgeEl = document.getElementById('ledgerCountBadge');
+            if (cntBadgeEl) cntBadgeEl.innerText = `${filteredRows.length} giao dịch`;
+            const cardCntEl = document.getElementById('ledgerCardCountBadge');
+            if (cardCntEl) cardCntEl.innerText = `${filteredRows.length} giao dịch`;
+            const popSubEl = document.getElementById('cashLedgerPopupSub');
+            if (popSubEl) {
+                popSubEl.innerText = `${ledgerShowAllMonths ? 'Toàn bộ lịch sử' : fmtYMText(ledgerFilterYM)} • ${filteredRows.length} giao dịch • Cột Thu (xanh) • Cột Chi (đỏ) • Cột Lũy kế`;
+            }
+            const popSumEl = document.getElementById('cashLedgerPopupSummary');
+            if (popSumEl) {
+                const fltInSum = filteredRows.filter(x => x.type === 'IN').reduce((s, x) => s + parseVndNumber(x.amt || 0), 0);
+                const fltOutSum = filteredRows.filter(x => x.type === 'OUT').reduce((s, x) => s + parseVndNumber(x.amt || 0), 0);
+                popSumEl.innerHTML = canSee ? `
+                    <div class="p-2 rounded-xl bg-white border border-slate-200"><span class="text-[9px] font-bold text-slate-500 uppercase block">Tồn đầu kỳ</span><b class="font-mono text-slate-900">${money(openingBal)}</b></div>
+                    <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-[9px] font-bold text-emerald-700 uppercase block">Tổng Thu (+)</span><b class="font-mono text-emerald-700">+${money(fltInSum)}</b></div>
+                    <div class="p-2 rounded-xl bg-rose-50 border border-rose-200"><span class="text-[9px] font-bold text-rose-700 uppercase block">Tổng Chi (−)</span><b class="font-mono text-rose-700">−${money(fltOutSum)}</b></div>
+                    <div class="p-2 rounded-xl bg-indigo-50 border border-indigo-300"><span class="text-[9px] font-bold text-indigo-800 uppercase block">Tồn quỹ lũy kế</span><b class="font-mono text-indigo-950">${money(cumClosingBal)}</b></div>
+                ` : `<div class="col-span-4 p-2 rounded-xl bg-slate-100 text-center text-slate-500 font-bold">Số liệu đang ẩn</div>`;
+            }
             const listBox = document.getElementById('cashLedgerList');
-            if (!canSee) {
-                listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-500">Số liệu đang ẩn hoặc chỉ dành cho Ban Lãnh Đạo.</div>`;
-            } else if (!filteredRows.length) {
-                listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-400 italic">Chưa có giao dịch Thu / Chi nào trong kỳ này.</div>`;
-            } else {
-                listBox.innerHTML = filteredRows.map(tx => {
-                    const isIn = tx.type === 'IN';
-                    const isXfer = isInternalTransferLedger(tx);
-                    return `<div onclick="openLedgerItemDetailModal('${tx.id}')" class="p-2.5 rounded-xl border cursor-pointer hover:shadow-sm transition ${isXfer ? 'bg-sky-50/40 border-sky-200 hover:border-sky-400' : (isIn ? 'bg-emerald-50/40 border-emerald-200 hover:border-emerald-400' : 'bg-rose-50/40 border-rose-200 hover:border-rose-400')} space-y-1">
-                        <div class="flex justify-between items-start gap-2">
-                            <div>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${isXfer ? 'bg-sky-600 text-white' : (isIn ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')}">${isXfer ? '🔄 TM07' : (isIn ? '🟢 THU' : '🔴 CHI')}</span>
-                                    ${tx.docCode ? `<span class="text-[9px] font-mono font-extrabold bg-slate-800 text-white px-1.5 py-0.5 rounded">${escHtml(tx.docCode)}</span>` : ''}<span class="text-[10px] font-extrabold text-slate-800">${escHtml(tx.cat || '')}</span>
-                                    <span class="text-[10px] text-slate-400">• ${fmtVNDate(tx.date)}</span>
+            if (listBox) {
+                if (!canSee) {
+                    listBox.innerHTML = `<div class="p-4 text-center bg-slate-50 rounded-xl border text-slate-500">Số liệu đang ẩn hoặc chỉ dành cho Ban Lãnh Đạo.</div>`;
+                } else if (!filteredRows.length) {
+                    listBox.innerHTML = `<div class="p-6 text-center bg-slate-50 rounded-xl border text-slate-400 italic">Chưa có giao dịch Thu / Chi nào trong kỳ này.</div>`;
+                } else {
+                    const rowsHtml = filteredRows.map(tx => {
+                        const isIn = tx.type === 'IN';
+                        const isXfer = isInternalTransferLedger(tx);
+                        const accCode = String(tx.accountCode || (String(tx.desc || '').toLowerCase().includes('tiền mặt') ? 'TM01' : 'TM02')).toUpperCase();
+                        const rowBg = isXfer ? 'bg-sky-50/30 hover:bg-sky-50' : (isIn ? 'bg-white hover:bg-emerald-50/60' : 'bg-white hover:bg-rose-50/60');
+                        const safeId = escHtml(String(tx.id || '').replace(/'/g, '&#39;'));
+                        return `<tr onclick="openLedgerItemDetailModal('${safeId}')" class="border-b border-slate-200 cursor-pointer transition ${rowBg}">
+                            <td class="px-2 py-2 align-top whitespace-nowrap border-r border-slate-100">
+                                <span class="block font-bold text-slate-800 text-[10.5px]">${fmtVNDate(tx.date)}</span>
+                                <div class="flex items-center gap-1 mt-0.5 flex-wrap">
+                                    ${tx.docCode ? `<span class="text-[9px] font-mono font-extrabold bg-slate-800 text-white px-1.5 py-0.5 rounded">${escHtml(tx.docCode)}</span>` : ''}
+                                    ${isXfer ? `<span class="text-[9px] font-extrabold bg-sky-600 text-white px-1.5 py-0.5 rounded">🔄 TM07</span>` : ''}
                                 </div>
-                                <p class="text-[11px] font-semibold text-slate-700 mt-0.5">${escHtml(tx.desc || '')}</p>
-                                <p class="text-[10px] text-slate-500 mt-0.5">👤 ${escHtml(tx.by || 'Hệ thống')} • 🕒 ${escHtml(fmtLedgerDateTime(tx))}</p>
-                            </div>
-                            <div class="text-right shrink-0">
-                                <span class="font-extrabold text-xs ${isXfer ? 'text-sky-700' : (isIn ? 'text-emerald-700' : 'text-rose-700')} block">${isIn ? '+' : '-'}${money(tx.amt)}</span>
-                                <span class="text-[9px] font-extrabold text-indigo-800 bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-200 inline-block mt-0.5">
-                                    Lũy kế: ${money(tx.runningBalance)}
-                                </span>
-                            </div>
-                        </div>
-                    </div>`;
-                }).join('');
+                            </td>
+                            <td class="px-2.5 py-2 align-top border-r border-slate-100 min-w-[200px]">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="text-[9px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 px-1.5 py-0.5 rounded">${escHtml(accCode)}</span>
+                                    <span class="text-[10px] font-extrabold text-slate-800">${escHtml(tx.cat || '')}</span>
+                                </div>
+                                <p class="text-[11px] font-semibold text-slate-700 mt-0.5 leading-snug">${escHtml(tx.desc || '')}</p>
+                                <p class="text-[9.5px] text-slate-400 mt-0.5">👤 ${escHtml(tx.by || 'Hệ thống')} • 🕒 ${escHtml(fmtLedgerDateTime(tx))}</p>
+                            </td>
+                            <td class="px-2.5 py-2 align-middle text-right font-mono text-[11.5px] whitespace-nowrap border-r border-slate-100 ${isIn ? 'text-emerald-700 font-extrabold' : 'text-slate-300'}">${isIn ? '+' + money(tx.amt) : '—'}</td>
+                            <td class="px-2.5 py-2 align-middle text-right font-mono text-[11.5px] whitespace-nowrap border-r border-slate-100 ${!isIn ? 'text-rose-700 font-extrabold' : 'text-slate-300'}">${!isIn ? '−' + money(tx.amt) : '—'}</td>
+                            <td class="px-2.5 py-2 align-middle text-right font-mono text-[11.5px] font-black text-indigo-950 whitespace-nowrap">${money(tx.runningBalance)}</td>
+                        </tr>`;
+                    }).join('');
+                    listBox.innerHTML = `
+                        <table class="w-full text-left border-collapse rounded-2xl overflow-hidden border border-slate-200 text-xs">
+                            <thead>
+                                <tr class="bg-slate-900 text-white text-[10px] uppercase">
+                                    <th class="px-2 py-2.5 font-extrabold whitespace-nowrap border-r border-white/10">Ngày / Số phiếu</th>
+                                    <th class="px-2.5 py-2.5 font-extrabold border-r border-white/10">Nội dung &amp; Quỹ</th>
+                                    <th class="px-2.5 py-2.5 text-right font-extrabold whitespace-nowrap text-emerald-300 border-r border-white/10">Thu (+)</th>
+                                    <th class="px-2.5 py-2.5 text-right font-extrabold whitespace-nowrap text-rose-300 border-r border-white/10">Chi (−)</th>
+                                    <th class="px-2.5 py-2.5 text-right font-extrabold whitespace-nowrap text-amber-300">Lũy kế</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                        </table>`;
+                }
             }
 
             renderDailyReportsList();
             if (typeof updateDailyQuickFinEntryCard === 'function') updateDailyQuickFinEntryCard();
+            if (typeof updatePnlReconcileEntryCard === 'function') updatePnlReconcileEntryCard();
+            if (typeof updateCashBankBookEntryCard === 'function') updateCashBankBookEntryCard();
         }
 
         function renderExpenseCategoryOptions(selectedVal) {
@@ -16076,49 +16127,23 @@
             };
 
             const reminderHtml = d.reminders.totalCount > 0 ? `
-                <div class="pt-3 border-t-2 border-dashed border-amber-400 space-y-2.5">
+                <div class="pt-3 border-t-2 border-dashed border-amber-400 space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <h4 class="font-black text-xs text-amber-950 uppercase tracking-wide flex items-center gap-1.5">
                             <span>⚠️ Nhắc nhở cần xử lý</span>
                             <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black">${d.reminders.totalCount} mục</span>
                         </h4>
+                        <span class="text-[9.5px] font-semibold text-amber-800 no-print">Nhấp từng dòng để xem &amp; xử lý</span>
                     </div>
-                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 space-y-1 text-[11px] text-amber-950">
-                        <p class="font-extrabold text-[10px] uppercase text-amber-900">Tóm tắt đầu mục tồn đọng:</p>
-                        ${d.reminders.activeGroups.map(g => `<p class="font-semibold">• ${g.icon} <b>${escHtml(g.label)}:</b> ${g.items.length} mục</p>`).join('')}
-                    </div>
-                    <div class="space-y-2">
-                        ${d.reminders.activeGroups.map(g => `
-                            <div class="rounded-xl border ${g.cls} overflow-hidden">
-                                <div class="px-2.5 py-1.5 flex items-center justify-between border-b border-black/5">
-                                    <span class="font-extrabold text-[11px] text-slate-900">${g.icon} ${escHtml(g.label)}</span>
-                                    <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black ${g.badgeCls}">${g.items.length}</span>
-                                </div>
-                                <div class="divide-y divide-black/5 bg-white/80">
-                                    ${g.items.map(it => {
-                                        const safeType = escHtml(it.action?.type || '');
-                                        const safeId = escHtml(String(it.action?.id || '').replace(/'/g, '&#39;'));
-                                        const carryBadge = it.isCarryover
-                                            ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[9px] shrink-0">Tồn từ ${_dqfShortDate(it.date)}</span>`
-                                            : (it.date ? `<span class="text-[9px] text-slate-400 font-semibold shrink-0">${_dqfShortDate(it.date)}</span>` : '');
-                                        return `<button type="button" onclick="handleDailyQuickFinReminderClick('${safeType}', '${safeId}')" class="w-full text-left px-2.5 py-2 hover:bg-indigo-50/70 transition flex items-start justify-between gap-2 cursor-pointer">
-                                            <div class="min-w-0 space-y-0.5">
-                                                <div class="flex items-center gap-1.5 flex-wrap">
-                                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono font-bold text-[9px]">${escHtml(it.code || '-')}</span>
-                                                    <span class="font-bold text-[11px] text-slate-900 truncate">${escHtml(it.title || '')}</span>
-                                                    ${carryBadge}
-                                                </div>
-                                                <p class="text-[10px] text-slate-600 leading-snug">${escHtml(it.reason || '')}</p>
-                                            </div>
-                                            <div class="text-right shrink-0">
-                                                ${it.amt > 0 ? `<b class="block font-mono text-[11px] text-slate-900">${money(it.amt)}</b>` : ''}
-                                                <span class="text-[9.5px] font-extrabold text-indigo-700 no-print">Xử lý &raquo;</span>
-                                            </div>
-                                        </button>`;
-                                    }).join('')}
-                                </div>
-                            </div>
-                        `).join('')}
+                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-2 space-y-1.5 text-[11px] text-amber-950">
+                        <p class="font-extrabold text-[10px] uppercase text-amber-900 px-1">Tóm tắt đầu mục tồn đọng:</p>
+                        ${d.reminders.activeGroups.map(g => {
+                            const carryCnt = g.items.filter(it => it.isCarryover).length;
+                            return `<button type="button" onclick="openDailyQuickFinReminderDrill('${escHtml(g.key)}')" class="w-full text-left px-2.5 py-2 rounded-lg bg-white hover:bg-amber-100/80 border border-amber-200 transition flex items-center justify-between gap-2 cursor-pointer">
+                                <span class="font-semibold text-slate-900">• ${g.icon} <b>${escHtml(g.label)}:</b> ${g.items.length} mục${carryCnt > 0 ? ` <span class="text-[9.5px] font-bold text-amber-800">(tồn ${carryCnt})</span>` : ''}</span>
+                                <span class="text-[10px] font-extrabold text-indigo-700 shrink-0 no-print">Xem chi tiết &raquo;</span>
+                            </button>`;
+                        }).join('')}
                     </div>
                 </div>
             ` : '';
@@ -16269,6 +16294,63 @@
         function closeDailyQuickFinDrillModal() {
             document.getElementById('dailyQuickFinDrillModal')?.classList.add('hidden');
         }
+
+        function openDailyQuickFinReminderDrill(groupKey) {
+            const inp = document.getElementById('dqfDateInp');
+            const dateISO = (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp.value))
+                ? inp.value
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            const d = buildDailyQuickFinReportData(dateISO);
+            const grp = (d.reminders.activeGroups || []).find(g => g.key === groupKey);
+            const titleEl = document.getElementById('dqfDrillTitle');
+            const subEl = document.getElementById('dqfDrillSub');
+            const fltBar = document.getElementById('dqfDrillFilterBar');
+            const sumEl = document.getElementById('dqfDrillSummary');
+            const bodyEl = document.getElementById('dqfDrillBody');
+            if (!bodyEl) return;
+
+            if (!grp || !grp.items.length) {
+                toast('✅ Mục nhắc nhở này đã được xử lý xong!');
+                renderDailyQuickFinReportModal();
+                return;
+            }
+            const carryCnt = grp.items.filter(it => it.isCarryover).length;
+            const totAmt = grp.items.reduce((s, it) => s + Number(it.amt || 0), 0);
+            if (titleEl) titleEl.innerText = `${grp.icon} ${grp.label}`;
+            if (subEl) subEl.innerText = `Tính đến ngày ${d.dateVN} • Bấm từng dòng để mở màn hình xử lý`;
+            if (fltBar) { fltBar.classList.add('hidden'); fltBar.innerHTML = ''; }
+            if (sumEl) {
+                sumEl.className = 'p-2.5 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs shrink-0';
+                sumEl.innerHTML = `
+                    <div class="p-2 rounded-xl bg-white border"><span class="text-[9px] font-bold text-slate-500 uppercase block">Số mục tồn đọng</span><b class="text-slate-900">${grp.items.length} mục</b></div>
+                    <div class="p-2 rounded-xl bg-amber-50 border border-amber-200"><span class="text-[9px] font-bold text-amber-800 uppercase block">Tồn từ ngày trước</span><b class="text-amber-900">${carryCnt} mục</b></div>
+                    ${totAmt > 0 ? `<div class="p-2 rounded-xl bg-rose-50 border border-rose-200 col-span-2 sm:col-span-1"><span class="text-[9px] font-bold text-rose-700 uppercase block">Tổng giá trị</span><b class="font-mono text-rose-800">${money(totAmt)}</b></div>` : ''}
+                `;
+            }
+            bodyEl.innerHTML = grp.items.map(it => {
+                const safeType = escHtml(it.action?.type || '');
+                const safeId = escHtml(String(it.action?.id || '').replace(/'/g, '&#39;'));
+                const carryBadge = it.isCarryover
+                    ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[9px] shrink-0">Tồn từ ${_dqfShortDate(it.date)}</span>`
+                    : (it.date ? `<span class="text-[9px] text-slate-400 font-semibold shrink-0">${_dqfShortDate(it.date)}</span>` : '');
+                return `<button type="button" onclick="handleDailyQuickFinReminderClick('${safeType}', '${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-white border ${grp.cls} hover:shadow-sm transition flex items-start justify-between gap-2 cursor-pointer">
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono font-bold text-[9px]">${escHtml(it.code || '-')}</span>
+                            <span class="font-bold text-[11px] text-slate-900">${escHtml(it.title || '')}</span>
+                            ${carryBadge}
+                        </div>
+                        <p class="text-[10px] text-slate-600 leading-snug">${escHtml(it.reason || '')}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        ${it.amt > 0 ? `<b class="block font-mono text-[11px] text-slate-900">${money(it.amt)}</b>` : ''}
+                        <span class="text-[9.5px] font-extrabold text-indigo-700">Xử lý &raquo;</span>
+                    </div>
+                </button>`;
+            }).join('');
+            document.getElementById('dailyQuickFinDrillModal')?.classList.remove('hidden');
+        }
+        window.openDailyQuickFinReminderDrill = openDailyQuickFinReminderDrill;
 
         function handleDailyQuickFinReminderClick(type, id) {
             if (type === 'kbl' && id && typeof openArchiveDocument === 'function') {
@@ -16448,6 +16530,1159 @@
         window.handleDailyQuickFinReminderClick = handleDailyQuickFinReminderClick;
         window.exportDailyQuickFinReportPng = exportDailyQuickFinReportPng;
         window.exportDailyQuickFinReportExcel = exportDailyQuickFinReportExcel;
+
+        // ================= POPUP BẢNG KÊ CHI TIẾT THU - CHI =================
+        function openCashLedgerPopupModal() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) {
+                toast('🔒 Chỉ Ban Lãnh Đạo / người có quyền Tài chính mới xem được Bảng kê Thu - Chi!');
+                return;
+            }
+            if (typeof renderDashTab === 'function') renderDashTab();
+            document.getElementById('cashLedgerPopupModal')?.classList.remove('hidden');
+        }
+        function closeCashLedgerPopupModal() {
+            document.getElementById('cashLedgerPopupModal')?.classList.add('hidden');
+        }
+        window.openCashLedgerPopupModal = openCashLedgerPopupModal;
+        window.closeCashLedgerPopupModal = closeCashLedgerPopupModal;
+
+        // ================= BÁO CÁO ĐỐI SOÁT KẾT QUẢ KINH DOANH (P&L) =================
+        let _pnlRecShowAll = false;
+        let _pnlRecMonth = '';
+
+        function _pnlRecGetFilter() {
+            const ym = _pnlRecMonth || (typeof ledgerFilterYM !== 'undefined' && ledgerFilterYM ? ledgerFilterYM : CURRENT_YM);
+            return { mode: _pnlRecShowAll ? 'ALL' : 'MONTH', ym };
+        }
+
+        function _shiftYmStr(ymStr, delta) {
+            const base = /^\d{4}-\d{2}$/.test(String(ymStr || '')) ? ymStr : CURRENT_YM;
+            const [y, m] = base.split('-').map(Number);
+            const dt = new Date(y, m - 1 + delta, 1);
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        function buildPnlReconcileReportData(filterMode = 'MONTH', selectedYmRaw = CURRENT_YM) {
+            const selectedYm = selectedYmRaw || CURRENT_YM;
+            const ds = buildFinancialReportDataset(filterMode, selectedYm);
+            const startISO = ds.startISO || '';
+            const endISO = ds.endISO || '';
+
+            const inPeriod = (iso) => {
+                if (filterMode === 'ALL') return true;
+                const d = String(iso || '').slice(0, 10);
+                if (!d) return false;
+                if (startISO && d < startISO) return false;
+                if (endISO && d > endISO) return false;
+                return true;
+            };
+            const isOtaName = (srcName, flag) => {
+                if (flag) return true;
+                if (typeof isOtaSource === 'function' && isOtaSource(srcName)) return true;
+                const s = String(srcName || '').toLowerCase();
+                return ['agoda', 'booking', 'airbnb', 'traveloka', 'expedia', 'trip.com', 'ctrip', 'klook', 'mytour', 'luxstay', 'ota'].some(k => s.includes(k));
+            };
+
+            // Tính nhanh số liệu GỐC (trước khi loại trùng hóa đơn & trước khi fallback OTA từ KCN/booking) để đối soát minh bạch
+            const rawTotals = { DT01: 0, DT02: 0, DT03: 0, DT04: 0, DT06: 0, GT01: 0, CP31: 0, CP32: 0, CP33: 0, CP49: 0 };
+            const seenKidRaw = new Map();
+            const dupInvoiceKids = new Set();
+            const misclassifiedOtaKids = new Set();
+
+            const rawKtd = (Array.isArray(operationsList) ? operationsList : []).filter(o => o && o.kind === 'invoice_ktd' && o.status !== 'draft');
+            const rawOldInv = (Array.isArray(invoicesList) ? invoicesList : []).filter(i => i && i.status !== 'draft');
+
+            const processRawInv = (inv, isKtd) => {
+                const invDate = String(inv.date || inv.createdAt || '').slice(0, 10);
+                if (!inPeriod(invDate)) return;
+                const kid = String(inv.bookingKid || inv.kid || '').trim().toUpperCase();
+                const docCode = String(inv.docCode || inv.invCode || '').trim().toUpperCase();
+                if (kid) {
+                    const prev = seenKidRaw.get(kid);
+                    if (prev && prev !== docCode) dupInvoiceKids.add(kid);
+                    seenKidRaw.set(kid, docCode || prev || 'INV');
+                }
+                const src = String(inv.source || '');
+                const srcLow = src.toLowerCase();
+                const ota = isOtaName(src, inv.isOta);
+                const roomGross = parseVndNumber(inv.baseRoomCost ?? inv.roomGross ?? inv.roomCost ?? 0);
+                const fnb = parseVndNumber(inv.fnbSum ?? inv.fnbCost ?? 0);
+                const disc = parseVndNumber(inv.disc ?? inv.otaDiscount ?? inv.homestayDiscount ?? 0);
+                const comm = parseVndNumber(inv.otaCommission ?? inv.commission ?? 0);
+                const tax = parseVndNumber(inv.otaTax ?? inv.businessTax ?? 0) + parseVndNumber(inv.withholdingTax ?? inv.otaWithholding ?? 0);
+
+                if (ota) {
+                    if (!inv.isOta && !isKtd) misclassifiedOtaKids.add(kid || docCode);
+                    if (srcLow.includes('agoda')) {
+                        rawTotals.DT02 += roomGross;
+                        rawTotals.CP31 += comm;
+                    } else if (srcLow.includes('booking')) {
+                        rawTotals.DT03 += roomGross;
+                        rawTotals.CP32 += comm;
+                    } else {
+                        rawTotals.DT04 += roomGross;
+                        rawTotals.CP33 += comm;
+                    }
+                    rawTotals.GT01 += disc;
+                    rawTotals.CP49 += tax;
+                } else {
+                    rawTotals.DT01 += roomGross;
+                }
+                rawTotals.DT06 += fnb;
+            };
+
+            rawKtd.forEach(k => processRawInv(k, true));
+            rawOldInv.forEach(i => processRawInv(i, false));
+
+            const hasAnyRawInv = (rawKtd.length + rawOldInv.length) > 0;
+            const stdVal = (code) => Number(ds.bucket?.[code] || 0);
+            const rawOrStd = (code, rawV) => hasAnyRawInv ? Number(rawV || 0) : stdVal(code);
+
+            const makeRow = ({ code = '', label, group, stdAmt, rawAmt, status, explanation, isTotal = false, clickableCode = '' }) => {
+                const s = Math.round(Number(stdAmt || 0));
+                const r = Math.round(Number(rawAmt !== undefined ? rawAmt : s));
+                const diff = s - r;
+                const pct = ds.netDt > 0 ? (s / ds.netDt) : 0;
+                return { code, label, group, stdAmt: s, pctOfNet: pct, rawAmt: r, diffAmt: diff, status, explanation, isTotal, clickableCode };
+            };
+
+            const partARows = [];
+            const dt01Std = stdVal('DT01');
+            const dt01Raw = rawOrStd('DT01', rawTotals.DT01);
+            partARows.push(makeRow({
+                code: 'DT01', label: 'Doanh thu phòng trực tiếp', group: 'Doanh thu (DT)',
+                stdAmt: dt01Std, rawAmt: dt01Raw,
+                status: (dt01Std - dt01Raw) !== 0 ? 'Cần sửa' : 'Khớp',
+                explanation: (dt01Std - dt01Raw) !== 0
+                    ? `Chênh lệch ${money(dt01Std - dt01Raw)} do loại trùng hóa đơn / tách lại đơn OTA khỏi DT01${dupInvoiceKids.size ? ` (KID: ${Array.from(dupInvoiceKids).slice(0, 4).join(', ')})` : ''}.`
+                    : 'Khớp giữa hóa đơn gốc và dữ liệu đối soát chuẩn.',
+                clickableCode: 'DT01'
+            }));
+
+            const otaDtDefs = [
+                { code: 'DT02', label: 'Doanh thu phòng Agoda (Gross)', always: true },
+                { code: 'DT03', label: 'Doanh thu phòng Booking.com (Gross)', always: false },
+                { code: 'DT04', label: 'Doanh thu phòng OTA khác (Gross)', always: false }
+            ];
+            otaDtDefs.forEach(def => {
+                const s = stdVal(def.code);
+                const r = rawOrStd(def.code, rawTotals[def.code]);
+                if (!def.always && s === 0 && r === 0) return;
+                partARows.push(makeRow({
+                    code: def.code, label: def.label, group: 'Doanh thu (DT)',
+                    stdAmt: s, rawAmt: r,
+                    status: (s - r) !== 0 ? 'Cần sửa' : 'Khớp',
+                    explanation: (s - r) !== 0
+                        ? `Chênh lệch ${money(s - r)} sau khi gom đủ hóa đơn KHD/, KCN/ & booking.`
+                        : `Đúng đơn ${def.code === 'DT02' ? 'Agoda' : (def.code === 'DT03' ? 'Booking.com' : 'OTA khác')} đã trả phòng.`,
+                    clickableCode: def.code
+                }));
+            });
+
+            const dt06Std = stdVal('DT06');
+            const dt06Raw = rawOrStd('DT06', rawTotals.DT06);
+            partARows.push(makeRow({
+                code: 'DT06', label: 'Doanh thu bán hàng / F&B', group: 'Doanh thu (DT)',
+                stdAmt: dt06Std, rawAmt: dt06Raw,
+                status: (dt06Std - dt06Raw) !== 0 ? 'Cần sửa' : 'Khớp',
+                explanation: (dt06Std - dt06Raw) !== 0
+                    ? `Điều chỉnh ${money(dt06Std - dt06Raw)} (bổ sung đơn F&B lẻ / loại trùng từ hóa đơn cũ).`
+                    : 'Doanh thu F&B từ đơn đã trả phòng / bán lẻ.',
+                clickableCode: 'DT06'
+            }));
+
+            (ds.dtRows || []).filter(x => !['DT01', 'DT02', 'DT03', 'DT04', 'DT06'].includes(x.code)).forEach(x => {
+                partARows.push(makeRow({
+                    code: x.code, label: x.detail, group: 'Doanh thu (DT)',
+                    stdAmt: x.amt, rawAmt: x.amt, status: 'Khớp',
+                    explanation: 'Ghi nhận từ hóa đơn KHD/ hoặc phiếu thu KPT/.',
+                    clickableCode: x.code
+                }));
+            });
+
+            const rawGrossDt = partARows.filter(r => r.group === 'Doanh thu (DT)').reduce((s, r) => s + r.rawAmt, 0);
+            partARows.push(makeRow({
+                code: '', label: 'TỔNG DOANH THU GỘP (DT)', group: 'Tổng hợp',
+                stdAmt: ds.totalDt, rawAmt: rawGrossDt,
+                status: (ds.totalDt - rawGrossDt) !== 0 ? 'Điều chỉnh' : 'Khớp',
+                explanation: (ds.totalDt - rawGrossDt) !== 0
+                    ? `Chênh lệch ${money(ds.totalDt - rawGrossDt)} sau khi loại trùng & chuẩn hóa doanh thu OTA.`
+                    : 'Tổng doanh thu gộp trước các khoản giảm trừ.',
+                isTotal: true
+            }));
+
+            const gt01Std = -stdVal('GT01');
+            const gt01Raw = -rawOrStd('GT01', rawTotals.GT01);
+            partARows.push(makeRow({
+                code: 'GT01', label: 'Giảm giá OTA / Homestay chịu', group: 'Giảm trừ (GT)',
+                stdAmt: gt01Std, rawAmt: gt01Raw,
+                status: (gt01Std - gt01Raw) !== 0 ? 'Cần sửa' : 'Khớp',
+                explanation: (gt01Std - gt01Raw) !== 0
+                    ? `Hóa đơn gốc sót giảm giá OTA ${money(gt01Std - gt01Raw)}; đã tự lấy từ KCN/ & booking.`
+                    : 'Đã khớp giảm giá OTA / homestay chịu.',
+                clickableCode: 'GT01'
+            }));
+
+            const gt02Std = -stdVal('GT02');
+            if (gt02Std !== 0) {
+                partARows.push(makeRow({
+                    code: 'GT02', label: 'Chiết khấu / Voucher / KM trực tiếp', group: 'Giảm trừ (GT)',
+                    stdAmt: gt02Std, rawAmt: gt02Std, status: 'Khớp',
+                    explanation: 'Giảm trừ trực tiếp trên hóa đơn thanh toán.',
+                    clickableCode: 'GT02'
+                }));
+            }
+
+            const rawNetDt = rawGrossDt + gt01Raw + gt02Std;
+            partARows.push(makeRow({
+                code: '', label: 'DOANH THU THUẦN (DT − GT)', group: 'Tổng hợp',
+                stdAmt: ds.netDt, rawAmt: rawNetDt,
+                status: (ds.netDt - rawNetDt) !== 0 ? 'Điều chỉnh' : 'Khớp',
+                explanation: 'Doanh thu thuần thực tế sau khi loại trùng và trừ đủ giảm giá OTA.',
+                isTotal: true
+            }));
+
+            const gv01Std = -stdVal('GV01');
+            const zeroCostItems = Array.isArray(ds.invZeroCostItems) ? ds.invZeroCostItems : [];
+            partARows.push(makeRow({
+                code: 'GV01', label: 'Giá vốn hàng bán F&B (HH01–HH06)', group: 'Giá vốn (GV)',
+                stdAmt: gv01Std, rawAmt: gv01Std,
+                status: zeroCostItems.length > 0 ? 'Khớp*' : 'Khớp',
+                explanation: zeroCostItems.length > 0
+                    ? `Lưu ý mặt hàng còn giá vốn 0đ: ${zeroCostItems.map(i => i.code || i.name).slice(0, 4).join(', ')}.`
+                    : 'Giá vốn hàng bán F&B xuất kho (KPX/).',
+                clickableCode: 'GV01'
+            }));
+
+            (ds.gvRows || []).filter(x => x.code !== 'GV01').forEach(x => {
+                partARows.push(makeRow({
+                    code: x.code, label: x.detail, group: 'Giá vốn (GV)',
+                    stdAmt: -x.amt, rawAmt: -x.amt, status: 'Khớp',
+                    explanation: 'Giá vốn khác ghi nhận từ phiếu xuất kho KPX/.',
+                    clickableCode: x.code
+                }));
+            });
+
+            const rawGrossProfit = rawNetDt + partARows.filter(r => r.group === 'Giá vốn (GV)').reduce((s, r) => s + r.rawAmt, 0);
+            partARows.push(makeRow({
+                code: '', label: 'LỢI NHUẬN GỘP', group: 'Tổng hợp',
+                stdAmt: ds.grossProfit, rawAmt: rawGrossProfit,
+                status: (ds.grossProfit - rawGrossProfit) !== 0 ? 'Điều chỉnh' : 'Khớp',
+                explanation: `Biên lợi nhuận gộp ${ds.netDt > 0 ? ((ds.grossProfit / ds.netDt) * 100).toFixed(1) : '0.0'}% trên Doanh thu thuần.`,
+                isTotal: true
+            }));
+
+            const cpOtaDefs = [
+                { code: 'CP31', label: 'Hoa hồng sàn Agoda', always: true },
+                { code: 'CP32', label: 'Hoa hồng Booking.com', always: false },
+                { code: 'CP33', label: 'Hoa hồng OTA khác', always: false }
+            ];
+            let cpOtaStdSum = 0;
+            let cpOtaRawSum = 0;
+            cpOtaDefs.forEach(def => {
+                const s = -stdVal(def.code);
+                const r = -rawOrStd(def.code, rawTotals[def.code]);
+                if (!def.always && s === 0 && r === 0) return;
+                cpOtaStdSum += Math.abs(s);
+                cpOtaRawSum += Math.abs(r);
+                partARows.push(makeRow({
+                    code: def.code, label: def.label, group: 'Chi phí (CP)',
+                    stdAmt: s, rawAmt: r,
+                    status: (s - r) !== 0 ? 'Cần sửa' : 'Khớp',
+                    explanation: (s - r) !== 0
+                        ? `Hóa đơn gốc sót hoa hồng ${money(s - r)}; đã fallback đầy đủ từ KCN/ & booking.`
+                        : `Khớp hoa hồng ${def.code === 'CP31' ? 'Agoda' : (def.code === 'CP32' ? 'Booking.com' : 'OTA khác')}.`,
+                    clickableCode: def.code
+                }));
+            });
+
+            const cp49Std = -stdVal('CP49');
+            const cp49Raw = -rawOrStd('CP49', rawTotals.CP49);
+            partARows.push(makeRow({
+                code: 'CP49', label: 'Thuế kinh doanh & Thuế khấu lưu OTA', group: 'Chi phí (CP)',
+                stdAmt: cp49Std, rawAmt: cp49Raw,
+                status: (cp49Std - cp49Raw) !== 0 ? 'Cần sửa' : 'Khớp',
+                explanation: (cp49Std - cp49Raw) !== 0
+                    ? `Hóa đơn gốc sót thuế OTA ${money(cp49Std - cp49Raw)}; đã fallback đầy đủ từ KCN/ & booking.`
+                    : 'Thuế kinh doanh & khấu lưu sàn OTA đã khớp.',
+                clickableCode: 'CP49'
+            }));
+
+            const otherCpRows = (ds.cpRows || []).filter(x => !['CP31', 'CP32', 'CP33', 'CP49'].includes(x.code));
+            const operatingCpTotal = otherCpRows.reduce((s, r) => s + Number(r.amt || 0), 0);
+            if (otherCpRows.length > 0) {
+                otherCpRows.forEach(x => {
+                    partARows.push(makeRow({
+                        code: x.code, label: x.detail, group: 'Chi phí (CP)',
+                        stdAmt: -x.amt, rawAmt: -x.amt, status: 'Khớp',
+                        explanation: 'Chi phí vận hành từ Phiếu Chi (KPC/) / Xuất vật tư (KPX/).',
+                        clickableCode: x.code
+                    }));
+                });
+            } else {
+                partARows.push(makeRow({
+                    code: 'CP_VH', label: 'Chi phí vận hành (Thuê nhà, điện, nước, lương...)', group: 'Chi phí (CP)',
+                    stdAmt: 0, rawAmt: 0, status: 'Chưa ghi sổ',
+                    explanation: 'Sổ quỹ Chi (−) đang = 0đ; cần nhập đủ phiếu chi KPC/ để ra lãi ròng cuối cùng.'
+                }));
+            }
+
+            const rawEbt = rawGrossProfit - cpOtaRawSum + cp49Raw - operatingCpTotal;
+            const ebtDiff = ds.netProfit - rawEbt;
+            partARows.push(makeRow({
+                code: '', label: 'LỢI NHUẬN RÒNG TRƯỚC THUẾ (EBT)', group: 'Tổng hợp',
+                stdAmt: ds.netProfit, rawAmt: rawEbt,
+                status: ebtDiff !== 0 ? 'Điều chỉnh' : 'Khớp',
+                explanation: ebtDiff !== 0
+                    ? `Số gốc ${ebtDiff < 0 ? 'thổi phồng lãi' : 'thấp hơn thực tế'} ${money(Math.abs(ebtDiff))}. Số chuẩn ${money(ds.netProfit)} khớp Bảng Cân Đối!`
+                    : `Lợi nhuận ròng chuẩn ${money(ds.netProfit)} — đã đối soát với Bảng Cân Đối Kế Toán.`,
+                isTotal: true
+            }));
+
+            // Cảnh báo đối soát tài chính tự động
+            const alerts = [];
+            if (Math.abs(ds.khoUnfundedDiff || 0) > 1000) {
+                alerts.push({
+                    level: 'high',
+                    icon: '🚨',
+                    title: `Lệch Cân Đối Kế Toán: ${money(ds.khoUnfundedDiff)}`,
+                    detail: 'Tài sản và Nguồn vốn đang chênh nhau — kiểm tra phiếu nhập kho KPN/ chưa khớp phiếu chi KPC/ hoặc số dư đầu kỳ.'
+                });
+            }
+            if (operatingCpTotal === 0) {
+                alerts.push({
+                    level: 'warn',
+                    icon: '⚠️',
+                    title: 'Chưa ghi nhận chi phí vận hành (CP_VH = 0đ)',
+                    detail: 'Lãi ròng hiện tại chưa trừ thuê nhà, điện nước, lương, giặt ủi... Nhập đủ phiếu chi KPC/ để có số EBT thực tế.'
+                });
+            }
+            const diffLines = partARows.filter(r => !r.isTotal && r.diffAmt !== 0);
+            if (diffLines.length > 0) {
+                alerts.push({
+                    level: 'warn',
+                    icon: '🔍',
+                    title: `Phát hiện ${diffLines.length} dòng chênh lệch giữa số liệu gốc & số chuẩn`,
+                    detail: diffLines.map(r => `${r.code}: ${r.diffAmt > 0 ? '+' : '−'}${money(Math.abs(r.diffAmt))}`).join(' • ')
+                });
+            }
+            if (zeroCostItems.length > 0) {
+                alerts.push({
+                    level: 'warn',
+                    icon: '📦',
+                    title: `${zeroCostItems.length} mặt hàng F&B đang có giá vốn 0đ`,
+                    detail: `Cập nhật giá nhập cho: ${zeroCostItems.map(i => `${i.code || ''} ${i.name || ''}`.trim()).slice(0, 6).join(', ')}.`
+                });
+            }
+            const missingOtaCommOrders = (ds.pnlOrderRows || []).filter(p => (p.dt02 + p.dt03 + p.dt04) > 0 && (p.cp31 + p.cp32 + p.cp33) === 0);
+            if (missingOtaCommOrders.length > 0) {
+                alerts.push({
+                    level: 'warn',
+                    icon: '🌐',
+                    title: `${missingOtaCommOrders.length} đơn OTA chưa có hoa hồng sàn`,
+                    detail: `Kiểm tra mã đơn: ${missingOtaCommOrders.map(p => p.kid).slice(0, 6).join(', ')}.`
+                });
+            }
+            if ((ds.totalDepositsHeld || 0) > 0) {
+                alerts.push({
+                    level: 'info',
+                    icon: 'ℹ️',
+                    title: `Đang giữ hộ tiền cọc / thu trước (DC01-02): ${money(ds.totalDepositsHeld)}`,
+                    detail: 'Khoản này là Nợ phải trả giữ hộ, không hạch toán vào lãi/lỗ kỳ này cho tới khi khách trả phòng.'
+                });
+            }
+
+            return {
+                ds,
+                partARows,
+                partBRows: ds.pnlOrderRows || [],
+                alerts,
+                alertCount: alerts.filter(a => a.level !== 'info').length,
+                dupInvoiceKids: Array.from(dupInvoiceKids),
+                misclassifiedOtaKids: Array.from(misclassifiedOtaKids),
+                operatingCpTotal,
+                rawGrossDt,
+                rawNetDt,
+                rawGrossProfit,
+                rawEbt,
+                ebtDiff
+            };
+        }
+
+        function updatePnlReconcileEntryCard() {
+            const badge = document.getElementById('pnlReconcileCardBadge');
+            const sub = document.getElementById('pnlReconcileCardSub');
+            if (!badge && !sub) return;
+            const mode = ledgerShowAllMonths ? 'ALL' : 'MONTH';
+            const ym = ledgerFilterYM || CURRENT_YM;
+            const rep = buildPnlReconcileReportData(mode, ym);
+            if (badge) {
+                if (rep.alertCount > 0) {
+                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-amber-500 text-slate-950 shrink-0';
+                    badge.innerText = `⚠️ ${rep.alertCount} cảnh báo`;
+                } else {
+                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0';
+                    badge.innerText = 'Khớp ✓';
+                }
+            }
+            if (sub) {
+                sub.innerText = `${rep.ds.periodLabel} • ${rep.partBRows.length} đơn trả phòng • EBT: ${money(rep.ds.netProfit)}`;
+            }
+            const mEl = document.getElementById('pnlRecMonthInp');
+            const modalEl = document.getElementById('pnlReconcileModal');
+            if (modalEl && !modalEl.classList.contains('hidden')) {
+                if (mEl && !_pnlRecMonth) mEl.value = ym;
+                renderPnlReconcileModal();
+            }
+        }
+
+        function openPnlReconcileModal() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) {
+                toast('🔒 Chỉ Ban Lãnh Đạo / người có quyền Tài chính mới xem được Báo cáo đối soát P&L!');
+                return;
+            }
+            _pnlRecShowAll = Boolean(ledgerShowAllMonths);
+            _pnlRecMonth = ledgerFilterYM || CURRENT_YM;
+            const inp = document.getElementById('pnlRecMonthInp');
+            if (inp) inp.value = _pnlRecMonth;
+            renderPnlReconcileModal();
+            document.getElementById('pnlReconcileModal')?.classList.remove('hidden');
+        }
+        function closePnlReconcileModal() {
+            document.getElementById('pnlReconcileModal')?.classList.add('hidden');
+        }
+        function shiftPnlReconcileMonth(delta) {
+            _pnlRecShowAll = false;
+            _pnlRecMonth = _shiftYmStr(_pnlRecMonth || CURRENT_YM, delta);
+            const inp = document.getElementById('pnlRecMonthInp');
+            if (inp) inp.value = _pnlRecMonth;
+            renderPnlReconcileModal();
+        }
+        function onPnlReconcileMonthChange() {
+            const inp = document.getElementById('pnlRecMonthInp');
+            if (inp && inp.value) {
+                _pnlRecShowAll = false;
+                _pnlRecMonth = inp.value;
+            }
+            renderPnlReconcileModal();
+        }
+        function togglePnlReconcileAll() {
+            _pnlRecShowAll = !_pnlRecShowAll;
+            renderPnlReconcileModal();
+        }
+        function openPnlReconcileAcctDetail(code, label) {
+            const { mode, ym } = _pnlRecGetFilter();
+            const ds = buildFinancialReportDataset(mode, ym);
+            window._lastFinReportDetails = {
+                bucketDetails: ds.bucketDetails,
+                cashDetails: ds.cashDetails,
+                periodLabel: `${ds.periodLabel} (${ds.periodRangeText})`,
+                dataset: ds
+            };
+            if (typeof openFinReportDetailModal === 'function') {
+                openFinReportDetailModal(code, label, false);
+            }
+        }
+
+        function renderPnlReconcileModal() {
+            const sheet = document.getElementById('pnlReconcileCaptureSheet');
+            const sub = document.getElementById('pnlRecModalSub');
+            const btnAll = document.getElementById('btnPnlRecAll');
+            if (!sheet) return;
+            const { mode, ym } = _pnlRecGetFilter();
+            if (btnAll) {
+                btnAll.className = _pnlRecShowAll
+                    ? 'px-3 py-1.5 rounded-xl bg-emerald-700 text-white font-extrabold text-[11px]'
+                    : 'px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-[11px]';
+            }
+
+            const rep = buildPnlReconcileReportData(mode, ym);
+            const ds = rep.ds;
+            const brandName = (typeof configState !== 'undefined' && configState?.brand?.name) ? configState.brand.name : "K'DASAR HOMESTAY";
+            if (sub) sub.innerText = `${ds.periodRangeText} (${rep.partBRows.length} đơn đã trả phòng) • ${rep.alertCount > 0 ? `${rep.alertCount} cảnh báo cần lưu ý` : 'Đối soát khớp 100%'}`;
+
+            const fmtSignedNum = (v) => {
+                const n = Math.round(Number(v || 0));
+                if (n === 0) return '0';
+                return `${n < 0 ? '-' : ''}${Math.abs(n).toLocaleString('vi-VN')}`;
+            };
+            const statusBadge = (st) => {
+                if (st === 'Cần sửa') return `<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px]">Cần sửa</span>`;
+                if (st === 'Điều chỉnh') return `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px]">Điều chỉnh</span>`;
+                if (st === 'Chưa ghi sổ') return `<span class="inline-block px-2 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-300 font-extrabold text-[10px]">Chưa ghi sổ</span>`;
+                if (st === 'Khớp*') return `<span class="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-extrabold text-[10px]">Khớp*</span>`;
+                return `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px]">Khớp</span>`;
+            };
+
+            const alertsHtml = rep.alerts.length ? `
+                <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-1.5">
+                    <p class="font-extrabold text-[10.5px] uppercase text-slate-700">${rep.alertCount > 0 ? `⚠️ Cảnh báo đối soát tài chính (${rep.alertCount} mục cần kiểm tra)` : '✅ Kiểm tra đối soát tài chính hoàn tất'}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        ${rep.alerts.map(a => {
+                            const cls = a.level === 'high'
+                                ? 'bg-rose-50 border-rose-300 text-rose-900'
+                                : (a.level === 'warn' ? 'bg-amber-50 border-amber-300 text-amber-950' : 'bg-sky-50 border-sky-200 text-sky-900');
+                            return `<div class="p-2 rounded-xl border ${cls} text-[10.5px]">
+                                <p class="font-extrabold">${a.icon} ${escHtml(a.title)}</p>
+                                <p class="text-[10px] opacity-90 mt-0.5">${escHtml(a.detail)}</p>
+                            </div>`;
+                        }).join('')}
+                    </div>
+                </div>
+            ` : `<div class="px-3 py-2 bg-emerald-50 border-b border-emerald-200 text-[11px] font-extrabold text-emerald-800">✅ Đối soát tài chính KHỚP — Không phát hiện sai lệch, thiếu chi phí hay lỗi cân đối.</div>`;
+
+            const bTotals = rep.partBRows.reduce((acc, p) => {
+                acc.dt01 += p.dt01;
+                acc.dtOta += (p.dt02 + p.dt03 + p.dt04);
+                acc.dt06 += p.dt06;
+                acc.gt01 += p.gt01;
+                acc.comm += (p.cp31 + p.cp32 + p.cp33);
+                acc.cp49 += p.cp49;
+                return acc;
+            }, { dt01: 0, dtOta: 0, dt06: 0, gt01: 0, comm: 0, cp49: 0 });
+
+            sheet.innerHTML = `
+                <div class="bg-[#0f4c3a] text-white px-4 py-3 space-y-0.5">
+                    <h2 class="text-sm sm:text-base font-black uppercase tracking-wide">${escHtml(brandName)} — BÁO CÁO KẾT QUẢ KINH DOANH (P&amp;L) CHUẨN ĐÃ ĐỐI SOÁT</h2>
+                    <p class="text-[10.5px] text-emerald-200 italic">Kỳ báo cáo: ${escHtml(ds.periodRangeText)} (${rep.partBRows.length} đơn đã trả phòng hạch toán trong kỳ) • Tự động đối chiếu số liệu gốc vs. số liệu chuẩn</p>
+                </div>
+                ${alertsHtml}
+                <div class="p-3 space-y-4">
+                    <!-- PHẦN A -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-300">
+                        <table class="w-full border-collapse text-[11px]">
+                            <thead>
+                                <tr>
+                                    <th colspan="7" class="bg-[#0f4c3a] text-white px-2.5 py-2 text-left text-[10.5px] uppercase font-extrabold border-r border-white/20">PHẦN A — BÁO CÁO KẾT QUẢ KINH DOANH CHUẨN &amp; ĐỐI SOÁT SAI LỆCH VỚI FILE GỐC</th>
+                                    <th class="bg-[#8b3a1e] text-white px-2.5 py-2 text-center text-[10.5px] uppercase font-extrabold min-w-[230px]">GIẢI TRÌNH CHI TIẾT ĐIỀU CHỈNH</th>
+                                </tr>
+                                <tr class="bg-[#1b4332] text-white text-[10px]">
+                                    <th class="px-2 py-2 border border-white/15 font-extrabold whitespace-nowrap">Mã KT</th>
+                                    <th class="px-2 py-2 border border-white/15 text-left font-extrabold min-w-[180px]">Hạng mục doanh thu / chi phí</th>
+                                    <th class="px-2 py-2 border border-white/15 font-extrabold whitespace-nowrap">Nhóm</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right font-extrabold whitespace-nowrap">Số liệu CHUẨN (VNĐ)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right font-extrabold whitespace-nowrap">% trên DT Thuần</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right font-extrabold whitespace-nowrap">Số liệu Gốc (VNĐ)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right font-extrabold whitespace-nowrap">Chênh lệch</th>
+                                    <th class="px-2 py-2 border border-white/15 text-left font-extrabold bg-[#6e2d17]">Trạng thái &amp; Nguyên nhân sai lệch / căn cứ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rep.partARows.map(r => {
+                                    const rowCls = r.isTotal
+                                        ? (r.label.includes('EBT') ? 'bg-emerald-100/90 font-black border-t-2 border-emerald-700' : 'bg-indigo-50/80 font-extrabold')
+                                        : (r.clickableCode ? 'hover:bg-slate-50 cursor-pointer' : 'bg-white');
+                                    const numCls = r.stdAmt > 0 ? 'text-emerald-800' : (r.stdAmt < 0 ? 'text-rose-700' : 'text-slate-700');
+                                    const diffCls = r.diffAmt !== 0 ? (r.diffAmt < 0 ? 'text-rose-700 font-extrabold' : 'text-emerald-700 font-extrabold') : 'text-slate-500';
+                                    const clickAttr = r.clickableCode ? `onclick="openPnlReconcileAcctDetail('${escHtml(r.clickableCode)}', '${escHtml(r.label).replace(/'/g, '&#39;')}')"` : '';
+                                    return `<tr ${clickAttr} class="${rowCls} border-b border-slate-200">
+                                        <td class="px-2 py-1.5 text-center font-mono font-extrabold text-slate-900 border-r border-slate-200 whitespace-nowrap">${escHtml(r.code || '')}</td>
+                                        <td class="px-2 py-1.5 text-slate-900 border-r border-slate-200">${escHtml(r.label)}</td>
+                                        <td class="px-2 py-1.5 text-center text-[10px] text-slate-600 border-r border-slate-200 whitespace-nowrap">${escHtml(r.group)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono font-extrabold ${numCls} border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(r.stdAmt)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-slate-700 border-r border-slate-200 whitespace-nowrap">${(r.pctOfNet * 100).toFixed(1)}%</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-slate-700 border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(r.rawAmt)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono ${diffCls} border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(r.diffAmt)}</td>
+                                        <td class="px-2 py-1.5 text-[10px] text-slate-700 leading-snug"><div class="flex items-start gap-1.5">${statusBadge(r.status)}<span>${escHtml(r.explanation)}</span></div></td>
+                                    </tr>`;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- PHẦN B -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-300">
+                        <table class="w-full border-collapse text-[11px]">
+                            <thead>
+                                <tr>
+                                    <th colspan="12" class="bg-[#1e3a5f] text-white px-2.5 py-2 text-left text-[10.5px] uppercase font-extrabold">PHẦN B — CHI TIẾT ${rep.partBRows.length} ĐƠN ĐÃ TRẢ PHÒNG CẤU THÀNH DOANH THU &amp; CHI PHÍ KỲ BÁO CÁO</th>
+                                </tr>
+                                <tr class="bg-[#24466f] text-white text-[10px]">
+                                    <th class="px-2 py-2 border border-white/15">STT</th>
+                                    <th class="px-2 py-2 border border-white/15 whitespace-nowrap">Mã ID (KID)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-left min-w-[120px]">Tên Khách</th>
+                                    <th class="px-2 py-2 border border-white/15 whitespace-nowrap">Phân loại</th>
+                                    <th class="px-2 py-2 border border-white/15 whitespace-nowrap">Tháng lưu trú</th>
+                                    <th class="px-2 py-2 border border-white/15 text-left min-w-[100px]">Phòng</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">DT Trực tiếp (DT01)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">DT OTA Gross (DT02–04)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">DT F&amp;B (DT06)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">Giảm giá OTA (GT01)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">Hoa hồng OTA (CP31–33)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">Thuế &amp; KL OTA (CP49)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rep.partBRows.length ? rep.partBRows.map((p, idx) => `
+                                    <tr class="border-b border-slate-200 ${idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} hover:bg-indigo-50/50">
+                                        <td class="px-2 py-1.5 text-center text-slate-500 border-r border-slate-200">${idx + 1}</td>
+                                        <td class="px-2 py-1.5 text-center font-mono font-extrabold text-indigo-900 border-r border-slate-200 whitespace-nowrap">${escHtml(p.kid)}</td>
+                                        <td class="px-2 py-1.5 text-slate-900 font-semibold border-r border-slate-200">${escHtml(p.guest)}</td>
+                                        <td class="px-2 py-1.5 text-center border-r border-slate-200 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[9.5px] font-bold ${p.category === 'OTA' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'}">${escHtml(p.category)}</span></td>
+                                        <td class="px-2 py-1.5 text-center text-slate-700 border-r border-slate-200 whitespace-nowrap">${escHtml(p.stayMonth)}</td>
+                                        <td class="px-2 py-1.5 text-slate-800 border-r border-slate-200">${escHtml(p.roomLabel)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-slate-900 border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(p.dt01)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-slate-900 border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(p.dt02 + p.dt03 + p.dt04)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-slate-900 border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(p.dt06)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-rose-700 border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(p.gt01)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-rose-700 border-r border-slate-200 whitespace-nowrap">${fmtSignedNum(p.cp31 + p.cp32 + p.cp33)}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono text-rose-700 whitespace-nowrap">${fmtSignedNum(p.cp49)}</td>
+                                    </tr>`).join('') : `<tr><td colspan="12" class="p-4 text-center text-slate-400 italic">Không có đơn đã trả phòng nào trong kỳ này.</td></tr>`}
+                                <tr class="bg-slate-200/80 font-black text-slate-900 border-t-2 border-slate-500">
+                                    <td colspan="6" class="px-2 py-2 text-right uppercase border-r border-slate-300">TỔNG CỘNG (${rep.partBRows.length} đơn đã trả phòng)</td>
+                                    <td class="px-2 py-2 text-right font-mono border-r border-slate-300">${fmtSignedNum(bTotals.dt01)}</td>
+                                    <td class="px-2 py-2 text-right font-mono border-r border-slate-300">${fmtSignedNum(bTotals.dtOta)}</td>
+                                    <td class="px-2 py-2 text-right font-mono border-r border-slate-300">${fmtSignedNum(bTotals.dt06)}</td>
+                                    <td class="px-2 py-2 text-right font-mono text-rose-800 border-r border-slate-300">${fmtSignedNum(bTotals.gt01)}</td>
+                                    <td class="px-2 py-2 text-right font-mono text-rose-800 border-r border-slate-300">${fmtSignedNum(bTotals.comm)}</td>
+                                    <td class="px-2 py-2 text-right font-mono text-rose-800">${fmtSignedNum(bTotals.cp49)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function exportPnlReconcilePng() {
+            const el = document.getElementById('pnlReconcileCaptureSheet');
+            if (!el) return;
+            const { mode, ym } = _pnlRecGetFilter();
+            const slug = mode === 'ALL' ? 'TatCa' : ym;
+            const ok = await captureElementAsPng(el, `Doi_Soat_KQKD_PnL_${slug}_KDasar.png`, 1120);
+            if (ok) toast('✅ Đã lưu ảnh Báo cáo đối soát KQKD (P&L)!');
+            else toast('⚠️ Không thể tạo ảnh báo cáo — vui lòng thử lại!');
+        }
+
+        async function exportPnlReconcileExcel() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) { toast('🔒 Chỉ Ban Lãnh Đạo mới xuất Excel đối soát P&L!'); return; }
+            const hasXlsx = await _ensureXlsxLibraryLoaded();
+            if (!hasXlsx || typeof window.XLSX === 'undefined' || !window.XLSX.utils) { toast('⚠️ Thư viện Excel đang tải — thử lại sau!'); return; }
+            const { mode, ym } = _pnlRecGetFilter();
+            const rep = buildPnlReconcileReportData(mode, ym);
+            const ds = rep.ds;
+            const brandName = (typeof configState !== 'undefined' && configState?.brand?.name) ? configState.brand.name : "K'DASAR HOMESTAY";
+            const wb = window.XLSX.utils.book_new();
+            const ws = {};
+            const merges = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 11 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 11 } },
+                { s: { r: 3, c: 0 }, e: { r: 3, c: 7 } },
+                { s: { r: 3, c: 8 }, e: { r: 3, c: 11 } }
+            ];
+            _xlSetVal(ws, 0, 0, `${brandName} — BÁO CÁO KẾT QUẢ KINH DOANH (P&L) CHUẨN ĐÃ ĐỐI SOÁT`);
+            _xlSetVal(ws, 1, 0, `Kỳ báo cáo: ${ds.periodRangeText} (${rep.partBRows.length} đơn đã trả phòng)`);
+            _xlSetVal(ws, 3, 0, 'PHẦN A — BÁO CÁO KẾT QUẢ KINH DOANH CHUẨN & ĐỐI SOÁT SAI LỆCH');
+            _xlSetVal(ws, 3, 8, 'GIẢI TRÌNH CHI TIẾT ĐIỀU CHỈNH');
+            ['Mã KT', 'Hạng mục doanh thu / chi phí', 'Nhóm', 'Số liệu CHUẨN (VNĐ)', '% trên DT Thuần', 'Số liệu Gốc (VNĐ)', 'Chênh lệch (Chuẩn−Gốc)', 'Trạng thái', 'Nguyên nhân sai lệch & căn cứ chứng từ'].forEach((h, c) => _xlSetVal(ws, 4, c, h));
+            merges.push({ s: { r: 4, c: 8 }, e: { r: 4, c: 11 } });
+
+            rep.partARows.forEach((r, i) => {
+                const r0 = 5 + i;
+                const r1 = r0 + 1;
+                _xlSetVal(ws, r0, 0, r.code || '');
+                _xlSetVal(ws, r0, 1, r.label);
+                _xlSetVal(ws, r0, 2, r.group);
+                _xlSetVal(ws, r0, 3, r.stdAmt, '#,##0');
+                _xlSetVal(ws, r0, 4, r.pctOfNet, '0.0%');
+                _xlSetVal(ws, r0, 5, r.rawAmt, '#,##0');
+                _xlSetFormula(ws, r0, 6, `D${r1}-F${r1}`, 'n', '#,##0');
+                _xlSetVal(ws, r0, 7, r.status);
+                _xlSetVal(ws, r0, 8, r.explanation);
+                merges.push({ s: { r: r0, c: 8 }, e: { r: r0, c: 11 } });
+            });
+
+            const bTitle0 = 5 + rep.partARows.length + 1;
+            const bHdr0 = bTitle0 + 1;
+            const bStart0 = bHdr0 + 1;
+            merges.push({ s: { r: bTitle0, c: 0 }, e: { r: bTitle0, c: 11 } });
+            _xlSetVal(ws, bTitle0, 0, `PHẦN B — CHI TIẾT ${rep.partBRows.length} ĐƠN ĐÃ TRẢ PHÒNG CẤU THÀNH DOANH THU & CHI PHÍ KỲ BÁO CÁO`);
+            ['STT', 'Mã ID (KID)', 'Tên Khách', 'Phân loại', 'Tháng lưu trú', 'Phòng', 'DT Trực tiếp (DT01)', 'DT OTA Gross (DT02-04)', 'DT F&B (DT06)', 'Giảm giá OTA (GT01)', 'Hoa hồng OTA (CP31-33)', 'Thuế & KL OTA (CP49)'].forEach((h, c) => _xlSetVal(ws, bHdr0, c, h));
+            rep.partBRows.forEach((p, idx) => {
+                const r0 = bStart0 + idx;
+                _xlSetVal(ws, r0, 0, idx + 1, '#,##0');
+                _xlSetVal(ws, r0, 1, p.kid);
+                _xlSetVal(ws, r0, 2, p.guest);
+                _xlSetVal(ws, r0, 3, p.category);
+                _xlSetVal(ws, r0, 4, p.stayMonth);
+                _xlSetVal(ws, r0, 5, p.roomLabel);
+                _xlSetVal(ws, r0, 6, p.dt01, '#,##0');
+                _xlSetVal(ws, r0, 7, p.dt02 + p.dt03 + p.dt04, '#,##0');
+                _xlSetVal(ws, r0, 8, p.dt06, '#,##0');
+                _xlSetVal(ws, r0, 9, p.gt01, '#,##0');
+                _xlSetVal(ws, r0, 10, p.cp31 + p.cp32 + p.cp33, '#,##0');
+                _xlSetVal(ws, r0, 11, p.cp49, '#,##0');
+            });
+            const bTot0 = bStart0 + Math.max(1, rep.partBRows.length);
+            _xlSetVal(ws, bTot0, 1, 'TỔNG CỘNG');
+            if (rep.partBRows.length > 0) {
+                const s1 = bStart0 + 1;
+                const e1 = bStart0 + rep.partBRows.length;
+                [6, 7, 8, 9, 10, 11].forEach(c => {
+                    const cl = _colIdxToExcelLetter(c);
+                    _xlSetFormula(ws, bTot0, c, `SUM(${cl}${s1}:${cl}${e1})`, 'n', '#,##0');
+                });
+            }
+            _xlFinalizeSheet(ws, bTot0, 11, [10, 30, 16, 17, 13, 16, 17, 17, 15, 16, 16, 16], merges);
+            window.XLSX.utils.book_append_sheet(wb, ws, 'Doi_Soat_KQKD_PnL');
+            const outFile = `Doi_Soat_KQKD_PnL_${mode === 'ALL' ? 'TatCa' : ym}_KDasar.xlsx`;
+            window.XLSX.writeFile(wb, outFile);
+            toast(`✅ Đã xuất ${outFile}!`);
+        }
+
+        // ================= SỔ QUỸ TIỀN MẶT & NGÂN HÀNG (TM01 / TM02 / TM03) =================
+        let _cbbShowAll = false;
+        let _cbbMonth = '';
+
+        function _cbbGetFilter() {
+            const ym = _cbbMonth || (typeof ledgerFilterYM !== 'undefined' && ledgerFilterYM ? ledgerFilterYM : CURRENT_YM);
+            const accSel = document.getElementById('cbbAccFilterSel')?.value || 'ALL';
+            return { mode: _cbbShowAll ? 'ALL' : 'MONTH', ym, accFilter: accSel };
+        }
+
+        function buildCashBankBookData(filterMode = 'MONTH', selectedYmRaw = CURRENT_YM, accFilter = 'ALL') {
+            const selectedYm = selectedYmRaw || CURRENT_YM;
+            const ds = buildFinancialReportDataset(filterMode, selectedYm);
+            const accDefs = [
+                { code: 'TM01', name: 'Tiền mặt tại quỹ' },
+                { code: 'TM02', name: 'Tiền gửi ngân hàng' },
+                { code: 'TM03', name: 'Ví điện tử' }
+            ];
+            const accounts = accDefs.map(a => {
+                const open = Number(ds.openingCashByAcc?.[a.code] || 0);
+                const tin = Number(ds.cashInByAccount?.[a.code] || 0);
+                const tout = Number(ds.cashOutByAccount?.[a.code] || 0);
+                return { code: a.code, name: a.name, open, totalIn: tin, totalOut: tout, close: open + tin - tout };
+            });
+            const totals = accounts.reduce((s, a) => ({
+                open: s.open + a.open,
+                totalIn: s.totalIn + a.totalIn,
+                totalOut: s.totalOut + a.totalOut,
+                close: s.close + a.close
+            }), { open: 0, totalIn: 0, totalOut: 0, close: 0 });
+
+            const allRows = Array.isArray(ds.cashChronoRows) ? ds.cashChronoRows : [];
+            const inRows = allRows.filter(tx => tx.signedAmt > 0);
+            const totalInAmt = inRows.reduce((s, tx) => s + Number(tx.signedAmt || 0), 0);
+
+            const flowDefs = [
+                { key: 'realized', label: 'Đã ghi nhận DT (Đơn đã trả)', tone: 'emerald', always: true },
+                { key: 'deposit', label: 'Cọc / Thu trước giữ hộ (DC01-02)', tone: 'amber', always: true },
+                { key: 'capital', label: 'Thu góp vốn / Vay (NV)', tone: 'fuchsia', always: false },
+                { key: 'xfer', label: 'Chuyển quỹ nội bộ (TM07)', tone: 'sky', always: false }
+            ];
+            const flowRows = [];
+            flowDefs.forEach(fd => {
+                const matched = inRows.filter(tx => String(tx.flowClass || 'Đã ghi nhận DT (Đơn đã trả)') === fd.label);
+                const amt = matched.reduce((s, tx) => s + Number(tx.signedAmt || 0), 0);
+                if (!fd.always && matched.length === 0) return;
+                flowRows.push({
+                    key: fd.key,
+                    label: fd.label,
+                    tone: fd.tone,
+                    count: matched.length,
+                    amt,
+                    pct: totalInAmt > 0 ? (amt / totalInAmt) : 0
+                });
+            });
+            const depositInAmt = (flowRows.find(f => f.key === 'deposit')?.amt) || 0;
+
+            const filteredRows = accFilter && accFilter !== 'ALL'
+                ? allRows.filter(tx => String(tx.accountCode || 'TM02').toUpperCase() === accFilter)
+                : allRows;
+            const startBal = accFilter && accFilter !== 'ALL'
+                ? Number(ds.openingCashByAcc?.[accFilter] || 0)
+                : totals.open;
+            let running = startBal;
+            const detailRows = filteredRows.map((tx, idx) => {
+                const inAmt = tx.signedAmt > 0 ? Number(tx.signedAmt) : 0;
+                const outAmt = tx.signedAmt < 0 ? Math.abs(Number(tx.signedAmt)) : 0;
+                running += (inAmt - outAmt);
+                return {
+                    stt: idx + 1,
+                    ...tx,
+                    inAmt,
+                    outAmt,
+                    runningBalance: running
+                };
+            });
+            const detailTotalIn = detailRows.reduce((s, r) => s + r.inAmt, 0);
+            const detailTotalOut = detailRows.reduce((s, r) => s + r.outAmt, 0);
+
+            return {
+                ds,
+                accFilter: accFilter || 'ALL',
+                accounts,
+                totals,
+                hasOpening: accounts.some(a => a.open !== 0),
+                flowRows,
+                totalInCount: inRows.length,
+                totalInAmt,
+                depositInAmt,
+                startBal,
+                detailRows,
+                detailTotalIn,
+                detailTotalOut,
+                detailClosing: running
+            };
+        }
+
+        function updateCashBankBookEntryCard() {
+            const sub = document.getElementById('cashBankBookCardSub');
+            if (!sub) return;
+            const mode = ledgerShowAllMonths ? 'ALL' : 'MONTH';
+            const ym = ledgerFilterYM || CURRENT_YM;
+            const rep = buildCashBankBookData(mode, ym, 'ALL');
+            sub.innerText = `TM01: ${money(rep.accounts[0].close)} • TM02: ${money(rep.accounts[1].close)} • Tổng: ${money(rep.totals.close)}`;
+            const modalEl = document.getElementById('cashBankBookModal');
+            if (modalEl && !modalEl.classList.contains('hidden')) {
+                renderCashBankBookModal();
+            }
+        }
+
+        function openCashBankBookModal(accCode) {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) {
+                toast('🔒 Chỉ Ban Lãnh Đạo / người có quyền Tài chính mới xem được Sổ quỹ Tiền mặt & Ngân hàng!');
+                return;
+            }
+            _cbbShowAll = Boolean(ledgerShowAllMonths);
+            _cbbMonth = ledgerFilterYM || CURRENT_YM;
+            const inp = document.getElementById('cbbMonthInp');
+            if (inp) inp.value = _cbbMonth;
+            const sel = document.getElementById('cbbAccFilterSel');
+            if (sel && accCode) sel.value = accCode;
+            renderCashBankBookModal();
+            document.getElementById('cashBankBookModal')?.classList.remove('hidden');
+        }
+        function closeCashBankBookModal() {
+            document.getElementById('cashBankBookModal')?.classList.add('hidden');
+        }
+        function shiftCashBankBookMonth(delta) {
+            _cbbShowAll = false;
+            _cbbMonth = _shiftYmStr(_cbbMonth || CURRENT_YM, delta);
+            const inp = document.getElementById('cbbMonthInp');
+            if (inp) inp.value = _cbbMonth;
+            renderCashBankBookModal();
+        }
+        function onCashBankBookMonthChange() {
+            const inp = document.getElementById('cbbMonthInp');
+            if (inp && inp.value) {
+                _cbbShowAll = false;
+                _cbbMonth = inp.value;
+            }
+            renderCashBankBookModal();
+        }
+        function toggleCashBankBookAll() {
+            _cbbShowAll = !_cbbShowAll;
+            renderCashBankBookModal();
+        }
+        function filterCashBankBookAccount(code) {
+            const sel = document.getElementById('cbbAccFilterSel');
+            if (sel) {
+                sel.value = sel.value === code ? 'ALL' : code;
+            }
+            renderCashBankBookModal();
+        }
+
+        function renderCashBankBookModal() {
+            const sheet = document.getElementById('cashBankBookCaptureSheet');
+            const sub = document.getElementById('cbbModalSub');
+            const btnAll = document.getElementById('btnCbbAll');
+            if (!sheet) return;
+            const { mode, ym, accFilter } = _cbbGetFilter();
+            if (btnAll) {
+                btnAll.className = _cbbShowAll
+                    ? 'px-3 py-1.5 rounded-xl bg-teal-700 text-white font-extrabold text-[11px]'
+                    : 'px-3 py-1.5 rounded-xl bg-white hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-[11px]';
+            }
+            const rep = buildCashBankBookData(mode, ym, accFilter);
+            const ds = rep.ds;
+            const brandName = (typeof configState !== 'undefined' && configState?.brand?.name) ? configState.brand.name : "K'DASAR HOMESTAY";
+            if (sub) sub.innerText = `${ds.periodRangeText} • ${rep.detailRows.length} chứng từ${accFilter !== 'ALL' ? ' (lọc ' + accFilter + ')' : ''} • Tồn cuối: ${money(rep.totals.close)}`;
+
+            const fmtN = (v) => {
+                const n = Math.round(Number(v || 0));
+                return n === 0 ? '0' : n.toLocaleString('vi-VN');
+            };
+            const flowStyle = (clsName) => {
+                const s = String(clsName || '');
+                if (s.includes('Cọc')) return 'bg-amber-50 text-amber-900 font-bold';
+                if (s.includes('Chi vận hành')) return 'bg-rose-50 text-rose-800 font-bold';
+                if (s.includes('TM07')) return 'bg-sky-50 text-sky-900 font-bold';
+                if (s.includes('góp vốn')) return 'bg-fuchsia-50 text-fuchsia-900 font-bold';
+                return 'bg-emerald-50 text-emerald-800 font-bold';
+            };
+
+            sheet.innerHTML = `
+                <div class="bg-[#0f4c3a] text-white px-4 py-3 space-y-0.5">
+                    <h2 class="text-sm sm:text-base font-black uppercase tracking-wide">${escHtml(brandName)} — SỔ QUỸ TIỀN MẶT &amp; NGÂN HÀNG (TM01 / TM02 / TM03)</h2>
+                    <p class="text-[10.5px] text-emerald-200 italic">Kỳ báo cáo: ${escHtml(ds.periodRangeText)} (${rep.detailRows.length} chứng từ) • Tách rõ tiền khả dụng vs. tiền cọc/thu trước giữ hộ (DC01-02)</p>
+                </div>
+                <div class="p-3 space-y-3.5">
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                        <!-- A. TỔNG HỢP TỒN QUỸ THEO TÀI KHOẢN -->
+                        <div class="lg:col-span-6 overflow-x-auto rounded-xl border border-slate-300">
+                            <table class="w-full border-collapse text-[11px]">
+                                <thead>
+                                    <tr><th colspan="${rep.hasOpening ? 6 : 5}" class="bg-[#0f4c3a] text-white px-2.5 py-2 text-left text-[10.5px] uppercase font-extrabold">A. TỔNG HỢP TỒN QUỸ THEO TÀI KHOẢN</th></tr>
+                                    <tr class="bg-[#1b4332] text-white text-[10px]">
+                                        <th class="px-2 py-1.5 border border-white/15">Mã Quỹ</th>
+                                        <th class="px-2 py-1.5 border border-white/15 text-left">Tên Tài Khoản</th>
+                                        ${rep.hasOpening ? `<th class="px-2 py-1.5 border border-white/15 text-right whitespace-nowrap">Đầu Kỳ</th>` : ''}
+                                        <th class="px-2 py-1.5 border border-white/15 text-right whitespace-nowrap">Tổng Thu (+)</th>
+                                        <th class="px-2 py-1.5 border border-white/15 text-right whitespace-nowrap">Tổng Chi (−)</th>
+                                        <th class="px-2 py-1.5 border border-white/15 text-right whitespace-nowrap">Tồn Cuối Kỳ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rep.accounts.map(a => `
+                                        <tr onclick="filterCashBankBookAccount('${a.code}')" class="border-b border-slate-200 cursor-pointer hover:bg-teal-50 ${accFilter === a.code ? 'bg-teal-100/80 ring-1 ring-inset ring-teal-500' : 'bg-white'}">
+                                            <td class="px-2 py-1.5 text-center font-mono font-black text-slate-900 border-r border-slate-200">${a.code}</td>
+                                            <td class="px-2 py-1.5 font-semibold text-slate-800 border-r border-slate-200">${escHtml(a.name)}</td>
+                                            ${rep.hasOpening ? `<td class="px-2 py-1.5 text-right font-mono text-slate-700 border-r border-slate-200">${fmtN(a.open)}</td>` : ''}
+                                            <td class="px-2 py-1.5 text-right font-mono text-emerald-700 font-bold border-r border-slate-200">${fmtN(a.totalIn)}</td>
+                                            <td class="px-2 py-1.5 text-right font-mono text-rose-700 font-bold border-r border-slate-200">${fmtN(a.totalOut)}</td>
+                                            <td class="px-2 py-1.5 text-right font-mono font-black text-slate-900">${fmtN(a.close)}</td>
+                                        </tr>`).join('')}
+                                    <tr class="bg-emerald-100/80 font-black text-slate-900 border-t-2 border-emerald-700">
+                                        <td class="px-2 py-2 text-center border-r border-slate-300 text-[10px]">TỔNG QUỸ</td>
+                                        <td class="px-2 py-2 border-r border-slate-300">Tổng cộng 3 quỹ</td>
+                                        ${rep.hasOpening ? `<td class="px-2 py-2 text-right font-mono border-r border-slate-300">${fmtN(rep.totals.open)}</td>` : ''}
+                                        <td class="px-2 py-2 text-right font-mono text-emerald-800 border-r border-slate-300">${fmtN(rep.totals.totalIn)}</td>
+                                        <td class="px-2 py-2 text-right font-mono text-rose-800 border-r border-slate-300">${fmtN(rep.totals.totalOut)}</td>
+                                        <td class="px-2 py-2 text-right font-mono text-emerald-950">${fmtN(rep.totals.close)}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- B. PHÂN TÍCH TIỀN KHẢ DỤNG VS. TIỀN CỌC GIỮ HỘ -->
+                        <div class="lg:col-span-6 overflow-x-auto rounded-xl border border-slate-300">
+                            <table class="w-full border-collapse text-[11px]">
+                                <thead>
+                                    <tr><th colspan="4" class="bg-[#1e3a5f] text-white px-2.5 py-2 text-left text-[10.5px] uppercase font-extrabold">B. PHÂN TÍCH TIỀN KHẢ DỤNG VS. TIỀN CỌC GIỮ HỘ</th></tr>
+                                    <tr class="bg-[#24466f] text-white text-[10px]">
+                                        <th class="px-2 py-1.5 border border-white/15 text-left">Phân loại Dòng Tiền</th>
+                                        <th class="px-2 py-1.5 border border-white/15 text-center whitespace-nowrap">Số phiếu</th>
+                                        <th class="px-2 py-1.5 border border-white/15 text-right whitespace-nowrap">Số tiền (VNĐ)</th>
+                                        <th class="px-2 py-1.5 border border-white/15 text-right whitespace-nowrap">Tỷ trọng</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${rep.flowRows.map(f => {
+                                        const bgCls = f.tone === 'amber' ? 'bg-amber-50 text-amber-900' : (f.tone === 'emerald' ? 'bg-emerald-50 text-emerald-800' : (f.tone === 'sky' ? 'bg-sky-50 text-sky-900' : 'bg-fuchsia-50 text-fuchsia-900'));
+                                        return `<tr class="${bgCls} border-b border-slate-200 font-bold">
+                                            <td class="px-2 py-1.5 border-r border-slate-200">${escHtml(f.label)}</td>
+                                            <td class="px-2 py-1.5 text-center font-mono border-r border-slate-200">${f.count}</td>
+                                            <td class="px-2 py-1.5 text-right font-mono font-extrabold border-r border-slate-200">${fmtN(f.amt)}</td>
+                                            <td class="px-2 py-1.5 text-right font-mono">${(f.pct * 100).toFixed(1)}%</td>
+                                        </tr>`;
+                                    }).join('')}
+                                    <tr class="bg-slate-50 border-b border-slate-200">
+                                        <td colspan="4" class="px-2 py-1.5 text-[10px] italic text-slate-600">Lưu ý: Tiền cọc / thu trước <b>${money(rep.depositInAmt)}</b> là Nợ phải trả (DC01-02), chỉ chuyển thành Doanh thu khi khách trả phòng.</td>
+                                    </tr>
+                                    <tr class="bg-indigo-100/80 font-black text-indigo-950 border-t-2 border-indigo-700">
+                                        <td class="px-2 py-2 border-r border-slate-300 uppercase text-[10px]">TỔNG DÒNG TIỀN VÀO</td>
+                                        <td class="px-2 py-2 text-center font-mono border-r border-slate-300">${rep.totalInCount}</td>
+                                        <td class="px-2 py-2 text-right font-mono border-r border-slate-300">${fmtN(rep.totalInAmt)}</td>
+                                        <td class="px-2 py-2 text-right font-mono">${rep.totalInAmt > 0 ? '100.0%' : '0.0%'}</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- C. CHI TIẾT CHỨNG TỪ THU – CHI TRONG KỲ -->
+                    <div class="overflow-x-auto rounded-xl border border-slate-300">
+                        <table class="w-full border-collapse text-[11px]">
+                            <thead>
+                                <tr><th colspan="9" class="bg-[#0f4c3a] text-white px-2.5 py-2 text-left text-[10.5px] uppercase font-extrabold">C. CHI TIẾT ${rep.detailRows.length} CHỨNG TỪ THU – CHI TRONG KỲ (${escHtml(ds.periodLabel)}${accFilter !== 'ALL' ? ' • Quỹ ' + accFilter : ''})</th></tr>
+                                <tr class="bg-[#1b4332] text-white text-[10px]">
+                                    <th class="px-2 py-2 border border-white/15">STT</th>
+                                    <th class="px-2 py-2 border border-white/15 whitespace-nowrap">Ngày</th>
+                                    <th class="px-2 py-2 border border-white/15 whitespace-nowrap">Số phiếu</th>
+                                    <th class="px-2 py-2 border border-white/15 whitespace-nowrap">Quỹ</th>
+                                    <th class="px-2 py-2 border border-white/15 text-left min-w-[160px]">Phân loại Dòng Tiền</th>
+                                    <th class="px-2 py-2 border border-white/15 text-left min-w-[230px]">Nội dung chi tiết &amp; Mã đơn</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">Thu (+) (VNĐ)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">Chi (−) (VNĐ)</th>
+                                    <th class="px-2 py-2 border border-white/15 text-right whitespace-nowrap">Tồn quỹ lũy kế (VNĐ)</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${rep.startBal !== 0 ? `
+                                    <tr class="bg-slate-100 font-bold text-slate-700 border-b border-slate-300">
+                                        <td colspan="6" class="px-2 py-1.5 text-right italic">Số dư tồn quỹ đầu kỳ mang sang:</td>
+                                        <td class="px-2 py-1.5 text-right font-mono">—</td>
+                                        <td class="px-2 py-1.5 text-right font-mono">—</td>
+                                        <td class="px-2 py-1.5 text-right font-mono font-black text-slate-900">${fmtN(rep.startBal)}</td>
+                                    </tr>` : ''}
+                                ${rep.detailRows.length ? rep.detailRows.map(tx => {
+                                    const safeId = escHtml(String(tx.rawId || '').replace(/'/g, '&#39;'));
+                                    return `<tr onclick="${safeId ? `openLedgerItemDetailModal('${safeId}')` : ''}" class="border-b border-slate-200 hover:bg-indigo-50/60 ${safeId ? 'cursor-pointer' : ''}">
+                                        <td class="px-2 py-1.5 text-center text-slate-500 border-r border-slate-200">${tx.stt}</td>
+                                        <td class="px-2 py-1.5 text-center font-semibold text-slate-700 border-r border-slate-200 whitespace-nowrap">${escHtml(tx.date ? fmtVNDate(tx.date) : '')}</td>
+                                        <td class="px-2 py-1.5 text-center font-mono font-extrabold text-slate-900 border-r border-slate-200 whitespace-nowrap">${escHtml(tx.docCode || '')}</td>
+                                        <td class="px-2 py-1.5 text-center font-mono font-bold text-indigo-900 border-r border-slate-200 whitespace-nowrap">${escHtml(tx.accountCode || 'TM02')}</td>
+                                        <td class="px-2 py-1.5 border-r border-slate-200 text-[10px] ${flowStyle(tx.flowClass)}">${escHtml(tx.flowClass || '')}</td>
+                                        <td class="px-2 py-1.5 text-slate-800 border-r border-slate-200">${tx.bookingKid ? `<b class="font-mono text-indigo-800">[${escHtml(tx.bookingKid)}]</b> ` : ''}${escHtml(tx.desc || tx.cat || '')}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono font-extrabold text-emerald-700 border-r border-slate-200 whitespace-nowrap">${tx.inAmt > 0 ? fmtN(tx.inAmt) : '0'}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono font-extrabold text-rose-700 border-r border-slate-200 whitespace-nowrap">${tx.outAmt > 0 ? fmtN(tx.outAmt) : '0'}</td>
+                                        <td class="px-2 py-1.5 text-right font-mono font-black text-emerald-950 whitespace-nowrap">${fmtN(tx.runningBalance)}</td>
+                                    </tr>`;
+                                }).join('') : `<tr><td colspan="9" class="p-4 text-center text-slate-400 italic">Chưa có chứng từ Thu – Chi nào trong kỳ này.</td></tr>`}
+                                <tr class="bg-slate-200/80 font-black text-slate-900 border-t-2 border-slate-500">
+                                    <td colspan="6" class="px-2 py-2 text-right uppercase border-r border-slate-300">TỔNG CỘNG (${rep.detailRows.length} chứng từ)</td>
+                                    <td class="px-2 py-2 text-right font-mono text-emerald-800 border-r border-slate-300">${fmtN(rep.detailTotalIn)}</td>
+                                    <td class="px-2 py-2 text-right font-mono text-rose-800 border-r border-slate-300">${fmtN(rep.detailTotalOut)}</td>
+                                    <td class="px-2 py-2 text-right font-mono text-emerald-950">${fmtN(rep.detailClosing)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function exportCashBankBookPng() {
+            const el = document.getElementById('cashBankBookCaptureSheet');
+            if (!el) return;
+            const { mode, ym, accFilter } = _cbbGetFilter();
+            const slug = `${mode === 'ALL' ? 'TatCa' : ym}${accFilter !== 'ALL' ? '_' + accFilter : ''}`;
+            const ok = await captureElementAsPng(el, `So_Quy_TM_NH_${slug}_KDasar.png`, 1120);
+            if (ok) toast('✅ Đã lưu ảnh Sổ quỹ Tiền mặt & Ngân hàng!');
+            else toast('⚠️ Không thể tạo ảnh sổ quỹ — vui lòng thử lại!');
+        }
+
+        async function exportCashBankBookExcel() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) { toast('🔒 Chỉ Ban Lãnh Đạo mới xuất Excel Sổ quỹ!'); return; }
+            const hasXlsx = await _ensureXlsxLibraryLoaded();
+            if (!hasXlsx || typeof window.XLSX === 'undefined' || !window.XLSX.utils) { toast('⚠️ Thư viện Excel đang tải — thử lại sau!'); return; }
+            const { mode, ym, accFilter } = _cbbGetFilter();
+            const rep = buildCashBankBookData(mode, ym, accFilter);
+            const ds = rep.ds;
+            const brandName = (typeof configState !== 'undefined' && configState?.brand?.name) ? configState.brand.name : "K'DASAR HOMESTAY";
+            const wb = window.XLSX.utils.book_new();
+            const ws = {};
+            const merges = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 10 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 10 } },
+                { s: { r: 3, c: 0 }, e: { r: 3, c: 5 } },
+                { s: { r: 3, c: 7 }, e: { r: 3, c: 10 } }
+            ];
+            _xlSetVal(ws, 0, 0, `${brandName} — SỔ QUỸ TIỀN MẶT & NGÂN HÀNG (TM01 / TM02 / TM03)`);
+            _xlSetVal(ws, 1, 0, `Kỳ báo cáo: ${ds.periodRangeText} (${rep.detailRows.length} chứng từ) • Tách rõ tiền khả dụng vs. tiền cọc/thu trước giữ hộ (DC01-02)`);
+            _xlSetVal(ws, 3, 0, 'A. TỔNG HỢP TỒN QUỸ THEO TÀI KHOẢN');
+            ['Mã Quỹ', 'Tên Tài Khoản', 'Đầu Kỳ', 'Tổng Thu (+)', 'Tổng Chi (-)', 'Tồn Cuối Kỳ'].forEach((h, c) => _xlSetVal(ws, 4, c, h));
+            _xlSetVal(ws, 3, 7, 'B. PHÂN TÍCH TIỀN KHẢ DỤNG VS. TIỀN CỌC GIỮ HỘ');
+            ['Phân loại Dòng Tiền', 'Số phiếu', 'Số tiền (VNĐ)', 'Tỷ trọng'].forEach((h, c) => _xlSetVal(ws, 4, 7 + c, h));
+
+            const cStart0 = 13;
+            const cStart1 = cStart0 + 1;
+            const txCnt = rep.detailRows.length;
+            const cEnd1 = cStart1 + Math.max(1, txCnt) - 1;
+            const quRng = `$D$${cStart1}:$D$${cEnd1}`;
+            const inRng = `$G$${cStart1}:$G$${cEnd1}`;
+            const outRng = `$H$${cStart1}:$H$${cEnd1}`;
+            const flRng = `$E$${cStart1}:$E$${cEnd1}`;
+
+            rep.accounts.forEach((a, i) => {
+                const r0 = 5 + i;
+                const r1 = r0 + 1;
+                _xlSetVal(ws, r0, 0, a.code);
+                _xlSetVal(ws, r0, 1, a.name);
+                _xlSetVal(ws, r0, 2, a.open, '#,##0');
+                if (accFilter === 'ALL' && txCnt > 0) {
+                    _xlSetFormula(ws, r0, 3, `SUMIF(${quRng},A${r1},${inRng})`, 'n', '#,##0');
+                    _xlSetFormula(ws, r0, 4, `SUMIF(${quRng},A${r1},${outRng})`, 'n', '#,##0');
+                } else {
+                    _xlSetVal(ws, r0, 3, a.totalIn, '#,##0');
+                    _xlSetVal(ws, r0, 4, a.totalOut, '#,##0');
+                }
+                _xlSetFormula(ws, r0, 5, `C${r1}+D${r1}-E${r1}`, 'n', '#,##0');
+            });
+            _xlSetVal(ws, 8, 0, 'TỔNG QUỸ'); _xlSetVal(ws, 8, 1, 'Tổng cộng 3 quỹ');
+            [2, 3, 4, 5].forEach(c => {
+                const cl = _colIdxToExcelLetter(c);
+                _xlSetFormula(ws, 8, c, `SUM(${cl}6:${cl}8)`, 'n', '#,##0');
+            });
+
+            rep.flowRows.forEach((f, i) => {
+                const r0 = 5 + i;
+                const r1 = r0 + 1;
+                _xlSetVal(ws, r0, 7, f.label);
+                if (accFilter === 'ALL' && txCnt > 0) {
+                    _xlSetFormula(ws, r0, 8, `COUNTIF(${flRng},H${r1})`, 'n', '#,##0');
+                    _xlSetFormula(ws, r0, 9, `SUMIF(${flRng},H${r1},${inRng})`, 'n', '#,##0');
+                } else {
+                    _xlSetVal(ws, r0, 8, f.count, '#,##0');
+                    _xlSetVal(ws, r0, 9, f.amt, '#,##0');
+                }
+                _xlSetFormula(ws, r0, 10, `IF($D$9>0,J${r1}/$D$9,0)`, 'n', '0.0%');
+            });
+            const noteR0 = 5 + rep.flowRows.length;
+            _xlSetVal(ws, noteR0, 7, `Lưu ý: Tiền cọc/thu trước ${money(rep.depositInAmt)} là Nợ phải trả (DC01-02).`);
+            merges.push({ s: { r: noteR0, c: 7 }, e: { r: noteR0, c: 10 } });
+
+            _xlSetVal(ws, 11, 0, `C. CHI TIẾT ${txCnt} CHỨNG TỪ THU – CHI TRONG KỲ (${ds.periodLabel})`);
+            merges.push({ s: { r: 11, c: 0 }, e: { r: 11, c: 8 } });
+            ['STT', 'Ngày', 'Số phiếu', 'Quỹ', 'Phân loại Dòng Tiền', 'Nội dung chi tiết & Mã đơn', 'Thu (+) (VNĐ)', 'Chi (-) (VNĐ)', 'Tồn quỹ lũy kế (VNĐ)'].forEach((h, c) => _xlSetVal(ws, 12, c, h));
+            rep.detailRows.forEach((tx, idx) => {
+                const r0 = cStart0 + idx;
+                const r1 = r0 + 1;
+                _xlSetVal(ws, r0, 0, tx.stt, '#,##0');
+                _xlSetVal(ws, r0, 1, tx.date ? fmtVNDate(tx.date) : '');
+                _xlSetVal(ws, r0, 2, tx.docCode || '');
+                _xlSetVal(ws, r0, 3, tx.accountCode || 'TM02');
+                _xlSetVal(ws, r0, 4, tx.flowClass || '');
+                _xlSetVal(ws, r0, 5, `${tx.bookingKid ? '[' + tx.bookingKid + '] ' : ''}${tx.desc || tx.cat || ''}`);
+                _xlSetVal(ws, r0, 6, tx.inAmt, '#,##0');
+                _xlSetVal(ws, r0, 7, tx.outAmt, '#,##0');
+                const openCell = accFilter === 'ALL' ? '$C$9' : String(rep.startBal || 0);
+                _xlSetFormula(ws, r0, 8, idx === 0 ? `${openCell}+G${r1}-H${r1}` : `I${r1 - 1}+G${r1}-H${r1}`, 'n', '#,##0');
+            });
+            const cTot0 = cStart0 + Math.max(1, txCnt);
+            _xlSetVal(ws, cTot0, 2, 'TỔNG CỘNG');
+            if (txCnt > 0) {
+                _xlSetFormula(ws, cTot0, 6, `SUM(G${cStart1}:G${cEnd1})`, 'n', '#,##0');
+                _xlSetFormula(ws, cTot0, 7, `SUM(H${cStart1}:H${cEnd1})`, 'n', '#,##0');
+                _xlSetFormula(ws, cTot0, 8, `I${cEnd1}`, 'n', '#,##0');
+            }
+            _xlFinalizeSheet(ws, cTot0, 10, [8, 13, 13, 8, 28, 44, 15, 15, 18, 15, 12], merges, txCnt > 0 ? `A13:I${cEnd1}` : '');
+            window.XLSX.utils.book_append_sheet(wb, ws, 'So_Quy_TM_NH');
+            const outFile = `So_Quy_TM_NH_${mode === 'ALL' ? 'TatCa' : ym}${accFilter !== 'ALL' ? '_' + accFilter : ''}_KDasar.xlsx`;
+            window.XLSX.writeFile(wb, outFile);
+            toast(`✅ Đã xuất ${outFile}!`);
+        }
+
+        window.buildPnlReconcileReportData = buildPnlReconcileReportData;
+        window.updatePnlReconcileEntryCard = updatePnlReconcileEntryCard;
+        window.openPnlReconcileModal = openPnlReconcileModal;
+        window.closePnlReconcileModal = closePnlReconcileModal;
+        window.shiftPnlReconcileMonth = shiftPnlReconcileMonth;
+        window.onPnlReconcileMonthChange = onPnlReconcileMonthChange;
+        window.togglePnlReconcileAll = togglePnlReconcileAll;
+        window.openPnlReconcileAcctDetail = openPnlReconcileAcctDetail;
+        window.renderPnlReconcileModal = renderPnlReconcileModal;
+        window.exportPnlReconcilePng = exportPnlReconcilePng;
+        window.exportPnlReconcileExcel = exportPnlReconcileExcel;
+
+        window.buildCashBankBookData = buildCashBankBookData;
+        window.updateCashBankBookEntryCard = updateCashBankBookEntryCard;
+        window.openCashBankBookModal = openCashBankBookModal;
+        window.closeCashBankBookModal = closeCashBankBookModal;
+        window.shiftCashBankBookMonth = shiftCashBankBookMonth;
+        window.onCashBankBookMonthChange = onCashBankBookMonthChange;
+        window.toggleCashBankBookAll = toggleCashBankBookAll;
+        window.filterCashBankBookAccount = filterCashBankBookAccount;
+        window.renderCashBankBookModal = renderCashBankBookModal;
+        window.exportCashBankBookPng = exportCashBankBookPng;
+        window.exportCashBankBookExcel = exportCashBankBookExcel;
 
         function openExpenseDetailModal() {
             const user = getCurrentStaffProfile();
@@ -30731,7 +31966,6 @@
                         <span class="font-extrabold text-[11px] ${d.amountCls}">${escHtml(d.amountText)}</span>
                         <div class="flex items-center justify-end gap-1.5 mt-0.5">
                             <span class="text-[9px] text-indigo-600 font-bold">Xem &raquo;</span>
-                            ${(d.tabKey === 'KPN' && isDirectorOnly(getCurrentStaffProfile())) ? `<button type="button" onclick="event.stopPropagation(); deleteKpnMovementDoc('${d.rawId}', '${escHtml(d.code)}')" title="Xóa phiếu nhập kho lỗi" class="text-[10px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-1.5 py-0.5 rounded-md">🗑️</button>` : ''}
                         </div>
                     </td>
                 </tr>
@@ -41899,6 +43133,126 @@
         </div>
     </div>
 
+    <!-- ================= POPUP: BẢNG KÊ CHI TIẾT THU - CHI ================= -->
+    <div id="cashLedgerPopupModal" class="fixed inset-0 bg-slate-950/85 z-[108] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print" onclick="if(event.target===this)closeCashLedgerPopupModal()">
+        <div class="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
+            <div class="p-3.5 bg-indigo-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-table-list text-amber-300"></i>
+                        <span class="truncate">Bảng Kê Chi Tiết Thu - Chi</span>
+                    </h3>
+                    <p id="cashLedgerPopupSub" class="text-[10.5px] text-indigo-200 font-semibold truncate">Cột Thu (xanh) • Cột Chi (đỏ) • Cột Lũy kế theo thời gian thực</p>
+                </div>
+                <button type="button" onclick="closeCashLedgerPopupModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="p-2.5 bg-indigo-50/70 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+                <div class="flex flex-wrap gap-1.5">
+                    <button type="button" onclick="setLedgerTypeFilter('ALL')" id="fltLed_ALL" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white">Tất cả</button>
+                    <button type="button" onclick="setLedgerTypeFilter('IN')" id="fltLed_IN" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Khoản Thu (+)</button>
+                    <button type="button" onclick="setLedgerTypeFilter('OUT')" id="fltLed_OUT" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">🔴 Khoản Chi (-)</button>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="ledgerCountBadge" class="text-[10.5px] font-extrabold text-slate-600 bg-white px-2.5 py-1 rounded-xl border border-slate-200">0 giao dịch</span>
+                    <button type="button" onclick="exportCashLedgerCumulativeExcel()" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm flex items-center gap-1 transition" title="Xuất Excel Bảng kê Thu &amp; Chi chi tiết kèm lũy kế">
+                        <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                    </button>
+                </div>
+            </div>
+            <div id="cashLedgerPopupSummary" class="p-2.5 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs shrink-0"></div>
+            <div class="p-3 overflow-y-auto flex-1 bg-white">
+                <div id="cashLedgerList" class="overflow-x-auto"></div>
+            </div>
+            <div class="p-2.5 bg-white border-t border-slate-200 flex justify-end shrink-0">
+                <button type="button" onclick="closeCashLedgerPopupModal()" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= POPUP: BÁO CÁO ĐỐI SOÁT KẾT QUẢ KINH DOANH (P&L) ================= -->
+    <div id="pnlReconcileModal" class="fixed inset-0 bg-slate-950/85 z-[107] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print" onclick="if(event.target===this)closePnlReconcileModal()">
+        <div class="bg-white rounded-3xl max-w-6xl w-full max-h-[93vh] flex flex-col shadow-2xl border-2 border-emerald-500 overflow-hidden my-auto">
+            <div class="p-3.5 bg-[#0f4c3a] text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-scale-balanced text-amber-300"></i>
+                        <span class="truncate">Báo Cáo Đối Soát Kết Quả Kinh Doanh (P&amp;L)</span>
+                    </h3>
+                    <p id="pnlRecModalSub" class="text-[10.5px] text-emerald-200 font-semibold truncate">Đối soát chuẩn hóa doanh thu, chi phí &amp; cảnh báo sai lệch tự động</p>
+                </div>
+                <button type="button" onclick="closePnlReconcileModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="p-2.5 bg-emerald-50 border-b border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 no-print">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="shiftPnlReconcileMonth(-1)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-[11px]">&lsaquo; Tháng trước</button>
+                    <input id="pnlRecMonthInp" type="month" onchange="onPnlReconcileMonthChange()" class="border border-emerald-300 rounded-xl px-2.5 py-1 bg-white font-extrabold text-xs text-emerald-950">
+                    <button type="button" onclick="shiftPnlReconcileMonth(1)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-[11px]">Tháng sau &rsaquo;</button>
+                </div>
+                <button type="button" id="btnPnlRecAll" onclick="togglePnlReconcileAll()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-900 font-bold text-[11px]">Tất cả các tháng</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-slate-100">
+                <div id="pnlReconcileCaptureSheet" class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden text-xs"></div>
+            </div>
+            <div class="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 no-print">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportPnlReconcilePng()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-image"></i><span>Lưu hình ảnh</span>
+                    </button>
+                    <button type="button" onclick="exportPnlReconcileExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                    </button>
+                </div>
+                <button type="button" onclick="closePnlReconcileModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= POPUP: SỔ QUỸ TIỀN MẶT & NGÂN HÀNG (TM01 / TM02 / TM03) ================= -->
+    <div id="cashBankBookModal" class="fixed inset-0 bg-slate-950/85 z-[107] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print" onclick="if(event.target===this)closeCashBankBookModal()">
+        <div class="bg-white rounded-3xl max-w-6xl w-full max-h-[93vh] flex flex-col shadow-2xl border-2 border-teal-500 overflow-hidden my-auto">
+            <div class="p-3.5 bg-[#0f4c3a] text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-vault text-amber-300"></i>
+                        <span class="truncate">Sổ Quỹ Tiền Mặt &amp; Ngân Hàng (TM01 / TM02 / TM03)</span>
+                    </h3>
+                    <p id="cbbModalSub" class="text-[10.5px] text-emerald-200 font-semibold truncate">Tách rõ tiền khả dụng vs. tiền cọc/thu trước giữ hộ (DC01-02)</p>
+                </div>
+                <button type="button" onclick="closeCashBankBookModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="p-2.5 bg-teal-50 border-b border-teal-200 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0 no-print">
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="shiftCashBankBookMonth(-1)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-teal-100 border border-teal-200 text-teal-900 font-extrabold text-[11px]">&lsaquo; Tháng trước</button>
+                    <input id="cbbMonthInp" type="month" onchange="onCashBankBookMonthChange()" class="border border-teal-300 rounded-xl px-2.5 py-1 bg-white font-extrabold text-xs text-teal-950">
+                    <button type="button" onclick="shiftCashBankBookMonth(1)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-teal-100 border border-teal-200 text-teal-900 font-extrabold text-[11px]">Tháng sau &rsaquo;</button>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <select id="cbbAccFilterSel" onchange="renderCashBankBookModal()" class="border border-teal-300 rounded-xl px-2.5 py-1.5 bg-white font-extrabold text-[11px] text-teal-950">
+                        <option value="ALL">Tất cả quỹ (TM01–03)</option>
+                        <option value="TM01">TM01 — Tiền mặt</option>
+                        <option value="TM02">TM02 — Ngân hàng</option>
+                        <option value="TM03">TM03 — Ví điện tử</option>
+                    </select>
+                    <button type="button" id="btnCbbAll" onclick="toggleCashBankBookAll()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-teal-100 border border-teal-300 text-teal-900 font-bold text-[11px]">Tất cả các tháng</button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-slate-100">
+                <div id="cashBankBookCaptureSheet" class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden text-xs"></div>
+            </div>
+            <div class="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 no-print">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportCashBankBookPng()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-image"></i><span>Lưu hình ảnh</span>
+                    </button>
+                    <button type="button" onclick="exportCashBankBookExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                    </button>
+                </div>
+                <button type="button" onclick="closeCashBankBookModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= UNIVERSAL MODAL BACK-ARROW & NAVIGATION HISTORY STACK ================= -->
     <script>
     (function initUniversalModalBackNavigation() {
@@ -42041,6 +43395,12 @@
                     window.renderWorkPlansList();
                 } else if (modalId === 'dailyQuickFinReportModal' && typeof window.renderDailyQuickFinReportModal === 'function') {
                     window.renderDailyQuickFinReportModal();
+                } else if (modalId === 'cashLedgerPopupModal' && typeof window.renderDashTab === 'function') {
+                    window.renderDashTab();
+                } else if (modalId === 'pnlReconcileModal' && typeof window.renderPnlReconcileModal === 'function') {
+                    window.renderPnlReconcileModal();
+                } else if (modalId === 'cashBankBookModal' && typeof window.renderCashBankBookModal === 'function') {
+                    window.renderCashBankBookModal();
                 }
             } catch (e) {}
         }
