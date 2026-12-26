@@ -2659,6 +2659,23 @@
                     </div>
                 </div>
 
+                <!-- BÁO CÁO NHANH HÀNG NGÀY (MỞ BẰNG POPUP) -->
+                <div id="dailyQuickFinHubCard" class="bg-white rounded-2xl border-2 border-emerald-400 shadow-sm overflow-hidden">
+                    <button type="button" onclick="openDailyQuickFinReportModal()" class="w-full p-3.5 flex items-center justify-between text-left bg-emerald-50/70 hover:bg-emerald-50 transition cursor-pointer">
+                        <div class="flex items-center space-x-2.5 min-w-0">
+                            <span class="w-8 h-8 rounded-xl bg-emerald-700 text-amber-300 font-extrabold text-sm flex items-center justify-center shrink-0"><i class="fa-solid fa-bolt"></i></span>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <h4 class="font-extrabold text-xs sm:text-sm text-emerald-950 uppercase">Báo Cáo Nhanh Hàng Ngày</h4>
+                                    <span id="dailyQuickFinCardBadge" class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0">Xem nhanh</span>
+                                </div>
+                                <p id="dailyQuickFinCardSub" class="text-[10px] text-emerald-800 truncate">00h00 – 23h59 • Quỹ đầu kỳ (TM/NH) • Thu/Chi trong ngày • Nhắc nhở tồn đọng</p>
+                            </div>
+                        </div>
+                        <i class="fa-solid fa-chevron-right text-emerald-700 text-xs shrink-0"></i>
+                    </button>
+                </div>
+
                 <!-- TỔNG QUAN ĐIỀU HÀNH (EXECUTIVE OVERVIEW — CHỈ HIỆN ĐỦ SỐ CHO BAN LÃNH ĐẠO) -->
                 <div id="execOverviewCard" class="bg-white rounded-2xl border-2 border-pine-700/30 shadow-sm p-3 space-y-2.5 text-xs">
                     <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
@@ -15174,6 +15191,7 @@
             }
 
             renderDailyReportsList();
+            if (typeof updateDailyQuickFinEntryCard === 'function') updateDailyQuickFinEntryCard();
         }
 
         function renderExpenseCategoryOptions(selectedVal) {
@@ -15576,6 +15594,860 @@
             toast(`✅ Đã xuất ${outFile} (${filteredRows.length} giao dịch • kèm lũy kế)!`);
         }
         window.exportCashLedgerCumulativeExcel = exportCashLedgerCumulativeExcel;
+
+        // ================= BÁO CÁO NHANH TÀI CHÍNH HÀNG NGÀY (POPUP) =================
+        let _dqfLastDrillState = { mode: 'IN', scope: 'day', dateISO: '' };
+
+        function _dqfExtractIsoDate(item) {
+            if (!item || typeof item !== 'object') return '';
+            const direct = [item.date, item.purchaseDate, item.effectiveDate, item.checkIn];
+            for (const val of direct) {
+                const s = String(val || '').trim();
+                const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
+                if (m) return m[1];
+            }
+            const createdIso = String(item.createdAt || '').trim();
+            const mIso = createdIso.match(/^(\d{4}-\d{2}-\d{2})/);
+            if (mIso) return mIso[1];
+            const ms = Number(item.createdAtMs || 0);
+            if (Number.isFinite(ms) && ms > 0) {
+                const dt = new Date(ms);
+                if (!Number.isNaN(dt.getTime())) {
+                    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+                }
+            }
+            const txtFields = [item.requestedAtText, item.createdAtText];
+            for (const txt of txtFields) {
+                const mVn = String(txt || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+                if (mVn) {
+                    return `${mVn[3]}-${String(mVn[2]).padStart(2, '0')}-${String(mVn[1]).padStart(2, '0')}`;
+                }
+            }
+            return '';
+        }
+
+        function _dqfResolveAcc(tx) {
+            const raw = String(tx?.accountCode || '').trim().toUpperCase();
+            if (raw === 'TM01' || raw === 'TM02' || raw === 'TM03') return raw;
+            return String(tx?.desc || '').toLowerCase().includes('tiền mặt') ? 'TM01' : 'TM02';
+        }
+
+        function _dqfShortDate(iso) {
+            const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+            return m ? `${m[3]}/${m[2]}` : String(iso || '');
+        }
+
+        function _dqfShiftIso(iso, deltaDays) {
+            const base = /^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? iso : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            const [y, m, d] = base.split('-').map(Number);
+            const dt = new Date(y, m - 1, d + Number(deltaDays || 0));
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+
+        function buildDailyQuickFinReportData(targetDateISO) {
+            const dateISO = /^\d{4}-\d{2}-\d{2}$/.test(String(targetDateISO || ''))
+                ? String(targetDateISO)
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            const dateVN = fmtVNDate(dateISO);
+
+            const ob = (typeof configState !== 'undefined' && configState?.openingBalances) ? configState.openingBalances : {};
+            const openByAcc = {
+                TM01: parseVndNumber(ob.TM01 || 0),
+                TM02: parseVndNumber(ob.TM02 || 0),
+                TM03: parseVndNumber(ob.TM03 || 0)
+            };
+            const dayNetByAcc = { TM01: 0, TM02: 0, TM03: 0 };
+            const dayInByAccAll = { TM01: 0, TM02: 0, TM03: 0 };
+            const dayOutByAccAll = { TM01: 0, TM02: 0, TM03: 0 };
+            const dayIncomeByAcc = { TM01: 0, TM02: 0, TM03: 0 };
+            const dayExpenseByAcc = { TM01: 0, TM02: 0, TM03: 0 };
+            const dayByAcc = { TM01: [], TM02: [], TM03: [] };
+            const upToByAcc = { TM01: [], TM02: [], TM03: [] };
+            const dayAllRows = [];
+            const dayIncomeRows = [];
+            const dayExpenseRows = [];
+            const dayTransferRows = [];
+            let dayIncomeTotal = 0;
+            let dayExpenseTotal = 0;
+
+            const sortedLedger = (Array.isArray(ledgerList) ? ledgerList : [])
+                .filter(x => x && !x.isNonCashReclass)
+                .slice()
+                .sort((a, b) => (String(a.date || '')).localeCompare(String(b.date || ''))
+                    || (String(a.createdAt || '')).localeCompare(String(b.createdAt || ''))
+                    || (Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0)));
+
+            sortedLedger.forEach(tx => {
+                const txDate = String(tx.date || '').slice(0, 10) || _dqfExtractIsoDate(tx);
+                const amt = parseVndNumber(tx.amt || 0);
+                const acc = _dqfResolveAcc(tx);
+                const isXfer = typeof isInternalTransferLedger === 'function' ? isInternalTransferLedger(tx) : false;
+                const signed = tx.type === 'IN' ? amt : -amt;
+                const enriched = { ...tx, amt, accountCode: acc, isXfer, txDate };
+
+                if (txDate && txDate < dateISO) {
+                    openByAcc[acc] = (openByAcc[acc] || 0) + signed;
+                    upToByAcc[acc].push(enriched);
+                } else if (txDate === dateISO) {
+                    dayNetByAcc[acc] = (dayNetByAcc[acc] || 0) + signed;
+                    if (tx.type === 'IN') dayInByAccAll[acc] = (dayInByAccAll[acc] || 0) + amt;
+                    else dayOutByAccAll[acc] = (dayOutByAccAll[acc] || 0) + amt;
+                    dayAllRows.push(enriched);
+                    dayByAcc[acc].push(enriched);
+                    upToByAcc[acc].push(enriched);
+                    if (isXfer) {
+                        dayTransferRows.push(enriched);
+                    } else if (tx.type === 'IN') {
+                        dayIncomeTotal += amt;
+                        dayIncomeByAcc[acc] = (dayIncomeByAcc[acc] || 0) + amt;
+                        dayIncomeRows.push(enriched);
+                    } else if (tx.type === 'OUT') {
+                        dayExpenseTotal += amt;
+                        dayExpenseByAcc[acc] = (dayExpenseByAcc[acc] || 0) + amt;
+                        dayExpenseRows.push(enriched);
+                    }
+                }
+            });
+
+            const closeByAcc = {
+                TM01: (openByAcc.TM01 || 0) + (dayNetByAcc.TM01 || 0),
+                TM02: (openByAcc.TM02 || 0) + (dayNetByAcc.TM02 || 0),
+                TM03: (openByAcc.TM03 || 0) + (dayNetByAcc.TM03 || 0)
+            };
+            const openingTotal = (openByAcc.TM01 || 0) + (openByAcc.TM02 || 0) + (openByAcc.TM03 || 0);
+            const closingTotal = (closeByAcc.TM01 || 0) + (closeByAcc.TM02 || 0) + (closeByAcc.TM03 || 0);
+            const showTM03 = (openByAcc.TM03 !== 0 || closeByAcc.TM03 !== 0 || dayByAcc.TM03.length > 0);
+
+            // ---- Nhắc nhở tồn đọng (carryover: itemDate <= dateISO, chỉ hiện mục chưa xử lý) ----
+            const opsArr = Array.isArray(operationsList) ? operationsList : [];
+            const proofByRefCode = new Map();
+            opsArr.forEach(o => {
+                if (!o || (o.kind !== 'receipt_kbl' && o.kind !== 'invoice_ktd')) return;
+                const hasProof = Boolean(o.proofImg || o.photo);
+                if (!hasProof) return;
+                const dc = String(o.docCode || '').trim().toUpperCase();
+                const lKpt = String(o.linkedKptCode || '').trim().toUpperCase();
+                if (dc) proofByRefCode.set(dc, true);
+                if (lKpt) proofByRefCode.set(lKpt, true);
+            });
+
+            const incomeReceiptItems = [];
+            const expenseInvoiceItems = [];
+            const pendingDecisionItems = [];
+            const undeclaredGuestItems = [];
+
+            const DECISION_WELFARE_TYPES = new Set([
+                'new_hire_decision', 'staff_salary_change', 'holiday_price_policy',
+                'checkin_policy_decision', 'bank_change_decision', 'manual_decision',
+                'bonus', 'salary_raise', 'resign_decision'
+            ]);
+
+            opsArr.forEach(o => {
+                if (!o) return;
+                const d = _dqfExtractIsoDate(o);
+                if (d && d > dateISO) return;
+
+                if (o.kind === 'receipt_kbl' && o.status === 'draft' && !o.paidConfirmed && !o.qrCleared) {
+                    const amt = parseVndNumber(o.amt || 0);
+                    if (amt > 0) {
+                        incomeReceiptItems.push({
+                            key: `kbl_${o.id}`,
+                            groupKey: 'income_receipt',
+                            code: o.docCode || 'KBL/',
+                            date: d,
+                            isCarryover: Boolean(d && d < dateISO),
+                            title: `${o.guestName || 'Khách hàng'}${o.roomLabel ? ' • ' + o.roomLabel : ''}`,
+                            amt,
+                            reason: 'Biên lai nháp — chưa gửi ảnh CK & xác nhận thu',
+                            action: { type: 'kbl', id: o.id }
+                        });
+                    }
+                } else if (o.kind === 'invoice_ktd' && o.status === 'draft') {
+                    const amt = parseVndNumber(o.remain ?? o.amt ?? 0);
+                    if (amt > 0) {
+                        incomeReceiptItems.push({
+                            key: `ktd_${o.id}`,
+                            groupKey: 'income_receipt',
+                            code: o.docCode || 'KHD/',
+                            date: d,
+                            isCarryover: Boolean(d && d < dateISO),
+                            title: `${o.guestName || 'Khách hàng'}${o.roomLabel ? ' • ' + o.roomLabel : ''}`,
+                            amt,
+                            reason: 'Hóa đơn thanh toán nháp — chưa cập nhật biên lai',
+                            action: { type: 'ktd', id: o.id }
+                        });
+                    }
+                } else if (o.kind === 'approval' && !o.done && o.status !== 'approved' && o.status !== 'rejected') {
+                    const isDecision = Boolean(o.isStaffApproval || o.isStaffSalaryApproval || DECISION_WELFARE_TYPES.has(o.welfareType));
+                    const reqCnt = Number(o.requiredApprovals || 1);
+                    const appCnt = Array.isArray(o.approvedByList) ? o.approvedByList.length : 0;
+                    const progTxt = reqCnt > 1 ? `Chờ duyệt (${appCnt}/${reqCnt} GĐ)` : 'Chờ duyệt';
+                    pendingDecisionItems.push({
+                        key: `app_${o.id}`,
+                        groupKey: 'pending_decision',
+                        code: isDecision ? 'QĐ' : (o.docType || 'PD'),
+                        date: d,
+                        isCarryover: Boolean(d && d < dateISO),
+                        isDecision,
+                        title: String(o.decisionTitle || o.text || o.title || 'Phiếu trình duyệt'),
+                        amt: parseVndNumber(o.amt || o.amount || o.newBase || 0),
+                        reason: `${isDecision ? 'Quyết định' : 'Phiếu trình duyệt'} — ${progTxt}`,
+                        action: { type: 'approval', id: o.id }
+                    });
+                }
+            });
+
+            sortedLedger.forEach(tx => {
+                const txDate = String(tx.date || '').slice(0, 10) || _dqfExtractIsoDate(tx);
+                if (txDate && txDate > dateISO) return;
+                const amt = parseVndNumber(tx.amt || 0);
+                if (amt <= 0) return;
+                const isXfer = typeof isInternalTransferLedger === 'function' ? isInternalTransferLedger(tx) : false;
+                if (isXfer) return;
+                const acc = _dqfResolveAcc(tx);
+
+                if (tx.type === 'IN') {
+                    if (acc === 'TM01') return;
+                    const refUp = String(tx.refReceiptCode || '').trim().toUpperCase();
+                    const docUp = String(tx.docCode || '').trim().toUpperCase();
+                    const hasProof = Boolean(tx.proofImg || tx.photo || (refUp && proofByRefCode.has(refUp)) || (docUp && proofByRefCode.has(docUp)));
+                    if (!hasProof) {
+                        incomeReceiptItems.push({
+                            key: `led_in_${tx.id}`,
+                            groupKey: 'income_receipt',
+                            code: tx.docCode || 'KPT/',
+                            date: txDate,
+                            isCarryover: Boolean(txDate && txDate < dateISO),
+                            title: tx.desc || tx.cat || 'Phiếu thu CK',
+                            amt,
+                            reason: `Phiếu thu ${acc} chưa đính kèm ảnh biên lai`,
+                            action: { type: 'ledger', id: tx.id }
+                        });
+                    }
+                } else if (tx.type === 'OUT') {
+                    const needProof = !tx.proofImg && !tx.photo;
+                    const docCodeStr = String(tx.docCode || '');
+                    const isKpc = docCodeStr.startsWith('KPC/');
+                    const reqKyc = isKpc && typeof _isKpcRequiringProposal === 'function' ? _isKpcRequiringProposal(tx) : false;
+                    const kycInfo = (reqKyc && typeof _findProposalStatusForKpc === 'function')
+                        ? _findProposalStatusForKpc(docCodeStr, tx.id, tx.linkedProposalCode, tx.refApprovalId || '')
+                        : { status: 'approved', prop: null };
+                    const needKyc = reqKyc && kycInfo.status !== 'approved';
+                    if (needProof || needKyc) {
+                        const parts = [];
+                        if (needProof) parts.push('Thiếu ảnh hóa đơn / chứng từ chi');
+                        if (kycInfo.status === 'missing') parts.push('Thiếu Đề nghị thanh toán (KYC/)');
+                        else if (kycInfo.status === 'pending') parts.push(`KYC/ ${kycInfo.prop?.docCode || ''} đang chờ duyệt`);
+                        expenseInvoiceItems.push({
+                            key: `led_out_${tx.id}`,
+                            groupKey: 'expense_invoice',
+                            code: tx.docCode || 'KPC/',
+                            date: txDate,
+                            isCarryover: Boolean(txDate && txDate < dateISO),
+                            title: tx.desc || tx.cat || 'Phiếu chi',
+                            amt,
+                            reason: parts.join(' • '),
+                            action: { type: 'missing_proof', id: tx.id }
+                        });
+                    }
+                }
+            });
+
+            (Array.isArray(fnbPurchasesList) ? fnbPurchasesList : []).forEach(p => {
+                if (!p) return;
+                const d = _dqfExtractIsoDate(p);
+                if (d && d > dateISO) return;
+                const amt = Number(p.totalCost || 0);
+                if (amt <= 0) return;
+                const needProof = !p.proofImg;
+                const needLinked = !String(p.linkedDocCode || '').trim();
+                if (needProof || needLinked) {
+                    const parts = [];
+                    if (needLinked) parts.push('Thiếu mã phiếu chi / nguồn vốn');
+                    if (needProof) parts.push('Thiếu ảnh hóa đơn nhập kho');
+                    expenseInvoiceItems.push({
+                        key: `kpn_${p.id}`,
+                        groupKey: 'expense_invoice',
+                        code: p.docCode || 'KPN/',
+                        date: d,
+                        isCarryover: Boolean(d && d < dateISO),
+                        title: p.itemName || 'Phiếu nhập kho',
+                        amt,
+                        reason: parts.join(' • '),
+                        action: { type: 'missing_proof', id: p.id }
+                    });
+                }
+            });
+
+            (Array.isArray(capitalEntriesList) ? capitalEntriesList : []).forEach(c => {
+                if (!c) return;
+                const d = _dqfExtractIsoDate(c);
+                if (d && d > dateISO) return;
+                const amt = Number(c.amt || 0) + Number(c.interestAmt || 0);
+                if (amt > 0 && !c.proofImg) {
+                    expenseInvoiceItems.push({
+                        key: `cap_${c.id}`,
+                        groupKey: 'expense_invoice',
+                        code: c.docCode || 'VỐN/',
+                        date: d,
+                        isCarryover: Boolean(d && d < dateISO),
+                        title: `[${c.memberName || '-'}] ${c.note || ''}`.trim(),
+                        amt,
+                        reason: 'Phiếu vốn thiếu ảnh chứng từ',
+                        action: { type: 'missing_proof', id: c.id }
+                    });
+                }
+            });
+
+            // Nhóm 4: Khách đang ở chưa khai báo lưu trú
+            const activeBkGroups = new Map();
+            (Array.isArray(bookingsList) ? bookingsList : []).forEach(b => {
+                if (!b || b.status !== 'checked_in') return;
+                const ci = String(b.checkIn || '').slice(0, 10);
+                if (ci && ci > dateISO) return;
+                const gKey = b.groupBookingId || b.id;
+                if (!activeBkGroups.has(gKey)) activeBkGroups.set(gKey, []);
+                activeBkGroups.get(gKey).push(b);
+            });
+            const regArr = Array.isArray(guestRegistryList) ? guestRegistryList : [];
+            activeBkGroups.forEach((grp) => {
+                const primary = grp[0];
+                const idSet = new Set(grp.map(x => x.id));
+                const flagDeclared = grp.some(b => b.guestDeclared === true || Number(b.guestDeclaredCount || 0) > 0);
+                const regDeclared = regArr.some(g => {
+                    if (!g) return false;
+                    if (g.bookingId && idSet.has(g.bookingId)) return true;
+                    if (g.roomId && g.checkIn) {
+                        return grp.some(b => (b.isFullHome ? 'Nguyên căn' : b.roomId) === g.roomId && b.checkIn === g.checkIn);
+                    }
+                    return false;
+                });
+                if (!flagDeclared && !regDeclared) {
+                    const rooms = Array.from(new Set(grp.map(b => b.isFullHome ? 'Nguyên căn' : (b.roomId || '')))).filter(Boolean).join(', ');
+                    const ci = String(primary.checkIn || '').slice(0, 10);
+                    const co = String(primary.checkOut || '').slice(0, 10);
+                    undeclaredGuestItems.push({
+                        key: `guest_${primary.id}`,
+                        groupKey: 'undeclared_guest',
+                        code: rooms || 'Phòng',
+                        date: ci,
+                        isCarryover: Boolean(ci && ci < dateISO),
+                        title: `${primary.guest || 'Khách đang ở'}${primary.phone ? ' • ' + primary.phone : ''}`,
+                        amt: 0,
+                        reason: `Đang ở (${fmtVNDate(ci)}${co ? ' → ' + fmtVNDate(co) : ''}) — chưa khai báo CCCD`,
+                        action: { type: 'declare_guest', id: primary.id }
+                    });
+                }
+            });
+
+            pendingDecisionItems.sort((a, b) => (Number(b.isDecision) - Number(a.isDecision)) || String(a.date || '').localeCompare(String(b.date || '')));
+            const sortByDateAsc = (arr) => arr.sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+            sortByDateAsc(incomeReceiptItems);
+            sortByDateAsc(expenseInvoiceItems);
+            sortByDateAsc(undeclaredGuestItems);
+
+            const allGroups = [
+                { key: 'income_receipt', label: 'Thu chưa cập nhật biên lai', icon: '🧾', cls: 'border-amber-300 bg-amber-50/70', badgeCls: 'bg-amber-600 text-white', items: incomeReceiptItems },
+                { key: 'expense_invoice', label: 'Chi chưa cập nhật hóa đơn chi', icon: '📄', cls: 'border-rose-300 bg-rose-50/70', badgeCls: 'bg-rose-600 text-white', items: expenseInvoiceItems },
+                { key: 'pending_decision', label: 'Chưa duyệt quyết định & phiếu trình duyệt', icon: '⏳', cls: 'border-violet-300 bg-violet-50/70', badgeCls: 'bg-violet-700 text-white', items: pendingDecisionItems },
+                { key: 'undeclared_guest', label: 'Khách ở chưa khai báo lưu trú', icon: '🪪', cls: 'border-teal-300 bg-teal-50/70', badgeCls: 'bg-teal-700 text-white', items: undeclaredGuestItems }
+            ];
+            const activeGroups = allGroups.filter(g => g.items.length > 0);
+            const totalCount = activeGroups.reduce((s, g) => s + g.items.length, 0);
+
+            return {
+                dateISO,
+                dateVN,
+                timeRangeText: `00h00 đến 23h59 (${dateVN})`,
+                openByAcc,
+                closeByAcc,
+                dayNetByAcc,
+                dayInByAccAll,
+                dayOutByAccAll,
+                dayIncomeByAcc,
+                dayExpenseByAcc,
+                openingTotal,
+                closingTotal,
+                dayIncomeTotal,
+                dayExpenseTotal,
+                showTM03,
+                dayAllRows,
+                dayIncomeRows,
+                dayExpenseRows,
+                dayTransferRows,
+                dayByAcc,
+                upToByAcc,
+                reminders: {
+                    totalCount,
+                    activeGroups,
+                    allGroups
+                }
+            };
+        }
+
+        function updateDailyQuickFinEntryCard() {
+            const badge = document.getElementById('dailyQuickFinCardBadge');
+            const sub = document.getElementById('dailyQuickFinCardSub');
+            if (!badge && !sub) return;
+            const todayISO = typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR;
+            const d = buildDailyQuickFinReportData(todayISO);
+            if (badge) {
+                if (d.reminders.totalCount > 0) {
+                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-amber-500 text-slate-950 shrink-0';
+                    badge.innerText = `${d.reminders.totalCount} nhắc nhở`;
+                } else {
+                    badge.className = 'px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-100 text-emerald-800 shrink-0';
+                    badge.innerText = 'Đủ chứng từ ✓';
+                }
+            }
+            if (sub) {
+                sub.innerText = d.reminders.totalCount > 0
+                    ? `00h00–23h59 (${d.dateVN}) • Còn ${d.reminders.totalCount} mục nhắc nhở tồn đọng`
+                    : `00h00–23h59 (${d.dateVN}) • Quỹ đầu kỳ • Thu/Chi trong ngày • Quỹ cuối ngày`;
+            }
+            const modalEl = document.getElementById('dailyQuickFinReportModal');
+            if (modalEl && !modalEl.classList.contains('hidden')) {
+                renderDailyQuickFinReportModal();
+            }
+        }
+
+        function openDailyQuickFinReportModal(dateISO) {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) {
+                toast('🔒 Chỉ Ban Lãnh Đạo / người có quyền Tài chính mới xem được Báo cáo nhanh hàng ngày!');
+                return;
+            }
+            const inp = document.getElementById('dqfDateInp');
+            const target = /^\d{4}-\d{2}-\d{2}$/.test(String(dateISO || ''))
+                ? dateISO
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            if (inp) inp.value = target;
+            renderDailyQuickFinReportModal();
+            document.getElementById('dailyQuickFinReportModal')?.classList.remove('hidden');
+        }
+
+        function closeDailyQuickFinReportModal() {
+            document.getElementById('dailyQuickFinReportModal')?.classList.add('hidden');
+        }
+
+        function shiftDailyQuickFinDate(deltaDays) {
+            const inp = document.getElementById('dqfDateInp');
+            if (!inp) return;
+            inp.value = _dqfShiftIso(inp.value, deltaDays);
+            renderDailyQuickFinReportModal();
+        }
+
+        function setDailyQuickFinDateToday() {
+            const inp = document.getElementById('dqfDateInp');
+            if (!inp) return;
+            inp.value = typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR;
+            renderDailyQuickFinReportModal();
+        }
+
+        function renderDailyQuickFinReportModal() {
+            const card = document.getElementById('dailyQuickFinCaptureCard');
+            const sub = document.getElementById('dqfModalSub');
+            const inp = document.getElementById('dqfDateInp');
+            if (!card) return;
+            const targetDate = (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp.value))
+                ? inp.value
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            if (inp && !inp.value) inp.value = targetDate;
+
+            const d = buildDailyQuickFinReportData(targetDate);
+            const brandName = (typeof configState !== 'undefined' && configState?.brand?.name) ? configState.brand.name : "K'DASAR HOMESTAY";
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+            if (sub) sub.innerText = `Thời gian: ${d.timeRangeText}`;
+
+            const accGridCols = d.showTM03 ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2';
+            const renderAccChip = (code, label, icon, amt, isClosing) => {
+                const bg = code === 'TM01'
+                    ? (isClosing ? 'bg-amber-50 hover:bg-amber-100 border-amber-300' : 'bg-slate-50 hover:bg-amber-50 border-slate-200')
+                    : (code === 'TM02'
+                        ? (isClosing ? 'bg-sky-50 hover:bg-sky-100 border-sky-300' : 'bg-slate-50 hover:bg-sky-50 border-slate-200')
+                        : 'bg-purple-50 hover:bg-purple-100 border-purple-200');
+                return `<button type="button" onclick="openDailyQuickFinDrill('${code}', '${isClosing ? 'day' : 'upto'}')" class="w-full text-left p-2.5 rounded-xl border ${bg} transition cursor-pointer">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] font-bold text-slate-600">${icon} ${label} (${code})</span>
+                        <span class="text-[9px] font-bold text-indigo-700 no-print">Chi tiết &raquo;</span>
+                    </div>
+                    <b class="block text-sm font-black font-mono text-slate-900 mt-0.5">${money(amt)}</b>
+                </button>`;
+            };
+
+            const reminderHtml = d.reminders.totalCount > 0 ? `
+                <div class="pt-3 border-t-2 border-dashed border-amber-400 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="font-black text-xs text-amber-950 uppercase tracking-wide flex items-center gap-1.5">
+                            <span>⚠️ Nhắc nhở cần xử lý</span>
+                            <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[10px] font-black">${d.reminders.totalCount} mục</span>
+                        </h4>
+                    </div>
+                    <div class="rounded-xl bg-amber-50 border border-amber-200 p-2.5 space-y-1 text-[11px] text-amber-950">
+                        <p class="font-extrabold text-[10px] uppercase text-amber-900">Tóm tắt đầu mục tồn đọng:</p>
+                        ${d.reminders.activeGroups.map(g => `<p class="font-semibold">• ${g.icon} <b>${escHtml(g.label)}:</b> ${g.items.length} mục</p>`).join('')}
+                    </div>
+                    <div class="space-y-2">
+                        ${d.reminders.activeGroups.map(g => `
+                            <div class="rounded-xl border ${g.cls} overflow-hidden">
+                                <div class="px-2.5 py-1.5 flex items-center justify-between border-b border-black/5">
+                                    <span class="font-extrabold text-[11px] text-slate-900">${g.icon} ${escHtml(g.label)}</span>
+                                    <span class="px-1.5 py-0.5 rounded-full text-[9.5px] font-black ${g.badgeCls}">${g.items.length}</span>
+                                </div>
+                                <div class="divide-y divide-black/5 bg-white/80">
+                                    ${g.items.map(it => {
+                                        const safeType = escHtml(it.action?.type || '');
+                                        const safeId = escHtml(String(it.action?.id || '').replace(/'/g, '&#39;'));
+                                        const carryBadge = it.isCarryover
+                                            ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 font-extrabold text-[9px] shrink-0">Tồn từ ${_dqfShortDate(it.date)}</span>`
+                                            : (it.date ? `<span class="text-[9px] text-slate-400 font-semibold shrink-0">${_dqfShortDate(it.date)}</span>` : '');
+                                        return `<button type="button" onclick="handleDailyQuickFinReminderClick('${safeType}', '${safeId}')" class="w-full text-left px-2.5 py-2 hover:bg-indigo-50/70 transition flex items-start justify-between gap-2 cursor-pointer">
+                                            <div class="min-w-0 space-y-0.5">
+                                                <div class="flex items-center gap-1.5 flex-wrap">
+                                                    <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white font-mono font-bold text-[9px]">${escHtml(it.code || '-')}</span>
+                                                    <span class="font-bold text-[11px] text-slate-900 truncate">${escHtml(it.title || '')}</span>
+                                                    ${carryBadge}
+                                                </div>
+                                                <p class="text-[10px] text-slate-600 leading-snug">${escHtml(it.reason || '')}</p>
+                                            </div>
+                                            <div class="text-right shrink-0">
+                                                ${it.amt > 0 ? `<b class="block font-mono text-[11px] text-slate-900">${money(it.amt)}</b>` : ''}
+                                                <span class="text-[9.5px] font-extrabold text-indigo-700 no-print">Xử lý &raquo;</span>
+                                            </div>
+                                        </button>`;
+                                    }).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            card.innerHTML = `
+                <div class="text-center pb-2.5 border-b border-slate-200 space-y-0.5">
+                    <p class="text-[10px] font-extrabold uppercase tracking-widest text-emerald-800">${escHtml(brandName)}</p>
+                    <h2 class="text-[15px] font-black uppercase text-slate-900 tracking-wide">Báo Cáo Nhanh Tài Chính Hàng Ngày</h2>
+                    <p class="text-[11px] font-bold text-indigo-800">Thời gian: ${escHtml(d.timeRangeText)}</p>
+                    <p class="text-[9.5px] text-slate-400">Lập báo cáo lúc: ${escHtml(nowText)}</p>
+                </div>
+
+                <!-- Quỹ tiền đầu kỳ -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold uppercase text-slate-700">Quỹ tiền đầu kỳ (00h00)</span>
+                        <b class="text-sm font-black font-mono text-slate-900">${money(d.openingTotal)}</b>
+                    </div>
+                    <div class="grid ${accGridCols} gap-2">
+                        ${renderAccChip('TM01', 'Tiền mặt', '💵', d.openByAcc.TM01, false)}
+                        ${renderAccChip('TM02', 'Ngân hàng', '🏦', d.openByAcc.TM02, false)}
+                        ${d.showTM03 ? renderAccChip('TM03', 'Ví điện tử', '📱', d.openByAcc.TM03, false) : ''}
+                    </div>
+                </div>
+
+                <!-- Thu / Chi tổng trong ngày -->
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="openDailyQuickFinDrill('IN', 'day')" class="text-left p-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border-2 border-emerald-300 transition cursor-pointer space-y-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-extrabold uppercase text-emerald-800">Thu trong ngày</span>
+                            <span class="text-[9px] font-extrabold text-emerald-700 bg-white px-1.5 py-0.5 rounded border border-emerald-200 no-print">Chi tiết &raquo;</span>
+                        </div>
+                        <b class="block text-base sm:text-lg font-black font-mono text-emerald-700">+${money(d.dayIncomeTotal)}</b>
+                        <p class="text-[9.5px] text-emerald-900 font-semibold">${d.dayIncomeRows.length} giao dịch • TM: ${money(d.dayIncomeByAcc.TM01)} • NH: ${money(d.dayIncomeByAcc.TM02)}${d.showTM03 && d.dayIncomeByAcc.TM03 ? ' • Ví: ' + money(d.dayIncomeByAcc.TM03) : ''}</p>
+                    </button>
+                    <button type="button" onclick="openDailyQuickFinDrill('OUT', 'day')" class="text-left p-3 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border-2 border-rose-300 transition cursor-pointer space-y-1">
+                        <div class="flex items-center justify-between gap-1">
+                            <span class="text-[10px] font-extrabold uppercase text-rose-800">Chi trong ngày</span>
+                            <span class="text-[9px] font-extrabold text-rose-700 bg-white px-1.5 py-0.5 rounded border border-rose-200 no-print">Chi tiết &raquo;</span>
+                        </div>
+                        <b class="block text-base sm:text-lg font-black font-mono text-rose-700">−${money(d.dayExpenseTotal)}</b>
+                        <p class="text-[9.5px] text-rose-900 font-semibold">${d.dayExpenseRows.length} giao dịch • TM: ${money(d.dayExpenseByAcc.TM01)} • NH: ${money(d.dayExpenseByAcc.TM02)}${d.showTM03 && d.dayExpenseByAcc.TM03 ? ' • Ví: ' + money(d.dayExpenseByAcc.TM03) : ''}</p>
+                    </button>
+                </div>
+                ${d.dayTransferRows.length > 0 ? `<p class="text-[10px] text-sky-800 bg-sky-50 border border-sky-200 rounded-xl px-2.5 py-1.5 font-semibold">🔄 Có <b>${d.dayTransferRows.length}</b> lệnh chuyển quỹ nội bộ (TM07) giữa Tiền mặt &amp; Ngân hàng — đã cập nhật vào số dư từng quỹ, không tính vào tổng Thu/Chi.</p>` : ''}
+
+                <!-- Quỹ tiền cuối ngày -->
+                <div class="p-3 rounded-2xl bg-slate-900 text-white space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-extrabold uppercase text-amber-300">Quỹ tiền cuối ngày (23h59)</span>
+                        <b class="text-base sm:text-lg font-black font-mono text-emerald-300">${money(d.closingTotal)}</b>
+                    </div>
+                    <div class="grid ${accGridCols} gap-2 text-slate-900">
+                        ${renderAccChip('TM01', 'Tiền mặt', '💵', d.closeByAcc.TM01, true)}
+                        ${renderAccChip('TM02', 'Ngân hàng', '🏦', d.closeByAcc.TM02, true)}
+                        ${d.showTM03 ? renderAccChip('TM03', 'Ví điện tử', '📱', d.closeByAcc.TM03, true) : ''}
+                    </div>
+                </div>
+
+                ${reminderHtml}
+            `;
+        }
+
+        function openDailyQuickFinDrill(mode, scope = 'day') {
+            const inp = document.getElementById('dqfDateInp');
+            const dateISO = (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp.value))
+                ? inp.value
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            _dqfLastDrillState = { mode, scope: scope || 'day', dateISO };
+
+            const d = buildDailyQuickFinReportData(dateISO);
+            const titleEl = document.getElementById('dqfDrillTitle');
+            const subEl = document.getElementById('dqfDrillSub');
+            const fltBar = document.getElementById('dqfDrillFilterBar');
+            const sumEl = document.getElementById('dqfDrillSummary');
+            const bodyEl = document.getElementById('dqfDrillBody');
+            if (!bodyEl) return;
+
+            const isAcc = mode === 'TM01' || mode === 'TM02' || mode === 'TM03';
+            let rows = [];
+            if (isAcc) {
+                const accNames = { TM01: '💵 Quỹ Tiền Mặt (TM01)', TM02: '🏦 Quỹ Ngân Hàng (TM02)', TM03: '📱 Ví Điện Tử (TM03)' };
+                if (titleEl) titleEl.innerText = accNames[mode] || mode;
+                if (subEl) subEl.innerText = scope === 'upto'
+                    ? `Toàn bộ lịch sử đến hết ${d.dateVN}`
+                    : `Phát sinh trong ngày ${d.dateVN} (00h00–23h59)`;
+                if (fltBar) {
+                    fltBar.classList.remove('hidden');
+                    fltBar.innerHTML = `
+                        <button type="button" onclick="openDailyQuickFinDrill('${mode}', 'day')" class="px-3 py-1 rounded-xl font-extrabold ${scope === 'day' ? 'bg-indigo-700 text-white' : 'bg-white border border-indigo-200 text-indigo-800'}">Trong ngày ${d.dateVN}</button>
+                        <button type="button" onclick="openDailyQuickFinDrill('${mode}', 'upto')" class="px-3 py-1 rounded-xl font-extrabold ${scope === 'upto' ? 'bg-indigo-700 text-white' : 'bg-white border border-indigo-200 text-indigo-800'}">Lịch sử đến ${d.dateVN}</button>
+                    `;
+                }
+                rows = (scope === 'upto' ? d.upToByAcc[mode] : d.dayByAcc[mode]).slice().reverse();
+                if (sumEl) {
+                    sumEl.className = 'p-2.5 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs shrink-0';
+                    sumEl.innerHTML = `
+                        <div class="p-2 rounded-xl bg-white border"><span class="text-[9px] font-bold text-slate-500 uppercase block">Đầu ngày</span><b class="font-mono text-slate-900">${money(d.openByAcc[mode] || 0)}</b></div>
+                        <div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200"><span class="text-[9px] font-bold text-emerald-700 uppercase block">Thu (+)</span><b class="font-mono text-emerald-700">+${money(d.dayInByAccAll[mode] || 0)}</b></div>
+                        <div class="p-2 rounded-xl bg-rose-50 border border-rose-200"><span class="text-[9px] font-bold text-rose-700 uppercase block">Chi (−)</span><b class="font-mono text-rose-700">−${money(d.dayOutByAccAll[mode] || 0)}</b></div>
+                        <div class="p-2 rounded-xl bg-indigo-50 border border-indigo-300"><span class="text-[9px] font-bold text-indigo-800 uppercase block">Cuối ngày</span><b class="font-mono text-indigo-950">${money(d.closeByAcc[mode] || 0)}</b></div>
+                    `;
+                }
+            } else {
+                const isIn = mode === 'IN';
+                if (titleEl) titleEl.innerText = isIn ? '🟢 Chi Tiết Khoản Thu Trong Ngày' : '🔴 Chi Tiết Khoản Chi Trong Ngày';
+                if (subEl) subEl.innerText = `Ngày ${d.dateVN} (00h00–23h59) • Loại trừ chuyển quỹ nội bộ TM07`;
+                if (fltBar) { fltBar.classList.add('hidden'); fltBar.innerHTML = ''; }
+                rows = (isIn ? d.dayIncomeRows : d.dayExpenseRows).slice().reverse();
+                const tot = isIn ? d.dayIncomeTotal : d.dayExpenseTotal;
+                if (sumEl) {
+                    sumEl.className = 'p-2.5 bg-slate-50 border-b border-slate-200 grid grid-cols-2 gap-2 text-xs shrink-0';
+                    sumEl.innerHTML = `
+                        <div class="p-2 rounded-xl bg-white border"><span class="text-[9px] font-bold text-slate-500 uppercase block">Số giao dịch</span><b class="text-slate-900">${rows.length} giao dịch</b></div>
+                        <div class="p-2 rounded-xl ${isIn ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} border"><span class="text-[9px] font-bold ${isIn ? 'text-emerald-700' : 'text-rose-700'} uppercase block">${isIn ? 'Tổng Thu' : 'Tổng Chi'}</span><b class="font-mono ${isIn ? 'text-emerald-700' : 'text-rose-700'}">${isIn ? '+' : '−'}${money(tot)}</b></div>
+                    `;
+                }
+            }
+
+            if (!rows.length) {
+                bodyEl.innerHTML = `<div class="p-6 text-center text-slate-400 italic bg-white rounded-2xl border border-slate-200">Không có giao dịch nào phù hợp trong khoảng thời gian này.</div>`;
+            } else {
+                bodyEl.innerHTML = rows.map(tx => {
+                    const isIn = tx.type === 'IN';
+                    const hasProof = Boolean(tx.proofImg || tx.photo);
+                    const safeId = escHtml(String(tx.id || '').replace(/'/g, '&#39;'));
+                    return `<button type="button" onclick="openLedgerItemDetailModal('${safeId}')" class="w-full text-left p-2.5 rounded-xl bg-white border ${tx.isXfer ? 'border-sky-200 hover:border-sky-500' : (isIn ? 'border-emerald-200 hover:border-emerald-500' : 'border-rose-200 hover:border-rose-500')} hover:shadow-sm transition flex items-start justify-between gap-2 cursor-pointer">
+                        <div class="min-w-0 space-y-0.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${tx.isXfer ? 'bg-sky-600 text-white' : (isIn ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white')}">${tx.isXfer ? '🔄 TM07' : (isIn ? 'THU' : 'CHI')}</span>
+                                ${tx.docCode ? `<span class="text-[9px] font-mono font-extrabold bg-slate-800 text-white px-1.5 py-0.5 rounded">${escHtml(tx.docCode)}</span>` : ''}
+                                <span class="text-[9px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 px-1.5 py-0.5 rounded">${escHtml(tx.accountCode || '')}</span>
+                                ${hasProof ? `<span class="text-[9px] font-bold bg-teal-50 text-teal-800 border border-teal-200 px-1.5 py-0.5 rounded">📎 Có ảnh</span>` : ''}
+                            </div>
+                            <p class="font-bold text-[11px] text-slate-900">${escHtml(tx.desc || tx.cat || '-')}</p>
+                            <p class="text-[9.5px] text-slate-500">🕒 ${escHtml(typeof fmtLedgerDateTime === 'function' ? fmtLedgerDateTime(tx) : fmtVNDate(tx.date))} • 👤 ${escHtml(tx.by || 'Hệ thống')}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <b class="font-mono text-xs ${tx.isXfer ? 'text-sky-700' : (isIn ? 'text-emerald-700' : 'text-rose-700')} block">${isIn ? '+' : '−'}${money(tx.amt)}</b>
+                            <span class="text-[9px] font-bold text-indigo-700">Xem phiếu &raquo;</span>
+                        </div>
+                    </button>`;
+                }).join('');
+            }
+            document.getElementById('dailyQuickFinDrillModal')?.classList.remove('hidden');
+        }
+
+        function closeDailyQuickFinDrillModal() {
+            document.getElementById('dailyQuickFinDrillModal')?.classList.add('hidden');
+        }
+
+        function handleDailyQuickFinReminderClick(type, id) {
+            if (type === 'kbl' && id && typeof openArchiveDocument === 'function') {
+                openArchiveDocument('KBL', id);
+            } else if (type === 'ktd' && id && typeof openSavedKtdById === 'function') {
+                openSavedKtdById(id);
+            } else if (type === 'ledger' && id && typeof openLedgerItemDetailModal === 'function') {
+                openLedgerItemDetailModal(id);
+            } else if (type === 'missing_proof' && typeof openMissingProofDocsModal === 'function') {
+                openMissingProofDocsModal();
+            } else if (type === 'approval' && id && typeof openApprovalDetailModal === 'function') {
+                openApprovalDetailModal(id);
+            } else if (type === 'declare_guest' && id && typeof openBookingDeclareCccdModal === 'function') {
+                openBookingDeclareCccdModal(id);
+            } else {
+                toast('⚠️ Không tìm thấy chứng từ hoặc màn hình xử lý tương ứng.');
+            }
+        }
+
+        async function exportDailyQuickFinReportPng() {
+            const cardEl = document.getElementById('dailyQuickFinCaptureCard');
+            if (!cardEl) return;
+            const inp = document.getElementById('dqfDateInp');
+            const dateISO = (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp.value))
+                ? inp.value
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            const ok = await captureElementAsPng(cardEl, `Bao_Cao_Nhanh_Ngay_${dateISO}_KDasar.png`, 680);
+            if (ok) toast(`✅ Đã lưu ảnh Báo cáo nhanh ngày ${fmtVNDate(dateISO)}!`);
+            else toast('⚠️ Không thể tạo ảnh báo cáo — vui lòng thử lại!');
+        }
+
+        async function exportDailyQuickFinReportExcel() {
+            const user = getCurrentStaffProfile();
+            if (!isExecutive(user) && !user?.perms?.dash) {
+                toast('🔒 Chỉ Ban Lãnh Đạo / người có quyền Tài chính mới có quyền xuất Excel!');
+                return;
+            }
+            const hasXlsx = await _ensureXlsxLibraryLoaded();
+            if (!hasXlsx || typeof window.XLSX === 'undefined' || !window.XLSX.utils) {
+                toast('⚠️ Thư viện Excel (SheetJS) đang tải hoặc mất mạng — vui lòng thử lại!');
+                return;
+            }
+            const inp = document.getElementById('dqfDateInp');
+            const dateISO = (inp && /^\d{4}-\d{2}-\d{2}$/.test(inp.value))
+                ? inp.value
+                : (typeof getTodayISO === 'function' ? getTodayISO() : TODAY_STR);
+            const d = buildDailyQuickFinReportData(dateISO);
+            const brandName = (typeof configState !== 'undefined' && configState?.brand?.name) ? configState.brand.name : "K'DASAR HOMESTAY";
+            const nowText = new Date().toLocaleString('vi-VN', { hour12: false });
+
+            const wb = window.XLSX.utils.book_new();
+
+            // Sheet 1: 1_Bao_Cao_Ngay
+            const ws1 = {};
+            const s1Merges = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+                { s: { r: 3, c: 0 }, e: { r: 3, c: 5 } }
+            ];
+            _xlSetVal(ws1, 0, 0, `${brandName} — BÁO CÁO NHANH TÀI CHÍNH HÀNG NGÀY`);
+            _xlSetVal(ws1, 1, 0, `Thời gian: ${d.timeRangeText} • Ngày xuất: ${nowText}`);
+            _xlSetVal(ws1, 3, 0, 'A. TỔNG HỢP QUỸ TIỀN TRONG NGÀY (TM01 / TM02 / TM03)');
+            ['Mã Quỹ', 'Tên Tài Khoản', 'Quỹ Đầu Kỳ (00h00)', 'Thu Trong Ngày (+)', 'Chi Trong Ngày (−)', 'Quỹ Cuối Ngày (23h59)'].forEach((h, c) => _xlSetVal(ws1, 4, c, h));
+            [
+                { code: 'TM01', name: 'Tiền mặt tại quỹ' },
+                { code: 'TM02', name: 'Tiền gửi ngân hàng' },
+                { code: 'TM03', name: 'Ví điện tử' }
+            ].forEach((a, i) => {
+                const r0 = 5 + i;
+                const r1 = r0 + 1;
+                _xlSetVal(ws1, r0, 0, a.code);
+                _xlSetVal(ws1, r0, 1, a.name);
+                _xlSetVal(ws1, r0, 2, d.openByAcc[a.code] || 0, '#,##0');
+                _xlSetVal(ws1, r0, 3, d.dayInByAccAll[a.code] || 0, '#,##0');
+                _xlSetVal(ws1, r0, 4, d.dayOutByAccAll[a.code] || 0, '#,##0');
+                _xlSetFormula(ws1, r0, 5, `C${r1}+D${r1}-E${r1}`, 'n', '#,##0');
+            });
+            _xlSetVal(ws1, 8, 0, 'TỔNG QUỸ');
+            _xlSetVal(ws1, 8, 1, 'Cộng các tài khoản quỹ');
+            [2, 3, 4, 5].forEach(c => {
+                const colL = _colIdxToExcelLetter(c);
+                _xlSetFormula(ws1, 8, c, `SUM(${colL}6:${colL}8)`, 'n', '#,##0');
+            });
+
+            _xlSetVal(ws1, 10, 0, 'B. TỔNG THU / CHI TRONG NGÀY (LOẠI TRỪ CHUYỂN QUỸ NỘI BỘ TM07)');
+            s1Merges.push({ s: { r: 10, c: 0 }, e: { r: 10, c: 5 } });
+            _xlSetVal(ws1, 11, 0, 'Chỉ tiêu'); _xlSetVal(ws1, 11, 1, 'Số tiền (VNĐ)'); _xlSetVal(ws1, 11, 2, 'Số giao dịch');
+            _xlSetVal(ws1, 12, 0, 'Tổng Thu trong ngày'); _xlSetVal(ws1, 12, 1, d.dayIncomeTotal, '#,##0'); _xlSetVal(ws1, 12, 2, d.dayIncomeRows.length, '#,##0');
+            _xlSetVal(ws1, 13, 0, 'Tổng Chi trong ngày'); _xlSetVal(ws1, 13, 1, d.dayExpenseTotal, '#,##0'); _xlSetVal(ws1, 13, 2, d.dayExpenseRows.length, '#,##0');
+            _xlSetVal(ws1, 14, 0, 'Chênh lệch Thu − Chi trong ngày'); _xlSetFormula(ws1, 14, 1, 'B13-B14', 'n', '#,##0');
+
+            let s1MaxRow = 14;
+            if (d.reminders.totalCount > 0) {
+                s1MaxRow = 16;
+                _xlSetVal(ws1, s1MaxRow, 0, `C. TÓM TẮT NHẮC NHỞ TỒN ĐỌNG (${d.reminders.totalCount} MỤC)`);
+                s1Merges.push({ s: { r: s1MaxRow, c: 0 }, e: { r: s1MaxRow, c: 5 } });
+                s1MaxRow++;
+                _xlSetVal(ws1, s1MaxRow, 0, 'STT'); _xlSetVal(ws1, s1MaxRow, 1, 'Đầu mục nhắc nhở'); _xlSetVal(ws1, s1MaxRow, 2, 'Số lượng');
+                d.reminders.activeGroups.forEach((g, idx) => {
+                    s1MaxRow++;
+                    _xlSetVal(ws1, s1MaxRow, 0, idx + 1, '#,##0');
+                    _xlSetVal(ws1, s1MaxRow, 1, g.label);
+                    _xlSetVal(ws1, s1MaxRow, 2, g.items.length, '#,##0');
+                });
+            }
+            _xlFinalizeSheet(ws1, s1MaxRow, 5, [14, 34, 20, 20, 20, 22], s1Merges);
+            window.XLSX.utils.book_append_sheet(wb, ws1, '1_Bao_Cao_Ngay');
+
+            // Sheet 2: 2_Chi_Tiet_Thu_Chi
+            const ws2 = {};
+            const s2Merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }];
+            _xlSetVal(ws2, 0, 0, `CHI TIẾT THU / CHI NGÀY ${d.dateVN} (00h00–23h59)`);
+            ['STT', 'Giờ / Ngày', 'Số Chứng Từ', 'Loại', 'Quỹ', 'Mã KT', 'Nội Dung', 'Người Lập', 'Thu (+)', 'Chi (−)', 'Chứng Từ Ảnh'].forEach((h, c) => _xlSetVal(ws2, 2, c, h));
+            d.dayAllRows.forEach((tx, idx) => {
+                const r0 = 3 + idx;
+                _xlSetVal(ws2, r0, 0, idx + 1, '#,##0');
+                _xlSetVal(ws2, r0, 1, typeof fmtLedgerDateTime === 'function' ? fmtLedgerDateTime(tx) : d.dateVN);
+                _xlSetVal(ws2, r0, 2, tx.docCode || '');
+                _xlSetVal(ws2, r0, 3, tx.isXfer ? 'Chuyển quỹ TM07' : (tx.type === 'IN' ? 'THU' : 'CHI'));
+                _xlSetVal(ws2, r0, 4, tx.accountCode || '');
+                _xlSetVal(ws2, r0, 5, tx.acctCode || tx.cat || '');
+                _xlSetVal(ws2, r0, 6, tx.desc || '');
+                _xlSetVal(ws2, r0, 7, tx.by || 'Hệ thống');
+                _xlSetVal(ws2, r0, 8, tx.type === 'IN' ? tx.amt : 0, '#,##0');
+                _xlSetVal(ws2, r0, 9, tx.type === 'OUT' ? tx.amt : 0, '#,##0');
+                _xlSetVal(ws2, r0, 10, (tx.proofImg || tx.photo) ? 'Có' : 'Thiếu');
+            });
+            const s2Tot0 = 3 + Math.max(1, d.dayAllRows.length);
+            _xlSetVal(ws2, s2Tot0, 0, 'TỔNG CỘNG');
+            if (d.dayAllRows.length > 0) {
+                const endR1 = 3 + d.dayAllRows.length;
+                _xlSetFormula(ws2, s2Tot0, 8, `SUM(I4:I${endR1})`, 'n', '#,##0');
+                _xlSetFormula(ws2, s2Tot0, 9, `SUM(J4:J${endR1})`, 'n', '#,##0');
+            }
+            _xlFinalizeSheet(ws2, s2Tot0, 10, [6, 18, 16, 16, 8, 14, 38, 18, 15, 15, 14], s2Merges, d.dayAllRows.length > 0 ? `A3:K${3 + d.dayAllRows.length}` : '');
+            window.XLSX.utils.book_append_sheet(wb, ws2, '2_Chi_Tiet_Thu_Chi');
+
+            // Sheet 3: 3_Nhac_Nho_Ton_Dong (chỉ thêm khi có nhắc nhở)
+            if (d.reminders.totalCount > 0) {
+                const ws3 = {};
+                const s3Merges = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 7 } }];
+                _xlSetVal(ws3, 0, 0, `DANH SÁCH NHẮC NHỞ TỒN ĐỌNG TÍNH ĐẾN NGÀY ${d.dateVN}`);
+                ['STT', 'Nhóm Nhắc Nhở', 'Ngày Phát Sinh', 'Trạng Thái', 'Mã / Phòng', 'Tiêu Đề', 'Số Tiền', 'Nội Dung Cần Xử Lý'].forEach((h, c) => _xlSetVal(ws3, 2, c, h));
+                let rowIdx = 0;
+                d.reminders.activeGroups.forEach(g => {
+                    g.items.forEach(it => {
+                        const r0 = 3 + rowIdx;
+                        _xlSetVal(ws3, r0, 0, rowIdx + 1, '#,##0');
+                        _xlSetVal(ws3, r0, 1, g.label);
+                        _xlSetVal(ws3, r0, 2, it.date ? fmtVNDate(it.date) : '');
+                        _xlSetVal(ws3, r0, 3, it.isCarryover ? 'Tồn từ ngày trước' : 'Trong ngày');
+                        _xlSetVal(ws3, r0, 4, it.code || '');
+                        _xlSetVal(ws3, r0, 5, it.title || '');
+                        _xlSetVal(ws3, r0, 6, it.amt > 0 ? it.amt : 0, '#,##0');
+                        _xlSetVal(ws3, r0, 7, it.reason || '');
+                        rowIdx++;
+                    });
+                });
+                _xlFinalizeSheet(ws3, 2 + rowIdx, 7, [6, 28, 15, 18, 15, 30, 15, 42], s3Merges, rowIdx > 0 ? `A3:H${3 + rowIdx}` : '');
+                window.XLSX.utils.book_append_sheet(wb, ws3, '3_Nhac_Nho_Ton_Dong');
+            }
+
+            const outFile = `Bao_Cao_Nhanh_Ngay_${dateISO}_KDasar.xlsx`;
+            window.XLSX.writeFile(wb, outFile);
+            toast(`✅ Đã xuất ${outFile}!`);
+        }
+
+        window.buildDailyQuickFinReportData = buildDailyQuickFinReportData;
+        window.updateDailyQuickFinEntryCard = updateDailyQuickFinEntryCard;
+        window.openDailyQuickFinReportModal = openDailyQuickFinReportModal;
+        window.closeDailyQuickFinReportModal = closeDailyQuickFinReportModal;
+        window.renderDailyQuickFinReportModal = renderDailyQuickFinReportModal;
+        window.shiftDailyQuickFinDate = shiftDailyQuickFinDate;
+        window.setDailyQuickFinDateToday = setDailyQuickFinDateToday;
+        window.openDailyQuickFinDrill = openDailyQuickFinDrill;
+        window.closeDailyQuickFinDrillModal = closeDailyQuickFinDrillModal;
+        window.handleDailyQuickFinReminderClick = handleDailyQuickFinReminderClick;
+        window.exportDailyQuickFinReportPng = exportDailyQuickFinReportPng;
+        window.exportDailyQuickFinReportExcel = exportDailyQuickFinReportExcel;
 
         function openExpenseDetailModal() {
             const user = getCurrentStaffProfile();
@@ -40970,6 +41842,63 @@
         </div>
     </div>
 
+    <!-- ================= BÁO CÁO NHANH TÀI CHÍNH HÀNG NGÀY (POPUP) ================= -->
+    <div id="dailyQuickFinReportModal" class="fixed inset-0 bg-slate-950/85 z-[106] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print" onclick="if(event.target===this)closeDailyQuickFinReportModal()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-400 overflow-hidden my-auto">
+            <div class="p-3.5 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 class="font-extrabold text-sm uppercase flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-amber-300"></i>
+                        <span class="truncate">Báo Cáo Nhanh Tài Chính Hàng Ngày</span>
+                    </h3>
+                    <p id="dqfModalSub" class="text-[10.5px] text-emerald-300 font-semibold">00h00 đến 23h59</p>
+                </div>
+                <button type="button" onclick="closeDailyQuickFinReportModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="p-2.5 bg-indigo-50 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-1.5 text-xs shrink-0 no-print">
+                <button type="button" onclick="shiftDailyQuickFinDate(-1)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-900 font-extrabold text-[11px]">&lsaquo; Hôm qua</button>
+                <div class="flex items-center gap-1.5">
+                    <input id="dqfDateInp" type="date" onchange="renderDailyQuickFinReportModal()" class="border border-indigo-300 rounded-xl px-2.5 py-1 bg-white font-extrabold text-xs text-indigo-950">
+                    <button type="button" onclick="setDailyQuickFinDateToday()" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[10.5px]">Hôm nay</button>
+                </div>
+                <button type="button" onclick="shiftDailyQuickFinDate(1)" class="px-2.5 py-1.5 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-indigo-900 font-extrabold text-[11px]">Ngày sau &rsaquo;</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-3 sm:p-4 bg-slate-100">
+                <div id="dailyQuickFinCaptureCard" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 sm:p-4 space-y-3 text-xs"></div>
+            </div>
+            <div class="p-2.5 sm:p-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0 no-print">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="exportDailyQuickFinReportPng()" class="px-3.5 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-image"></i><span>Lưu hình ảnh</span>
+                    </button>
+                    <button type="button" onclick="exportDailyQuickFinReportExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-file-excel"></i><span>Xuất Excel</span>
+                    </button>
+                </div>
+                <button type="button" onclick="closeDailyQuickFinReportModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= CHI TIẾT QUỸ / THU / CHI BÁO CÁO NGÀY ================= -->
+    <div id="dailyQuickFinDrillModal" class="fixed inset-0 bg-slate-950/85 z-[114] hidden flex items-center justify-center p-2.5 sm:p-4 overflow-y-auto no-print" onclick="if(event.target===this)closeDailyQuickFinDrillModal()">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl border-2 border-indigo-400 overflow-hidden my-auto">
+            <div class="p-3.5 bg-indigo-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="min-w-0">
+                    <h3 id="dqfDrillTitle" class="font-extrabold text-sm uppercase truncate">Chi Tiết Giao Dịch</h3>
+                    <p id="dqfDrillSub" class="text-[10.5px] text-indigo-200 font-semibold truncate">-</p>
+                </div>
+                <button type="button" onclick="closeDailyQuickFinDrillModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="dqfDrillFilterBar" class="hidden p-2 bg-indigo-50 border-b border-indigo-200 flex items-center justify-center gap-1.5 text-[11px] shrink-0"></div>
+            <div id="dqfDrillSummary" class="p-2.5 bg-slate-50 border-b border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs shrink-0"></div>
+            <div id="dqfDrillBody" class="p-3 overflow-y-auto flex-1 space-y-2 text-xs bg-slate-50/70"></div>
+            <div class="p-2.5 bg-white border-t border-slate-200 flex justify-end shrink-0">
+                <button type="button" onclick="closeDailyQuickFinDrillModal()" class="px-5 py-2 rounded-xl bg-slate-800 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
     <!-- ================= UNIVERSAL MODAL BACK-ARROW & NAVIGATION HISTORY STACK ================= -->
     <script>
     (function initUniversalModalBackNavigation() {
@@ -41110,6 +42039,8 @@
                     window.refreshOpenBookingDetailIfVisible();
                 } else if (modalId === 'workPlansModal' && typeof window.renderWorkPlansList === 'function') {
                     window.renderWorkPlansList();
+                } else if (modalId === 'dailyQuickFinReportModal' && typeof window.renderDailyQuickFinReportModal === 'function') {
+                    window.renderDailyQuickFinReportModal();
                 }
             } catch (e) {}
         }
