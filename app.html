@@ -16587,20 +16587,33 @@
             // Tính nhanh số liệu GỐC (trước khi loại trùng hóa đơn & trước khi fallback OTA từ KCN/booking) để đối soát minh bạch
             const rawTotals = { DT01: 0, DT02: 0, DT03: 0, DT04: 0, DT06: 0, GT01: 0, CP31: 0, CP32: 0, CP33: 0, CP49: 0 };
             const seenKidRaw = new Map();
+            const rawByKid = new Map();
             const dupInvoiceKids = new Set();
             const misclassifiedOtaKids = new Set();
+
+            const _ensureRawKid = (k) => {
+                if (!rawByKid.has(k)) {
+                    rawByKid.set(k, { dt01: 0, dt02: 0, dt03: 0, dt04: 0, dt06: 0, gt01: 0, cp31: 0, cp32: 0, cp33: 0, cp49: 0, wasDirect: false, docCodes: new Set() });
+                }
+                return rawByKid.get(k);
+            };
+            const _fmtCodeList = (arr, max = 6) => {
+                const uniq = Array.from(new Set((arr || []).filter(Boolean)));
+                if (!uniq.length) return '';
+                return uniq.slice(0, max).join(', ') + (uniq.length > max ? ` (+${uniq.length - max} đơn)` : '');
+            };
 
             const rawKtd = (Array.isArray(operationsList) ? operationsList : []).filter(o => o && o.kind === 'invoice_ktd' && o.status !== 'draft');
             const rawOldInv = (Array.isArray(invoicesList) ? invoicesList : []).filter(i => i && i.status !== 'draft');
 
-            const processRawInv = (inv, isKtd) => {
-                const invDate = String(inv.date || inv.createdAt || '').slice(0, 10);
+            const processRawInv = (inv) => {
+                const invDate = String(inv.date || inv.checkOut || inv.createdAt || '').slice(0, 10);
                 if (!inPeriod(invDate)) return;
                 const kid = String(inv.bookingKid || inv.kid || '').trim().toUpperCase();
                 const docCode = String(inv.docCode || inv.invCode || '').trim().toUpperCase();
                 if (kid) {
                     const prev = seenKidRaw.get(kid);
-                    if (prev && prev !== docCode) dupInvoiceKids.add(kid);
+                    if (prev && docCode && prev !== docCode) dupInvoiceKids.add(kid);
                     seenKidRaw.set(kid, docCode || prev || 'INV');
                 }
                 const src = String(inv.source || '');
@@ -16608,32 +16621,80 @@
                 const ota = isOtaName(src, inv.isOta);
                 const roomGross = parseVndNumber(inv.baseRoomCost ?? inv.roomGross ?? inv.roomCost ?? 0);
                 const fnb = parseVndNumber(inv.fnbSum ?? inv.fnbCost ?? 0);
-                const disc = parseVndNumber(inv.disc ?? inv.otaDiscount ?? inv.homestayDiscount ?? 0);
+                const otaDiscRaw = parseVndNumber(inv.otaDiscount ?? inv.homestayDiscount ?? 0);
                 const comm = parseVndNumber(inv.otaCommission ?? inv.commission ?? 0);
-                const tax = parseVndNumber(inv.otaTax ?? inv.businessTax ?? 0) + parseVndNumber(inv.withholdingTax ?? inv.otaWithholding ?? 0);
+                const tax = parseVndNumber(inv.otaTax ?? inv.businessTax ?? 0)
+                    + parseVndNumber(inv.otaWithholdingTax ?? inv.withholdingTax ?? inv.otaWithholding ?? 0);
+                const rk = kid ? _ensureRawKid(kid) : null;
+                if (rk && docCode) rk.docCodes.add(docCode);
 
                 if (ota) {
-                    if (!inv.isOta && !isKtd) misclassifiedOtaKids.add(kid || docCode);
                     if (srcLow.includes('agoda')) {
                         rawTotals.DT02 += roomGross;
                         rawTotals.CP31 += comm;
+                        if (rk) { rk.dt02 += roomGross; rk.cp31 += comm; }
                     } else if (srcLow.includes('booking')) {
                         rawTotals.DT03 += roomGross;
                         rawTotals.CP32 += comm;
+                        if (rk) { rk.dt03 += roomGross; rk.cp32 += comm; }
                     } else {
                         rawTotals.DT04 += roomGross;
                         rawTotals.CP33 += comm;
+                        if (rk) { rk.dt04 += roomGross; rk.cp33 += comm; }
                     }
-                    rawTotals.GT01 += disc;
+                    rawTotals.GT01 += otaDiscRaw;
                     rawTotals.CP49 += tax;
+                    if (rk) { rk.gt01 += otaDiscRaw; rk.cp49 += tax; }
                 } else {
                     rawTotals.DT01 += roomGross;
+                    if (rk) {
+                        rk.dt01 += roomGross;
+                        if (roomGross > 0) rk.wasDirect = true;
+                    }
                 }
                 rawTotals.DT06 += fnb;
+                if (rk) rk.dt06 += fnb;
             };
 
-            rawKtd.forEach(k => processRawInv(k, true));
-            rawOldInv.forEach(i => processRawInv(i, false));
+            rawKtd.forEach(k => processRawInv(k));
+            rawOldInv.forEach(i => processRawInv(i));
+
+            // Xác định đích danh KID bị phân loại nhầm OTA→Direct, đơn KCN-only (Nguồn 1C) & đơn fallback GT01/CP31-33/CP49
+            const kcnOnlyKidsByCode = { DT02: [], DT03: [], DT04: [] };
+            const fallbackKidsByCode = { GT01: [], CP31: [], CP32: [], CP33: [], CP49: [] };
+            const stdPnlRows = Array.isArray(ds.pnlOrderRows) ? ds.pnlOrderRows : [];
+
+            stdPnlRows.forEach(p => {
+                const kid = String(p.kid || '').trim().toUpperCase();
+                if (!kid) return;
+                const rk = rawByKid.get(kid);
+                const stdOtaRoom = Number(p.dt02 || 0) + Number(p.dt03 || 0) + Number(p.dt04 || 0);
+                if (rk && rk.wasDirect && p.category === 'OTA' && stdOtaRoom > 0) {
+                    misclassifiedOtaKids.add(kid);
+                }
+                const cmpFallback = (code, stdV, rawV) => {
+                    if (Number(stdV || 0) > Number(rawV || 0)) {
+                        fallbackKidsByCode[code].push(kid);
+                    }
+                };
+                cmpFallback('GT01', p.gt01, rk?.gt01 || 0);
+                cmpFallback('CP31', p.cp31, rk?.cp31 || 0);
+                cmpFallback('CP32', p.cp32, rk?.cp32 || 0);
+                cmpFallback('CP33', p.cp33, rk?.cp33 || 0);
+                cmpFallback('CP49', p.cp49, rk?.cp49 || 0);
+            });
+
+            ['DT02', 'DT03', 'DT04'].forEach(code => {
+                const details = Array.isArray(ds.bucketDetails?.[code]) ? ds.bucketDetails[code] : [];
+                details.forEach(it => {
+                    if (it && it.tabKey === 'KCN') {
+                        const label = it.bookingKid
+                            ? (it.docCode ? `${it.bookingKid} (${it.docCode})` : it.bookingKid)
+                            : (it.docCode || 'KCN/');
+                        kcnOnlyKidsByCode[code].push(label);
+                    }
+                });
+            });
 
             const hasAnyRawInv = (rawKtd.length + rawOldInv.length) > 0;
             const stdVal = (code) => Number(ds.bucket?.[code] || 0);
@@ -16650,12 +16711,16 @@
             const partARows = [];
             const dt01Std = stdVal('DT01');
             const dt01Raw = rawOrStd('DT01', rawTotals.DT01);
+            const dt01Diff = dt01Std - dt01Raw;
+            const dt01Reasons = [];
+            if (dupInvoiceKids.size) dt01Reasons.push(`Loại trùng HĐ: ${_fmtCodeList(Array.from(dupInvoiceKids))}`);
+            if (misclassifiedOtaKids.size) dt01Reasons.push(`Tách đơn OTA lưu nhầm sang Direct: ${_fmtCodeList(Array.from(misclassifiedOtaKids))}`);
             partARows.push(makeRow({
                 code: 'DT01', label: 'Doanh thu phòng trực tiếp', group: 'Doanh thu (DT)',
                 stdAmt: dt01Std, rawAmt: dt01Raw,
-                status: (dt01Std - dt01Raw) !== 0 ? 'Cần sửa' : 'Khớp',
-                explanation: (dt01Std - dt01Raw) !== 0
-                    ? `Chênh lệch ${money(dt01Std - dt01Raw)} do loại trùng hóa đơn / tách lại đơn OTA khỏi DT01${dupInvoiceKids.size ? ` (KID: ${Array.from(dupInvoiceKids).slice(0, 4).join(', ')})` : ''}.`
+                status: dt01Diff !== 0 ? 'Cần sửa' : 'Khớp',
+                explanation: dt01Diff !== 0
+                    ? `Chênh lệch ${money(dt01Diff)}. ${dt01Reasons.length ? dt01Reasons.join(' • ') : 'Kiểm tra lại nguồn bán / hóa đơn trùng trong kỳ'}.`
                     : 'Khớp giữa hóa đơn gốc và dữ liệu đối soát chuẩn.',
                 clickableCode: 'DT01'
             }));
@@ -16669,25 +16734,33 @@
                 const s = stdVal(def.code);
                 const r = rawOrStd(def.code, rawTotals[def.code]);
                 if (!def.always && s === 0 && r === 0) return;
+                const diff = s - r;
+                const kcnList = kcnOnlyKidsByCode[def.code] || [];
+                const misList = Array.from(misclassifiedOtaKids);
+                const isPureKcnAuto = diff > 0 && kcnList.length > 0 && misList.length === 0 && dupInvoiceKids.size === 0;
+                const parts = [];
+                if (kcnList.length) parts.push(`Tự lấy ${kcnList.length} đơn từ KCN/: ${_fmtCodeList(kcnList)}`);
+                if (misList.length) parts.push(`Chuyển từ DT01 (lưu nhầm nguồn): ${_fmtCodeList(misList)}`);
                 partARows.push(makeRow({
                     code: def.code, label: def.label, group: 'Doanh thu (DT)',
                     stdAmt: s, rawAmt: r,
-                    status: (s - r) !== 0 ? 'Cần sửa' : 'Khớp',
-                    explanation: (s - r) !== 0
-                        ? `Chênh lệch ${money(s - r)} sau khi gom đủ hóa đơn KHD/, KCN/ & booking.`
-                        : `Đúng đơn ${def.code === 'DT02' ? 'Agoda' : (def.code === 'DT03' ? 'Booking.com' : 'OTA khác')} đã trả phòng.`,
+                    status: diff === 0 ? 'Khớp' : (isPureKcnAuto ? 'Đã tự ĐC' : 'Cần sửa'),
+                    explanation: diff === 0
+                        ? `Đúng đơn ${def.code === 'DT02' ? 'Agoda' : (def.code === 'DT03' ? 'Booking.com' : 'OTA khác')} đã trả phòng.`
+                        : `Lệch ${diff > 0 ? '+' : ''}${money(diff)}. ${parts.length ? parts.join(' • ') : 'Gom lại từ KHD/, KCN/ & booking.'}`,
                     clickableCode: def.code
                 }));
             });
 
             const dt06Std = stdVal('DT06');
             const dt06Raw = rawOrStd('DT06', rawTotals.DT06);
+            const dt06Diff = dt06Std - dt06Raw;
             partARows.push(makeRow({
                 code: 'DT06', label: 'Doanh thu bán hàng / F&B', group: 'Doanh thu (DT)',
                 stdAmt: dt06Std, rawAmt: dt06Raw,
-                status: (dt06Std - dt06Raw) !== 0 ? 'Cần sửa' : 'Khớp',
-                explanation: (dt06Std - dt06Raw) !== 0
-                    ? `Điều chỉnh ${money(dt06Std - dt06Raw)} (bổ sung đơn F&B lẻ / loại trùng từ hóa đơn cũ).`
+                status: dt06Diff === 0 ? 'Khớp' : (dt06Diff > 0 && dupInvoiceKids.size === 0 ? 'Đã tự ĐC' : 'Cần sửa'),
+                explanation: dt06Diff !== 0
+                    ? `${dt06Diff > 0 ? 'Đã tự bổ sung' : 'Điều chỉnh'} ${money(dt06Diff)} (${dt06Diff > 0 ? 'từ F&B lẻ / đơn chưa KHD/' : 'loại trùng từ hóa đơn cũ'}).`
                     : 'Doanh thu F&B từ đơn đã trả phòng / bán lẻ.',
                 clickableCode: 'DT06'
             }));
@@ -16707,19 +16780,23 @@
                 stdAmt: ds.totalDt, rawAmt: rawGrossDt,
                 status: (ds.totalDt - rawGrossDt) !== 0 ? 'Điều chỉnh' : 'Khớp',
                 explanation: (ds.totalDt - rawGrossDt) !== 0
-                    ? `Chênh lệch ${money(ds.totalDt - rawGrossDt)} sau khi loại trùng & chuẩn hóa doanh thu OTA.`
+                    ? `Chênh lệch ${money(ds.totalDt - rawGrossDt)} sau khi loại trùng & tự đối soát doanh thu OTA.`
                     : 'Tổng doanh thu gộp trước các khoản giảm trừ.',
                 isTotal: true
             }));
 
             const gt01Std = -stdVal('GT01');
             const gt01Raw = -rawOrStd('GT01', rawTotals.GT01);
+            const gt01Diff = gt01Std - gt01Raw;
+            const gt01Fb = fallbackKidsByCode.GT01 || [];
             partARows.push(makeRow({
                 code: 'GT01', label: 'Giảm giá OTA / Homestay chịu', group: 'Giảm trừ (GT)',
                 stdAmt: gt01Std, rawAmt: gt01Raw,
-                status: (gt01Std - gt01Raw) !== 0 ? 'Cần sửa' : 'Khớp',
-                explanation: (gt01Std - gt01Raw) !== 0
-                    ? `Hóa đơn gốc sót giảm giá OTA ${money(gt01Std - gt01Raw)}; đã tự lấy từ KCN/ & booking.`
+                status: gt01Diff === 0 ? 'Khớp' : (gt01Diff < 0 ? 'Đã tự ĐC' : 'Cần sửa'),
+                explanation: gt01Diff !== 0
+                    ? (gt01Diff < 0
+                        ? `Đã tự bổ sung ${money(gt01Diff)} từ KCN/ & Booking${gt01Fb.length ? ` (${_fmtCodeList(gt01Fb)})` : ''}.`
+                        : `Chênh lệch ${money(gt01Diff)} do loại trùng giảm giá OTA${gt01Fb.length ? ` (${_fmtCodeList(gt01Fb)})` : ''}.`)
                     : 'Đã khớp giảm giá OTA / homestay chịu.',
                 clickableCode: 'GT01'
             }));
@@ -16786,12 +16863,16 @@
                 if (!def.always && s === 0 && r === 0) return;
                 cpOtaStdSum += Math.abs(s);
                 cpOtaRawSum += Math.abs(r);
+                const diff = s - r;
+                const fbList = fallbackKidsByCode[def.code] || [];
                 partARows.push(makeRow({
                     code: def.code, label: def.label, group: 'Chi phí (CP)',
                     stdAmt: s, rawAmt: r,
-                    status: (s - r) !== 0 ? 'Cần sửa' : 'Khớp',
-                    explanation: (s - r) !== 0
-                        ? `Hóa đơn gốc sót hoa hồng ${money(s - r)}; đã fallback đầy đủ từ KCN/ & booking.`
+                    status: diff === 0 ? 'Khớp' : (diff < 0 ? 'Đã tự ĐC' : 'Cần sửa'),
+                    explanation: diff !== 0
+                        ? (diff < 0
+                            ? `Đã tự bổ sung ${money(diff)} hoa hồng từ KCN/ & Booking${fbList.length ? ` (${_fmtCodeList(fbList)})` : ''}.`
+                            : `Chênh lệch ${money(diff)} do loại trùng hoa hồng${fbList.length ? ` (${_fmtCodeList(fbList)})` : ''}.`)
                         : `Khớp hoa hồng ${def.code === 'CP31' ? 'Agoda' : (def.code === 'CP32' ? 'Booking.com' : 'OTA khác')}.`,
                     clickableCode: def.code
                 }));
@@ -16799,12 +16880,16 @@
 
             const cp49Std = -stdVal('CP49');
             const cp49Raw = -rawOrStd('CP49', rawTotals.CP49);
+            const cp49Diff = cp49Std - cp49Raw;
+            const cp49Fb = fallbackKidsByCode.CP49 || [];
             partARows.push(makeRow({
                 code: 'CP49', label: 'Thuế kinh doanh & Thuế khấu lưu OTA', group: 'Chi phí (CP)',
                 stdAmt: cp49Std, rawAmt: cp49Raw,
-                status: (cp49Std - cp49Raw) !== 0 ? 'Cần sửa' : 'Khớp',
-                explanation: (cp49Std - cp49Raw) !== 0
-                    ? `Hóa đơn gốc sót thuế OTA ${money(cp49Std - cp49Raw)}; đã fallback đầy đủ từ KCN/ & booking.`
+                status: cp49Diff === 0 ? 'Khớp' : (cp49Diff < 0 ? 'Đã tự ĐC' : 'Cần sửa'),
+                explanation: cp49Diff !== 0
+                    ? (cp49Diff < 0
+                        ? `Đã tự bổ sung ${money(cp49Diff)} thuế OTA từ KCN/ & Booking${cp49Fb.length ? ` (${_fmtCodeList(cp49Fb)})` : ''}.`
+                        : `Chênh lệch ${money(cp49Diff)} do loại trùng thuế OTA${cp49Fb.length ? ` (${_fmtCodeList(cp49Fb)})` : ''}.`)
                     : 'Thuế kinh doanh & khấu lưu sàn OTA đã khớp.',
                 clickableCode: 'CP49'
             }));
@@ -16840,7 +16925,7 @@
                 isTotal: true
             }));
 
-            // Cảnh báo đối soát tài chính tự động
+            // Cảnh báo đối soát tài chính tự động (tách rõ "Cần sửa" vs "Đã tự ĐC")
             const alerts = [];
             if (Math.abs(ds.khoUnfundedDiff || 0) > 1000) {
                 alerts.push({
@@ -16858,13 +16943,22 @@
                     detail: 'Lãi ròng hiện tại chưa trừ thuê nhà, điện nước, lương, giặt ủi... Nhập đủ phiếu chi KPC/ để có số EBT thực tế.'
                 });
             }
-            const diffLines = partARows.filter(r => !r.isTotal && r.diffAmt !== 0);
-            if (diffLines.length > 0) {
+            const realErrLines = partARows.filter(r => !r.isTotal && r.status === 'Cần sửa');
+            if (realErrLines.length > 0) {
                 alerts.push({
                     level: 'warn',
                     icon: '🔍',
-                    title: `Phát hiện ${diffLines.length} dòng chênh lệch giữa số liệu gốc & số chuẩn`,
-                    detail: diffLines.map(r => `${r.code}: ${r.diffAmt > 0 ? '+' : '−'}${money(Math.abs(r.diffAmt))}`).join(' • ')
+                    title: `Phát hiện ${realErrLines.length} dòng cần kiểm tra / sửa dữ liệu gốc`,
+                    detail: realErrLines.map(r => `${r.code}: ${r.diffAmt > 0 ? '+' : '−'}${money(Math.abs(r.diffAmt))}`).join(' • ')
+                });
+            }
+            const autoReconciledLines = partARows.filter(r => !r.isTotal && r.status === 'Đã tự ĐC');
+            if (autoReconciledLines.length > 0) {
+                alerts.push({
+                    level: 'info',
+                    icon: 'ℹ️',
+                    title: `Hệ thống đã tự đối soát & gom đủ ${autoReconciledLines.length} dòng từ KCN/ & Booking`,
+                    detail: autoReconciledLines.map(r => `${r.code}: ${r.diffAmt > 0 ? '+' : '−'}${money(Math.abs(r.diffAmt))}`).join(' • ')
                 });
             }
             if (zeroCostItems.length > 0) {
@@ -16875,7 +16969,7 @@
                     detail: `Cập nhật giá nhập cho: ${zeroCostItems.map(i => `${i.code || ''} ${i.name || ''}`.trim()).slice(0, 6).join(', ')}.`
                 });
             }
-            const missingOtaCommOrders = (ds.pnlOrderRows || []).filter(p => (p.dt02 + p.dt03 + p.dt04) > 0 && (p.cp31 + p.cp32 + p.cp33) === 0);
+            const missingOtaCommOrders = stdPnlRows.filter(p => (p.dt02 + p.dt03 + p.dt04) > 0 && (p.cp31 + p.cp32 + p.cp33) === 0);
             if (missingOtaCommOrders.length > 0) {
                 alerts.push({
                     level: 'warn',
@@ -17009,11 +17103,12 @@
                 return `${n < 0 ? '-' : ''}${Math.abs(n).toLocaleString('vi-VN')}`;
             };
             const statusBadge = (st) => {
-                if (st === 'Cần sửa') return `<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px]">Cần sửa</span>`;
-                if (st === 'Điều chỉnh') return `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px]">Điều chỉnh</span>`;
-                if (st === 'Chưa ghi sổ') return `<span class="inline-block px-2 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-300 font-extrabold text-[10px]">Chưa ghi sổ</span>`;
-                if (st === 'Khớp*') return `<span class="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-extrabold text-[10px]">Khớp*</span>`;
-                return `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px]">Khớp</span>`;
+                if (st === 'Cần sửa') return `<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[10px] whitespace-nowrap">Cần sửa</span>`;
+                if (st === 'Đã tự ĐC') return `<span class="inline-block px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300 font-extrabold text-[10px] whitespace-nowrap">Đã tự ĐC</span>`;
+                if (st === 'Điều chỉnh') return `<span class="inline-block px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px] whitespace-nowrap">Điều chỉnh</span>`;
+                if (st === 'Chưa ghi sổ') return `<span class="inline-block px-2 py-0.5 rounded bg-orange-100 text-orange-800 border border-orange-300 font-extrabold text-[10px] whitespace-nowrap">Chưa ghi sổ</span>`;
+                if (st === 'Khớp*') return `<span class="inline-block px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-300 font-extrabold text-[10px] whitespace-nowrap">Khớp*</span>`;
+                return `<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px] whitespace-nowrap">Khớp</span>`;
             };
 
             const alertsHtml = rep.alerts.length ? `
