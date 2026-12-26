@@ -12,10 +12,14 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="K' Dasar Ops">
-    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="icon" href="./favicon.ico" sizes="any">
+    <link rel="icon" type="image/png" sizes="48x48" href="./favicon-48x48.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
     <meta name="description" content="K' Dasar Homestay | Hệ thống quản lý vận hành nội bộ - Tiểu Khu 144A, Lạc Dương, Lâm Đồng.">
     <meta property="og:title" content="K' Dasar Ops | Quản Lý Nội Bộ K' Dasar Homestay">
     <meta property="og:description" content="Hệ thống quản lý vận hành nội bộ K' Dasar Homestay - Tiểu Khu 144A, Lạc Dương, Lâm Đồng.">
+    <meta property="og:image" content="https://kdasarhomestay.com/icon-512.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -1692,6 +1696,10 @@
                                     <div>
                                         <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Số điện thoại người thân</label>
                                         <input id="newStfEmergencyPhone" type="tel" inputmode="tel" placeholder="SĐT liên hệ khẩn cấp..." class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/40 font-semibold">
+                                    </div>
+                                    <div class="sm:col-span-2">
+                                        <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày tháng năm sinh</label>
+                                        <input id="newStfDob" type="date" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
                                     </div>
                                 </div>
 
@@ -16848,6 +16856,32 @@
                 return;
             }
 
+            if (a.welfareType === 'new_hire_decision' || a.isStaffApproval) {
+                const hireInfo = _buildNewHireDecisionDisplay(a);
+                openPaymentReceiptModal({
+                    voucherMode: 'decision',
+                    isDraftPreview: isPending,
+                    approvalProgressText: progTxt,
+                    title: 'QUYẾT ĐỊNH TUYỂN DỤNG NHÂN SỰ',
+                    receiptNo: expectedCode,
+                    category: 'Quyết định tuyển dụng',
+                    decisionMetaRows: hireInfo.decisionMetaRows,
+                    description: hireInfo.description,
+                    paidNow: hireInfo.baseAmt,
+                    hideAmount: hireInfo.baseAmt <= 0,
+                    amountLabel: 'Mức lương cơ bản:',
+                    requestedByName: a.requestedByName || a.by || 'Ban Giám đốc',
+                    requestedAtText: a.requestedAtText || '',
+                    approvedByList: approvers,
+                    approvedByName: a.approvedByName || '',
+                    approvedAtText: a.approvedAtText || '',
+                    requiredApprovals: reqCnt,
+                    staffName: a.requestedByName || a.by || 'Ban Giám đốc',
+                    createdAtText: a.requestedAtText || ''
+                });
+                return;
+            }
+
             // Các loại Quyết định chờ duyệt (holiday_price_policy, checkin_policy_decision, bank_change_decision, bonus, salary_raise, manual_decision...)
             let descTxt = a.decisionContent || a.welfareReason || a.reason || a.text || '-';
             let amtVal = Number(a.amount || a.newBase || 0);
@@ -18346,6 +18380,7 @@
                             targetStaffId: item.targetStaffId,
                             targetStaffCode: stRef.staffCode || item.targetStaffCode || '',
                             targetStaffName: stRef.name || item.targetStaffName || '',
+                            targetStaffDob: stRef.dob || item.targetStaffDob || '',
                             role: stRef.role || item.role || '',
                             base: Number(stRef.base ?? item.base ?? 0),
                             allowance: Number(stRef.allowance ?? item.allowance ?? 0),
@@ -18516,6 +18551,7 @@
                         targetStaffId: item.staffId,
                         targetStaffCode: stSnap.staffCode || '',
                         targetStaffName: stSnap.name || item.staffName || '',
+                        targetStaffDob: stSnap.dob || '',
                         role: stSnap.role || '',
                         base: Number(stSnap.base ?? 0),
                         allowance: Number(stSnap.allowance ?? 0),
@@ -20026,6 +20062,7 @@
             const email = document.getElementById('newStfEmail').value.trim().toLowerCase();
             const phone = document.getElementById('newStfPhone')?.value.trim() || '';
             const emergencyPhone = document.getElementById('newStfEmergencyPhone')?.value.trim() || '';
+            const dob = document.getElementById('newStfDob')?.value || '';
             const cccd = document.getElementById('newStfCccd').value.trim();
             const cccdDate = document.getElementById('newStfCccdDate').value || '';
             const cccdPlace = document.getElementById('newStfCccdPlace').value.trim();
@@ -20052,7 +20089,7 @@
             const needApproval = requiresMultiExecApproval();
             const staffRef = await addDoc(pubCol('staff'), {
                 staffCode,
-                role, name, email, phone, emergencyPhone, join, equip,
+                role, name, email, phone, emergencyPhone, dob, join, equip,
                 workMode, days, agreedLeave,
                 status: "active",
                 approvalStatus: needApproval ? "pending" : "approved",
@@ -20084,7 +20121,7 @@
                     isStaffApproval: true,
                     staffId: staffRef.id,
                     staffSnapshot: {
-                        staffCode, role, name, email, phone, emergencyPhone, join, base, allowance,
+                        staffCode, role, name, email, phone, emergencyPhone, dob, join, base, allowance,
                         probationSalary, probationDays, workMode, days, agreedLeave, cccd, cccdDate, cccdPlace, equip
                     },
                     text: `👤 Duyệt hồ sơ nhân sự mới: ${name} (${ROLE_LABELS[role] || role})`,
@@ -20102,6 +20139,7 @@
 
             if (document.getElementById('newStfPhone')) document.getElementById('newStfPhone').value = '';
             if (document.getElementById('newStfEmergencyPhone')) document.getElementById('newStfEmergencyPhone').value = '';
+            if (document.getElementById('newStfDob')) document.getElementById('newStfDob').value = '';
             pendingStaffDocs = [];
             toast(needApproval
                 ? `⏳ Đã ghi nhận hồ sơ "${name}" (${staffCode}) và gửi Giám đốc còn lại duyệt!`
@@ -20232,6 +20270,7 @@
 
                 const phone = document.getElementById('editStfPhone')?.value.trim() || '';
                 const emergencyPhone = document.getElementById('editStfEmergencyPhone')?.value.trim() || '';
+                const dob = document.getElementById('editStfDob')?.value || '';
                 const role = document.getElementById('editStfRole')?.value || s.role || 'housekeeper';
                 if (role !== s.role && !isDirectorOnly(user)) {
                     toast('⛔ Chỉ Giám đốc mới có quyền thay đổi chức vụ nhân sự!');
@@ -20265,7 +20304,7 @@
                 const needDir2Approval = salaryChanged && requiresMultiExecApproval();
 
                 const basePayload = {
-                    name, email, phone, emergencyPhone, role, join, cccd, cccdDate, cccdPlace,
+                    name, email, phone, emergencyPhone, dob, role, join, cccd, cccdDate, cccdPlace,
                     workMode, days, agreedLeave, equip, probationSalary, probationDays
                 };
                 if (!needDir2Approval) {
@@ -20429,6 +20468,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1 text-[11px] text-slate-700">
                             <p>📧 Email: <b>${escHtml(s.email || '')}</b></p>
                             <p>🪪 Mã NV: <b>${escHtml(s.staffCode || '-')}</b></p>
+                            <p>🎂 Ngày sinh: <b>${s.dob ? fmtVNDate(s.dob) : 'Chưa cập nhật'}</b></p>
                             <p>📞 SĐT: <b>${escHtml(s.phone || 'Chưa nhập')}</b></p>
                             <p>🆘 SĐT người thân: <b class="text-rose-700">${escHtml(s.emergencyPhone || 'Chưa nhập')}</b></p>
                             <p>📅 Ngày nhận việc: <b>${fmtVNDate(s.join)}</b></p>
@@ -20519,6 +20559,10 @@
                             <div>
                                 <label class="text-[10px] font-bold text-rose-700 uppercase block mb-0.5">Số điện thoại người thân</label>
                                 <input id="editStfEmergencyPhone" type="tel" inputmode="tel" value="${escHtml(s.emergencyPhone || '')}" placeholder="SĐT liên hệ khẩn cấp..." class="w-full border border-rose-200 rounded-xl p-2 bg-rose-50/40 font-semibold">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Ngày tháng năm sinh</label>
+                                <input id="editStfDob" type="date" value="${escHtml(s.dob || '')}" class="w-full border rounded-xl p-2 bg-slate-50 font-semibold">
                             </div>
                             <div>
                                 <label class="text-[10px] font-bold text-slate-600 uppercase block mb-0.5">Chức vụ / Vị trí ${!isDir ? '🔒' : ''}</label>
@@ -23258,6 +23302,33 @@
             box.innerHTML = tabsHtml + formHtml + pendingHtml + issuedHtml;
         }
 
+        function _buildNewHireDecisionDisplay(d) {
+            const list = (typeof staffList !== 'undefined' && Array.isArray(staffList)) ? staffList : [];
+            const targetId = d?.targetStaffId || d?.staffId || '';
+            const targetCode = d?.targetStaffCode || d?.staffSnapshot?.staffCode || '';
+            const st = list.find(x => (targetId && x.id === targetId) || (targetCode && x.staffCode === targetCode)) || null;
+
+            const staffCode = st?.staffCode || targetCode || 'NV';
+            const fullName = st?.name || d?.targetStaffName || d?.staffSnapshot?.name || d?.staffName || '';
+            const dobRaw = st?.dob || d?.targetStaffDob || d?.staffSnapshot?.dob || '';
+            const dobText = dobRaw ? (/^\d{4}-\d{2}-\d{2}$/.test(dobRaw) ? fmtVNDate(dobRaw) : dobRaw) : 'Chưa cập nhật (nhập trong Hồ sơ nhân sự)';
+            const roleCode = st?.role || d?.role || d?.staffSnapshot?.role || '';
+            const roleClean = String(ROLE_LABELS[roleCode] || roleCode || 'Nhân sự').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+            const baseAmt = Number(d?.base ?? d?.staffSnapshot?.base ?? st?.base ?? 0);
+            const allowAmt = Number(d?.allowance ?? d?.staffSnapshot?.allowance ?? st?.allowance ?? 0);
+            const joinRaw = st?.join || d?.effectiveDate || d?.staffSnapshot?.join || TODAY_STR;
+            const joinText = fmtVNDate(joinRaw);
+
+            const decisionMetaRows = [
+                { label: 'Mã nhân viên:', value: staffCode, cls: 'font-mono text-indigo-900' },
+                { label: 'Họ và tên:', value: fullName, cls: 'text-slate-900' },
+                { label: 'Ngày tháng năm sinh:', value: dobText, cls: dobRaw ? 'text-slate-900' : 'text-amber-700 italic' },
+                { label: 'Hiệu lực áp dụng:', value: `Ngày nhận việc: ${joinText}`, cls: 'text-violet-900' }
+            ];
+            const description = `Quyết định tuyển dụng Nhân sự: ${fullName}\nVị trí: ${roleClean}\nMức lương: ${money(baseAmt)}/tháng\nPhụ cấp: ${money(allowAmt)}/tháng\n\nHomestay K' Dasar phát hành quyết định tuyển dụng cho nhân sự ${fullName} vào làm việc kể từ ngày ${joinText}.`;
+            return { decisionMetaRows, description, baseAmt, allowAmt, joinText, staffCode, fullName, roleClean, dobText };
+        }
+
         function openHrDecisionDocument(opId) {
             const d = (operationsList || []).find(x => x.id === opId);
             if (!d) return;
@@ -23342,15 +23413,15 @@
                 const aps = Array.isArray(d.approvedByList) && d.approvedByList.length
                     ? d.approvedByList.map((x, i) => `GĐ${i+1}: ${x.name} (${x.atText})`).join(' • ')
                     : (d.approvedByName || 'Ban Giám đốc');
+                const hireInfo = _buildNewHireDecisionDisplay(d);
                 openPaymentReceiptModal({
                     voucherMode: 'decision',
-                    title: 'QUYẾT ĐỊNH TIẾP NHẬN NHÂN SỰ MỚI',
+                    title: 'QUYẾT ĐỊNH TUYỂN DỤNG NHÂN SỰ',
                     receiptNo: d.docCode || 'KQĐ/',
                     category: 'Quyết định tuyển dụng',
-                    subjectName: `${d.targetStaffCode || 'NV'} — ${d.targetStaffName || ''}`,
-                    periodText: `Ngày nhận việc: ${fmtVNDate(d.effectiveDate || '')}`,
-                    description: `Chức vụ: ${ROLE_LABELS[d.role] || d.role || 'Nhân sự'} • Lương CB: ${money(d.base || 0)}/tháng • Phụ cấp: ${money(d.allowance || 0)}/tháng • ${d.reason || ''}`,
-                    paidNow: Number(d.base || 0),
+                    decisionMetaRows: hireInfo.decisionMetaRows,
+                    description: hireInfo.description,
+                    paidNow: hireInfo.baseAmt,
                     amountLabel: 'Mức lương cơ bản:',
                     note: `Người đề xuất: ${d.requestedByName || d.by || ''} • Duyệt: ${aps}`,
                     requestedByName: d.requestedByName || d.by || '',
@@ -23359,7 +23430,7 @@
                     approvedByName: d.approvedByName || 'Ban Giám đốc',
                     approvedAtText: d.approvedAtText || d.createdAtText || '',
                     staffName: d.approvedByName || 'Ban Giám đốc',
-                    createdAtText: d.createdAtText || fmtVNDate(d.effectiveDate || '')
+                    createdAtText: d.createdAtText || hireInfo.joinText
                 });
                 return;
             }
@@ -25737,8 +25808,10 @@
                             ${data.category ? `<p class="text-[10px] text-slate-500 font-semibold">${escHtml(data.category)}</p>` : ''}
                         </div>
                         <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1.5 text-[11px]">
-                            ${data.subjectName ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Đối tượng áp dụng:</span><b class="text-slate-900 text-right">${escHtml(data.subjectName)}</b></div>` : ''}
-                            ${data.periodText ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Hiệu lực áp dụng:</span><b class="text-violet-900 text-right">${escHtml(data.periodText)}</b></div>` : ''}
+                            ${Array.isArray(data.decisionMetaRows) && data.decisionMetaRows.length
+                                ? data.decisionMetaRows.map(r => `<div class="flex justify-between gap-2"><span class="text-slate-500">${escHtml(r.label)}</span><b class="${escHtml(r.cls || 'text-slate-900')} text-right">${escHtml(r.value)}</b></div>`).join('')
+                                : `${data.subjectName ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Đối tượng áp dụng:</span><b class="text-slate-900 text-right">${escHtml(data.subjectName)}</b></div>` : ''}
+                                   ${data.periodText ? `<div class="flex justify-between gap-2"><span class="text-slate-500">Hiệu lực áp dụng:</span><b class="text-violet-900 text-right">${escHtml(data.periodText)}</b></div>` : ''}`}
                         </div>
                         <div class="rounded-xl bg-violet-50/50 border border-violet-200 p-3 space-y-1 text-[11px]">
                             <p class="text-[10px] font-extrabold text-violet-900 uppercase">📜 Nội dung quyết định:</p>
@@ -30511,6 +30584,7 @@
                     targetStaffId: s.id,
                     targetStaffCode: s.staffCode || '',
                     targetStaffName: s.name || '',
+                    targetStaffDob: s.dob || '',
                     role: s.role || '',
                     base: Number(s.base ?? 0),
                     allowance: Number(s.allowance ?? 0),
@@ -30537,6 +30611,7 @@
                 targetStaffId: s.id,
                 targetStaffCode: s.staffCode || '',
                 targetStaffName: s.name || '',
+                targetStaffDob: s.dob || '',
                 targetStaffEmail: (s.email || '').toLowerCase(),
                 role: s.role || '',
                 base: Number(s.base ?? 0),

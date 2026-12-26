@@ -4,13 +4,14 @@
  * - HTML chính dùng chiến lược Network-First: có mạng luôn lấy bản mới, mất mạng dùng cache dự phòng đúng trang (app.html vs index.html).
  * - Tài nguyên tĩnh nội bộ (manifest, logo, icon) dùng Cache-First kèm làm mới nền.
  */
-const CACHE_NAME = 'kdasar-pwa-v5';
+const CACHE_NAME = 'kdasar-pwa-v6';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest-public.json',
   './logo-kdasar.png',
-  './icon.svg',
+  './favicon.ico',
+  './favicon-48x48.png',
   './icon-192.png',
   './icon-512.png'
 ];
