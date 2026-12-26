@@ -16588,14 +16588,18 @@
             const rawTotals = { DT01: 0, DT02: 0, DT03: 0, DT04: 0, DT06: 0, GT01: 0, CP31: 0, CP32: 0, CP33: 0, CP49: 0 };
             const seenKidRaw = new Map();
             const rawByKid = new Map();
+            const rawByDocCode = new Map();
             const dupInvoiceKids = new Set();
             const misclassifiedOtaKids = new Set();
 
+            const _makeRawRec = () => ({ dt01: 0, dt02: 0, dt03: 0, dt04: 0, dt06: 0, gt01: 0, cp31: 0, cp32: 0, cp33: 0, cp49: 0, wasDirect: false, docCodes: new Set() });
             const _ensureRawKid = (k) => {
-                if (!rawByKid.has(k)) {
-                    rawByKid.set(k, { dt01: 0, dt02: 0, dt03: 0, dt04: 0, dt06: 0, gt01: 0, cp31: 0, cp32: 0, cp33: 0, cp49: 0, wasDirect: false, docCodes: new Set() });
-                }
+                if (!rawByKid.has(k)) rawByKid.set(k, _makeRawRec());
                 return rawByKid.get(k);
+            };
+            const _ensureRawDoc = (dc) => {
+                if (!rawByDocCode.has(dc)) rawByDocCode.set(dc, _makeRawRec());
+                return rawByDocCode.get(dc);
             };
             const _fmtCodeList = (arr, max = 6) => {
                 const uniq = Array.from(new Set((arr || []).filter(Boolean)));
@@ -16625,35 +16629,37 @@
                 const comm = parseVndNumber(inv.otaCommission ?? inv.commission ?? 0);
                 const tax = parseVndNumber(inv.otaTax ?? inv.businessTax ?? 0)
                     + parseVndNumber(inv.otaWithholdingTax ?? inv.withholdingTax ?? inv.otaWithholding ?? 0);
-                const rk = kid ? _ensureRawKid(kid) : null;
-                if (rk && docCode) rk.docCodes.add(docCode);
+                const targets = [];
+                if (kid) targets.push(_ensureRawKid(kid));
+                if (docCode) targets.push(_ensureRawDoc(docCode));
+                targets.forEach(rk => { if (docCode) rk.docCodes.add(docCode); });
 
                 if (ota) {
                     if (srcLow.includes('agoda')) {
                         rawTotals.DT02 += roomGross;
                         rawTotals.CP31 += comm;
-                        if (rk) { rk.dt02 += roomGross; rk.cp31 += comm; }
+                        targets.forEach(rk => { rk.dt02 += roomGross; rk.cp31 += comm; });
                     } else if (srcLow.includes('booking')) {
                         rawTotals.DT03 += roomGross;
                         rawTotals.CP32 += comm;
-                        if (rk) { rk.dt03 += roomGross; rk.cp32 += comm; }
+                        targets.forEach(rk => { rk.dt03 += roomGross; rk.cp32 += comm; });
                     } else {
                         rawTotals.DT04 += roomGross;
                         rawTotals.CP33 += comm;
-                        if (rk) { rk.dt04 += roomGross; rk.cp33 += comm; }
+                        targets.forEach(rk => { rk.dt04 += roomGross; rk.cp33 += comm; });
                     }
                     rawTotals.GT01 += otaDiscRaw;
                     rawTotals.CP49 += tax;
-                    if (rk) { rk.gt01 += otaDiscRaw; rk.cp49 += tax; }
+                    targets.forEach(rk => { rk.gt01 += otaDiscRaw; rk.cp49 += tax; });
                 } else {
                     rawTotals.DT01 += roomGross;
-                    if (rk) {
+                    targets.forEach(rk => {
                         rk.dt01 += roomGross;
                         if (roomGross > 0) rk.wasDirect = true;
-                    }
+                    });
                 }
                 rawTotals.DT06 += fnb;
-                if (rk) rk.dt06 += fnb;
+                targets.forEach(rk => { rk.dt06 += fnb; });
             };
 
             rawKtd.forEach(k => processRawInv(k));
@@ -16666,15 +16672,19 @@
 
             stdPnlRows.forEach(p => {
                 const kid = String(p.kid || '').trim().toUpperCase();
-                if (!kid) return;
-                const rk = rawByKid.get(kid);
+                const pDoc = String(p.docCode || '').trim().toUpperCase();
+                if (!kid && !pDoc) return;
+                const rkByKid = kid ? rawByKid.get(kid) : null;
+                const rkByDoc = pDoc ? rawByDocCode.get(pDoc) : null;
+                const rk = rkByKid || rkByDoc;
+                const label = (!rkByKid && rkByDoc && kid && pDoc && kid !== pDoc) ? `${kid} (${pDoc})` : (kid || pDoc);
                 const stdOtaRoom = Number(p.dt02 || 0) + Number(p.dt03 || 0) + Number(p.dt04 || 0);
                 if (rk && rk.wasDirect && p.category === 'OTA' && stdOtaRoom > 0) {
-                    misclassifiedOtaKids.add(kid);
+                    misclassifiedOtaKids.add(label);
                 }
                 const cmpFallback = (code, stdV, rawV) => {
                     if (Number(stdV || 0) > Number(rawV || 0)) {
-                        fallbackKidsByCode[code].push(kid);
+                        fallbackKidsByCode[code].push(kid || pDoc);
                     }
                 };
                 cmpFallback('GT01', p.gt01, rk?.gt01 || 0);
@@ -34417,7 +34427,10 @@
                 const relatedDebt = ops.filter(o => o.kind === 'debt' && !o.paid && (
                     o.bkId === refBkId ||
                     o.bookingId === refBkId ||
-                    (invCode && (String(o.note || '').toUpperCase().includes(invCode) || String(o.linkedKtdCode || '').toUpperCase() === invCode))
+                    (invCode && (
+                        String(o.note || '').toUpperCase().includes(invCode) ||
+                        (String(o.linkedKtdCode || '').toUpperCase() === invCode && (!(o.bkId || o.bookingId) || (o.bkId || o.bookingId) === refBkId))
+                    ))
                 )).reduce((s, o) => s + Number(o.amt || 0), 0);
                 if (relatedIn + relatedDebt + cfg.invShortTolerance < total) {
                     add(`REV|inv_short|${inv.id || invCode || ''}`, 'CRIT', 'REV', `Hóa đơn ${invCode || inv.id} thu thiếu so với sổ quỹ`,
@@ -34940,6 +34953,35 @@
                 return Array.from(ids);
             };
             const activeRoomCountPre = Math.max(1, (configState?.rooms || []).length || 1);
+            const _normGuestNm = (s) => String(s || '').replace(/^\*+\s*/, '').trim().toLowerCase().replace(/\s+/g, ' ');
+            const _normRoomKey = (raw, isFull = false) => {
+                const s = String(raw || '').trim();
+                if (isFull || /nguyên\s*căn|\bfull\b/i.test(s)) return 'FULL';
+                const nums = s.match(/\d+/g);
+                if (nums && nums.length) return nums.slice().sort().join(',');
+                return s.toLowerCase();
+            };
+            const _guestsConflict = (g1, g2) => {
+                const a = _normGuestNm(g1);
+                const b = _normGuestNm(g2);
+                if (!a || !b) return false;
+                return !(a.includes(b) || b.includes(a));
+            };
+            const _calcBkGrossForMatch = (b) => {
+                if (!b) return 0;
+                const explicit = Number(b.roomCost || b.otaGross || 0);
+                if (explicit > 0) return explicit;
+                const unit = Number(b.customPrice || b.defaultPrice || (typeof getDefaultRoomUnitPrice === 'function' ? getDefaultRoomUnitPrice(b.roomId, b.isFullHome) : 0) || 0);
+                const n = (b.checkIn && b.checkOut && typeof calcNights === 'function') ? calcNights(b.checkIn, b.checkOut) : Number(b.nights || 1);
+                return Math.max(0, unit * Math.max(1, n));
+            };
+            const _invGrossForMatch = (inv) => Number(inv?.baseRoomCost ?? inv?.roomGross ?? inv?.roomCost ?? 0);
+            const _ymMatchIfBoth = (d1, d2) => {
+                const ym1 = String(d1 || '').slice(0, 7);
+                const ym2 = String(d2 || '').slice(0, 7);
+                if (/^\d{4}-\d{2}$/.test(ym1) && /^\d{4}-\d{2}$/.test(ym2)) return ym1 === ym2;
+                return true;
+            };
             const findLinkedBookingsForInv = (inv, bkIdsForInv, invKid) => {
                 const idSet = new Set(bkIdsForInv || []);
                 const out = [];
@@ -34952,22 +34994,86 @@
                         out.push(b);
                     }
                 });
+                // Legacy invoice fallback (missing both bkId and bookingKid)
+                if (!out.length && idSet.size === 0 && !invKid) {
+                    const invGuest = inv?.guestName || inv?.guest || '';
+                    const invRoomRaw = inv?.roomLabel || inv?.room || '';
+                    const invRoomKey = _normRoomKey(invRoomRaw, Boolean(inv?.isFullHome));
+                    const invGross = _invGrossForMatch(inv);
+                    const invCi = inv?.checkIn || inv?.date || inv?.checkOut || '';
+                    if (_normGuestNm(invGuest) && invRoomKey && invGross > 0) {
+                        const hit = (bookingsList || []).find(b => {
+                            if (!b || !b.id || b.status === 'cancelled') return false;
+                            if (!_normGuestNm(b.guest) || _guestsConflict(invGuest, b.guest)) return false;
+                            const bRoomKey = _normRoomKey(b.roomId, Boolean(b.isFullHome));
+                            if (!bRoomKey || bRoomKey !== invRoomKey) return false;
+                            if (inv?.checkIn && b.checkIn && !_ymMatchIfBoth(inv.checkIn, b.checkIn)) return false;
+                            if (!inv?.checkIn && b.checkIn && !_ymMatchIfBoth(invCi, b.checkIn)) return false;
+                            return Math.abs(invGross - _calcBkGrossForMatch(b)) <= 1000;
+                        });
+                        if (hit) {
+                            const grpKey = hit.groupBookingId || '';
+                            (bookingsList || []).forEach(b => {
+                                if (!b || !b.id || b.status === 'cancelled' || seen.has(b.id)) return;
+                                if (b.id === hit.id || (grpKey && b.groupBookingId === grpKey)) {
+                                    seen.add(b.id);
+                                    out.push(b);
+                                }
+                            });
+                        }
+                    }
+                }
                 return out;
             };
             const findLinkedOtaDebtForInv = (inv, bkIdsForInv, invKid) => {
                 const idSet = new Set(bkIdsForInv || []);
                 const docUp = String(inv?.docCode || inv?.invCode || '').trim().toUpperCase();
                 const linkedDebtUp = String(inv?.linkedDebtCode || '').trim().toUpperCase();
-                return (operationsList || []).find(o => {
-                    if (!o || o.kind !== 'debt' || o.debtType !== 'ota') return false;
-                    if (docUp && o.linkedKtdCode && String(o.linkedKtdCode).trim().toUpperCase() === docUp) return true;
+                const invGuest = inv?.guestName || inv?.guest || '';
+                const otaDebts = (operationsList || []).filter(o => o && o.kind === 'debt' && o.debtType === 'ota');
+
+                // Pass 1: Strong identity match only (bkId / bookingKid / explicit linkedDebtCode)
+                const strong = otaDebts.find(o => {
                     if (linkedDebtUp && o.docCode && String(o.docCode).trim().toUpperCase() === linkedDebtUp) return true;
                     const dBkId = o.bkId || o.bookingId || '';
                     if (dBkId && idSet.has(dBkId)) return true;
                     const dKid = normalizeKid(o.bookingKid || '');
                     if (invKid && dKid && dKid === invKid) return true;
                     return false;
-                }) || null;
+                });
+                if (strong) return strong;
+
+                // Pass 2: o.linkedKtdCode === docUp ONLY if no KID / bkId / guest conflict (prevents stale renumbered KHD collisions!)
+                if (docUp) {
+                    const byKtd = otaDebts.find(o => {
+                        if (!o.linkedKtdCode || String(o.linkedKtdCode).trim().toUpperCase() !== docUp) return false;
+                        const dBkId = o.bkId || o.bookingId || '';
+                        const dKid = normalizeKid(o.bookingKid || '');
+                        if (invKid && dKid && invKid !== dKid) return false;
+                        if (idSet.size > 0 && dBkId && !idSet.has(dBkId)) return false;
+                        if (_guestsConflict(invGuest, o.guestName || o.guest)) return false;
+                        return true;
+                    });
+                    if (byKtd) return byKtd;
+                }
+
+                // Pass 3: Legacy invoice fallback (missing both bkId and bookingKid)
+                if (idSet.size === 0 && !invKid) {
+                    const invRoomRaw = inv?.roomLabel || inv?.room || '';
+                    const invRoomKey = _normRoomKey(invRoomRaw, Boolean(inv?.isFullHome));
+                    const invGross = _invGrossForMatch(inv);
+                    if (_normGuestNm(invGuest) && invRoomKey && invGross > 0) {
+                        return otaDebts.find(o => {
+                            if (!_normGuestNm(o.guestName || o.guest) || _guestsConflict(invGuest, o.guestName || o.guest)) return false;
+                            const dRoomKey = _normRoomKey(o.room || o.roomLabel || '', false);
+                            if (!dRoomKey || dRoomKey !== invRoomKey) return false;
+                            if (inv?.checkIn && o.checkIn && !_ymMatchIfBoth(inv.checkIn, o.checkIn)) return false;
+                            const dGross = Number(o.roomCost || o.amt || 0);
+                            return dGross > 0 && Math.abs(invGross - dGross) <= 1000;
+                        }) || null;
+                    }
+                }
+                return null;
             };
             const calcLinkedRoomNights = (linkedBks, fallbackNights = 0, roomLabel = '') => {
                 if (Array.isArray(linkedBks) && linkedBks.length > 0) {
@@ -35034,6 +35140,7 @@
             const invoicedFnbBkIds = new Set();
             const invoicedKids = new Set();
             const invoicedDocCodes = new Set();
+            const invoicedDocCodeOwners = new Map();
             const invoiceLinkedKptCodes = new Set();
 
             // NGUỒN 1A — HÓA ĐƠN THANH TOÁN CHÍNH THỨC (invoice_ktd — KHD/) gom đủ bookingIds + coBkIds + roomBreakdown + KID + fallback OTA từ KCN/booking
@@ -35053,7 +35160,14 @@
                 bkIdsForInv.forEach(id => invoicedRoomBkIds.add(id));
                 linkedBks.forEach(b => { if (b?.id) invoicedRoomBkIds.add(b.id); });
                 if (invKid) invoicedKids.add(invKid);
-                if (docUp) invoicedDocCodes.add(docUp);
+                if (docUp) {
+                    invoicedDocCodes.add(docUp);
+                    invoicedDocCodeOwners.set(docUp, {
+                        kid: invKid,
+                        bkIds: new Set([...bkIdsForInv, ...linkedBks.map(b => b?.id).filter(Boolean)]),
+                        guest: inv.guestName || inv.guest || linkedBkForInv?.guest || ''
+                    });
+                }
                 if (inv.linkedKptCode) invoiceLinkedKptCodes.add(String(inv.linkedKptCode).toUpperCase());
                 if (inv.linkedDebtCode) invoicedDocCodes.add(String(inv.linkedDebtCode).toUpperCase());
                 if (linkedOtaDebt?.docCode) invoicedDocCodes.add(String(linkedOtaDebt.docCode).toUpperCase());
@@ -35142,21 +35256,33 @@
             (invoicesList || []).forEach(inv => {
                 const ic = String(inv.invCode || inv.docCode || '').trim().toUpperCase();
                 const bkIdsForInv = collectInvBkIds(inv);
-                const linkedBks = findLinkedBookingsForInv(inv, bkIdsForInv, normalizeKid(inv.bookingKid));
+                const rawInvKid = normalizeKid(inv.bookingKid);
+                const linkedBks = findLinkedBookingsForInv(inv, bkIdsForInv, rawInvKid);
                 const linkedBkForInv = linkedBks[0] || null;
                 const invKidRaw = inv.bookingKid || (linkedBkForInv && typeof getBookingKid === 'function' ? getBookingKid(linkedBkForInv) : '') || '';
-                const invKid = normalizeKid(invKidRaw);
-                const linkedOtaDebt = findLinkedOtaDebtForInv(inv, bkIdsForInv, invKid);
+                const linkedOtaDebt = findLinkedOtaDebtForInv(inv, bkIdsForInv, normalizeKid(invKidRaw));
+                const effKidRaw = invKidRaw || linkedOtaDebt?.bookingKid || (linkedBkForInv && typeof getBookingKid === 'function' ? getBookingKid(linkedBkForInv) : '') || '';
+                const invKid = normalizeKid(effKidRaw);
 
                 if (ic && invoicedDocCodes.has(ic)) return;
                 if (invKid && invoicedKids.has(invKid)) return;
                 if (bkIdsForInv.some(id => invoicedRoomBkIds.has(id))) return;
                 if (linkedBks.some(b => b?.id && invoicedRoomBkIds.has(b.id))) return;
+                const linkedDebtBkId = linkedOtaDebt?.bkId || linkedOtaDebt?.bookingId || '';
+                if (linkedDebtBkId && invoicedRoomBkIds.has(linkedDebtBkId)) return;
 
                 bkIdsForInv.forEach(id => invoicedRoomBkIds.add(id));
                 linkedBks.forEach(b => { if (b?.id) invoicedRoomBkIds.add(b.id); });
+                if (linkedDebtBkId) invoicedRoomBkIds.add(linkedDebtBkId);
                 if (invKid) invoicedKids.add(invKid);
-                if (ic) invoicedDocCodes.add(ic);
+                if (ic) {
+                    invoicedDocCodes.add(ic);
+                    invoicedDocCodeOwners.set(ic, {
+                        kid: invKid,
+                        bkIds: new Set([...bkIdsForInv, ...linkedBks.map(b => b?.id).filter(Boolean), ...(linkedDebtBkId ? [linkedDebtBkId] : [])]),
+                        guest: inv.guest || linkedBkForInv?.guest || ''
+                    });
+                }
                 if (linkedOtaDebt?.docCode) invoicedDocCodes.add(String(linkedOtaDebt.docCode).toUpperCase());
 
                 if (!_matchFinReportDate(inv.date || inv.checkOut, filterMode, selectedYm)) return;
@@ -35174,7 +35300,7 @@
                     docCode: inv.invCode || inv.docCode || 'KHD/',
                     tabKey: 'KHD',
                     rawId: inv.id || '',
-                    bookingKid: invKidRaw,
+                    bookingKid: effKidRaw,
                     cat: `Hóa đơn lưu trú (${effSource})`,
                     desc: `${inv.guest || linkedBkForInv?.guest || '-'} • ${inv.room || ''}`
                 };
@@ -35211,7 +35337,7 @@
                 const stayCi = inv.checkIn || linkedBkForInv?.checkIn || linkedOtaDebt?.checkIn || inv.date || inv.checkOut || '';
                 const rLabel = inv.room || (linkedBkForInv ? (linkedBkForInv.isFullHome ? (configState?.fullHomeName || 'Thuê Nguyên Căn') : getRoomDisplayName(linkedBkForInv.roomId, false)) : '');
                 upsertPnlOrderRow({
-                    kid: invKidRaw || inv.invCode || '',
+                    kid: effKidRaw || inv.invCode || '',
                     guest: inv.guest || linkedBkForInv?.guest || '-',
                     category: effIsOta ? 'OTA' : 'Trực tiếp',
                     source: effSource,
@@ -35237,10 +35363,19 @@
             // NGUỒN 1C: CÔNG NỢ OTA ĐÃ TRẢ PHÒNG NHƯNG CHƯA CÓ KHD
             (operationsList || []).forEach(o => {
                 if (!o || o.kind !== 'debt' || o.debtType !== 'ota') return;
-                if (o.linkedKtdCode && invoicedDocCodes.has(String(o.linkedKtdCode).toUpperCase())) return;
-                if (o.docCode && invoicedDocCodes.has(String(o.docCode).toUpperCase())) return;
                 const dBkId = o.bkId || o.bookingId || '';
                 const dKid = normalizeKid(o.bookingKid || (dBkId && typeof resolveBookingKidById === 'function' ? resolveBookingKidById(dBkId) : ''));
+                if (o.linkedKtdCode) {
+                    const lCode = String(o.linkedKtdCode).trim().toUpperCase();
+                    const owner = invoicedDocCodeOwners.get(lCode);
+                    if (owner) {
+                        const kidConflict = Boolean(dKid && owner.kid && dKid !== owner.kid);
+                        const bkConflict = Boolean(dBkId && owner.bkIds && owner.bkIds.size > 0 && !owner.bkIds.has(dBkId));
+                        const guestConflict = _guestsConflict(o.guestName || o.guest, owner.guest);
+                        if (!kidConflict && !bkConflict && !guestConflict) return;
+                    }
+                }
+                if (o.docCode && invoicedDocCodes.has(String(o.docCode).toUpperCase())) return;
                 if (dBkId && invoicedRoomBkIds.has(dBkId)) return;
                 if (dKid && invoicedKids.has(dKid)) return;
                 if (dBkId) invoicedRoomBkIds.add(dBkId);
