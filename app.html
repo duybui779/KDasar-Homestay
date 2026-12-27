@@ -1156,8 +1156,14 @@
                     <select id="docArchiveTypeSel" onchange="setDocArchiveTab(this.value)" class="border border-indigo-300 rounded-xl px-2.5 py-2 bg-white font-extrabold text-xs text-indigo-950 max-w-[240px]">
                         <option value="all">📋 Tất cả loại chứng từ</option>
                     </select>
+                    <select id="docArchiveStatusSel" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs text-slate-800">
+                        <option value="all">Tất cả trạng thái</option>
+                        <option value="active">✅ Đang hiệu lực</option>
+                        <option value="void">🚫 Đã hủy (lưu vết)</option>
+                    </select>
                     <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
-                    <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
+                    <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; document.getElementById('docArchiveStatusSel').value='all'; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
+                    <button type="button" id="btnOpenDocSeqAudit" onclick="openDocSequenceAuditModal()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] shadow-sm">🔍 Kiểm tra dãy số</button>
                     <button type="button" onclick="openDocTemplatesModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-sm">📄 Bộ 16 biểu mẫu</button>
                 </div>
                 <div id="docArchiveTabsBar" class="hidden"></div>
@@ -1181,6 +1187,54 @@
             <div class="p-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
                 <span class="text-[10.5px] font-bold text-slate-500">16 biểu mẫu chuẩn K' Dasar Homestay (tách riêng Cọc / Trả trước / Hóa đơn / Công nợ / Vốn / Kế hoạch)</span>
                 <button type="button" onclick="closeDocTemplatesModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Kiểm Soát Dãy Số Hóa Đơn & Chứng Từ (Sót số / Trùng mã / Đã hủy lưu vết) -->
+    <div id="docSequenceAuditModal" class="fixed inset-0 bg-slate-950/90 z-[127] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-emerald-500 overflow-hidden my-auto">
+            <div class="p-3.5 sm:p-4 bg-slate-900 text-white flex items-center justify-between gap-2 shrink-0">
+                <div>
+                    <h3 class="font-extrabold text-sm uppercase tracking-wide">🔍 Kiểm Soát Dãy Số Hóa Đơn &amp; Chứng Từ</h3>
+                    <p id="docSeqAuditSub" class="text-[10.5px] text-slate-300 mt-0.5">Phát hiện số bị sót, mã trùng lặp và danh sách chứng từ đã hủy (lưu vết kiểm toán)</p>
+                </div>
+                <button type="button" onclick="closeDocSequenceAuditModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div id="docSeqAuditBody" class="p-3.5 sm:p-4 overflow-y-auto flex-1 bg-slate-50/70 space-y-3 text-xs"></div>
+            <div class="p-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeDocSequenceAuditModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-extrabold text-xs">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Xác Nhận Hủy Hóa Đơn / Chứng Từ (Lưu Vết, Không Xóa) -->
+    <div id="voidDocConfirmModal" class="fixed inset-0 bg-slate-950/90 z-[144] hidden flex items-center justify-center p-3 overflow-y-auto no-print">
+        <div class="bg-white rounded-3xl max-w-lg w-full flex flex-col shadow-2xl border-2 border-rose-500 overflow-hidden my-auto">
+            <div class="px-4 py-3 bg-rose-800 text-white flex items-center justify-between gap-2 shrink-0">
+                <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide">🚫 Hủy Hóa Đơn / Chứng Từ (Lưu Vết Kiểm Toán)</h3>
+                <button type="button" onclick="closeVoidDocModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
+            </div>
+            <div class="p-4 space-y-3 text-xs">
+                <div id="voidDocInfoBox" class="p-3 rounded-2xl bg-slate-50 border border-slate-200"></div>
+                <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] font-semibold text-rose-900 leading-relaxed">
+                    ⚠️ <b>Lưu ý kiểm toán:</b> Chứng từ <b>KHÔNG bị xóa</b> khỏi hệ thống Firestore, vẫn giữ nguyên số mã gốc (<b>không được cấp lại cho phiếu mới</b>), được gắn cờ <span class="px-1.5 py-0.5 rounded bg-rose-700 text-white font-extrabold text-[10px]">ĐÃ HỦY</span> và tự động loại khỏi tổng doanh thu, chi phí và sổ quỹ.
+                </div>
+                <div id="voidDocOptionsWrap" class="hidden"></div>
+                <div class="space-y-1.5">
+                    <label for="voidDocReasonInp" class="block font-extrabold text-slate-800 text-[11px]">Lý do hủy chứng từ <span class="text-rose-600">*</span></label>
+                    <textarea id="voidDocReasonInp" rows="2" placeholder="Nhập lý do hủy chứng từ (bắt buộc)..." class="w-full border border-slate-300 focus:border-rose-500 rounded-xl px-3 py-2 text-xs font-semibold outline-none"></textarea>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <button type="button" onclick="setVoidDocQuickReason('Nhập sai số tiền / hạng mục')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 border border-slate-200 text-[10px] font-bold text-slate-700">Nhập sai số tiền / hạng mục</button>
+                        <button type="button" onclick="setVoidDocQuickReason('Xuất nhầm loại chứng từ')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 border border-slate-200 text-[10px] font-bold text-slate-700">Xuất nhầm loại chứng từ</button>
+                        <button type="button" onclick="setVoidDocQuickReason('Khách hủy / thay đổi đặt phòng')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 border border-slate-200 text-[10px] font-bold text-slate-700">Khách hủy / thay đổi đặt phòng</button>
+                        <button type="button" onclick="setVoidDocQuickReason('Lập trùng thao tác thanh toán')" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 border border-slate-200 text-[10px] font-bold text-slate-700">Lập trùng thao tác thanh toán</button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
+                <button type="button" onclick="closeVoidDocModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Hủy bỏ</button>
+                <button type="button" id="btnConfirmVoidDoc" onclick="executeVoidDocument()" class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-xs shadow-sm">🚫 Xác nhận hủy &amp; lưu vết</button>
             </div>
         </div>
     </div>
@@ -2379,6 +2433,7 @@
                     <span class="font-bold text-xs text-slate-800"><i class="fa-solid fa-print text-indigo-600 mr-1"></i>Xem &amp; In Chứng Từ (A4 / A5 / Bill)</span>
                     <div class="flex items-center gap-1.5 flex-wrap justify-end">
                         <button type="button" id="invoiceAttachBtn" onclick="openCurrentInvoiceAttachment()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📎 Xem ảnh</button>
+                        <button type="button" id="invoiceVoidDocBtn" onclick="voidCurrentInvoiceModalDoc()" class="hidden bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🚫 Hủy chứng từ</button>
                         <button type="button" onclick="saveInvoiceModalImage()" class="bg-slate-900 hover:bg-slate-950 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📸 Lưu ảnh</button>
                         <button type="button" onclick="openQuickPrintPicker({ source: 'invoiceModal', docCategory: 'invoice', title: 'In Chứng Từ / Hóa Đơn' })" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ Chọn khổ in</button>
                         <button type="button" onclick="closeInvoiceModal()" class="bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">Đóng</button>
@@ -3895,6 +3950,7 @@
                 'Tiền Điện',
                 'Tiền Nước',
                 'Mua hàng hóa',
+                'Mua hàng hóa để bán lại (HH)',
                 'Internet / Rác',
                 'Sửa chữa / Bảo trì'
             ],
@@ -5611,18 +5667,26 @@
             return prefix + String(maxNum + 1).padStart(_docPadLen(prefix), '0');
         }
 
+        function isVoidDoc(doc) {
+            return Boolean(doc && (doc.isVoided === true || String(doc.status || '').toLowerCase() === 'void'));
+        }
+        window.isVoidDoc = isVoidDoc;
+
         window._allocatedDocSeqGuard = window._allocatedDocSeqGuard || {};
+        window._issuedDocCodesInSession = window._issuedDocCodesInSession || new Set();
         window._inFlightApprovalKeys = window._inFlightApprovalKeys || new Set();
 
         function _isDocCodeTakenLocally(code) {
-            const target = String(code || '').trim();
+            const target = String(code || '').trim().toUpperCase();
             if (!target) return false;
+            if (window._issuedDocCodesInSession && window._issuedDocCodesInSession.has(target)) return true;
             const capPool = (typeof capitalEntriesList !== 'undefined' && Array.isArray(capitalEntriesList)) ? capitalEntriesList : [];
             const wpPool = (typeof workPlansList !== 'undefined' && Array.isArray(workPlansList)) ? workPlansList : [];
             const pools = [ledgerList, fnbPurchasesList, fnbMovementsList, fnbLogsList, invoicesList, operationsList, capPool, wpPool];
+            // Quét cả phiếu ĐÃ HỦY (void) để đảm bảo mã chứng từ đã hủy KHÔNG BAO GIỜ bị cấp lại!
             for (const arr of pools) {
                 for (const item of (arr || [])) {
-                    if ([item?.docCode, item?.invCode, item?.ledgerDocCode, item?.interestDocCode, item?.issuedDocNo, item?.issuedDocCode].some(c => String(c || '').trim() === target)) {
+                    if ([item?.docCode, item?.invCode, item?.ledgerDocCode, item?.interestDocCode, item?.issuedDocNo, item?.issuedDocCode].some(c => String(c || '').trim().toUpperCase() === target)) {
                         return true;
                     }
                 }
@@ -5632,7 +5696,7 @@
         window._isDocCodeTakenLocally = _isDocCodeTakenLocally;
 
         function hasDuplicatePendingApproval(predicate) {
-            return (operationsList || []).some(o => o.kind === 'approval' && !o.done && o.status !== 'approved' && o.status !== 'rejected' && predicate(o));
+            return (operationsList || []).some(o => o.kind === 'approval' && !isVoidDoc(o) && !o.done && o.status !== 'approved' && o.status !== 'rejected' && predicate(o));
         }
         window.hasDuplicatePendingApproval = hasDuplicatePendingApproval;
 
@@ -5646,6 +5710,7 @@
             await prev;
             try {
                 const padLen = _docPadLen(prefix);
+                window._issuedDocCodesInSession = window._issuedDocCodesInSession || new Set();
                 const ensureUnique = (startNum) => {
                     let num = Math.max(startNum, scanMaxDocNum(prefix) + 1, Number(window._allocatedDocSeqGuard[key] || 0) + 1);
                     while (_isDocCodeTakenLocally(prefix + String(num).padStart(padLen, '0'))) {
@@ -5656,7 +5721,10 @@
                 };
                 const scannedMax = Math.max(scanMaxDocNum(prefix), Number(window._allocatedDocSeqGuard[key] || 0));
                 if (!db) {
-                    return prefix + String(ensureUnique(scannedMax + 1)).padStart(padLen, '0');
+                    const finalNum = ensureUnique(scannedMax + 1);
+                    const finalCode = prefix + String(finalNum).padStart(padLen, '0');
+                    window._issuedDocCodesInSession.add(finalCode.toUpperCase());
+                    return finalCode;
                 }
                 try {
                     const counterRef = pubDoc('counters', 'doc_sequences');
@@ -5672,15 +5740,33 @@
                         return next;
                     });
                     window._allocatedDocSeqGuard[key] = Math.max(Number(window._allocatedDocSeqGuard[key] || 0), nextNum);
-                    return prefix + String(nextNum).padStart(padLen, '0');
+                    const finalCode = prefix + String(nextNum).padStart(padLen, '0');
+                    window._issuedDocCodesInSession.add(finalCode.toUpperCase());
+                    return finalCode;
                 } catch (e) {
                     console.warn('allocateNextDocCode fallback:', e?.message || e);
-                    return prefix + String(ensureUnique(scannedMax + 1)).padStart(padLen, '0');
+                    const finalNum = ensureUnique(scannedMax + 1);
+                    const finalCode = prefix + String(finalNum).padStart(padLen, '0');
+                    window._issuedDocCodesInSession.add(finalCode.toUpperCase());
+                    return finalCode;
                 }
             } finally {
                 release();
             }
         }
+        window.allocateNextDocCode = allocateNextDocCode;
+
+        async function ensureUniqueDocCode(prefix, preferredCode = '') {
+            const pfxUp = String(prefix || '').toUpperCase();
+            const pref = String(preferredCode || '').trim();
+            if (pref && pref.toUpperCase().startsWith(pfxUp) && !pref.includes('#') && !/XEM\s*TRƯỚC/i.test(pref) && !_isDocCodeTakenLocally(pref)) {
+                window._issuedDocCodesInSession = window._issuedDocCodesInSession || new Set();
+                window._issuedDocCodesInSession.add(pref.toUpperCase());
+                return pref;
+            }
+            return await allocateNextDocCode(prefix);
+        }
+        window.ensureUniqueDocCode = ensureUniqueDocCode;
 
 
         // ==================== HỆ THỐNG MÃ ID ĐẶT PHÒNG (KIDYYMMDD-XXX & TƯƠNG THÍCH NGƯỢC KIDMMDDSS) ====================
@@ -7723,18 +7809,36 @@
             window._activeKhdKeys.add(_khdLockKey);
             showGlobalDocLock('Đang xuất hóa đơn KHD/...');
             try {
-                if (meta.bkId) {
-                    const alreadyFinal = (operationsList || []).find(o => o.kind === 'invoice_ktd' && o.bkId === meta.bkId && (o.status === 'paid' || o.status === 'debt'));
+                const _targetIdSet = new Set([meta.bkId, ...(Array.isArray(meta.coBkIds) ? meta.coBkIds : [])].filter(Boolean));
+                const _targetKid = normalizeKid(meta.bookingKid || (meta.bkId ? resolveBookingKidById(meta.bkId) : ''));
+                if (_targetIdSet.size > 0 || _targetKid) {
+                    const alreadyFinal = (operationsList || []).find(o => o && o.kind === 'invoice_ktd' && !isVoidDoc(o) && (o.status === 'paid' || o.status === 'debt') && (
+                        _targetIdSet.has(o.bkId) ||
+                        (Array.isArray(o.coBkIds) && o.coBkIds.some(id => _targetIdSet.has(id))) ||
+                        (_targetKid && o.bookingKid && normalizeKid(o.bookingKid) === _targetKid)
+                    ));
                     if (alreadyFinal) {
                         toast(`ℹ️ Đơn phòng này đã có Hóa đơn ${alreadyFinal.docCode} (${alreadyFinal.status === 'paid' ? 'Đã thanh toán' : 'Công nợ'}) — không xuất trùng!`);
                         return alreadyFinal;
                     }
+                    const alreadyLegacy = (invoicesList || []).find(iv => iv && !isVoidDoc(iv) && (
+                        _targetIdSet.has(iv.bkId) || _targetIdSet.has(iv.bookingId) ||
+                        (_targetKid && iv.bookingKid && normalizeKid(iv.bookingKid) === _targetKid)
+                    ));
+                    if (alreadyLegacy) {
+                        toast(`ℹ️ Đơn phòng này đã có Hóa đơn ${alreadyLegacy.invCode || alreadyLegacy.docCode || 'KHD/'} — không xuất trùng!`);
+                        return { ...alreadyLegacy, docCode: alreadyLegacy.invCode || alreadyLegacy.docCode || '' };
+                    }
                 }
-                const existingDraft = meta.bkId
-                    ? (operationsList || []).find(o => o.kind === 'invoice_ktd' && o.bkId === meta.bkId && o.status === 'draft')
+                const existingDraft = (_targetIdSet.size > 0 || _targetKid)
+                    ? (operationsList || []).find(o => o && o.kind === 'invoice_ktd' && !isVoidDoc(o) && o.status === 'draft' && (
+                        _targetIdSet.has(o.bkId) ||
+                        (Array.isArray(o.coBkIds) && o.coBkIds.some(id => _targetIdSet.has(id))) ||
+                        (_targetKid && o.bookingKid && normalizeKid(o.bookingKid) === _targetKid)
+                    ))
                     : null;
                 const nowObj = new Date();
-                const ktdCode = existingDraft?.docCode || meta.docCode || await allocateNextDocCode('KHD/');
+                const ktdCode = existingDraft?.docCode || await ensureUniqueDocCode('KHD/', meta.docCode || '');
                 const statusVal = meta.status || 'draft';
                 const rawRemain = Math.max(0, parseVndNumber(meta.remain ?? meta.amt ?? 0));
                 // Khi đã thanh toán (paid), số còn phải thu luôn chốt = 0 để không bao giờ đóng dấu đỏ CHƯA THU ĐỦ
@@ -8001,26 +8105,36 @@
             const ktdCode = data.docCode || getNextDocCode('KHD/');
             const kid = data.bookingKid || resolveBookingKidById(data.bkId);
             const status = data.status || 'draft';
-            const remain = status === 'paid' ? 0 : Math.max(0, parseVndNumber(data.remain ?? data.amt ?? 0));
-            const statusBadge = (status === 'paid' || remain <= 0)
-                ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px]">✅ Đã thanh toán đủ</span>'
-                : (status === 'debt'
-                    ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-300 font-extrabold text-[10px]">⚠️ Đã chuyển công nợ</span>'
-                    : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px]">📝 Nháp chờ thanh toán</span>');
+            const _isKtdVoid = isVoidDoc(data);
+            const remain = (_isKtdVoid || status === 'paid') ? 0 : Math.max(0, parseVndNumber(data.remain ?? data.amt ?? 0));
+            const statusBadge = _isKtdVoid
+                ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white border border-rose-700 font-extrabold text-[10px]">🚫 ĐÃ HỦY (LƯU VẾT)</span>'
+                : ((status === 'paid' || remain <= 0)
+                    ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[10px]">✅ Đã thanh toán đủ</span>'
+                    : (status === 'debt'
+                        ? '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-300 font-extrabold text-[10px]">⚠️ Đã chuyển công nợ</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[10px]">📝 Nháp chờ thanh toán</span>'));
+            const _ktdVoidBanner = _isKtdVoid
+                ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-[10.5px] font-bold">
+                    <p class="font-black uppercase text-rose-800">🚫 HÓA ĐƠN ĐÃ HỦY — LƯU VẾT KIỂM TOÁN (KHÔNG TÍNH VÀO DOANH THU / SỔ QUỸ)</p>
+                    <p class="mt-0.5">Lý do: <b>${escHtml(data.voidReason || '-')}</b>${data.voidedBy ? ` • Người hủy: <b>${escHtml(data.voidedBy)}</b>` : ''}${data.voidedAtText ? ` • ${escHtml(data.voidedAtText)}` : ''}</p>
+                   </div>`
+                : '';
 
-            const qr = remain > 0 && status === 'draft' ? buildKDasarVietQR(ktdCode, remain, `Thanh Toan tien phong ${ktdCode}`) : null;
+            const qr = (!_isKtdVoid && remain > 0 && status === 'draft') ? buildKDasarVietQR(ktdCode, remain, `Thanh Toan tien phong ${ktdCode}`) : null;
             const createdTxt = data.createdAtText || new Date().toLocaleString('vi-VN', { hour12: false });
             const creatorTxt = getDocumentCreatorName(data.createdByName || data.staffName || 'Hệ thống', false);
 
             return `
-                <div class="doc-watermark-wrap bg-white rounded-xl border-2 border-slate-700 p-0.5 shadow-sm">
+                <div class="doc-watermark-wrap bg-white rounded-xl border-2 ${_isKtdVoid ? 'border-rose-500' : 'border-slate-700'} p-0.5 shadow-sm">
                     ${buildDocWatermarkHtml()}
-                    <div class="border border-slate-400 rounded-lg p-3.5 space-y-3 bg-white/95 relative z-10">
+                    <div class="border ${_isKtdVoid ? 'border-rose-300' : 'border-slate-400'} rounded-lg p-3.5 space-y-3 bg-white/95 relative z-10">
+                        ${_ktdVoidBanner}
                         <!-- Header chính thức kèm Logo K'Dasar -->
                         <div class="space-y-1 pb-2 border-b border-slate-300">
                             <div class="flex items-center justify-between text-[9.5px] font-bold text-slate-600 mb-1">
                                 <span>${statusBadge}</span>
-                                <span class="font-mono text-indigo-800 font-extrabold">Số HĐ: ${escHtml(ktdCode)}</span>
+                                <span class="font-mono ${_isKtdVoid ? 'text-rose-700 line-through' : 'text-indigo-800'} font-extrabold">Số HĐ: ${escHtml(ktdCode)}</span>
                             </div>
                             <div class="text-center">
                                 <img src="${KDASAR_OFFICIAL_LOGO_DATAURL}" alt="${escHtml(brandName)}" class="h-8 mx-auto object-contain mb-1">
@@ -8082,7 +8196,7 @@
                                 <p class="font-extrabold text-slate-900">Thủ quỹ / Xác nhận</p>
                                 <p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p>
                                 <div class="h-10 flex items-center justify-center">
-                                    ${(status === 'paid' || remain <= 0) ? `<span class="inline-block -rotate-6 border-2 border-emerald-600 text-emerald-700 bg-emerald-50/80 font-black px-2 py-0.5 rounded text-[8.5px] tracking-wider uppercase">✅ ĐÃ THANH TOÁN ĐỦ<br><span class="text-[7px]">PAID IN FULL</span></span>` : `<span class="inline-block -rotate-6 border-2 border-amber-500 text-amber-700 font-black px-2 py-0.5 rounded text-[8.5px] tracking-wider uppercase">CHỜ THANH TOÁN<br><span class="text-[7px]">CÒN ${formatVndDots(remain)}đ</span></span>`}
+                                    ${_isKtdVoid ? `<span class="inline-block -rotate-6 border-2 border-rose-600 text-rose-700 bg-rose-50 font-black px-2 py-0.5 rounded text-[8.5px] tracking-wider uppercase">🚫 ĐÃ HỦY<br><span class="text-[7px]">VOID / LƯU VẾT</span></span>` : ((status === 'paid' || remain <= 0) ? `<span class="inline-block -rotate-6 border-2 border-emerald-600 text-emerald-700 bg-emerald-50/80 font-black px-2 py-0.5 rounded text-[8.5px] tracking-wider uppercase">✅ ĐÃ THANH TOÁN ĐỦ<br><span class="text-[7px]">PAID IN FULL</span></span>` : `<span class="inline-block -rotate-6 border-2 border-amber-500 text-amber-700 font-black px-2 py-0.5 rounded text-[8.5px] tracking-wider uppercase">CHỜ THANH TOÁN<br><span class="text-[7px]">CÒN ${formatVndDots(remain)}đ</span></span>`)}
                                 </div>
                             </div>
                         </div>
@@ -8097,13 +8211,19 @@
             const ktdCode = data.docCode || getNextDocCode('KHD/');
             const kid = data.bookingKid || resolveBookingKidById(data.bkId);
             const status = data.status || 'draft';
+            const _isKtdVoid = isVoidDoc(data);
+            const _ktdRawId = data._archiveRawId || data.id || '';
+            const _canVoidKtd = Boolean(!_isKtdVoid && status !== 'preview' && _ktdRawId && typeof isDirectorOnly === 'function' && isDirectorOnly(getCurrentStaffProfile()));
+            const _voidBtnHtml = _canVoidKtd
+                ? `<button type="button" onclick="openVoidDocModal('KHD', '${escHtml(_ktdRawId)}')" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 font-extrabold text-[11px] no-print">🚫 Hủy Hóa Đơn này (Lưu vết, không xóa số)</button>`
+                : '';
 
             document.getElementById('ktdModalTitle').innerHTML = `<i class="fa-solid fa-file-invoice-dollar text-amber-300"></i> HÓA ĐƠN THANH TOÁN — ${escHtml(ktdCode)}`;
             document.getElementById('ktdModalSub').innerText = `${kid ? `Mã ${kid} • ` : ''}${data.guestName || '-'} • Phòng ${data.roomLabel || '-'}`;
 
             const remainNowModal = Math.max(0, parseVndNumber(data.remain ?? data.amt ?? 0));
             const isCashKtd = (data.accountCode === 'TM01');
-            const proofSectionHtml = status === 'draft' ? `
+            const proofSectionHtml = (!_isKtdVoid && status === 'draft') ? `
                 <div class="mt-2 pt-2 border-t border-slate-200 space-y-1.5 no-print">
                     <label class="block text-[10px] font-extrabold text-slate-700 uppercase">📷 ${remainNowModal > 0 && !isCashKtd ? 'Ảnh biên lai chuyển khoản (BẮT BUỘC khi xác nhận thanh toán): *' : 'Gửi kèm biên lai chuyển khoản (tuỳ chọn khi lưu nháp / tiền mặt)'}</label>
                     <input type="file" accept="image/*" onchange="onKtdProofFileChange(this)" class="w-full text-[10px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-indigo-100 file:text-indigo-800 file:font-extrabold">
@@ -8124,7 +8244,7 @@
             document.getElementById('ktdModalBody').innerHTML = buildPrintableKtdSheetHtml(data) + proofSectionHtml;
 
             const foot = document.getElementById('ktdModalFooter');
-            if (status === 'draft') {
+            if (!_isKtdVoid && status === 'draft') {
                 const btns = [];
                 if (callbacks.onSaveDraft) {
                     btns.push(`<button type="button" onclick="_runKtdCallback('onSaveDraft')" class="flex-1 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-[11px] shadow-sm">📝 Lưu nháp (Chờ CK)</button>`);
@@ -8140,9 +8260,9 @@
                     ? `<button type="button" onclick="_runKtdCallback('onConfirmPaid')" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs shadow-sm">${confirmLabel}</button>`
                     : '';
                 const exportRow = `<div class="flex gap-2"><button type="button" onclick="saveKtdInvoiceImage()" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-950 text-white font-extrabold text-[11px]">📸 Lưu ảnh</button><button type="button" onclick="printKtdInvoice()" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-[11px]">🖨️ Chọn khổ in</button></div>`;
-                foot.innerHTML = `${exportRow}${btns.length ? `<div class="flex gap-2">${btns.join('')}</div>` : ''}${confirmBtn}`;
+                foot.innerHTML = `${exportRow}${btns.length ? `<div class="flex gap-2">${btns.join('')}</div>` : ''}${confirmBtn}${_voidBtnHtml}`;
             } else {
-                foot.innerHTML = `<div class="flex gap-2"><button type="button" onclick="saveKtdInvoiceImage()" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-950 text-white font-extrabold text-xs">📸 Lưu ảnh</button><button type="button" onclick="printKtdInvoice()" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs">🖨️ Chọn khổ in</button><button type="button" onclick="closeKtdInvoiceModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button></div>`;
+                foot.innerHTML = `<div class="flex gap-2"><button type="button" onclick="saveKtdInvoiceImage()" class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-950 text-white font-extrabold text-xs">📸 Lưu ảnh</button><button type="button" onclick="printKtdInvoice()" class="flex-1 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs">🖨️ Chọn khổ in</button><button type="button" onclick="closeKtdInvoiceModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button></div>${_voidBtnHtml}`;
             }
             document.getElementById('ktdInvoiceModal')?.classList.remove('hidden');
         }
@@ -8223,6 +8343,24 @@
             window._confirmingKblIds.add(kblId);
             showGlobalDocLock(`Đang xuất Biên lai CHÍNH THỨC ${r.docCode || ''}...`);
             try {
+                if (db && kblId) {
+                    const _liveKblSnap = await getDoc(pubDoc('operations', kblId));
+                    if (_liveKblSnap.exists()) {
+                        const _lk = _liveKblSnap.data() || {};
+                        if (isVoidDoc(_lk)) {
+                            Object.assign(r, _lk);
+                            toast(`🚫 Biên lai ${r.docCode || ''} đã bị hủy trên hệ thống!`);
+                            return false;
+                        }
+                        if (_lk.status === 'paid' || _lk.paidConfirmed || _lk.linkedKptCode) {
+                            Object.assign(r, _lk);
+                            toast(`ℹ️ Biên lai ${r.docCode || ''} đã xuất chính thức (${_lk.linkedKptCode || ''}) ở thiết bị khác!`);
+                            window._lastConfirmedKblCode = r.docCode || '';
+                            window._lastConfirmedKptCode = _lk.linkedKptCode || '';
+                            return { kblCode: r.docCode, kptCode: _lk.linkedKptCode || '' };
+                        }
+                    }
+                }
                 const isPrepaid = r.receiptType === 'prepaid' || r.receiptType === 'checkin';
                 const amtVal = parseVndNumber(r.amt || 0);
                 const confUser = (typeof getCurrentStaffProfile === 'function') ? getCurrentStaffProfile() : null;
@@ -8314,6 +8452,7 @@
         async function confirmDraftKblReceipt(kblId) {
             const r = (operationsList || []).find(o => o.id === kblId && o.kind === 'receipt_kbl');
             if (!r) { toast('⚠️ Không tìm thấy biên lai nháp!'); return; }
+            if (isVoidDoc(r)) { toast('🚫 Biên lai này đã bị hủy (chỉ xem lưu vết).'); openArchiveDocument('KBL', kblId); return; }
             document.getElementById('invoiceModal')?.classList.add('hidden');
             openArchiveDocument('KBL', kblId);
             toast('📎 Vui lòng tải ảnh biên lai CK & tích xác nhận trước khi xuất Biên lai CHÍNH THỨC (hủy mã QR)!');
@@ -8323,12 +8462,24 @@
         async function openSavedKtdById(ktdId) {
             const k = (operationsList || []).find(o => o.id === ktdId && o.kind === 'invoice_ktd');
             if (!k) { toast('⚠️ Không tìm thấy Hóa đơn thanh toán!'); return; }
-            openKtdPaymentInvoiceModal(k, k.status === 'draft' ? {
+            openKtdPaymentInvoiceModal({ ...k, _archiveRawId: k.id, _isLegacyInv: false }, (!isVoidDoc(k) && k.status === 'draft') ? {
                 onConfirmPaid: async (proofImg) => {
-                    if (k.status !== 'draft') {
-                        toast(`ℹ️ Hóa đơn ${k.docCode} đã được xử lý trước đó!`);
+                    if (isVoidDoc(k) || k.status !== 'draft') {
+                        toast(`ℹ️ Hóa đơn ${k.docCode} đã được xử lý hoặc đã hủy trước đó!`);
                         closeKtdInvoiceModal();
                         return;
+                    }
+                    if (db && k.id) {
+                        const _liveK = await getDoc(pubDoc('operations', k.id));
+                        if (_liveK.exists()) {
+                            const _lkd = _liveK.data() || {};
+                            if (isVoidDoc(_lkd) || _lkd.status !== 'draft') {
+                                Object.assign(k, _lkd);
+                                toast(`ℹ️ Hóa đơn ${k.docCode} đã được xử lý hoặc hủy trên thiết bị khác!`);
+                                closeKtdInvoiceModal();
+                                return;
+                            }
+                        }
                     }
                     const kid = k.bookingKid || resolveBookingKidById(k.bkId);
                     const payAmt = parseVndNumber(k.remain || k.amt || 0);
@@ -8355,13 +8506,17 @@
                     // Nếu đơn OTA có phần tiền phòng phải thu từ sàn chưa lập KCN -> tạo KCN/ ngay tránh mất công nợ OTA (E2)
                     let otaDebtCode = k.linkedDebtCode || '';
                     if (k.isOta && !k.otaPaidDirect && parseVndNumber(k.otaNetRoom || 0) > 0 && !otaDebtCode) {
-                        const existingOtaDebt = (operationsList || []).find(o => o.kind === 'debt' && o.debtType === 'ota' && (o.bkId === k.bkId || (kid && o.bookingKid === kid)));
+                        const existingOtaDebt = (operationsList || []).find(o => o.kind === 'debt' && !isVoidDoc(o) && o.debtType === 'ota' && (
+                            (k.docCode && String(o.linkedKtdCode || '').toUpperCase() === String(k.docCode).toUpperCase()) ||
+                            (k.bkId && o.bkId === k.bkId) ||
+                            (kid && o.bookingKid && normalizeKid(o.bookingKid) === normalizeKid(kid))
+                        ));
                         if (existingOtaDebt) {
                             otaDebtCode = existingOtaDebt.docCode || '';
                         } else {
                             otaDebtCode = await allocateNextDocCode('KCN/');
                             const nowObj = new Date();
-                            await addDoc(pubCol('operations'), {
+                            const _odRef = await addDoc(pubCol('operations'), {
                                 kind: 'debt',
                                 docCode: otaDebtCode,
                                 debtType: 'ota',
@@ -8383,6 +8538,9 @@
                                 createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
                                 createdAtMs: nowObj.getTime()
                             });
+                            if (Array.isArray(operationsList) && !operationsList.some(o => o.id === _odRef.id)) {
+                                operationsList.push({ id: _odRef.id, kind: 'debt', docCode: otaDebtCode, debtType: 'ota', bkId: k.bkId || '', bookingKid: kid, amt: parseVndNumber(k.otaNetRoom || 0), paid: false, linkedKtdCode: k.docCode });
+                            }
                         }
                     }
                     const kPatch = {
@@ -8415,36 +8573,59 @@
                     if (typeof renderCalendarMatrix === 'function') renderCalendarMatrix();
                 },
                 onConvertDebt: async () => {
-                    if (k.status !== 'draft') {
-                        toast(`ℹ️ Hóa đơn ${k.docCode} đã được xử lý trước đó!`);
+                    if (isVoidDoc(k) || k.status !== 'draft') {
+                        toast(`ℹ️ Hóa đơn ${k.docCode} đã được xử lý hoặc đã hủy trước đó!`);
                         closeKtdInvoiceModal();
                         return;
                     }
+                    if (db && k.id) {
+                        const _liveK = await getDoc(pubDoc('operations', k.id));
+                        if (_liveK.exists()) {
+                            const _lkd = _liveK.data() || {};
+                            if (isVoidDoc(_lkd) || _lkd.status !== 'draft') {
+                                Object.assign(k, _lkd);
+                                toast(`ℹ️ Hóa đơn ${k.docCode} đã được xử lý hoặc hủy trên thiết bị khác!`);
+                                closeKtdInvoiceModal();
+                                return;
+                            }
+                        }
+                    }
                     const kid = k.bookingKid || resolveBookingKidById(k.bkId);
-                    const debtCode = await allocateNextDocCode('KCN/');
-                    const nowObj = new Date();
-                    await addDoc(pubCol('operations'), {
-                        kind: 'debt',
-                        docCode: debtCode,
-                        debtType: k.isOta ? 'ota' : 'direct',
-                        source: k.source || 'Trực tiếp',
-                        bkId: k.bkId || '',
-                        bookingKid: kid,
-                        room: k.roomLabel || '',
-                        guest: `${k.guestName || ''} (${k.roomLabel || ''})`,
-                        guestName: k.guestName || '',
-                        phone: k.phone || '',
-                        checkIn: k.checkIn || '',
-                        checkOut: k.checkOut || '',
-                        nights: Number(k.nights || 1),
-                        amt: parseVndNumber(k.remain || k.amt || 0),
-                        paid: false,
-                        issuedDate: getTodayISO(),
-                        linkedKtdCode: k.docCode,
-                        createdAt: nowObj.toISOString(),
-                        createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
-                        createdAtMs: nowObj.getTime()
-                    });
+                    const _dupDebt = (operationsList || []).find(o => o && o.kind === 'debt' && !isVoidDoc(o) && o.debtType !== 'supplier' && (
+                        (k.docCode && String(o.linkedKtdCode || '').toUpperCase() === String(k.docCode).toUpperCase()) ||
+                        (k.bkId && o.bkId === k.bkId) ||
+                        (kid && o.bookingKid && normalizeKid(o.bookingKid) === normalizeKid(kid))
+                    ));
+                    let debtCode = _dupDebt?.docCode || '';
+                    if (!_dupDebt) {
+                        debtCode = await allocateNextDocCode('KCN/');
+                        const nowObj = new Date();
+                        const _dRef = await addDoc(pubCol('operations'), {
+                            kind: 'debt',
+                            docCode: debtCode,
+                            debtType: k.isOta ? 'ota' : 'direct',
+                            source: k.source || 'Trực tiếp',
+                            bkId: k.bkId || '',
+                            bookingKid: kid,
+                            room: k.roomLabel || '',
+                            guest: `${k.guestName || ''} (${k.roomLabel || ''})`,
+                            guestName: k.guestName || '',
+                            phone: k.phone || '',
+                            checkIn: k.checkIn || '',
+                            checkOut: k.checkOut || '',
+                            nights: Number(k.nights || 1),
+                            amt: parseVndNumber(k.remain || k.amt || 0),
+                            paid: false,
+                            issuedDate: getTodayISO(),
+                            linkedKtdCode: k.docCode,
+                            createdAt: nowObj.toISOString(),
+                            createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                            createdAtMs: nowObj.getTime()
+                        });
+                        if (Array.isArray(operationsList) && !operationsList.some(o => o.id === _dRef.id)) {
+                            operationsList.push({ id: _dRef.id, kind: 'debt', docCode: debtCode, debtType: k.isOta ? 'ota' : 'direct', bkId: k.bkId || '', bookingKid: kid, amt: parseVndNumber(k.remain || k.amt || 0), paid: false, linkedKtdCode: k.docCode });
+                        }
+                    }
                     const kPatch = { status: 'debt', linkedDebtCode: debtCode };
                     await updateDoc(pubDoc('operations', k.id), kPatch);
                     Object.assign(k, kPatch);
@@ -8701,7 +8882,7 @@
                 if (c.includes('thuế')) return 'CP49';
                 if (c.includes('hao hụt') || c.includes('hủy hàng') || c.includes('hết hạn')) return 'CP48';
                 if (c.includes('tạm ứng')) return 'TM06';
-                if (c.includes('mua hàng hóa')) return 'HH06';
+                if (c.includes('mua hàng') || c.includes('hàng hóa') || c.includes('bán lại')) return 'HH06';
                 return 'CP46';
             }
         }
@@ -8713,21 +8894,25 @@
             const effectiveDate = customDate || getTodayISO();
             const autoAcctCode = inferAcctCodeFromLedger(type, cat, desc, extraFields);
             const refDocKey = String(extraFields.refReceiptCode || extraFields.refDebtCode || extraFields.linkedDocCode || '').trim().toUpperCase();
+            const refAppKey = String(extraFields.refApprovalId || '').trim();
             const periodKey = String(extraFields.refSettlementKey || extraFields.settlementYm || effectiveDate).trim();
-            // Chống trùng chính xác: đưa cả acctCode + periodKey vào signature để KHÔNG chặn nhầm lương tháng sau, nhập kho định kỳ, hay lãi vay CP43 = gốc NV06 (E3)
+            // Chống trùng chính xác: đưa cả acctCode + periodKey + refApprovalId vào signature để KHÔNG chặn nhầm lương tháng sau, nhập kho định kỳ, hay lãi vay CP43 = gốc NV06 (E3)
             const dedupSig = refDocKey
                 ? `${type}|${refDocKey}|${autoAcctCode}|${val}`
-                : (refId && !['manual_doc', 'expense', 'fnb_purchase', 'stock_in'].includes(refType)
-                    ? `${type}|${refType}|${refId}|${autoAcctCode}|${periodKey}|${val}|${String(cat || '').trim().toLowerCase()}`
-                    : '');
+                : (refAppKey
+                    ? `${type}|APPROVAL|${refAppKey}|${autoAcctCode}|${val}`
+                    : (refId && !['manual_doc', 'expense', 'fnb_purchase', 'stock_in'].includes(refType)
+                        ? `${type}|${refType}|${refId}|${autoAcctCode}|${periodKey}|${val}|${String(cat || '').trim().toLowerCase()}`
+                        : ''));
             if (dedupSig) {
                 const existingLed = (ledgerList || []).find(x => {
-                    if (!x || x.type !== type || parseVndNumber(x.amt || 0) !== val) return false;
+                    if (!x || isVoidDoc(x) || x.type !== type || parseVndNumber(x.amt || 0) !== val) return false;
                     const xAcct = String(x.acctCode || '').trim().toUpperCase();
                     if (xAcct && autoAcctCode && xAcct !== autoAcctCode) return false;
                     const xRef = String(x.refReceiptCode || x.refDebtCode || x.linkedDocCode || '').trim().toUpperCase();
                     if (refDocKey && xRef === refDocKey) return true;
-                    if (!refDocKey && refId && x.refType === refType && x.refId === refId) {
+                    if (!refDocKey && refAppKey && String(x.refApprovalId || '').trim() === refAppKey) return true;
+                    if (!refDocKey && !refAppKey && refId && x.refType === refType && x.refId === refId) {
                         const xPeriod = String(x.refSettlementKey || x.settlementYm || x.date || '').trim();
                         if (xPeriod === periodKey && String(x.cat || '').trim().toLowerCase() === String(cat || '').trim().toLowerCase()) return true;
                     }
@@ -8748,7 +8933,7 @@
                 const user = getCurrentStaffProfile();
                 const now = new Date();
                 const prefix = type === 'IN' ? 'KPT/' : 'KPC/';
-                const docCode = extraFields.docCode || await allocateNextDocCode(prefix);
+                const docCode = await ensureUniqueDocCode(prefix, extraFields.docCode || '');
                 const refDocType = refDocKey.startsWith('KBL/') ? 'KBL'
                     : (refDocKey.startsWith('KHD/') ? 'KHD'
                     : (refDocKey.startsWith('KCN/') ? 'KCN'
@@ -8792,7 +8977,7 @@
             const val = Number(qty || 0);
             if (val <= 0 || !db) return '';
             const prefix = (type === 'IN' || type === 'RETURN') ? 'KPN/' : 'KPX/';
-            const docCode = extraFields.docCode || await allocateNextDocCode(prefix);
+            const docCode = await ensureUniqueDocCode(prefix, extraFields.docCode || '');
             const item = (typeof fnbList !== 'undefined' && Array.isArray(fnbList)) ? fnbList.find(x => x.id === fnbId) : null;
             const mvDate = customDate || getTodayISO();
             const itemCode = extraFields.itemCode || item?.itemCode || '';
@@ -10534,17 +10719,24 @@
             const isOta = d.debtType === 'ota';
             const debtNo = d.docCode || 'Chưa cấp số';
             const srcName = isOta ? (d.source || 'OTA') : (d.source || 'Khách trực tiếp');
-            const statusText = d.paid
-                ? `✅ Đã thu tiền${d.paidDate ? ` (${fmtVNDate(d.paidDate)})` : ''}`
-                : (isOta ? `⏳ Chưa thu tiền từ ${d.source || 'OTA'}` : '⏳ Chưa thu tiền từ khách trực tiếp');
+            const _dVoid = isVoidDoc(d);
+            const statusText = _dVoid
+                ? `🚫 ĐÃ HỦY (LƯU VẾT)${d.voidReason ? ' • ' + d.voidReason : ''}`
+                : (d.paid
+                    ? `✅ Đã thu tiền${d.paidDate ? ` (${fmtVNDate(d.paidDate)})` : ''}`
+                    : (isOta ? `⏳ Chưa thu tiền từ ${d.source || 'OTA'}` : '⏳ Chưa thu tiền từ khách trực tiếp'));
             const stayText = d.checkIn
                 ? `${fmtVNDate(d.checkIn)} ➔ ${fmtVNDate(d.checkOut)} (${d.nights || calcNights(d.checkIn, d.checkOut)} đêm)`
                 : '-';
             const checkoutDateText = d.checkOut ? fmtVNDate(d.checkOut) : '-';
             const issuedText = d.issuedDate ? fmtVNDate(d.issuedDate) : fmtLedgerDateTime(d);
+            const _dVoidBanner = _dVoid
+                ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold">🚫 <b>PHIẾU CÔNG NỢ ĐÃ HỦY (LƯU VẾT)</b>${d.voidReason ? ` • Lý do: ${escHtml(d.voidReason)}` : ''}${d.voidedBy ? ` • Người hủy: ${escHtml(d.voidedBy)}` : ''}${d.voidedAtText ? ` (${escHtml(d.voidedAtText)})` : ''}</div>`
+                : '';
 
-            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 border-purple-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
-                ${buildUnifiedDocHeaderHtml(debtNo, fmtVNDate(d.date || TODAY_STR), d.createdAtText || fmtLedgerDateTime(d), 'HÓA ĐƠN CÔNG NỢ CẦN THU', 'text-purple-800')}
+            document.getElementById('invoicePrintArea').innerHTML = `<div class="border-2 ${_dVoid ? 'border-rose-500' : 'border-purple-700'} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
+                ${_dVoidBanner}
+                ${buildUnifiedDocHeaderHtml(debtNo, fmtVNDate(d.date || TODAY_STR), d.createdAtText || fmtLedgerDateTime(d), 'HÓA ĐƠN CÔNG NỢ CẦN THU', _dVoid ? 'text-rose-700 line-through' : 'text-purple-800')}
                 <div class="bg-purple-50/60 p-2.5 rounded-xl border border-purple-200 space-y-1 text-[11px]">
                     ${(d.bookingKid || resolveBookingKidById(d.bkId)) ? `<p><b>Mã ID đơn phòng:</b> <span class="font-mono font-extrabold text-indigo-800">${escHtml(d.bookingKid || resolveBookingKidById(d.bkId))}</span></p>` : ''}
                     <p><b>Khách hàng:</b> ${escHtml(d.guestName || d.guest || '-')}</p>
@@ -10554,7 +10746,7 @@
                     <p><b>Thời gian lưu trú:</b> ${escHtml(stayText)}</p>
                     <p><b>Ngày trả phòng:</b> ${escHtml(checkoutDateText)}</p>
                     <p><b>Ngày xuất HĐ công nợ:</b> ${escHtml(issuedText)}</p>
-                    <p><b>Trạng thái:</b> <span class="font-extrabold ${d.paid ? 'text-emerald-700' : 'text-rose-700'}">${escHtml(statusText)}</span></p>
+                    <p><b>Trạng thái:</b> <span class="font-extrabold ${_dVoid ? 'text-rose-700' : (d.paid ? 'text-emerald-700' : 'text-rose-700')}">${escHtml(statusText)}</span></p>
                 </div>
                 <div class="border-t border-b py-2 space-y-1 text-[11px]">
                     ${isOta ? `
@@ -10564,11 +10756,12 @@
                         ${d.otaTax ? `<div class="flex justify-between text-rose-700"><span>Thuế OTA trừ:</span><b>-${money(d.otaTax)}</b></div>` : ''}
                         ${d.otaWithholdingTax ? `<div class="flex justify-between text-rose-700"><span>Thuế khấu lưu (Agoda/OTA):</span><b>-${money(d.otaWithholdingTax)}</b></div>` : ''}
                     ` : ''}
-                    <div class="flex justify-between font-extrabold text-sm pt-1 border-t text-purple-800">
+                    <div class="flex justify-between font-extrabold text-sm pt-1 border-t ${_dVoid ? 'text-rose-500 line-through' : 'text-purple-800'}">
                         <span>SỐ TIỀN CÔNG NỢ:</span><span>${money(d.amt)}</span>
                     </div>
                 </div>
             </div>`;
+            if (typeof setInvoiceModalVoidTarget === 'function') setInvoiceModalVoidTarget(_dVoid ? null : { tabKey: 'KCN', rawId: d.id });
             document.getElementById('invoiceModal').classList.remove('hidden');
         }
 
@@ -10577,7 +10770,7 @@
             header.className = 'p-4 bg-amber-600 text-white flex items-center justify-between shrink-0';
             document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-receipt mr-1.5"></i>Chi Tiết Tạm Ứng Vận Hành';
 
-            const allAdv = operationsList.filter(o => o.kind === 'advance').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const allAdv = operationsList.filter(o => o && !isVoidDoc(o) && o.kind === 'advance').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
             const pendList = allAdv.filter(a => !a.settled);
             const settledList = allAdv.filter(a => !!a.settled);
             const pendSum = pendList.reduce((s, a) => s + Number(a.amt || 0), 0);
@@ -14387,6 +14580,29 @@
             const coBks = (Array.isArray(targetBkIds) && targetBkIds.length)
                 ? targetBkIds.map(id => bookingsList.find(x => x.id === id)).filter(Boolean)
                 : [bk];
+            const _coIdSet = new Set(coBks.map(x => x?.id).filter(Boolean));
+            const _coKidSet = new Set(coBks.map(x => normalizeKid(getBookingKid(x))).filter(Boolean));
+            const _existingFinalKtd = (operationsList || []).find(o => o && o.kind === 'invoice_ktd' && !isVoidDoc(o) && (o.status === 'paid' || o.status === 'debt') && (
+                _coIdSet.has(o.bkId) ||
+                (Array.isArray(o.coBkIds) && o.coBkIds.some(id => _coIdSet.has(id))) ||
+                (o.bookingKid && _coKidSet.has(normalizeKid(o.bookingKid)))
+            ));
+            if (_existingFinalKtd) {
+                releaseSubmitLock(_coLockKey);
+                toast(`ℹ️ Đơn phòng này đã có Hóa đơn ${_existingFinalKtd.docCode || 'KHD/'} — không xuất trùng lần 2!`);
+                openSavedKtdById(_existingFinalKtd.id);
+                return;
+            }
+            const _existingFinalLegacy = (invoicesList || []).find(iv => iv && !isVoidDoc(iv) && (
+                _coIdSet.has(iv.bkId) || _coIdSet.has(iv.bookingId) ||
+                (iv.bookingKid && _coKidSet.has(normalizeKid(iv.bookingKid)))
+            ));
+            if (_existingFinalLegacy) {
+                releaseSubmitLock(_coLockKey);
+                toast(`ℹ️ Đơn phòng này đã có Hóa đơn ${_existingFinalLegacy.invCode || _existingFinalLegacy.docCode || 'KHD/'} — không xuất trùng lần 2!`);
+                openSavedInvoiceModal(_existingFinalLegacy.id);
+                return;
+            }
             const isGroupCo = coBks.length > 1;
             let nights = 1, baseRoomCost = 0, roomCost = 0, fnbSum = 0, disc = 0, dep = 0, prepaid = 0, total = 0, remain = 0;
             let isOta = false, otaDiscount = 0, otaCommission = 0, otaTax = 0, otaWithholdingTax = 0, otaNetRoom = 0;
@@ -14553,32 +14769,43 @@
                 const debtAmt = displayRemain;
                 const saved = await saveKtdInvoiceRecord({ ..._ktdMeta, docCode: undefined, status: 'debt', remain: debtAmt, amt: debtAmt });
                 if (!saved) { releaseSubmitLock(_coLockKey); return; }
-                const debtCode = await allocateNextDocCode('KCN/');
-                const nowObj = new Date();
-                await addDoc(pubCol('operations'), {
-                    kind: 'debt',
-                    docCode: debtCode,
-                    debtType: 'direct',
-                    source: bk.source || 'Trực tiếp',
-                    bkId: bk.id,
-                    coBkIds,
-                    bookingKid,
-                    room: roomLabel,
-                    guest: `${bk.guest || ''} (${roomLabel})`,
-                    guestName: bk.guest || '',
-                    phone: bk.phone ?? '',
-                    checkIn: bk.checkIn,
-                    checkOut: bk.checkOut,
-                    nights,
-                    amt: debtAmt,
-                    ctrl: collectorName || 'Quản gia / Lễ tân',
-                    paid: false,
-                    issuedDate: TODAY_STR,
-                    linkedKtdCode: saved.docCode || '',
-                    createdAt: nowObj.toISOString(),
-                    createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
-                    createdAtMs: nowObj.getTime()
-                });
+                const _dupDebt = (operationsList || []).find(o => o && o.kind === 'debt' && !isVoidDoc(o) && o.debtType !== 'supplier' && (
+                    (saved.docCode && String(o.linkedKtdCode || '').toUpperCase() === String(saved.docCode).toUpperCase()) ||
+                    (bk.id && o.bkId === bk.id) ||
+                    (bookingKid && o.bookingKid && normalizeKid(o.bookingKid) === normalizeKid(bookingKid))
+                ));
+                let debtCode = _dupDebt?.docCode || '';
+                if (!_dupDebt) {
+                    debtCode = await allocateNextDocCode('KCN/');
+                    const nowObj = new Date();
+                    const _dRef = await addDoc(pubCol('operations'), {
+                        kind: 'debt',
+                        docCode: debtCode,
+                        debtType: 'direct',
+                        source: bk.source || 'Trực tiếp',
+                        bkId: bk.id,
+                        coBkIds,
+                        bookingKid,
+                        room: roomLabel,
+                        guest: `${bk.guest || ''} (${roomLabel})`,
+                        guestName: bk.guest || '',
+                        phone: bk.phone ?? '',
+                        checkIn: bk.checkIn,
+                        checkOut: bk.checkOut,
+                        nights,
+                        amt: debtAmt,
+                        ctrl: collectorName || 'Quản gia / Lễ tân',
+                        paid: false,
+                        issuedDate: TODAY_STR,
+                        linkedKtdCode: saved.docCode || '',
+                        createdAt: nowObj.toISOString(),
+                        createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                        createdAtMs: nowObj.getTime()
+                    });
+                    if (Array.isArray(operationsList) && !operationsList.some(o => o.id === _dRef.id)) {
+                        operationsList.push({ id: _dRef.id, kind: 'debt', docCode: debtCode, debtType: 'direct', bkId: bk.id, bookingKid, amt: debtAmt, paid: false, linkedKtdCode: saved.docCode || '' });
+                    }
+                }
                 if (saved.id) await updateDoc(pubDoc('operations', saved.id), { linkedDebtCode: debtCode });
                 await _markAllCoBksCheckedOut({ checkoutKtdCode: saved.docCode || '', checkoutDebtCode: debtCode });
                 closeKtdInvoiceModal();
@@ -14629,38 +14856,50 @@
                     let createdOtaDebtCode = '';
 
                     if (isOtaReceivable && otaNetRoom > 0) {
-                        createdOtaDebtCode = await allocateNextDocCode('KCN/');
-                        const nowObj = new Date();
-                        await addDoc(pubCol('operations'), {
-                            kind: 'debt',
-                            docCode: createdOtaDebtCode,
-                            debtType: 'ota',
-                            source: bk.source || 'OTA',
-                            otaCode: bk.otaCode || '',
-                            bkId: bk.id,
-                            coBkIds,
-                            bookingKid,
-                            room: roomLabel,
-                            guest: `${bk.guest || ''} (${roomLabel})`,
-                            guestName: bk.guest || '',
-                            phone: bk.phone ?? '',
-                            checkIn: bk.checkIn,
-                            checkOut: bk.checkOut,
-                            nights,
-                            roomCost,
-                            otaDiscount,
-                            otaCommission,
-                            otaTax,
-                            otaWithholdingTax,
-                            amt: otaNetRoom,
-                            ctrl: `${bk.source || 'OTA'}${bk.otaCode ? ' #' + bk.otaCode : ''}`,
-                            paid: false,
-                            issuedDate: TODAY_STR,
-                            linkedKtdCode: realKtdCode,
-                            createdAt: nowObj.toISOString(),
-                            createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
-                            createdAtMs: nowObj.getTime()
-                        });
+                        const _dupOtaDebt = (operationsList || []).find(o => o && o.kind === 'debt' && !isVoidDoc(o) && o.debtType === 'ota' && (
+                            (realKtdCode && String(o.linkedKtdCode || '').toUpperCase() === String(realKtdCode).toUpperCase()) ||
+                            (bk.id && o.bkId === bk.id) ||
+                            (bookingKid && o.bookingKid && normalizeKid(o.bookingKid) === normalizeKid(bookingKid))
+                        ));
+                        if (_dupOtaDebt) {
+                            createdOtaDebtCode = _dupOtaDebt.docCode || '';
+                        } else {
+                            createdOtaDebtCode = await allocateNextDocCode('KCN/');
+                            const nowObj = new Date();
+                            const _odRef = await addDoc(pubCol('operations'), {
+                                kind: 'debt',
+                                docCode: createdOtaDebtCode,
+                                debtType: 'ota',
+                                source: bk.source || 'OTA',
+                                otaCode: bk.otaCode || '',
+                                bkId: bk.id,
+                                coBkIds,
+                                bookingKid,
+                                room: roomLabel,
+                                guest: `${bk.guest || ''} (${roomLabel})`,
+                                guestName: bk.guest || '',
+                                phone: bk.phone ?? '',
+                                checkIn: bk.checkIn,
+                                checkOut: bk.checkOut,
+                                nights,
+                                roomCost,
+                                otaDiscount,
+                                otaCommission,
+                                otaTax,
+                                otaWithholdingTax,
+                                amt: otaNetRoom,
+                                ctrl: `${bk.source || 'OTA'}${bk.otaCode ? ' #' + bk.otaCode : ''}`,
+                                paid: false,
+                                issuedDate: TODAY_STR,
+                                linkedKtdCode: realKtdCode,
+                                createdAt: nowObj.toISOString(),
+                                createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                                createdAtMs: nowObj.getTime()
+                            });
+                            if (Array.isArray(operationsList) && !operationsList.some(o => o.id === _odRef.id)) {
+                                operationsList.push({ id: _odRef.id, kind: 'debt', docCode: createdOtaDebtCode, debtType: 'ota', bkId: bk.id, bookingKid, amt: otaNetRoom, paid: false, linkedKtdCode: realKtdCode });
+                            }
+                        }
                     }
 
                     if (isOtaPaidDirect) {
@@ -14774,7 +15013,7 @@
             const bk = bookingsList.find(b => b.id === bkId);
             if (!bk) return;
             // Đồng bộ 100% về Hóa đơn KHD/ 3 tầng chuẩn (loại bỏ mẫu A5 2 liên cũ)
-            const existingKtd = (operationsList || []).find(o => o.kind === 'invoice_ktd' && (o.bkId === bk.id || (Array.isArray(o.coBkIds) && o.coBkIds.includes(bk.id))));
+            const existingKtd = (operationsList || []).find(o => o.kind === 'invoice_ktd' && !isVoidDoc(o) && (o.bkId === bk.id || (Array.isArray(o.coBkIds) && o.coBkIds.includes(bk.id))));
             if (existingKtd) {
                 openSavedKtdById(existingKtd.id);
                 return;
@@ -14846,7 +15085,13 @@
                 const bkKid = inv.bookingKid || (linkedBk && typeof getBookingKid === 'function' ? getBookingKid(linkedBk) : '');
                 openKtdPaymentInvoiceModal({
                     docCode: inv.invCode || inv.id,
-                    status: (remVal <= 0 || inv.paid || linkedKpt) ? 'paid' : 'draft',
+                    status: isVoidDoc(inv) ? 'void' : ((remVal <= 0 || inv.paid || linkedKpt) ? 'paid' : 'draft'),
+                    _archiveRawId: inv.id,
+                    _isLegacyInv: true,
+                    isVoided: isVoidDoc(inv),
+                    voidReason: inv.voidReason || '',
+                    voidedBy: inv.voidedBy || '',
+                    voidedAtText: inv.voidedAtText || '',
                     bkId: inv.bkId || '',
                     bookingKid: bkKid,
                     guestName: inv.guest || linkedBk?.guest || '-',
@@ -15038,7 +15283,7 @@
         function computeLedgerWithRunningBalance() {
             const initOpenBal = getOpeningCashBalancesTotal();
             const sorted = [...ledgerList]
-                .filter(x => x && !x.isNonCashReclass)
+                .filter(x => x && !isVoidDoc(x) && !x.isNonCashReclass)
                 .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || '') || (Number(a.createdAtMs || 0) - Number(b.createdAtMs || 0)));
             let running = initOpenBal;
             return sorted.map(item => {
@@ -15124,8 +15369,8 @@
             document.getElementById('cumTotalIn').innerText = canSee ? `+${money(cumIn)}` : '******';
             document.getElementById('cumTotalOut').innerText = canSee ? `-${money(cumOut)}` : '******';
 
-            const advHold = operationsList.filter(o => o.kind === 'advance' && !o.settled).reduce((s, a) => s + parseVndNumber(a.amt || 0), 0);
-            const unpaidDebts = operationsList.filter(o => o.kind === 'debt' && !o.paid);
+            const advHold = operationsList.filter(o => o && !isVoidDoc(o) && o.kind === 'advance' && !o.settled).reduce((s, a) => s + parseVndNumber(a.amt || 0), 0);
+            const unpaidDebts = operationsList.filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && !o.paid);
             const unpaidReceivables = unpaidDebts.filter(d => !isSupplierDebt(d));
             const unpaidPayables = unpaidDebts.filter(d => isSupplierDebt(d));
             const otaDebts = unpaidReceivables.filter(d => d.debtType === 'ota');
@@ -15722,7 +15967,7 @@
             let dayExpenseTotal = 0;
 
             const sortedLedger = (Array.isArray(ledgerList) ? ledgerList : [])
-                .filter(x => x && !x.isNonCashReclass)
+                .filter(x => x && !isVoidDoc(x) && !x.isNonCashReclass)
                 .slice()
                 .sort((a, b) => (String(a.date || '')).localeCompare(String(b.date || ''))
                     || (String(a.createdAt || '')).localeCompare(String(b.createdAt || ''))
@@ -15770,7 +16015,7 @@
             const showTM03 = (openByAcc.TM03 !== 0 || closeByAcc.TM03 !== 0 || dayByAcc.TM03.length > 0);
 
             // ---- Nhắc nhở tồn đọng (carryover: itemDate <= dateISO, chỉ hiện mục chưa xử lý) ----
-            const opsArr = Array.isArray(operationsList) ? operationsList : [];
+            const opsArr = (Array.isArray(operationsList) ? operationsList : []).filter(o => o && !isVoidDoc(o));
             const proofByRefCode = new Map();
             opsArr.forEach(o => {
                 if (!o || (o.kind !== 'receipt_kbl' && o.kind !== 'invoice_ktd')) return;
@@ -15905,7 +16150,7 @@
             });
 
             (Array.isArray(fnbPurchasesList) ? fnbPurchasesList : []).forEach(p => {
-                if (!p) return;
+                if (!p || isVoidDoc(p)) return;
                 const d = _dqfExtractIsoDate(p);
                 if (d && d > dateISO) return;
                 const amt = Number(p.totalCost || 0);
@@ -15931,7 +16176,7 @@
             });
 
             (Array.isArray(capitalEntriesList) ? capitalEntriesList : []).forEach(c => {
-                if (!c) return;
+                if (!c || isVoidDoc(c)) return;
                 const d = _dqfExtractIsoDate(c);
                 if (d && d > dateISO) return;
                 const amt = Number(c.amt || 0) + Number(c.interestAmt || 0);
@@ -16607,8 +16852,8 @@
                 return uniq.slice(0, max).join(', ') + (uniq.length > max ? ` (+${uniq.length - max} đơn)` : '');
             };
 
-            const rawKtd = (Array.isArray(operationsList) ? operationsList : []).filter(o => o && o.kind === 'invoice_ktd' && o.status !== 'draft');
-            const rawOldInv = (Array.isArray(invoicesList) ? invoicesList : []).filter(i => i && i.status !== 'draft');
+            const rawKtd = (Array.isArray(operationsList) ? operationsList : []).filter(o => o && !isVoidDoc(o) && o.kind === 'invoice_ktd' && o.status !== 'draft');
+            const rawOldInv = (Array.isArray(invoicesList) ? invoicesList : []).filter(i => i && !isVoidDoc(i) && i.status !== 'draft');
 
             const processRawInv = (inv) => {
                 const invDate = String(inv.date || inv.checkOut || inv.createdAt || '').slice(0, 10);
@@ -17812,7 +18057,7 @@
             header.className = 'p-4 bg-purple-700 text-white flex items-center justify-between shrink-0';
             document.getElementById('bookedSummaryModalTitle').innerHTML = '<i class="fa-solid fa-file-invoice-dollar mr-1.5"></i>Sổ Công Nợ Phải Thu &amp; Phải Trả NCC (PP01)';
 
-            const allDebts = operationsList.filter(o => o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const allDebts = operationsList.filter(o => o && !isVoidDoc(o) && o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
             const otaPend = allDebts.filter(d => !d.paid && !isSupplierDebt(d) && d.debtType === 'ota');
             const dirPend = allDebts.filter(d => !d.paid && !isSupplierDebt(d) && d.debtType !== 'ota');
             const supPend = allDebts.filter(d => !d.paid && isSupplierDebt(d));
@@ -18121,6 +18366,7 @@
         function closeInvoiceModal() {
             document.getElementById('invoiceModal').classList.add('hidden');
             setInvoiceAttachment('', '', '');
+            if (typeof setInvoiceModalVoidTarget === 'function') setInvoiceModalVoidTarget(null);
         }
         function setInvoiceAttachment(url, title = 'Ảnh chứng từ lưu trữ', sub = '') {
             const btn = document.getElementById('invoiceAttachBtn');
@@ -19688,9 +19934,25 @@
             }
             const item = operationsList.find(o => o.id === id);
             if (!item) return;
-            if (item.done || item.status === 'approved' || item.status === 'rejected') {
-                toast('ℹ️ Yêu cầu này đã được xử lý trước đó rồi!');
+            if (item.done || item.status === 'approved' || item.status === 'rejected' || isVoidDoc(item)) {
+                toast('ℹ️ Yêu cầu này đã được xử lý hoặc đã hủy trước đó rồi!');
                 return;
+            }
+            if (db && id) {
+                try {
+                    const _liveOpSnap = await getDoc(pubDoc('operations', id));
+                    if (_liveOpSnap.exists()) {
+                        const _liveOp = _liveOpSnap.data() || {};
+                        if (_liveOp.done || _liveOp.status === 'approved' || _liveOp.status === 'rejected' || isVoidDoc(_liveOp)) {
+                            Object.assign(item, _liveOp);
+                            toast('ℹ️ Yêu cầu này đã được xử lý trên thiết bị khác — đã chặn xuất chứng từ trùng!');
+                            return;
+                        }
+                        Object.assign(item, _liveOp);
+                    }
+                } catch (liveChkErr) {
+                    console.warn('_approveGeneralItemInner live check:', liveChkErr?.message || liveChkErr);
+                }
             }
 
             const approverEmail = (user?.email || '').trim().toLowerCase();
@@ -23358,7 +23620,7 @@
         function renderDebtReceivablesSection() {
             const box = document.getElementById('debtContainer');
             if (!box) return;
-            const allDebts = operationsList.filter(o => o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+            const allDebts = operationsList.filter(o => o && !isVoidDoc(o) && o.kind === 'debt').sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
             const otaPending = allDebts.filter(d => !d.paid && !isSupplierDebt(d) && d.debtType === 'ota');
             const directPending = allDebts.filter(d => !d.paid && !isSupplierDebt(d) && d.debtType !== 'ota');
             const supPending = allDebts.filter(d => !d.paid && isSupplierDebt(d));
@@ -23575,42 +23837,67 @@
                 staffName,
                 createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
             }, async () => {
-                const kpcCode = await recordLedgerEntry(
-                    'OUT',
-                    'Thanh toán công nợ NCC (PP01)',
-                    `Chi trả công nợ NCC ${supName} (${debtCode}${d.linkedDocCode ? ' • ' + d.linkedDocCode : ''})${bankRefCode ? ' • Mã CK: ' + bankRefCode : ''}`,
-                    payAmt,
-                    'supplier_debt',
-                    debtId,
-                    TODAY_STR,
-                    {
-                        acctCode: 'PP01',
-                        accountCode,
-                        docSubtype: 'supplier_payable',
-                        refDebtCode: debtCode,
-                        refReceiptCode: d.linkedDocCode || '',
-                        supplier: supName,
-                        bankRefCode,
-                        ...(receiptImg ? { photo: receiptImg } : {})
+                const _supLockKey = 'debt_pay_' + debtId;
+                if (!tryAcquireSubmitLock(_supLockKey)) {
+                    toast('⏳ Khoản công nợ NCC này đang được xử lý thanh toán, vui lòng chờ!');
+                    return;
+                }
+                try {
+                    if (d.paid || isVoidDoc(d)) {
+                        toast(`ℹ️ Công nợ ${debtCode} đã được xử lý hoặc đã hủy trước đó!`);
+                        return;
                     }
-                );
-                await updateDoc(pubDoc('operations', debtId), {
-                    paid: true,
-                    paidDate: TODAY_STR,
-                    paidAmt: payAmt,
-                    linkedKpcCode: kpcCode || '',
-                    accountCode,
-                    bankRefCode,
-                    paidReceiptImg: receiptImg
-                });
-                d.paid = true;
-                d.paidDate = TODAY_STR;
-                d.paidAmt = payAmt;
-                d.linkedKpcCode = kpcCode || '';
-                renderDebtReceivablesSection();
-                renderDashTab();
-                if (typeof onPaidDone === 'function') onPaidDone();
-                toast(`✅ Đã lập Phiếu Chi ${kpcCode} thanh toán công nợ NCC ${supName} (${money(payAmt)})!`);
+                    if (db) {
+                        const _liveSupSnap = await getDoc(pubDoc('operations', debtId));
+                        if (_liveSupSnap.exists()) {
+                            const _ld = _liveSupSnap.data();
+                            if (_ld.paid || isVoidDoc(_ld)) {
+                                Object.assign(d, _ld);
+                                toast(`ℹ️ Công nợ ${debtCode} đã được thanh toán hoặc hủy ở thiết bị khác!`);
+                                renderDebtReceivablesSection();
+                                return;
+                            }
+                        }
+                    }
+                    const kpcCode = await recordLedgerEntry(
+                        'OUT',
+                        'Thanh toán công nợ NCC (PP01)',
+                        `Chi trả công nợ NCC ${supName} (${debtCode}${d.linkedDocCode ? ' • ' + d.linkedDocCode : ''})${bankRefCode ? ' • Mã CK: ' + bankRefCode : ''}`,
+                        payAmt,
+                        'supplier_debt',
+                        debtId,
+                        TODAY_STR,
+                        {
+                            acctCode: 'PP01',
+                            accountCode,
+                            docSubtype: 'supplier_payable',
+                            refDebtCode: debtCode,
+                            refReceiptCode: d.linkedDocCode || '',
+                            supplier: supName,
+                            bankRefCode,
+                            ...(receiptImg ? { photo: receiptImg } : {})
+                        }
+                    );
+                    await updateDoc(pubDoc('operations', debtId), {
+                        paid: true,
+                        paidDate: TODAY_STR,
+                        paidAmt: payAmt,
+                        linkedKpcCode: kpcCode || '',
+                        accountCode,
+                        bankRefCode,
+                        paidReceiptImg: receiptImg
+                    });
+                    d.paid = true;
+                    d.paidDate = TODAY_STR;
+                    d.paidAmt = payAmt;
+                    d.linkedKpcCode = kpcCode || '';
+                    renderDebtReceivablesSection();
+                    renderDashTab();
+                    if (typeof onPaidDone === 'function') onPaidDone();
+                    toast(`✅ Đã lập Phiếu Chi ${kpcCode} thanh toán công nợ NCC ${supName} (${money(payAmt)})!`);
+                } finally {
+                    releaseSubmitLock(_supLockKey);
+                }
             });
         }
 
@@ -23621,7 +23908,7 @@
                 return;
             }
             const d = operationsList.find(x => x.id === debtId);
-            if (!d || d.paid) return;
+            if (!d || d.paid || isVoidDoc(d)) return;
             // Chặn tuyệt đối không để công nợ phải trả NCC (PP01) ghi nhầm sang Phiếu Thu IN! (D5)
             if (isSupplierDebt(d)) {
                 return paySupplierDebtModal(debtId, onPaidDone, proof);
@@ -23647,41 +23934,66 @@
                 staffName,
                 createdAtText: new Date().toLocaleString('vi-VN', { hour12: false })
             }, async () => {
-                const paidAmtVal = parseVndNumber(d.amt || 0);
-                await updateDoc(pubDoc('operations', debtId), {
-                    paid: true,
-                    paidDate: TODAY_STR,
-                    paidAmt: paidAmtVal,
-                    bankRefCode,
-                    paidReceiptImg: receiptImg
-                });
-                d.paid = true;
-                d.paidDate = TODAY_STR;
-                d.paidAmt = paidAmtVal;
-                const _debtAcct = isOtaDebt
-                    ? (String(d.source || '').toLowerCase().includes('agoda') ? 'PT02' : (String(d.source || '').toLowerCase().includes('booking') ? 'PT03' : 'PT04'))
-                    : 'PT01';
-                await recordLedgerEntry(
-                    'IN',
-                    isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu hồi công nợ khách',
-                    `${isOtaDebt ? `Thu từ công nợ ${debtCode}${d.linkedKtdCode ? ' / Hóa đơn ' + d.linkedKtdCode : ''} — ${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''} - ${d.guest}` : `Thu từ công nợ ${debtCode}${d.linkedKtdCode ? ' / Hóa đơn ' + d.linkedKtdCode : ''} — Khách: ${d.guest}`}${bankRefCode ? ` • Mã CK: ${bankRefCode}` : ''}`,
-                    paidAmtVal,
-                    'debt',
-                    debtId,
-                    TODAY_STR,
-                    { refDebtCode: debtCode, refReceiptCode: d.linkedKtdCode || '', acctCode: _debtAcct, docSubtype: 'debt_collection', accountCode: 'TM02', bankRefCode, photo: receiptImg, bookingKid: d.bookingKid || resolveBookingKidById(d.bkId) }
-                );
-                await notifyDirectorDebtPaid({
-                    debtCode,
-                    sourceLabel: isOtaDebt ? `${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}` : 'Khách trực tiếp',
-                    guestName: d.guestName || d.guest || '-',
-                    amt: paidAmtVal,
-                    extraInfo: [d.room ? `Phòng: ${d.room}` : '', d.checkIn ? `Lưu trú: ${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)}` : ''].filter(Boolean).join(' • ')
-                });
-                renderDebtReceivablesSection();
-                renderDashTab();
-                if (typeof onPaidDone === 'function') onPaidDone();
-                toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} (${debtCode}) & đã báo 2 Giám đốc!` : `✅ Đã thu nợ khách (${debtCode}) & đã báo 2 Giám đốc!`);
+                const _debtLockKey = 'debt_pay_' + debtId;
+                if (!tryAcquireSubmitLock(_debtLockKey)) {
+                    toast('⏳ Khoản công nợ này đang được xác nhận thu tiền, vui lòng chờ!');
+                    return;
+                }
+                try {
+                    if (d.paid || isVoidDoc(d)) {
+                        toast(`ℹ️ Công nợ ${debtCode} đã được xử lý hoặc đã hủy trước đó!`);
+                        return;
+                    }
+                    if (db) {
+                        const _liveDebtSnap = await getDoc(pubDoc('operations', debtId));
+                        if (_liveDebtSnap.exists()) {
+                            const _ld = _liveDebtSnap.data();
+                            if (_ld.paid || isVoidDoc(_ld)) {
+                                Object.assign(d, _ld);
+                                toast(`ℹ️ Công nợ ${debtCode} đã được tất toán hoặc hủy ở thiết bị khác!`);
+                                renderDebtReceivablesSection();
+                                return;
+                            }
+                        }
+                    }
+                    const paidAmtVal = parseVndNumber(d.amt || 0);
+                    await updateDoc(pubDoc('operations', debtId), {
+                        paid: true,
+                        paidDate: TODAY_STR,
+                        paidAmt: paidAmtVal,
+                        bankRefCode,
+                        paidReceiptImg: receiptImg
+                    });
+                    d.paid = true;
+                    d.paidDate = TODAY_STR;
+                    d.paidAmt = paidAmtVal;
+                    const _debtAcct = isOtaDebt
+                        ? (String(d.source || '').toLowerCase().includes('agoda') ? 'PT02' : (String(d.source || '').toLowerCase().includes('booking') ? 'PT03' : 'PT04'))
+                        : 'PT01';
+                    await recordLedgerEntry(
+                        'IN',
+                        isOtaDebt ? `Thu tiền ${d.source || 'OTA'}` : 'Thu hồi công nợ khách',
+                        `${isOtaDebt ? `Thu từ công nợ ${debtCode}${d.linkedKtdCode ? ' / Hóa đơn ' + d.linkedKtdCode : ''} — ${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''} - ${d.guest}` : `Thu từ công nợ ${debtCode}${d.linkedKtdCode ? ' / Hóa đơn ' + d.linkedKtdCode : ''} — Khách: ${d.guest}`}${bankRefCode ? ` • Mã CK: ${bankRefCode}` : ''}`,
+                        paidAmtVal,
+                        'debt',
+                        debtId,
+                        TODAY_STR,
+                        { refDebtCode: debtCode, refReceiptCode: d.linkedKtdCode || '', acctCode: _debtAcct, docSubtype: 'debt_collection', accountCode: 'TM02', bankRefCode, photo: receiptImg, bookingKid: d.bookingKid || resolveBookingKidById(d.bkId) }
+                    );
+                    await notifyDirectorDebtPaid({
+                        debtCode,
+                        sourceLabel: isOtaDebt ? `${d.source || 'OTA'}${d.otaCode ? ' #' + d.otaCode : ''}` : 'Khách trực tiếp',
+                        guestName: d.guestName || d.guest || '-',
+                        amt: paidAmtVal,
+                        extraInfo: [d.room ? `Phòng: ${d.room}` : '', d.checkIn ? `Lưu trú: ${fmtShortVN(d.checkIn)} ➔ ${fmtShortVN(d.checkOut)}` : ''].filter(Boolean).join(' • ')
+                    });
+                    renderDebtReceivablesSection();
+                    renderDashTab();
+                    if (typeof onPaidDone === 'function') onPaidDone();
+                    toast(isOtaDebt ? `✅ Đã nhận tiền ${d.source || 'OTA'} (${debtCode}) & đã báo 2 Giám đốc!` : `✅ Đã thu nợ khách (${debtCode}) & đã báo 2 Giám đốc!`);
+                } finally {
+                    releaseSubmitLock(_debtLockKey);
+                }
             });
         }
 
@@ -27169,7 +27481,7 @@
             try {
             const nowObj = new Date();
             const nowText = nowObj.toLocaleString('vi-VN', { hour12: false });
-            const receiptCode = meta.receiptCode || await allocateNextDocCode('KBL/');
+            const receiptCode = await ensureUniqueDocCode('KBL/', meta.receiptCode || '');
             const _resolvedStatus = meta.status || (meta.paidConfirmed === true ? 'paid' : (meta.linkedKptCode ? 'paid' : (['deposit', 'prepaid', 'checkin'].includes(meta.receiptType) && Number(meta.amt || 0) > 0 ? 'draft' : 'paid')));
             const _isPaidOfficial = (_resolvedStatus === 'paid') || (meta.paidConfirmed === true) || (meta.qrCleared === true);
             const _creatorNm = meta.createdByName || meta.staffName || 'Nhân sự';
@@ -27392,8 +27704,9 @@
             const isProposal = (data.voucherMode === 'proposal');
             const isVoucher = (data.voucherMode === 'expense' || data.voucherMode === 'advance' || data.voucherMode === 'income' || isDecision || isProposal || isStockIn || isStockOut);
             const isKblMoneyMode = !isVoucher && ['deposit', 'prepaid', 'checkin'].includes(data.voucherMode) && Number(data.paidNow || 0) > 0;
-            const isOfficialPaid = !isVoucher && ((data.paidConfirmed === true) || (data.qrCleared === true) || (data.status === 'paid') || (Boolean(data.linkedKptCode) && data.status !== 'draft'));
-            const isDraftKbl = !isVoucher && !isOfficialPaid && (isKblMoneyMode || data.status === 'draft' || Boolean(_activeKblDraftCb || _activeKblOfficialCb));
+            const isVoidReceipt = isVoidDoc(data);
+            const isOfficialPaid = !isVoucher && !isVoidReceipt && ((data.paidConfirmed === true) || (data.qrCleared === true) || (data.status === 'paid') || (Boolean(data.linkedKptCode) && data.status !== 'draft'));
+            const isDraftKbl = !isVoucher && !isVoidReceipt && !isOfficialPaid && (isKblMoneyMode || data.status === 'draft' || Boolean(_activeKblDraftCb || _activeKblOfficialCb));
             const isIncome = (data.voucherMode === 'income');
             const isExpense = (data.voucherMode === 'expense');
             const isAdvance = (data.voucherMode === 'advance');
@@ -27657,16 +27970,19 @@
                             ✅ Xác nhận &amp; Hoàn tất lưu hệ thống
                         </button>
                        </div>`
-                    : `<div class="grid grid-cols-3 gap-2 pt-1">
-                        <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
-                            📸 Lưu ảnh
-                        </button>
-                        <button type="button" onclick="printPaymentReceipt()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
-                            🖨️ In phiếu
-                        </button>
-                        <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
-                            Đóng
-                        </button>
+                    : `<div class="space-y-2 pt-1">
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="savePaymentReceiptImage()" class="bg-slate-900 hover:bg-slate-950 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
+                                📸 Lưu ảnh
+                            </button>
+                            <button type="button" onclick="printPaymentReceipt()" class="bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1 shadow-md">
+                                🖨️ In phiếu
+                            </button>
+                            <button type="button" onclick="closePaymentReceiptModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 py-2.5 rounded-xl font-bold text-xs">
+                                Đóng
+                            </button>
+                        </div>
+                        ${(!isVoidDoc(data) && data.archiveTabKey && data.archiveRawId && typeof isDirectorOnly === 'function' && isDirectorOnly(getCurrentStaffProfile())) ? `<button type="button" onclick="openVoidDocModal('${escHtml(data.archiveTabKey)}', '${escHtml(data.archiveRawId)}')" class="w-full bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 py-2 rounded-xl font-extrabold text-[11px] no-print">🚫 Hủy chứng từ này (Lưu vết, không xóa số)</button>` : ''}
                        </div>`);
 
             const _brandObj = (typeof configState !== 'undefined' && configState?.brand) ? configState.brand : {};
@@ -28176,6 +28492,7 @@
                                     ${data.proofImg ? `<div class="text-center no-print"><p class="text-[9.5px] font-bold text-slate-600 mb-1">📎 Ảnh biên lai giao dịch đã lưu:</p><img src="${escHtml(data.proofImg)}" alt="Biên lai CK" onclick="openProofImageLightbox(this.src, 'Biên lai ${escHtml(data.receiptNo || '')}', '')" class="max-h-36 mx-auto rounded-xl border border-slate-300 object-contain cursor-pointer"></div>` : ''}
                                 </div>`;
                             }
+                            if (isVoidDoc(data)) return '';
                             const qrAmt = Number(data.paidNow || 0) > 0 ? Number(data.paidNow || 0) : Number(data.remain || 0);
                             if (qrAmt <= 0) return '';
                             const qr = buildKDasarVietQR(data.receiptNo, qrAmt, data.qrLabel || data.title || data.typeLabel || '');
@@ -28224,6 +28541,17 @@
                     _wmCard.classList.add('doc-watermark-wrap');
                     const _inner = _wmCard.innerHTML;
                     _wmCard.innerHTML = `${buildDocWatermarkHtml()}<div class="doc-watermark-content space-y-2.5">${_inner}</div>`;
+                }
+            }
+            if (body && isVoidDoc(data)) {
+                const _vbHtml = `<div class="mb-2.5 p-2.5 rounded-2xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-[11px] font-bold">
+                    <p class="font-black text-xs uppercase text-rose-800">🚫 CHỨNG TỪ ĐÃ HỦY — LƯU VẾT KIỂM TOÁN (KHÔNG TÍNH VÀO SỔ QUỸ / BCTC)</p>
+                    <p class="mt-0.5">Lý do: <b>${escHtml(data.voidReason || '-')}</b>${data.voidedBy ? ` • Người hủy: <b>${escHtml(data.voidedBy)}</b>` : ''}${data.voidedAtText ? ` • ${escHtml(data.voidedAtText)}` : ''}</p>
+                </div>`;
+                body.insertAdjacentHTML('afterbegin', _vbHtml);
+                const _vCard = body.querySelector('.bg-white.rounded-2xl');
+                if (_vCard) {
+                    _vCard.classList.add('border-rose-500', 'ring-2', 'ring-rose-200');
                 }
             }
             document.getElementById('paymentReceiptModal')?.classList.remove('hidden');
@@ -30890,6 +31218,22 @@
 
         function collectAllSystemDocuments() {
             const docs = [];
+            const _pushDoc = (srcObj, docItem) => {
+                const _v = typeof isVoidDoc === 'function' ? isVoidDoc(srcObj) : Boolean(srcObj && (srcObj.isVoided === true || String(srcObj.status || '').toLowerCase() === 'void'));
+                const _vr = String(srcObj?.voidReason || '').trim();
+                const _vb = String(srcObj?.voidedBy || '').trim();
+                const _vt = String(srcObj?.voidedAtText || '').trim();
+                docs.push({
+                    ...docItem,
+                    isVoided: _v,
+                    rawStatus: String(srcObj?.status || ''),
+                    voidReason: _vr,
+                    voidedBy: _vb,
+                    voidedAtText: _vt,
+                    amountCls: _v ? 'text-rose-500 line-through' : docItem.amountCls,
+                    statusText: _v ? `🚫 ĐÃ HỦY${_vr ? ': ' + _vr : ''}` : docItem.statusText
+                });
+            };
 
             (ledgerList || []).forEach(l => {
                 const isIn = l.type === 'IN';
@@ -30897,7 +31241,7 @@
                 const kptCls = classifyKptLedgerEntry(l);
                 const code = l.docCode || `${tabKey}/#${String(l.id || '').slice(-5).toUpperCase()}`;
                 const dateISO = l.date || (l.createdAt ? String(l.createdAt).slice(0, 10) : '');
-                docs.push({
+                _pushDoc(l, {
                     tabKey,
                     docSubtype: kptCls.subtype,
                     typeLabel: kptCls.label,
@@ -30917,7 +31261,7 @@
             (invoicesList || []).forEach(inv => {
                 const code = inv.invCode || `KHD/#${String(inv.id || '').slice(-5).toUpperCase()}`;
                 const dateISO = inv.date || '';
-                docs.push({
+                _pushDoc(inv, {
                     tabKey: 'KHD',
                     typeLabel: 'Hóa Đơn',
                     code,
@@ -30941,7 +31285,7 @@
                 const statusTxt = d.paid
                     ? (isSup ? `✅ Đã trả NCC (${fmtVNDate(d.paidDate || '')})` : `✅ Đã thu (${fmtVNDate(d.paidDate || '')})`)
                     : (isSup ? '⏳ Phải trả NCC (PP01)' : (isOta ? `⏳ Chưa thu từ ${d.source || 'OTA'}` : '⏳ Chưa thu từ khách'));
-                docs.push({
+                _pushDoc(d, {
                     tabKey: 'KCN',
                     typeLabel: isSup ? 'Công Nợ Phải Trả NCC' : (isOta ? 'Công Nợ OTA' : 'Phiếu Công Nợ'),
                     code,
@@ -30960,7 +31304,7 @@
             (operationsList || []).filter(o => o.kind === 'advance').forEach(a => {
                 const code = a.docCode || `PTU/#${String(a.id || '').slice(-5).toUpperCase()}`;
                 const dateISO = a.from || (a.createdAt ? String(a.createdAt).slice(0, 10) : '');
-                docs.push({
+                _pushDoc(a, {
                     tabKey: 'PTU',
                     typeLabel: 'Phiếu Tạm Ứng',
                     code,
@@ -30989,7 +31333,7 @@
                 const creator = m.by || m.staff || '';
                 const code = m.docCode || `${tabKey}/#${String(m.id || '').slice(-5).toUpperCase()}`;
                 const dateISO = m.date || (m.createdAt ? String(m.createdAt).slice(0, 10) : '');
-                docs.push({
+                _pushDoc(m, {
                     tabKey,
                     typeLabel: isReturn ? 'Phiếu Trả Kho' : (isIn ? 'Phiếu Nhập Kho' : 'Phiếu Xuất Kho'),
                     code,
@@ -31013,7 +31357,7 @@
                 const dateISO = w.leaveStartDate || w.resignDate || (w.createdAt ? String(w.createdAt).slice(0, 10) : '');
                 const isApp = w.status === 'approved' || (w.done && w.status !== 'rejected');
                 const isRej = w.status === 'rejected';
-                docs.push({
+                _pushDoc(w, {
                     tabKey,
                     typeLabel,
                     code,
@@ -31076,7 +31420,7 @@
                     : (isNewHire ? money(o.base || 0)
                     : (isSalChange ? money(o.newBase || 0)
                     : (isBonus ? `+${money(o.amount || 0)}` : money(o.newBase || 0))))));
-                docs.push({
+                _pushDoc(o, {
                     tabKey: 'KQĐ',
                     typeLabel: decTypeLabel,
                     code: o.docCode || `KQĐ/#${String(o.id || '').slice(-5).toUpperCase()}`,
@@ -31094,7 +31438,7 @@
 
             (operationsList || []).filter(o => o.kind === 'receipt_kbl').forEach(r => {
                 const dateISO = r.date || (r.createdAt ? String(r.createdAt).slice(0, 10) : '');
-                docs.push({
+                _pushDoc(r, {
                     tabKey: 'KBL',
                     typeLabel: 'Biên Lai Thu Tiền',
                     code: r.docCode || `KBL/#${String(r.id || '').slice(-5).toUpperCase()}`,
@@ -31113,7 +31457,7 @@
             (operationsList || []).filter(o => o.kind === 'invoice_ktd').forEach(k => {
                 const dateISO = k.date || (k.createdAt ? String(k.createdAt).slice(0, 10) : '');
                 const stTxt = k.status === 'paid' ? `✅ Đã TT (${k.linkedKptCode || ''})` : (k.status === 'debt' ? `⚠️ Công nợ (${k.linkedDebtCode || ''})` : '⏳ Nháp chờ CK');
-                docs.push({
+                _pushDoc(k, {
                     tabKey: 'KHD',
                     typeLabel: 'Hóa Đơn Thanh Toán',
                     code: k.docCode || `KHD/#${String(k.id || '').slice(-5).toUpperCase()}`,
@@ -31135,7 +31479,7 @@
                 const isRej = p.status === 'rejected';
                 const opinions = Array.isArray(p.directorOpinions) ? p.directorOpinions : [];
                 const lastOp = opinions.length ? opinions[opinions.length - 1].opinion : '';
-                docs.push({
+                _pushDoc(p, {
                     tabKey: 'KYC',
                     typeLabel: 'Phiếu Yêu Cầu - Đề Xuất',
                     code: p.docCode || `KYC/#${String(p.id || '').slice(-5).toUpperCase()}`,
@@ -31156,7 +31500,7 @@
                 const prefix = (m.docPrefix || 'KGV/').replace('/', '');
                 const dateISO = c.date || (c.createdAt ? String(c.createdAt).slice(0, 10) : '');
                 const paired = [c.ledgerDocCode, c.interestDocCode].filter(Boolean).join(', ');
-                docs.push({
+                _pushDoc(c, {
                     tabKey: prefix,
                     typeLabel: m.docLabel || m.label,
                     code: c.docCode || `${prefix}/#${String(c.id || '').slice(-6).toUpperCase()}`,
@@ -31186,7 +31530,7 @@
                     rejected: '↩️ Yêu cầu làm lại'
                 };
                 const ptsBadge = (wp.pointsAwarded > 0) ? ` • +${wp.pointsAwarded}đ` : '';
-                docs.push({
+                _pushDoc(wp, {
                     tabKey,
                     typeLabel,
                     code,
@@ -31207,10 +31551,16 @@
 
         function checkSequenceGaps(docs, prefix) {
             const nums = [];
-            docs.forEach(d => {
-                if (String(d.code || '').startsWith(prefix + '/')) {
-                    const n = parseInt(String(d.code).slice(prefix.length + 1), 10);
-                    if (Number.isFinite(n) && n > 0) nums.push(n);
+            const pfx = `${prefix}/`.toUpperCase();
+            const padLen = typeof _docPadLen === 'function' ? _docPadLen(prefix + '/') : (['KGV', 'KRV', 'KBS', 'KVM'].includes(prefix) ? 6 : 5);
+            (docs || []).forEach(d => {
+                const c = String(d?.code || '').trim().toUpperCase();
+                if (c.startsWith(pfx)) {
+                    const tail = c.slice(pfx.length);
+                    if (/^\d+$/.test(tail)) {
+                        const n = parseInt(tail, 10);
+                        if (Number.isFinite(n) && n > 0) nums.push(n);
+                    }
                 }
             });
             if (!nums.length) return [];
@@ -31218,10 +31568,555 @@
             const max = Math.max(...nums);
             const missing = [];
             for (let i = 1; i <= max; i++) {
-                if (!set.has(i)) missing.push(`${prefix}/${String(i).padStart(5, '0')}`);
+                if (!set.has(i)) missing.push(`${prefix}/${String(i).padStart(padLen, '0')}`);
             }
             return missing;
         }
+
+        // ================= KIỂM TOÁN DÃY SỐ & SÓT HÓA ĐƠN / CHỨNG TỪ =================
+        const DOC_SEQ_AUDIT_DEFS = [
+            { prefix: 'KHD', label: 'Hóa Đơn Thanh Toán' },
+            { prefix: 'KBL', label: 'Biên Lai Đặt Cọc / Thu Trước' },
+            { prefix: 'KPT', label: 'Phiếu Thu Tiền' },
+            { prefix: 'KPC', label: 'Phiếu Chi Tiền' },
+            { prefix: 'KCN', label: 'Phiếu Công Nợ' },
+            { prefix: 'PTU', label: 'Phiếu Tạm Ứng VH' },
+            { prefix: 'KPN', label: 'Phiếu Nhập / Trả Kho' },
+            { prefix: 'KPX', label: 'Phiếu Xuất Kho' },
+            { prefix: 'KQĐ', label: 'Quyết Định' },
+            { prefix: 'KYC', label: 'Yêu Cầu - Đề Xuất' },
+            { prefix: 'KGV', label: 'Phiếu Góp Vốn' },
+            { prefix: 'KBS', label: 'Bổ Sung Vốn' },
+            { prefix: 'KRV', label: 'Rút Vốn' },
+            { prefix: 'KVM', label: 'Vay / Mượn' },
+            { prefix: 'KCV', label: 'Kế Hoạch Công Việc' },
+            { prefix: 'KKK', label: 'Phiếu Kiểm Kê Kho' },
+            { prefix: 'KNH', label: 'Phiếu Nhận Hàng Đối Chiếu' }
+        ];
+
+        function buildDocSequenceAuditReport(allDocsInput) {
+            const allDocs = Array.isArray(allDocsInput) ? allDocsInput : collectAllSystemDocuments();
+            const series = DOC_SEQ_AUDIT_DEFS.map(def => {
+                const pfxUp = `${def.prefix}/`.toUpperCase();
+                const padLen = typeof _docPadLen === 'function' ? _docPadLen(def.prefix + '/') : (['KGV', 'KRV', 'KBS', 'KVM'].includes(def.prefix) ? 6 : 5);
+                const numbered = [];
+                const byCode = new Map();
+                const voidedDocs = [];
+                let draftCount = 0;
+
+                allDocs.forEach(d => {
+                    if (!d) return;
+                    const codeRaw = String(d.code || '').trim();
+                    const codeUp = codeRaw.toUpperCase();
+                    if (!codeUp.startsWith(pfxUp)) return;
+                    const tail = codeUp.slice(pfxUp.length);
+                    if (!/^\d+$/.test(tail)) return;
+                    const num = parseInt(tail, 10);
+                    if (!Number.isFinite(num) || num <= 0) return;
+                    const normCode = `${def.prefix}/${String(num).padStart(padLen, '0')}`;
+                    numbered.push({ ...d, seqNum: num, normCode });
+                    if (!byCode.has(normCode)) byCode.set(normCode, []);
+                    byCode.get(normCode).push({ ...d, seqNum: num, normCode });
+                    if (d.isVoided) voidedDocs.push({ ...d, seqNum: num, normCode });
+                    else if (String(d.rawStatus || '').toLowerCase() === 'draft') draftCount++;
+                });
+
+                const totalIssued = numbered.length;
+                const activeCount = totalIssued - voidedDocs.length;
+                const uniqueNums = new Set(numbered.map(x => x.seqNum));
+                const minNum = totalIssued ? Math.min(...uniqueNums) : 0;
+                const maxNum = totalIssued ? Math.max(...uniqueNums) : 0;
+                const missingCodes = [];
+                if (maxNum > 0) {
+                    for (let i = 1; i <= maxNum; i++) {
+                        // Lưu ý: mã ĐÃ HỦY vẫn tồn tại trong uniqueNums nên KHÔNG bị tính là bị sót!
+                        if (!uniqueNums.has(i)) missingCodes.push(`${def.prefix}/${String(i).padStart(padLen, '0')}`);
+                    }
+                }
+                const duplicateEntries = [];
+                byCode.forEach((arr, code) => {
+                    if (arr.length > 1) duplicateEntries.push({ code, count: arr.length, docs: arr });
+                });
+                duplicateEntries.sort((a, b) => a.code.localeCompare(b.code));
+                voidedDocs.sort((a, b) => a.seqNum - b.seqNum);
+
+                const status = duplicateEntries.length > 0
+                    ? 'duplicate'
+                    : (missingCodes.length > 0 ? 'missing' : 'clean');
+                const rangeText = maxNum > 0
+                    ? `${def.prefix}/${String(minNum).padStart(padLen, '0')} → ${def.prefix}/${String(maxNum).padStart(padLen, '0')}`
+                    : 'Chưa phát sinh';
+
+                return {
+                    prefix: def.prefix,
+                    label: def.label,
+                    padLen,
+                    totalIssued,
+                    uniqueNumsCount: uniqueNums.size,
+                    activeCount,
+                    draftCount,
+                    minNum,
+                    maxNum,
+                    rangeText,
+                    missingCodes,
+                    duplicateEntries,
+                    voidedDocs,
+                    status
+                };
+            });
+
+            const khdSeries = series.find(s => s.prefix === 'KHD') || null;
+            const voidedAllDocs = allDocs.filter(d => d && d.isVoided);
+            const totalMissing = series.reduce((s, r) => s + r.missingCodes.length, 0);
+            const totalDuplicates = series.reduce((s, r) => s + r.duplicateEntries.length, 0);
+            const alertSeries = series.filter(s => s.status !== 'clean');
+
+            return {
+                series,
+                khdSeries,
+                totalDocs: allDocs.length,
+                totalVoided: voidedAllDocs.length,
+                voidedAllDocs,
+                totalMissing,
+                totalDuplicates,
+                alertSeries
+            };
+        }
+        window.buildDocSequenceAuditReport = buildDocSequenceAuditReport;
+
+        let _docSeqAuditFilter = 'all';
+        function openDocSequenceAuditModal(filterKey = 'all') {
+            _docSeqAuditFilter = filterKey || 'all';
+            renderDocSequenceAuditModal();
+            document.getElementById('docSequenceAuditModal')?.classList.remove('hidden');
+        }
+        function closeDocSequenceAuditModal() {
+            document.getElementById('docSequenceAuditModal')?.classList.add('hidden');
+        }
+        function setDocSeqAuditFilter(filterKey) {
+            _docSeqAuditFilter = filterKey || 'all';
+            renderDocSequenceAuditModal();
+        }
+        function renderDocSequenceAuditModal() {
+            const body = document.getElementById('docSeqAuditBody');
+            const sub = document.getElementById('docSeqAuditSub');
+            if (!body) return;
+            const rep = buildDocSequenceAuditReport();
+            const khd = rep.khdSeries;
+            if (sub) {
+                sub.innerText = `Tổng ${rep.totalDocs} chứng từ • ${rep.totalVoided} đã hủy (lưu vết) • ${rep.totalMissing > 0 ? `Sót ${rep.totalMissing} số` : 'Không sót số'} • ${rep.totalDuplicates > 0 ? `${rep.totalDuplicates} mã trùng` : 'Không trùng mã'}`;
+            }
+
+            const khdBlock = khd ? `
+                <div class="rounded-2xl border-2 ${khd.status === 'duplicate' ? 'border-rose-400 bg-rose-50/40' : (khd.status === 'missing' ? 'border-amber-400 bg-amber-50/40' : 'border-emerald-300 bg-emerald-50/40')} p-3.5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="font-black text-xs sm:text-sm text-slate-900 uppercase">🧾 Kiểm Tra Dãy Số Hóa Đơn Thanh Toán (KHD/)</h4>
+                            <p class="text-[10.5px] font-semibold text-slate-600 mt-0.5">Dải số hiện tại: <b class="font-mono text-indigo-900">${escHtml(khd.rangeText)}</b></p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${khd.status === 'duplicate' ? 'bg-rose-600 text-white' : (khd.status === 'missing' ? 'bg-amber-500 text-slate-950' : 'bg-emerald-600 text-white')}">
+                            ${khd.status === 'duplicate' ? `⚠️ Trùng ${khd.duplicateEntries.length} mã` : (khd.status === 'missing' ? `⚠️ Sót ${khd.missingCodes.length} hóa đơn` : '✅ Dãy số liên tục')}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                        <div class="p-2 rounded-xl bg-white border border-slate-200">
+                            <span class="text-[9.5px] font-bold text-slate-500 uppercase block">Tổng HĐ phát hành</span>
+                            <b class="text-base font-black text-indigo-900 font-mono">${khd.totalIssued}</b>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-emerald-200">
+                            <span class="text-[9.5px] font-bold text-emerald-700 uppercase block">HĐ hiệu lực</span>
+                            <b class="text-base font-black text-emerald-700 font-mono">${khd.activeCount}</b>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-rose-200">
+                            <span class="text-[9.5px] font-bold text-rose-700 uppercase block">HĐ đã hủy (lưu vết)</span>
+                            <b class="text-base font-black text-rose-700 font-mono">${khd.voidedDocs.length}</b>
+                        </div>
+                        <div class="p-2 rounded-xl bg-white border border-amber-300">
+                            <span class="text-[9.5px] font-bold text-amber-800 uppercase block">HĐ bị sót</span>
+                            <b class="text-base font-black ${khd.missingCodes.length ? 'text-amber-700' : 'text-emerald-700'} font-mono">${khd.missingCodes.length}</b>
+                        </div>
+                    </div>
+                    ${khd.missingCodes.length ? `
+                        <div class="p-2.5 rounded-xl bg-amber-100/80 border border-amber-400 text-amber-950 text-[11px] space-y-1">
+                            <p class="font-extrabold">⚠️ Phát hiện ${khd.missingCodes.length} số hóa đơn KHÔNG có trong dãy ${escHtml(khd.rangeText)}:</p>
+                            <div class="flex flex-wrap gap-1.5">${khd.missingCodes.map(c => `<span class="font-mono font-black px-2 py-0.5 rounded bg-white border border-amber-400 text-amber-900">${escHtml(c)}</span>`).join('')}</div>
+                        </div>` : ''}
+                    ${khd.duplicateEntries.length ? `
+                        <div class="p-2.5 rounded-xl bg-rose-100/80 border border-rose-400 text-rose-950 text-[11px] space-y-1.5">
+                            <p class="font-extrabold">🚨 Phát hiện ${khd.duplicateEntries.length} số hóa đơn BỊ TRÙNG:</p>
+                            ${khd.duplicateEntries.map(e => `
+                                <div class="p-2 rounded-lg bg-white border border-rose-300 space-y-1">
+                                    <p class="font-mono font-black text-rose-800">${escHtml(e.code)} (${e.count} bản ghi)</p>
+                                    <div class="space-y-1">
+                                        ${e.docs.map(d => `<div class="flex items-center justify-between gap-2 text-[10.5px]">
+                                            <span class="truncate">${d.isVoided ? '🚫 [ĐÃ HỦY] ' : ''}${escHtml(d.dateDisplay)} • ${escHtml(d.shortContent || d.content)} • <b>${escHtml(d.amountText)}</b></span>
+                                            <button type="button" onclick="closeDocSequenceAuditModal(); openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="px-2 py-0.5 rounded bg-indigo-600 text-white font-bold shrink-0">Xem</button>
+                                        </div>`).join('')}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>` : ''}
+                    ${khd.voidedDocs.length ? `
+                        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-950 text-[11px] space-y-1">
+                            <p class="font-extrabold">🚫 Danh sách số Hóa Đơn ĐÃ HỦY (vẫn lưu vết, không tính là sót số):</p>
+                            ${khd.voidedDocs.map(d => `<div class="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-rose-200 text-[10.5px]">
+                                <span class="min-w-0 truncate"><b class="font-mono line-through text-rose-700">${escHtml(d.code)}</b> • ${escHtml(d.shortContent || d.content)} • <i>${escHtml(d.voidReason || '-')}</i> (${escHtml(d.voidedBy || '-')})</span>
+                                <button type="button" onclick="closeDocSequenceAuditModal(); openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="px-2 py-0.5 rounded bg-rose-700 text-white font-bold shrink-0">Xem vết</button>
+                            </div>`).join('')}
+                        </div>` : ''}
+                </div>
+            ` : '';
+
+            const filterPill = (k, lbl) => {
+                const active = _docSeqAuditFilter === k;
+                return `<button type="button" onclick="setDocSeqAuditFilter('${k}')" class="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'}">${lbl}</button>`;
+            };
+
+            const rowsToShow = rep.series.filter(s => {
+                if (_docSeqAuditFilter === 'issues') return s.status !== 'clean';
+                if (_docSeqAuditFilter === 'voided') return s.voidedDocs.length > 0;
+                return s.totalIssued > 0;
+            });
+
+            const seriesRowsHtml = rowsToShow.length ? rowsToShow.map(s => {
+                const badge = s.status === 'duplicate'
+                    ? `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-300 font-extrabold text-[9.5px]">Trùng ${s.duplicateEntries.length}</span>`
+                    : (s.status === 'missing'
+                        ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 font-extrabold text-[9.5px]">Sót ${s.missingCodes.length}</span>`
+                        : `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-300 font-extrabold text-[9.5px]">Đủ ✓</span>`);
+                const detailParts = [];
+                if (s.missingCodes.length) detailParts.push(`<span class="text-amber-900 font-bold">Sót: <span class="font-mono">${escHtml(s.missingCodes.slice(0, 6).join(', '))}${s.missingCodes.length > 6 ? ` (+${s.missingCodes.length - 6})` : ''}</span></span>`);
+                if (s.duplicateEntries.length) detailParts.push(`<span class="text-rose-800 font-bold">Trùng: <span class="font-mono">${escHtml(s.duplicateEntries.map(e => `${e.code} (${e.count}x)`).slice(0, 4).join(', '))}</span></span>`);
+                if (s.voidedDocs.length) detailParts.push(`<span class="text-rose-700 font-semibold">Đã hủy: <span class="font-mono">${escHtml(s.voidedDocs.map(v => v.code).slice(0, 4).join(', '))}${s.voidedDocs.length > 4 ? ` (+${s.voidedDocs.length - 4})` : ''}</span></span>`);
+                return `<tr class="border-b border-slate-200 hover:bg-slate-50">
+                    <td class="px-2 py-2 align-top whitespace-nowrap">
+                        <span class="font-mono font-black text-indigo-900">${escHtml(s.prefix)}/</span>
+                        <span class="block text-[9.5px] text-slate-500 font-semibold">${escHtml(s.label)}</span>
+                    </td>
+                    <td class="px-2 py-2 align-top whitespace-nowrap font-mono text-[10.5px] text-slate-700">${escHtml(s.rangeText)}</td>
+                    <td class="px-2 py-2 align-top text-center font-mono font-bold text-slate-900">${s.totalIssued}</td>
+                    <td class="px-2 py-2 align-top text-center font-mono font-bold text-emerald-700">${s.activeCount}</td>
+                    <td class="px-2 py-2 align-top text-center font-mono font-bold ${s.voidedDocs.length ? 'text-rose-700' : 'text-slate-300'}">${s.voidedDocs.length}</td>
+                    <td class="px-2 py-2 align-top text-[10.5px] min-w-[160px]">
+                        <div class="mb-0.5">${badge}</div>
+                        ${detailParts.length ? `<div class="space-y-0.5">${detailParts.map(p => `<div class="leading-snug">${p}</div>`).join('')}</div>` : '<span class="text-emerald-700 text-[10px]">Liên tục, không trùng / sót</span>'}
+                    </td>
+                    <td class="px-2 py-2 align-top text-right whitespace-nowrap">
+                        <button type="button" onclick="closeDocSequenceAuditModal(); setDocArchiveTab('${s.prefix}');" class="px-2 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-indigo-800 font-extrabold text-[10px]">Lọc &raquo;</button>
+                    </td>
+                </tr>`;
+            }).join('') : `<tr><td colspan="7" class="p-6 text-center text-slate-400 italic">Không có đầu số chứng từ nào phù hợp bộ lọc.</td></tr>`;
+
+            const voidAllHtml = rep.voidedAllDocs.length ? `
+                <div class="rounded-2xl border border-rose-300 bg-rose-50/40 p-3 space-y-2">
+                    <h4 class="font-black text-xs text-rose-900 uppercase">🚫 Sổ Lưu Vết Chứng Từ Đã Hủy Toàn Hệ Thống (${rep.voidedAllDocs.length} phiếu)</h4>
+                    <div class="space-y-1.5 max-h-60 overflow-y-auto">
+                        ${rep.voidedAllDocs.map(d => `
+                            <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white border border-rose-200 text-[11px]">
+                                <div class="min-w-0 flex-1">
+                                    <span class="font-mono font-black text-rose-700 line-through">${escHtml(d.code)}</span>
+                                    <span class="ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white font-black text-[8.5px]">ĐÃ HỦY</span>
+                                    <span class="ml-1 text-slate-500 text-[10px]">${escHtml(d.typeLabel)} • ${escHtml(d.dateDisplay)}</span>
+                                    <p class="text-[10.5px] font-semibold text-slate-800 truncate">${escHtml(d.shortContent || d.content)} (${escHtml(d.amountText)})</p>
+                                    <p class="text-[10px] text-rose-700">Lý do: <b>${escHtml(d.voidReason || '-')}</b>${d.voidedBy ? ` • Hủy bởi: ${escHtml(d.voidedBy)}` : ''}${d.voidedAtText ? ` (${escHtml(d.voidedAtText)})` : ''}</p>
+                                </div>
+                                <button type="button" onclick="closeDocSequenceAuditModal(); openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="px-2.5 py-1.5 rounded-lg bg-rose-700 hover:bg-rose-800 text-white font-extrabold text-[10px] shrink-0">Xem phiếu</button>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            ` : `<div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-500 font-semibold">✅ Chưa có hóa đơn hoặc chứng từ nào bị hủy trên hệ thống.</div>`;
+
+            body.innerHTML = `
+                ${khdBlock}
+                <div class="space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="font-black text-xs text-slate-900 uppercase">📋 Tổng Hợp Dãy Số Toàn Bộ Chứng Từ</h4>
+                        <div class="flex flex-wrap gap-1.5">
+                            ${filterPill('all', `Tất cả có phát sinh (${rep.series.filter(s => s.totalIssued > 0).length})`)}
+                            ${filterPill('issues', `⚠️ Sót / Trùng (${rep.alertSeries.length})`)}
+                            ${filterPill('voided', `🚫 Có phiếu hủy (${rep.series.filter(s => s.voidedDocs.length > 0).length})`)}
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto rounded-2xl border border-slate-300 bg-white">
+                        <table class="w-full text-left border-collapse text-[11px]">
+                            <thead>
+                                <tr class="bg-slate-900 text-white text-[9.5px] uppercase">
+                                    <th class="px-2 py-2 font-extrabold">Loại phiếu</th>
+                                    <th class="px-2 py-2 font-extrabold">Dãy số</th>
+                                    <th class="px-2 py-2 text-center font-extrabold">Tổng</th>
+                                    <th class="px-2 py-2 text-center font-extrabold">Hiệu lực</th>
+                                    <th class="px-2 py-2 text-center font-extrabold">Đã hủy</th>
+                                    <th class="px-2 py-2 font-extrabold">Trạng thái / Chi tiết sót, trùng, hủy</th>
+                                    <th class="px-2 py-2 text-right font-extrabold">Mở</th>
+                                </tr>
+                            </thead>
+                            <tbody>${seriesRowsHtml}</tbody>
+                        </table>
+                    </div>
+                </div>
+                ${voidAllHtml}
+            `;
+        }
+        Object.assign(window, {
+            openDocSequenceAuditModal,
+            closeDocSequenceAuditModal,
+            setDocSeqAuditFilter,
+            renderDocSequenceAuditModal
+        });
+
+        // ================= HỦY HÓA ĐƠN / CHỨNG TỪ (LƯU VẾT, KHÔNG XÓA) =================
+        let _activeVoidModalTarget = null;
+        let _currentInvoiceModalVoidTarget = null;
+
+        function setInvoiceModalVoidTarget(target) {
+            _currentInvoiceModalVoidTarget = target || null;
+            const btn = document.getElementById('invoiceVoidDocBtn');
+            if (!btn) return;
+            const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
+            const show = Boolean(target && target.tabKey && target.rawId && typeof isDirectorOnly === 'function' && isDirectorOnly(user));
+            btn.classList.toggle('hidden', !show);
+        }
+        function voidCurrentInvoiceModalDoc() {
+            if (!_currentInvoiceModalVoidTarget) return;
+            openVoidDocModal(_currentInvoiceModalVoidTarget.tabKey, _currentInvoiceModalVoidTarget.rawId);
+        }
+        window.setInvoiceModalVoidTarget = setInvoiceModalVoidTarget;
+        window.voidCurrentInvoiceModalDoc = voidCurrentInvoiceModalDoc;
+
+        function _resolveDocForVoid(tabKey, rawId) {
+            const key = String(tabKey || '').toUpperCase();
+            if (key === 'KHD') {
+                const op = (operationsList || []).find(o => o && o.id === rawId && o.kind === 'invoice_ktd');
+                if (op) return { col: 'operations', doc: op, code: op.docCode || 'KHD/', label: 'Hóa Đơn Thanh Toán (KHD/)', amtText: money(op.total || op.amt || op.remain || 0), desc: `${op.guestName || '-'} • ${op.roomLabel || '-'}` };
+                const iv = (invoicesList || []).find(i => i && i.id === rawId);
+                if (iv) return { col: 'invoices', doc: iv, code: iv.invCode || iv.docCode || 'KHD/', label: 'Hóa Đơn Cũ (KHD/)', amtText: money(iv.total || 0), desc: `${iv.guest || '-'} • ${iv.room || '-'}` };
+                return null;
+            }
+            if (key === 'KPT' || key === 'KPC') {
+                const l = (ledgerList || []).find(x => x && x.id === rawId);
+                if (!l) return null;
+                return { col: 'ledger', doc: l, code: l.docCode || `${key}/`, label: l.type === 'IN' ? 'Phiếu Thu (KPT/)' : 'Phiếu Chi (KPC/)', amtText: money(l.amt || 0), desc: l.desc || l.cat || '-' };
+            }
+            if (['KBL', 'KCN', 'PTU', 'KQĐ', 'KYC'].includes(key)) {
+                const op = (operationsList || []).find(o => o && o.id === rawId);
+                if (!op) return null;
+                return { col: 'operations', doc: op, code: op.docCode || op.issuedDocNo || `${key}/`, label: `Chứng từ (${key}/)`, amtText: money(op.amt || op.amount || 0), desc: op.guestName || op.guest || op.title || op.text || op.reason || '-' };
+            }
+            if (key === 'KPN' || key === 'KPX') {
+                const m = (fnbMovementsList || []).find(x => x && x.id === rawId);
+                if (!m) return null;
+                return { col: 'fnb_movements', doc: m, code: m.docCode || `${key}/`, label: key === 'KPN' ? 'Phiếu Nhập / Trả Kho (KPN/)' : 'Phiếu Xuất Kho (KPX/)', amtText: `${m.qty || 0} ${m.unit || ''}`.trim(), desc: m.itemName || m.note || '-' };
+            }
+            if (['KGV', 'KBS', 'KRV', 'KVM'].includes(key)) {
+                const c = (typeof capitalEntriesList !== 'undefined' ? capitalEntriesList : []).find(x => x && x.id === rawId);
+                if (!c) return null;
+                return { col: 'capital_entries', doc: c, code: c.docCode || `${key}/`, label: `Phiếu Vốn (${key}/)`, amtText: money(c.amt || 0), desc: `${c.memberName || '-'} • ${c.note || '-'}` };
+            }
+            return null;
+        }
+
+        function openVoidDocModal(tabKey, rawId) {
+            const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền hủy hóa đơn / chứng từ!');
+                return;
+            }
+            const resolved = _resolveDocForVoid(tabKey, rawId);
+            if (!resolved) {
+                toast('⚠️ Không tìm thấy chứng từ để hủy!');
+                return;
+            }
+            if (isVoidDoc(resolved.doc)) {
+                toast(`ℹ️ Chứng từ ${resolved.code} đã ở trạng thái ĐÃ HỦY (lưu vết) trước đó!`);
+                return;
+            }
+            _activeVoidModalTarget = { tabKey: String(tabKey || '').toUpperCase(), rawId, ...resolved };
+            const infoBox = document.getElementById('voidDocInfoBox');
+            if (infoBox) {
+                infoBox.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono font-black text-sm text-rose-800">${escHtml(resolved.code)}</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-bold text-[10px]">${escHtml(resolved.label)}</span>
+                    </div>
+                    <p class="text-[11px] font-bold text-slate-800 mt-1">${escHtml(resolved.desc)}</p>
+                    <p class="text-[11px] font-extrabold text-indigo-800 mt-0.5">Giá trị: ${escHtml(resolved.amtText)}</p>
+                `;
+            }
+            const reasonInp = document.getElementById('voidDocReasonInp');
+            if (reasonInp) reasonInp.value = '';
+
+            const optWrap = document.getElementById('voidDocOptionsWrap');
+            if (optWrap) {
+                const k = _activeVoidModalTarget.tabKey;
+                let optHtml = '';
+                if (k === 'KHD') {
+                    optHtml = `<label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-950 cursor-pointer">
+                        <input id="voidDocCascadeChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 shrink-0">
+                        <span>Đồng thời hủy Phiếu thu (KPT/) / Công nợ (KCN/) đi kèm &amp; gỡ liên kết hóa đơn trên đặt phòng để xuất lại hóa đơn đúng (nếu cần).</span>
+                    </label>`;
+                } else if (k === 'KPN' || k === 'KPX') {
+                    optHtml = `<label class="flex items-start gap-2 p-2.5 rounded-xl bg-sky-50 border border-sky-300 text-[11px] font-bold text-sky-950 cursor-pointer">
+                        <input id="voidDocCascadeChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 shrink-0">
+                        <span>Hoàn ngược số lượng tồn kho tương ứng (${k === 'KPX' ? 'cộng trả lại kho' : 'trừ lại khỏi kho'}).</span>
+                    </label>`;
+                } else if ((k === 'KPT' || k === 'KPC') && resolved.doc.refDebtCode) {
+                    optHtml = `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[10.5px] font-bold text-purple-900">ℹ️ Hệ thống sẽ tự động mở lại trạng thái <b>chưa tất toán</b> trên phiếu công nợ <b>${escHtml(resolved.doc.refDebtCode)}</b> liên kết.</div>`;
+                }
+                optWrap.innerHTML = optHtml;
+                optWrap.classList.toggle('hidden', !optHtml);
+            }
+            document.getElementById('voidDocConfirmModal')?.classList.remove('hidden');
+        }
+        function closeVoidDocModal() {
+            _activeVoidModalTarget = null;
+            document.getElementById('voidDocConfirmModal')?.classList.add('hidden');
+        }
+        function setVoidDocQuickReason(txt) {
+            const inp = document.getElementById('voidDocReasonInp');
+            if (inp) { inp.value = txt; inp.focus(); }
+        }
+        async function executeVoidDocument() {
+            const target = _activeVoidModalTarget;
+            if (!target) return;
+            const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
+            if (!isDirectorOnly(user)) {
+                toast('⛔ Chỉ Giám đốc mới có quyền hủy chứng từ!');
+                return;
+            }
+            const reason = String(document.getElementById('voidDocReasonInp')?.value || '').trim();
+            if (!reason) {
+                toast('⚠️ Vui lòng nhập lý do hủy chứng từ để lưu vết kiểm toán!');
+                return;
+            }
+            const lockKey = `void_doc_${target.col}_${target.rawId}`;
+            if (!tryAcquireSubmitLock(lockKey)) {
+                toast('⏳ Đang xử lý hủy chứng từ, vui lòng đợi...');
+                return;
+            }
+            const cascadeChk = document.getElementById('voidDocCascadeChk');
+            const doCascade = cascadeChk ? Boolean(cascadeChk.checked) : true;
+            const nowObj = new Date();
+            const voidPatch = {
+                isVoided: true,
+                status: 'void',
+                voidReason: reason,
+                voidedBy: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc',
+                voidedByEmail: user?.email || '',
+                voidedAt: nowObj.toISOString(),
+                voidedAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                voidedAtMs: nowObj.getTime()
+            };
+            const btn = document.getElementById('btnConfirmVoidDoc');
+            if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang hủy & lưu vết...'; }
+            try {
+                if (db) await updateDoc(pubDoc(target.col, target.rawId), voidPatch);
+                Object.assign(target.doc, voidPatch);
+                const docCodeUp = String(target.code || '').trim().toUpperCase();
+
+                if (target.tabKey === 'KHD' && doCascade) {
+                    const invDoc = target.doc;
+                    const linkedKptSet = new Set([
+                        invDoc.linkedKptCode,
+                        ...(Array.isArray(invDoc.linkedKptCodes) ? invDoc.linkedKptCodes : [])
+                    ].filter(Boolean).map(c => String(c).trim().toUpperCase()));
+                    const linkedKpts = (ledgerList || []).filter(l => l && !isVoidDoc(l) && l.type === 'IN' && (
+                        (l.docCode && linkedKptSet.has(String(l.docCode).trim().toUpperCase())) ||
+                        (docCodeUp && String(l.refReceiptCode || '').trim().toUpperCase() === docCodeUp)
+                    ));
+                    for (const lk of linkedKpts) {
+                        const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${target.code}: ${reason}` };
+                        if (db && lk.id) await updateDoc(pubDoc('ledger', lk.id), cp);
+                        Object.assign(lk, cp);
+                    }
+                    const linkedDebtCodeUp = String(invDoc.linkedDebtCode || '').trim().toUpperCase();
+                    const bkIdSet = new Set([invDoc.bkId, invDoc.bookingId, ...(Array.isArray(invDoc.coBkIds) ? invDoc.coBkIds : [])].filter(Boolean));
+                    const invKidUp = normalizeKid(invDoc.bookingKid || '');
+                    const linkedDebts = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && o.debtType !== 'supplier' && (
+                        (linkedDebtCodeUp && String(o.docCode || '').trim().toUpperCase() === linkedDebtCodeUp) ||
+                        (docCodeUp && String(o.linkedKtdCode || '').trim().toUpperCase() === docCodeUp && (
+                            (bkIdSet.size === 0 && !invKidUp) ||
+                            (o.bkId && bkIdSet.has(o.bkId)) ||
+                            (invKidUp && o.bookingKid && normalizeKid(o.bookingKid) === invKidUp)
+                        ))
+                    ));
+                    for (const ld of linkedDebts) {
+                        const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${target.code}: ${reason}` };
+                        if (db && ld.id) await updateDoc(pubDoc('operations', ld.id), cp);
+                        Object.assign(ld, cp);
+                    }
+                    for (const bid of bkIdSet) {
+                        const bkObj = (bookingsList || []).find(b => b && b.id === bid);
+                        if (!bkObj) continue;
+                        const bPatch = { lastVoidedKhdCode: target.code };
+                        if (String(bkObj.checkoutKtdCode || '').trim().toUpperCase() === docCodeUp) bPatch.checkoutKtdCode = '';
+                        if (bkObj.checkoutKptCode && linkedKptSet.has(String(bkObj.checkoutKptCode).trim().toUpperCase())) bPatch.checkoutKptCode = '';
+                        if (bkObj.checkoutDebtCode && linkedDebts.some(d => String(d.docCode || '').toUpperCase() === String(bkObj.checkoutDebtCode).toUpperCase())) bPatch.checkoutDebtCode = '';
+                        if (db) await updateDoc(pubDoc('bookings', bid), bPatch);
+                        Object.assign(bkObj, bPatch);
+                    }
+                } else if ((target.tabKey === 'KPT' || target.tabKey === 'KPC') && target.doc.refDebtCode) {
+                    const rdUp = String(target.doc.refDebtCode || '').trim().toUpperCase();
+                    const debtObj = (operationsList || []).find(o => o && !isVoidDoc(o) && o.kind === 'debt' && String(o.docCode || '').trim().toUpperCase() === rdUp);
+                    if (debtObj && debtObj.paid) {
+                        const reopenPatch = { paid: false, paidDate: '', paidAmt: 0, reopenNote: `Mở lại do hủy ${target.code}: ${reason}` };
+                        if (db && debtObj.id) await updateDoc(pubDoc('operations', debtObj.id), reopenPatch);
+                        Object.assign(debtObj, reopenPatch);
+                    }
+                } else if ((target.tabKey === 'KPN' || target.tabKey === 'KPX') && doCascade) {
+                    const mv = target.doc;
+                    if (mv.fnbId && Number(mv.qty || 0) > 0 && db) {
+                        try {
+                            const fnbRef = pubDoc('fnb_items', mv.fnbId);
+                            const delta = mv.type === 'OUT' ? Number(mv.qty || 0) : -Number(mv.qty || 0);
+                            const newQty = await runTransaction(db, async (tx) => {
+                                const snap = await tx.get(fnbRef);
+                                if (!snap.exists()) return null;
+                                const cur = Number(snap.data()?.qty ?? snap.data()?.stock ?? 0);
+                                const next = Math.max(0, cur + delta);
+                                tx.update(fnbRef, { qty: next });
+                                return next;
+                            });
+                            const localFnb = (fnbList || []).find(f => f && f.id === mv.fnbId);
+                            if (localFnb && newQty !== null) localFnb.qty = newQty;
+                        } catch (stErr) { console.warn('void stock revert:', stErr); }
+                    }
+                    if (target.tabKey === 'KPN' && docCodeUp) {
+                        const linkedBuys = (fnbPurchasesList || []).filter(p => p && !isVoidDoc(p) && String(p.docCode || '').trim().toUpperCase() === docCodeUp);
+                        for (const bp of linkedBuys) {
+                            const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${target.code}: ${reason}` };
+                            if (db && bp.id) await updateDoc(pubDoc('fnb_purchases', bp.id), cp);
+                            Object.assign(bp, cp);
+                        }
+                    }
+                }
+
+                closeVoidDocModal();
+                if (typeof closeKtdInvoiceModal === 'function') closeKtdInvoiceModal();
+                if (typeof closePaymentReceiptModal === 'function') closePaymentReceiptModal();
+                if (typeof closeInvoiceModal === 'function') closeInvoiceModal();
+                if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                if (typeof renderDashTab === 'function') renderDashTab();
+                if (typeof renderRoomsTab === 'function') renderRoomsTab();
+                if (typeof renderCalendarMatrix === 'function') renderCalendarMatrix();
+                if (typeof renderDebtReceivablesSection === 'function') renderDebtReceivablesSection();
+                const seqModal = document.getElementById('docSequenceAuditModal');
+                if (seqModal && !seqModal.classList.contains('hidden')) renderDocSequenceAuditModal();
+                toast(`🚫 Đã hủy ${target.code} (lưu vết vĩnh viễn, đã loại khỏi sổ quỹ & báo cáo tài chính)!`);
+            } catch (err) {
+                console.error('executeVoidDocument error:', err);
+                toast(`❌ Lỗi hủy chứng từ: ${err?.message || err}`);
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = '🚫 Xác Nhận Hủy (Lưu Vết)'; }
+                releaseSubmitLock(lockKey);
+            }
+        }
+        Object.assign(window, {
+            openVoidDocModal,
+            closeVoidDocModal,
+            setVoidDocQuickReason,
+            executeVoidDocument
+        });
 
         // ================= BỘ BIỂU MẪU CHỨNG TỪ CHUẨN (17 MẪU RÕ RÀNG — KHÔNG TRÙNG LẶP) =================
         const DOC_TEMPLATE_CATALOG = [
@@ -31971,8 +32866,29 @@
             if (!tabsBar || !listBody) return;
 
             const allDocs = collectAllSystemDocuments();
+            const seqAudit = buildDocSequenceAuditReport(allDocs);
+            const khd = seqAudit.khdSeries;
+
             if (entrySub) {
-                entrySub.innerText = `Tổng ${allDocs.length} chứng từ đã phát hành trên hệ thống • Nhấp để xem lại, lưu ảnh & in`;
+                const subParts = [`Tổng ${allDocs.length} chứng từ (${seqAudit.totalVoided} đã hủy)`];
+                if (seqAudit.totalDuplicates > 0) subParts.push(`⚠️ ${seqAudit.totalDuplicates} mã trùng`);
+                if (seqAudit.totalMissing > 0) subParts.push(`⚠️ Sót ${seqAudit.totalMissing} số`);
+                entrySub.innerText = subParts.join(' • ');
+            }
+
+            const seqBtn = document.getElementById('btnOpenDocSeqAudit');
+            if (seqBtn) {
+                const issueCnt = seqAudit.totalMissing + seqAudit.totalDuplicates;
+                if (seqAudit.totalDuplicates > 0) {
+                    seqBtn.className = 'px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[11px] shadow-sm inline-flex items-center gap-1';
+                    seqBtn.innerHTML = `🔍 Kiểm tra dãy số <span class="px-1.5 py-0.5 rounded-full bg-white text-rose-700 text-[9.5px] font-black">${issueCnt}</span>`;
+                } else if (seqAudit.totalMissing > 0) {
+                    seqBtn.className = 'px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[11px] shadow-sm inline-flex items-center gap-1';
+                    seqBtn.innerHTML = `🔍 Kiểm tra dãy số <span class="px-1.5 py-0.5 rounded-full bg-slate-900 text-amber-300 text-[9.5px] font-black">Sót ${seqAudit.totalMissing}</span>`;
+                } else {
+                    seqBtn.className = 'px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] shadow-sm inline-flex items-center gap-1';
+                    seqBtn.innerHTML = `🔍 Kiểm tra dãy số ${seqAudit.totalVoided > 0 ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-200 text-rose-900 text-[9.5px] font-black">Hủy ${seqAudit.totalVoided}</span>` : '✓'}`;
+                }
             }
 
             const tabDefs = [
@@ -32010,43 +32926,52 @@
 
             const q = String(document.getElementById('docArchiveSearchInp')?.value || '').trim().toLowerCase();
             const mFilter = String(document.getElementById('docArchiveMonthInp')?.value || '').trim();
+            const stFilter = String(document.getElementById('docArchiveStatusSel')?.value || 'all');
 
             const filtered = allDocs.filter(d => {
                 if (currentDocArchiveTab !== 'all' && d.tabKey !== currentDocArchiveTab) return false;
+                if (stFilter === 'active' && d.isVoided) return false;
+                if (stFilter === 'void' && !d.isVoided) return false;
                 if (mFilter && !String(d.dateISO || '').startsWith(mFilter)) return false;
                 if (q) {
-                    const hay = `${d.code} ${d.dateDisplay} ${d.content} ${d.statusText} ${d.typeLabel}`.toLowerCase();
+                    const hay = `${d.code} ${d.dateDisplay} ${d.content} ${d.statusText} ${d.typeLabel} ${d.voidReason || ''} ${d.voidedBy || ''}`.toLowerCase();
                     if (!hay.includes(q)) return false;
                 }
                 return true;
             });
 
             if (auditBar) {
-                const checkPrefixes = currentDocArchiveTab === 'all' ? ['KPT', 'KPC', 'KCN', 'KHD', 'KPN', 'KPX', 'KGV', 'KBS', 'KRV', 'KVM'] : [currentDocArchiveTab];
-                const gaps = checkPrefixes.flatMap(p => checkSequenceGaps(allDocs, p));
                 const _dupInfo = typeof findDuplicateDecisionRecords === 'function' ? findDuplicateDecisionRecords() : { dupIds: [], codeCollisions: [] };
-                const _seenAllCodes = new Map();
-                const _dupAllCodes = [];
-                allDocs.forEach(doc => {
-                    const dc = String(doc.code || '').trim();
-                    if (!dc || dc.includes('#') || dc.includes('CHỜ-DUYỆT')) return;
-                    if (_seenAllCodes.has(dc)) _dupAllCodes.push(dc);
-                    else _seenAllCodes.set(dc, doc.typeLabel || '');
-                });
-                const _hasDups = _dupInfo.dupIds.length > 0 || _dupInfo.codeCollisions.length > 0 || _dupAllCodes.length > 0;
-                const _dupMsgs = [];
-                if (_dupInfo.dupIds.length) _dupMsgs.push(`${_dupInfo.dupIds.length} QĐ trùng nội dung`);
-                if (_dupAllCodes.length) _dupMsgs.push(`mã phiếu trùng: ${[...new Set(_dupAllCodes)].slice(0, 5).join(', ')}`);
-
                 const notices = [];
-                if (_hasDups) {
-                    notices.push(`<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold">⚠️ Phát hiện ${_dupMsgs.join(' • ')} — Chứng từ đã phát hành là bất biến (chỉ xem).</div>`);
+                if (khd && khd.totalIssued > 0) {
+                    notices.push(`<div class="p-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-950 text-[10px] font-bold flex flex-wrap items-center justify-between gap-2">
+                        <span>🧾 Hóa đơn <b>KHD/</b>: Đã phát hành <b>${khd.totalIssued}</b> tờ (${escHtml(khd.rangeText)}) • Hiệu lực: <b class="text-emerald-700">${khd.activeCount}</b> • Đã hủy (lưu vết): <b class="text-rose-700">${khd.voidedDocs.length}</b>${khd.missingCodes.length ? ` • <b class="text-amber-700">Sót ${khd.missingCodes.length}: ${escHtml(khd.missingCodes.slice(0, 5).join(', '))}${khd.missingCodes.length > 5 ? '…' : ''}</b>` : ' • <b class="text-emerald-700">Không sót số ✓</b>'}</span>
+                        <button type="button" onclick="openDocSequenceAuditModal()" class="px-2 py-0.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[9.5px] shrink-0">Xem kiểm toán &raquo;</button>
+                    </div>`);
                 }
-                if (gaps.length) {
-                    notices.push(`<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-[10px] font-bold">⚠️ Phát hiện thiếu số trong chuỗi chứng từ: ${gaps.slice(0, 8).join(', ')}${gaps.length > 8 ? ` (+${gaps.length - 8} số)` : ''}</div>`);
+                if (seqAudit.totalDuplicates > 0 || _dupInfo.dupIds.length > 0) {
+                    const dupList = seqAudit.series.flatMap(s => s.duplicateEntries.map(e => e.code));
+                    notices.push(`<div class="p-2 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-[10px] font-bold flex flex-wrap items-center justify-between gap-2">
+                        <span>⚠️ Phát hiện ${dupList.length ? `mã phiếu trùng: ${escHtml(dupList.slice(0, 6).join(', '))}` : ''}${dupList.length && _dupInfo.dupIds.length ? ' • ' : ''}${_dupInfo.dupIds.length ? `${_dupInfo.dupIds.length} QĐ trùng nội dung` : ''} — Giám đốc có thể mở phiếu sai &amp; bấm <b>Hủy (Lưu vết)</b>.</span>
+                        <button type="button" onclick="openDocSequenceAuditModal('issues')" class="underline font-extrabold shrink-0">Xử lý &raquo;</button>
+                    </div>`);
+                }
+                const focusSeries = currentDocArchiveTab === 'all' ? seqAudit.series : seqAudit.series.filter(s => s.prefix === currentDocArchiveTab);
+                const focusMissing = focusSeries.flatMap(s => s.missingCodes);
+                if (focusMissing.length) {
+                    notices.push(`<div class="p-2 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-[10px] font-bold flex flex-wrap items-center justify-between gap-2">
+                        <span>⚠️ Phát hiện <b>sót ${focusMissing.length} số</b> trong dãy chứng từ: <span class="font-mono">${escHtml(focusMissing.slice(0, 8).join(', '))}${focusMissing.length > 8 ? ` (+${focusMissing.length - 8} số)` : ''}</span></span>
+                        <button type="button" onclick="openDocSequenceAuditModal('issues')" class="underline font-extrabold shrink-0">Chi tiết &raquo;</button>
+                    </div>`);
+                }
+                if (seqAudit.totalVoided > 0) {
+                    notices.push(`<div class="p-2 rounded-xl bg-rose-50/70 border border-rose-200 text-rose-800 text-[10px] font-bold flex flex-wrap items-center justify-between gap-2">
+                        <span>🚫 Đang lưu vết <b>${seqAudit.totalVoided}</b> hóa đơn / chứng từ ĐÃ HỦY (vẫn giữ số &amp; lịch sử, đã loại khỏi báo cáo tài chính).</span>
+                        <button type="button" onclick="document.getElementById('docArchiveStatusSel').value='void'; renderDocArchiveList();" class="underline font-extrabold shrink-0">Lọc phiếu hủy &raquo;</button>
+                    </div>`);
                 }
                 if (!notices.length) {
-                    notices.push(`<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp hay thiếu số.</div>`);
+                    notices.push(`<div class="p-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10px] font-bold">🔒 Chuỗi chứng từ liên tục (${filtered.length} phiếu đang hiển thị) — Không có mã phiếu trùng lặp hay sót số.</div>`);
                 }
                 auditBar.classList.remove('hidden');
                 auditBar.innerHTML = `<div class="space-y-1.5">${notices.join('')}</div>`;
@@ -32058,19 +32983,21 @@
             }
 
             const rowsHtml = filtered.map(d => `
-                <tr onclick="openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="border-b border-slate-100 hover:bg-indigo-50/70 cursor-pointer transition">
+                <tr onclick="openArchiveDocument('${d.tabKey}', '${d.rawId}')" class="border-b border-slate-100 ${d.isVoided ? 'bg-rose-50/70 hover:bg-rose-100/70' : 'hover:bg-indigo-50/70'} cursor-pointer transition">
                     <td class="py-2 px-2 align-middle whitespace-nowrap">
-                        <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-indigo-900 border border-slate-200">${escHtml(d.code)}</span>
+                        <span class="font-mono font-extrabold text-[11px] px-2 py-0.5 rounded-md ${d.isVoided ? 'bg-rose-100 text-rose-700 border border-rose-300 line-through' : 'bg-slate-100 text-indigo-900 border border-slate-200'}">${escHtml(d.code)}</span>
+                        ${d.isVoided ? `<span class="inline-block ml-1 px-1.5 py-0.5 rounded bg-rose-600 text-white font-black text-[8.5px] uppercase align-middle">ĐÃ HỦY</span>` : ''}
                         <span class="block text-[9px] text-slate-500 font-bold mt-0.5">${escHtml(d.typeLabel)}</span>
                     </td>
                     <td class="py-2 px-2 align-middle whitespace-nowrap font-semibold text-slate-700 text-[11px]">${escHtml(d.dateDisplay)}</td>
                     <td class="py-2 px-2 align-middle max-w-[160px] sm:max-w-[260px]">
-                        <p class="font-bold text-slate-900 text-[11px] whitespace-nowrap truncate" title="${escHtml(d.content)}">${escHtml(d.shortContent || d.content)}</p>
+                        <p class="font-bold ${d.isVoided ? 'text-rose-900' : 'text-slate-900'} text-[11px] whitespace-nowrap truncate" title="${escHtml(d.content)}">${escHtml(d.shortContent || d.content)}</p>
+                        ${d.isVoided ? `<p class="text-[9.5px] font-semibold text-rose-700 truncate" title="${escHtml(d.voidReason || '')}">🚫 Lý do: ${escHtml(d.voidReason || '-')}${d.voidedBy ? ` • ${escHtml(d.voidedBy)}` : ''}</p>` : ''}
                     </td>
                     <td class="py-2 px-2 align-middle text-right whitespace-nowrap">
                         <span class="font-extrabold text-[11px] ${d.amountCls}">${escHtml(d.amountText)}</span>
                         <div class="flex items-center justify-end gap-1.5 mt-0.5">
-                            <span class="text-[9px] text-indigo-600 font-bold">Xem &raquo;</span>
+                            <span class="text-[9px] ${d.isVoided ? 'text-rose-700' : 'text-indigo-600'} font-bold">${d.isVoided ? 'Xem vết &raquo;' : 'Xem &raquo;'}</span>
                         </div>
                     </td>
                 </tr>
@@ -32131,10 +33058,14 @@
                 const c = (Array.isArray(capitalEntriesList) ? capitalEntriesList : []).find(x => x.id === rawId);
                 if (!c) { toast('⚠️ Không tìm thấy phiếu vốn này!'); return; }
                 const m = _capTypeMeta(c.entryType);
-                document.getElementById('invoicePrintArea').innerHTML = `<div class="doc-watermark-wrap border-2 border-fuchsia-700 p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
+                const _capVoidBanner = isVoidDoc(c)
+                    ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold mb-2">🚫 <b>CHỨNG TỪ ĐÃ HỦY (LƯU VẾT)</b>${c.voidReason ? ` • Lý do: ${escHtml(c.voidReason)}` : ''}${c.voidedBy ? ` • Người hủy: ${escHtml(c.voidedBy)}` : ''}${c.voidedAtText ? ` (${escHtml(c.voidedAtText)})` : ''}</div>`
+                    : '';
+                document.getElementById('invoicePrintArea').innerHTML = `<div class="doc-watermark-wrap border-2 ${isVoidDoc(c) ? 'border-rose-500' : 'border-fuchsia-700'} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
                     ${buildDocWatermarkHtml()}
                     <div class="doc-watermark-content space-y-2.5">
-                        ${buildUnifiedDocHeaderHtml(c.docCode || m.docPrefix, fmtVNDate(c.date || TODAY_STR), c.createdAtText || '', (m.docLabel || m.label).toUpperCase(), 'text-fuchsia-800')}
+                        ${_capVoidBanner}
+                        ${buildUnifiedDocHeaderHtml(c.docCode || m.docPrefix, fmtVNDate(c.date || TODAY_STR), c.createdAtText || '', (m.docLabel || m.label).toUpperCase(), isVoidDoc(c) ? 'text-rose-700 line-through' : 'text-fuchsia-800')}
                         <div class="bg-fuchsia-50/60 p-2.5 rounded-xl border border-fuchsia-200 space-y-1 text-[11px]">
                             <div class="flex justify-between gap-2"><span class="text-slate-500">Thành viên / Đối tượng:</span><b>${escHtml(c.memberName || '-')}</b></div>
                             <div class="flex justify-between gap-2"><span class="text-slate-500">Nghiệp vụ / Mã KT:</span><b class="text-fuchsia-900">${escHtml(m.label)} (${escHtml(c.acctCode || m.code)})</b></div>
@@ -32148,12 +33079,13 @@
                         </div>
                         <div class="border-t border-b py-2 space-y-1 text-[11px]">
                             <p class="font-bold text-slate-800">Nội dung: ${escHtml(c.note || '-')}</p>
-                            <div class="flex justify-between font-extrabold text-sm pt-1 border-t ${m.dir === 'IN' ? 'text-emerald-700' : 'text-rose-700'}"><span>SỐ TIỀN:</span><span>${money(c.amt || 0)}</span></div>
+                            <div class="flex justify-between font-extrabold text-sm pt-1 border-t ${isVoidDoc(c) ? 'text-rose-500 line-through' : (m.dir === 'IN' ? 'text-emerald-700' : 'text-rose-700')}"><span>SỐ TIỀN:</span><span>${money(c.amt || 0)}</span></div>
                             ${Number(c.interestAmt || 0) > 0 ? `<div class="flex justify-between font-bold text-amber-800"><span>Lãi vay đi kèm (CP43):</span><span>${money(c.interestAmt)}</span></div>` : ''}
                         </div>
                     </div>
                 </div>`;
                 setInvoiceAttachment(c.proofImg || '', `Chứng từ ${c.docCode || m.docPrefix}`, `${c.memberName || ''} • ${fmtVNDate(c.date)}`);
+                if (typeof setInvoiceModalVoidTarget === 'function') setInvoiceModalVoidTarget(isVoidDoc(c) ? null : { tabKey, rawId: c.id });
                 document.getElementById('invoiceModal').classList.remove('hidden');
                 return;
             }
@@ -32222,9 +33154,10 @@
                         : ((_kblMode === 'checkin' || _kblMode === 'prepaid')
                             ? Math.max(0, roomCostVal - _discVal - _depVal - _prevPreVal - _amtVal)
                             : 0));
-                const _isKblOfficial = (r.paidConfirmed === true) || (r.qrCleared === true) || (r.status === 'paid') || (Boolean(r.linkedKptCode) && r.status !== 'draft');
-                const _kblStatus = _isKblOfficial ? 'paid' : (r.status || 'draft');
-                const _kblWorkflow = (!_isKblOfficial && _kblStatus === 'draft' && _amtVal > 0 && ['deposit', 'prepaid', 'checkin'].includes(r.receiptType))
+                const _isKblVoid = isVoidDoc(r);
+                const _isKblOfficial = !_isKblVoid && ((r.paidConfirmed === true) || (r.qrCleared === true) || (r.status === 'paid') || (Boolean(r.linkedKptCode) && r.status !== 'draft'));
+                const _kblStatus = _isKblVoid ? 'void' : (_isKblOfficial ? 'paid' : (r.status || 'draft'));
+                const _kblWorkflow = (!_isKblVoid && !_isKblOfficial && _kblStatus === 'draft' && _amtVal > 0 && ['deposit', 'prepaid', 'checkin'].includes(r.receiptType))
                     ? { onConfirmOfficial: async (proofImg) => await _finalizeDraftKblReceiptToOfficial(r.id, proofImg) }
                     : null;
                 openPaymentReceiptModal({
@@ -32240,7 +33173,7 @@
                     confirmedAtText: r.confirmedAtText || '',
                     title: titleMap[r.receiptType] || 'BIÊN LAI THU TIỀN',
                     receiptNo: r.docCode || 'KBL/',
-                    qrLabel: _isKblOfficial ? '' : (r.qrContent || `Thanh toan ${r.docCode || ''}`),
+                    qrLabel: (_isKblOfficial || _isKblVoid) ? '' : (r.qrContent || `Thanh toan ${r.docCode || ''}`),
                     guestName: r.guestName || linkedInv?.guest || linkedBk?.guest || '-',
                     phone: r.phone || linkedInv?.phone || linkedBk?.phone || '',
                     roomLabel: r.roomLabel || linkedInv?.room || '-',
@@ -32270,7 +33203,13 @@
                     roomBreakdown: Array.isArray(r.roomBreakdown) ? r.roomBreakdown : (Array.isArray(linkedInv?.roomBreakdown) ? linkedInv.roomBreakdown : null),
                     note: r.note || '',
                     staffName: r.by || r.createdByName || 'Nhân sự',
-                    createdAtText: r.createdAtText || fmtVNDate(r.date || TODAY_STR)
+                    createdAtText: r.createdAtText || fmtVNDate(r.date || TODAY_STR),
+                    archiveTabKey: 'KBL',
+                    archiveRawId: r.id,
+                    isVoided: _isKblVoid,
+                    voidReason: r.voidReason || '',
+                    voidedBy: r.voidedBy || '',
+                    voidedAtText: r.voidedAtText || ''
                 }, _kblWorkflow);
                 return;
             }
@@ -32400,7 +33339,13 @@
                     paidNow: Number(l.amt || 0),
                     note: l.note || '',
                     staffName: l.by || 'Nhân sự',
-                    createdAtText: createdFull
+                    createdAtText: createdFull,
+                    archiveTabKey: tabKey,
+                    archiveRawId: l.id,
+                    isVoided: isVoidDoc(l),
+                    voidReason: l.voidReason || '',
+                    voidedBy: l.voidedBy || '',
+                    voidedAtText: l.voidedAtText || ''
                 });
                 return;
             }
@@ -32418,7 +33363,13 @@
                     paidNow: Number(a.amt || 0),
                     note: a.settled ? `Đã quyết toán thực chi: ${money(a.spent || a.amt)}` : 'Đang treo (Chưa quyết toán)',
                     staffName: a.createdByName || a.by || 'NV',
-                    createdAtText: a.createdAtText || fmtVNDate(a.from || '')
+                    createdAtText: a.createdAtText || fmtVNDate(a.from || ''),
+                    archiveTabKey: 'PTU',
+                    archiveRawId: a.id,
+                    isVoided: isVoidDoc(a),
+                    voidReason: a.voidReason || '',
+                    voidedBy: a.voidedBy || '',
+                    voidedAtText: a.voidedAtText || ''
                 });
                 return;
             }
@@ -32486,7 +33437,13 @@
                     note: '',
                     staffName: creator,
                     staffEmail: m.byEmail || '',
-                    createdAtText: createdAtFull
+                    createdAtText: createdAtFull,
+                    archiveTabKey: tabKey,
+                    archiveRawId: m.id,
+                    isVoided: isVoidDoc(m),
+                    voidReason: m.voidReason || '',
+                    voidedBy: m.voidedBy || '',
+                    voidedAtText: m.voidedAtText || ''
                 });
             }
         }
@@ -32944,6 +33901,7 @@
             ],
             KPC: [
                 { key: 'ops', label: 'Vận hành (CP)', prefixes: ['CP'] },
+                { key: 'resell_goods', label: 'Mua hàng bán lại (HH/GV02)', prefixes: ['HH'], codes: ['GV02'] },
                 { key: 'asset', label: 'Mua Tài sản / CCDC (TS/CC)', prefixes: ['TS', 'CC'] },
                 { key: 'payable', label: 'Trả nợ NCC (PP)', prefixes: ['PP'] },
                 { key: 'deposit_out', label: 'Đặt cọc / Phải thu (PT)', codes: ['PT08', 'PT06', 'PT07'] },
@@ -33009,14 +33967,29 @@
             }
             const isLoanRepay = (type === 'KPC' && purposeKey === 'loan_repay');
             const isPayable = (type === 'KPC' && purposeKey === 'payable');
+            const isResellGoods = (type === 'KPC' && purposeKey === 'resell_goods');
             document.getElementById('manualDocLoanSplitWrap')?.classList.toggle('hidden', !isLoanRepay);
+            const linkedWrap = document.getElementById('manualDocLinkedCodeWrap');
+            if (linkedWrap && type === 'KPC') {
+                linkedWrap.classList.toggle('hidden', !(isResellGoods || isPayable));
+                const lblEl = linkedWrap.querySelector('label');
+                const inpEl = document.getElementById('manualDocLinkedCode');
+                if (lblEl) {
+                    lblEl.innerText = isResellGoods
+                        ? 'Mã Phiếu Nhập Kho liên kết (KPN/) — tùy chọn nếu đã nhập kho'
+                        : 'Mã phiếu liên kết (KCN/PP01 / KPN/...)';
+                }
+                if (inpEl) {
+                    inpEl.placeholder = isResellGoods ? 'VD: KPN/00005 (để tránh cộng trùng tồn kho)' : 'VD: KCN/00012, KPN/00005...';
+                }
+            }
             const payWrap = document.getElementById('manualDocPayableDebtWrap');
             if (payWrap) {
                 payWrap.classList.toggle('hidden', !isPayable);
                 if (isPayable) {
                     const paySel = document.getElementById('manualDocPayableDebtSel');
                     if (paySel) {
-                        const openSupDebts = (operationsList || []).filter(o => o && o.kind === 'debt' && !o.paid && isSupplierDebt(o));
+                        const openSupDebts = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && !o.paid && isSupplierDebt(o));
                         paySel.innerHTML = `<option value="">-- Không liên kết (chi trả thủ công) --</option>` +
                             openSupDebts.map(d => `<option value="${escHtml(d.id)}">${escHtml(d.docCode || 'KCN/')} — ${escHtml(d.supplier || d.guest || 'NCC')} (${money(d.amt || 0)})</option>`).join('');
                     }
@@ -33046,6 +34019,14 @@
             } else if (type === 'KPT' && purpose === 'loan_in') {
                 txt = 'ℹ️ Khoản vay thêm (NV03–05): Tăng tiền quỹ & dư nợ phải trả, KHÔNG tính doanh thu. Nhớ ghi lãi suất / kỳ hạn ở ô ghi chú.';
                 cls = 'bg-fuchsia-50 border-fuchsia-200 text-fuchsia-900';
+            } else if (type === 'KPC' && purpose === 'resell_goods') {
+                if (code === 'GV02') {
+                    txt = 'ℹ️ Giá vốn dịch vụ ngoài / BBQ / tour (GV02): Giảm tiền quỹ và ghi trực tiếp vào Giá vốn hàng bán & dịch vụ (GV02) trên P&L.';
+                    cls = 'bg-orange-50 border-orange-200 text-orange-900';
+                } else {
+                    txt = 'ℹ️ Chi mua hàng hóa để bán lại (HH01–HH06): Giảm tiền quỹ (TM01/02/03) và tăng Hàng hóa tồn kho (KHÔNG cộng nhầm vào chi phí vận hành CP; giá vốn GV01 sẽ tự ghi nhận khi xuất bán KPX/). Nếu lập kèm Phiếu Nhập Kho (KPN/), nhớ điền mã liên kết để đồng bộ kho mà không bị tính trùng.';
+                    cls = 'bg-teal-50 border-teal-200 text-teal-900';
+                }
             } else if (type === 'KPC' && purpose === 'asset') {
                 txt = 'ℹ️ Mua Tài sản cố định / Công cụ dụng cụ (TS/CC): Ghi tăng Tài sản trên Bảng Cân Đối, KHÔNG tính dồn toàn bộ vào chi phí vận hành kỳ này (phân bổ khấu hao riêng qua CP44/CP45).';
                 cls = 'bg-teal-50 border-teal-200 text-teal-900';
@@ -33262,7 +34243,7 @@
             const reqCnt = requiresMultiExecApproval() ? 2 : 1;
             const now = new Date();
             const typeNames = { KPT: 'Phiếu Thu', KPC: 'Phiếu Chi', KPN: 'Phiếu Nhập Kho', KPX: 'Phiếu Xuất Kho' };
-            const excludeFromPnl = /^(NV|TS|CC|PP|TM06|TM07|PT0[6-8])/.test(acctCode) || (type === 'KPC' && ['asset', 'payable', 'advance', 'capital_out', 'deposit_out', 'transfer_out'].includes(purpose)) || (type === 'KPT' && purpose === 'transfer_in');
+            const excludeFromPnl = /^(NV|TS|CC|PP|HH|TM06|TM07|PT0[6-8])/.test(acctCode) || (type === 'KPC' && ['asset', 'payable', 'advance', 'capital_out', 'deposit_out', 'transfer_out'].includes(purpose)) || (type === 'KPT' && purpose === 'transfer_in');
             const mappedExpenseCode = type === 'KPX'
                 ? (purpose === 'damage' ? 'CP48' : (acctCode.startsWith('VT') ? (VT_TO_CP_EXPENSE_MAP[acctCode] || 'CP46') : ((acctCode.startsWith('HH') || acctCode === 'GV01') ? 'GV01' : '')))
                 : '';
@@ -34277,12 +35258,12 @@
             };
 
             const bks = Array.isArray(bookingsList) ? bookingsList : [];
-            const led = Array.isArray(ledgerList) ? ledgerList : [];
-            const invs = Array.isArray(invoicesList) ? invoicesList : [];
-            const ops = Array.isArray(operationsList) ? operationsList : [];
+            const led = (Array.isArray(ledgerList) ? ledgerList : []).filter(x => x && !isVoidDoc(x));
+            const invs = (Array.isArray(invoicesList) ? invoicesList : []).filter(x => x && !isVoidDoc(x));
+            const ops = (Array.isArray(operationsList) ? operationsList : []).filter(x => x && !isVoidDoc(x));
             const fnb = Array.isArray(fnbList) ? fnbList : [];
-            const buys = Array.isArray(fnbPurchasesList) ? fnbPurchasesList : [];
-            const mvs = Array.isArray(fnbMovementsList) ? fnbMovementsList : [];
+            const buys = (Array.isArray(fnbPurchasesList) ? fnbPurchasesList : []).filter(x => x && !isVoidDoc(x));
+            const mvs = (Array.isArray(fnbMovementsList) ? fnbMovementsList : []).filter(x => x && !isVoidDoc(x));
             const logs = Array.isArray(fnbLogsList) ? fnbLogsList : [];
 
             const nowMs = Date.now();
@@ -35030,7 +36011,7 @@
                 const docUp = String(inv?.docCode || inv?.invCode || '').trim().toUpperCase();
                 const linkedDebtUp = String(inv?.linkedDebtCode || '').trim().toUpperCase();
                 const invGuest = inv?.guestName || inv?.guest || '';
-                const otaDebts = (operationsList || []).filter(o => o && o.kind === 'debt' && o.debtType === 'ota');
+                const otaDebts = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && o.debtType === 'ota');
 
                 // Pass 1: Strong identity match only (bkId / bookingKid / explicit linkedDebtCode)
                 const strong = otaDebts.find(o => {
@@ -35144,7 +36125,7 @@
             const invoiceLinkedKptCodes = new Set();
 
             // NGUỒN 1A — HÓA ĐƠN THANH TOÁN CHÍNH THỨC (invoice_ktd — KHD/) gom đủ bookingIds + coBkIds + roomBreakdown + KID + fallback OTA từ KCN/booking
-            const finalizedKtd = (operationsList || []).filter(o => o && o.kind === 'invoice_ktd' && (o.status === 'paid' || o.status === 'debt'));
+            const finalizedKtd = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'invoice_ktd' && (o.status === 'paid' || o.status === 'debt'));
             finalizedKtd.forEach(inv => {
                 const bkIdsForInv = collectInvBkIds(inv);
                 const linkedBks = findLinkedBookingsForInv(inv, bkIdsForInv, normalizeKid(inv.bookingKid));
@@ -35254,6 +36235,7 @@
 
             // NGUỒN 1B — HÓA ĐƠN CŨ invoicesList: chống trùng cả docCode + bkIds + KID và fallback OTA source/khấu trừ từ KCN/booking
             (invoicesList || []).forEach(inv => {
+                if (!inv || isVoidDoc(inv)) return;
                 const ic = String(inv.invCode || inv.docCode || '').trim().toUpperCase();
                 const bkIdsForInv = collectInvBkIds(inv);
                 const rawInvKid = normalizeKid(inv.bookingKid);
@@ -35362,7 +36344,7 @@
 
             // NGUỒN 1C: CÔNG NỢ OTA ĐÃ TRẢ PHÒNG NHƯNG CHƯA CÓ KHD
             (operationsList || []).forEach(o => {
-                if (!o || o.kind !== 'debt' || o.debtType !== 'ota') return;
+                if (!o || isVoidDoc(o) || o.kind !== 'debt' || o.debtType !== 'ota') return;
                 const dBkId = o.bkId || o.bookingId || '';
                 const dKid = normalizeKid(o.bookingKid || (dBkId && typeof resolveBookingKidById === 'function' ? resolveBookingKidById(dBkId) : ''));
                 if (o.linkedKtdCode) {
@@ -35489,14 +36471,14 @@
             const advLedgerCodes = new Set();
             const openAdvDocCodes = new Set();
             (operationsList || []).forEach(o => {
-                if (!o || o.kind !== 'advance') return;
+                if (!o || isVoidDoc(o) || o.kind !== 'advance') return;
                 if (!o.settled) {
                     if (o.docCode) openAdvDocCodes.add(String(o.docCode).toUpperCase());
                     if (o.linkedKpcCode) openAdvDocCodes.add(String(o.linkedKpcCode).toUpperCase());
                 }
             });
             (ledgerList || []).forEach(l => {
-                if (!l) return;
+                if (!l || isVoidDoc(l)) return;
                 const rawAc = String(l.acctCode || '').trim().toUpperCase();
                 if (l.type === 'IN' && rawAc === 'DC01') {
                     if (l.refId) dc01BkRefSet.add(l.refId);
@@ -35512,10 +36494,16 @@
 
             // NGUỒN 2: SỔ QUỸ THỰC THU / THỰC CHI (ledgerList — KPT/ & KPC/)
             const ledgerKpnCodes = new Set();
+            const ledgerInvKpcCodes = new Set();
             (ledgerList || []).forEach(l => {
-                if (l && l.type === 'OUT' && String(l.cat || '').toLowerCase().includes('mua hàng')) {
+                if (!l || isVoidDoc(l)) return;
+                const _preAc = String(l.acctCode || '').trim().toUpperCase();
+                if (l.type === 'OUT' && (String(l.cat || '').toLowerCase().includes('mua hàng') || /^(HH|VT)/i.test(_preAc))) {
                     const mKpn = String(l.desc || '').match(/KPN\/\d+/i);
                     if (mKpn) ledgerKpnCodes.add(mKpn[0].toUpperCase());
+                    const lkUp = String(l.linkedDocCode || '').trim().toUpperCase();
+                    if (lkUp.startsWith('KPN/')) ledgerKpnCodes.add(lkUp);
+                    if (l.docCode && /^(HH|VT)/i.test(_preAc)) ledgerInvKpcCodes.add(String(l.docCode).trim().toUpperCase());
                 }
                 if (!_matchFinReportDate(l.date || l.createdAt, filterMode, selectedYm)) return;
                 const amt = Number(l.amt || 0);
@@ -35639,7 +36627,7 @@
 
             // Ghi nhận Tạm ứng nhân sự đang mở (PTU/) vào TM06 (chống cộng trùng với sổ quỹ KPC TM06)
             (operationsList || []).forEach(o => {
-                if (!o || o.kind !== 'advance' || o.settled) return;
+                if (!o || isVoidDoc(o) || o.kind !== 'advance' || o.settled) return;
                 if (!_matchFinReportDate(o.date || o.createdAt, filterMode, selectedYm)) return;
                 const advAmt = Number(o.amt || 0);
                 if (advAmt <= 0) return;
@@ -35667,6 +36655,7 @@
             const inHouseFnbRooms = new Set();
 
             (fnbMovementsList || []).forEach(m => {
+                if (!m || isVoidDoc(m)) return;
                 if (!_matchFinReportDate(m.date || m.createdAt, filterMode, selectedYm)) return;
                 const itemObj = (fnbList || []).find(f => f.id === m.fnbId);
                 const uCost = Number(m.unitPrice || itemObj?.unitCost || 0);
@@ -35690,7 +36679,8 @@
                     desc: `${m.itemName || itemObj?.name || 'Hàng hóa'} (${m.qty || 0} ${m.unit || itemObj?.unit || ''})${m.note ? ' — ' + m.note : ''}`
                 };
                 if (m.type === 'IN') {
-                    if (mvAcct && !(mCode && ledgerKpnCodes.has(mCode))) {
+                    const _mvLinkedUp = String(m.linkedDocCode || '').trim().toUpperCase();
+                    if (mvAcct && !(mCode && ledgerKpnCodes.has(mCode)) && !(_mvLinkedUp && ledgerInvKpcCodes.has(_mvLinkedUp))) {
                         txCount++;
                         addAmt(mvAcct, val, _mvMeta);
                     }
@@ -35729,7 +36719,7 @@
 
             // NGUỒN 4: CÔNG NỢ PHẢI THU (PT) & PHẢI TRẢ (PP) ĐANG MỞ
             (operationsList || []).forEach(o => {
-                if (!o || o.kind !== 'debt' || o.paid) return;
+                if (!o || isVoidDoc(o) || o.kind !== 'debt' || o.paid) return;
                 if (!_matchFinReportDate(o.issuedDate || o.createdAt, filterMode, selectedYm)) return;
                 const amt = Number(o.amt || 0);
                 if (amt <= 0) return;
@@ -35852,7 +36842,7 @@
                 TM03: parseVndNumber(initOb.TM03 || 0)
             };
             (ledgerList || []).forEach(l => {
-                if (!l) return;
+                if (!l || isVoidDoc(l)) return;
                 const d = String(l.date || l.createdAt || '').slice(0, 10);
                 if (!d) return;
                 const amt = Number(l.amt || 0);
@@ -35870,7 +36860,7 @@
             });
 
             // Công nợ AR/AP hiện hành
-            const allUnpaidDebts = (operationsList || []).filter(o => o && o.kind === 'debt' && !o.paid);
+            const allUnpaidDebts = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && !o.paid);
             const arList = allUnpaidDebts.filter(d => !isSupplierDebt(d));
             const apList = allUnpaidDebts.filter(d => isSupplierDebt(d));
             const arOtaTotal = arList.filter(d => d.debtType === 'ota').reduce((s, d) => s + Number(d.amt || 0), 0);
@@ -40053,6 +41043,7 @@
         function collectMissingProofDocs() {
             const list = [];
             (Array.isArray(fnbPurchasesList) ? fnbPurchasesList : []).forEach(p => {
+                if (!p || isVoidDoc(p)) return;
                 const hasCost = Number(p.totalCost || 0) > 0;
                 const needLinked = hasCost && !String(p.linkedDocCode || '').trim();
                 const needProof = hasCost && !p.proofImg;
@@ -40078,6 +41069,7 @@
             });
             // Kiểm tra Phiếu Chi (KPC/) đã ghi sổ: ảnh chứng từ + BẮT BUỘC có Phiếu Yêu Cầu - Đề Xuất / Đề Nghị Thanh Toán (KYC/) ĐÃ DUYỆT
             (Array.isArray(ledgerList) ? ledgerList : []).forEach(l => {
+                if (!l || isVoidDoc(l)) return;
                 const code = String(l.docCode || '');
                 if (!code.startsWith('KPC/') || Number(l.amt || 0) <= 0) return;
                 const needProof = !l.proofImg && !l.photo;
@@ -40108,7 +41100,7 @@
             });
             // Kiểm tra Phiếu Chi đang chờ duyệt nhưng chưa có KYC/ đã duyệt
             (Array.isArray(operationsList) ? operationsList : []).forEach(o => {
-                if (!o || o.kind !== 'approval' || !o.isManualDocReq || o.docType !== 'KPC' || o.done || o.status === 'rejected') return;
+                if (!o || isVoidDoc(o) || o.kind !== 'approval' || !o.isManualDocReq || o.docType !== 'KPC' || o.done || o.status === 'rejected') return;
                 if (!_isKpcRequiringProposal(o)) return;
                 const kycInfo = _findProposalStatusForKpc('', o.id, o.linkedProposalCode);
                 if (kycInfo.status !== 'approved') {
@@ -40132,6 +41124,7 @@
                 }
             });
             (Array.isArray(capitalEntriesList) ? capitalEntriesList : []).forEach(c => {
+                if (!c || isVoidDoc(c)) return;
                 if (!c.proofImg && (Number(c.amt || 0) > 0 || Number(c.interestAmt || 0) > 0)) {
                     list.push({
                         kind: 'capital',
