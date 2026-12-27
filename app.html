@@ -1164,7 +1164,7 @@
                     <input id="docArchiveMonthInp" type="month" onchange="renderDocArchiveList()" class="border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
                     <button type="button" onclick="document.getElementById('docArchiveMonthInp').value=''; document.getElementById('docArchiveSearchInp').value=''; document.getElementById('docArchiveStatusSel').value='all'; setDocArchiveTab('all');" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-[11px]">Tất cả</button>
                     <button type="button" id="btnOpenDocSeqAudit" onclick="openDocSequenceAuditModal()" class="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-[11px] shadow-sm">🔍 Kiểm tra dãy số</button>
-                    <button type="button" onclick="openDocAdjustmentModal()" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11px] shadow-sm">✏️ Lập phiếu điều chỉnh</button>
+                    <button type="button" onclick="openDocAdjustmentModal()" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-[11px] shadow-sm">📝 Yêu cầu Hủy / Điều chỉnh</button>
                     <button type="button" onclick="openDocTemplatesModal()" class="px-3 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-[11px] shadow-sm">📄 Bộ 17 biểu mẫu</button>
                 </div>
                 <div id="docArchiveTabsBar" class="hidden"></div>
@@ -1240,18 +1240,47 @@
         </div>
     </div>
 
-    <!-- Modal Lập Phiếu Điều Chỉnh Hóa Đơn / Chứng Từ (KĐC/) -->
+    <!-- Modal Yêu Cầu Hủy / Điều Chỉnh Hóa Đơn & Chứng Từ (Trình 2 Giám Đốc Duyệt) -->
     <div id="docAdjustmentModal" class="fixed inset-0 bg-slate-950/90 z-[140] hidden flex items-center justify-center p-2 sm:p-4 overflow-y-auto no-print">
         <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl border-2 border-orange-500 overflow-hidden my-auto">
-            <div class="px-4 py-3 bg-orange-700 text-white flex items-center justify-between gap-2 shrink-0">
+            <div id="docAdjModalHeader" class="px-4 py-3 bg-orange-700 text-white flex items-center justify-between gap-2 shrink-0">
                 <div>
-                    <h3 class="font-extrabold text-xs sm:text-sm uppercase tracking-wide">✏️ Lập Phiếu Điều Chỉnh Hóa Đơn / Chứng Từ (KĐC/)</h3>
-                    <p class="text-[10px] text-orange-100 mt-0.5">Tự động thông báo cả 2 Giám đốc &amp; lưu vết vào ID phòng (nếu liên quan đặt phòng / thanh toán)</p>
+                    <h3 id="docAdjModalTitle" class="font-extrabold text-xs sm:text-sm uppercase tracking-wide">📝 Phiếu Yêu Cầu Hủy / Điều Chỉnh Chứng Từ</h3>
+                    <p class="text-[10px] text-orange-100 mt-0.5">Bắt buộc xét duyệt đủ <b>2 Giám đốc</b> (nếu GĐ 1 lập thì GĐ 2 duyệt) mới cấp mã <b>KĐC/</b>, có hiệu lực &amp; đồng bộ kế toán</p>
                 </div>
                 <button type="button" onclick="closeDocAdjustmentModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center shrink-0">✕</button>
             </div>
             <div class="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3 text-xs bg-slate-50/70">
+                <input id="adjActionModeInp" type="hidden" value="adjust">
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/80 border border-slate-300">
+                    <button type="button" id="adjModeBtnAdjust" onclick="setAdjActionMode('adjust')" class="py-2 px-3 rounded-xl font-extrabold text-[11px] bg-orange-600 text-white shadow-sm transition">✏️ Yêu cầu Điều chỉnh chứng từ</button>
+                    <button type="button" id="adjModeBtnVoid" onclick="setAdjActionMode('void')" class="py-2 px-3 rounded-xl font-extrabold text-[11px] text-slate-700 hover:bg-white/70 transition">🚫 Yêu cầu Hủy chứng từ (Lưu vết)</button>
+                </div>
+                <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[10.5px] font-semibold text-amber-950 leading-relaxed">
+                    🔐 <b>Quy trình kiểm soát 2 cấp:</b> Gửi form này <b>CHƯA</b> làm thay đổi hay hủy chứng từ gốc. Khi đủ cả <b>2/2 Giám đốc phê duyệt</b>, hệ thống mới phát hành phiếu <b>KĐC/</b>, đồng bộ số liệu kế toán và đóng dấu nội dung điều chỉnh trực tiếp lên chứng từ gốc.
+                </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label for="adjTargetDocSel" class="block text-[10.5px] font-extrabold text-slate-800">Chọn chứng từ gốc cần xử lý <span class="text-rose-600">*</span></label>
+                        <select id="adjTargetDocSel" onchange="onAdjTargetDocPicked()" class="w-full border border-indigo-300 rounded-xl px-2.5 py-2 bg-white font-semibold text-xs">
+                            <option value="">-- Bắt buộc chọn chứng từ gốc --</option>
+                        </select>
+                    </div>
+                    <div class="space-y-1">
+                        <label for="adjRefDocCodeInp" class="block text-[10.5px] font-extrabold text-slate-800">Mã chứng từ gốc</label>
+                        <input id="adjRefDocCodeInp" type="text" readonly placeholder="Tự động điền khi chọn chứng từ..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-slate-100 font-mono font-bold text-xs uppercase text-indigo-900">
+                    </div>
+                </div>
+                <div id="adjTargetSummaryBox" class="hidden p-2.5 rounded-xl bg-white border border-indigo-200 text-[11px] space-y-0.5"></div>
+                <div class="space-y-1">
+                    <label for="adjBookingKidSel" class="block text-[10.5px] font-extrabold text-slate-700">Gắn mã ID phòng (lưu vết đặt phòng, tự động theo phiếu nếu có)</label>
+                    <select id="adjBookingKidSel" class="w-full border border-indigo-200 rounded-xl px-2.5 py-2 bg-white font-semibold text-xs">
+                        <option value="">-- Không gắn phòng (hoặc tự động theo phiếu) --</option>
+                    </select>
+                </div>
+
+                <!-- KHỐI ĐIỀU CHỈNH CHỨNG TỪ -->
+                <div id="adjAdjustFieldsWrap" class="space-y-3">
                     <div class="space-y-1">
                         <label for="adjCategorySel" class="block text-[10.5px] font-extrabold text-slate-800">Loại sai sót / điều chỉnh <span class="text-rose-600">*</span></label>
                         <select id="adjCategorySel" class="w-full border border-orange-300 rounded-xl px-2.5 py-2 bg-white font-bold text-xs">
@@ -1263,83 +1292,78 @@
                             <option value="other">Điều chỉnh chứng từ khác</option>
                         </select>
                     </div>
-                    <div class="space-y-1">
-                        <label for="adjRefDocCodeInp" class="block text-[10.5px] font-extrabold text-slate-800">Mã chứng từ gốc cần điều chỉnh</label>
-                        <input id="adjRefDocCodeInp" type="text" placeholder="VD: KHD/00008, KBL/00005, KPN/00003..." class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-mono font-bold text-xs uppercase">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2">
+                            <p class="font-black text-[10.5px] text-rose-900 uppercase">📌 Số liệu CŨ (Trên chứng từ gốc)</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Số lượng cũ</label>
+                                    <input id="adjOldQtyInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-rose-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Đơn giá cũ (đ)</label>
+                                    <input id="adjOldUnitPriceInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-rose-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Tổng số tiền cũ (đ)</label>
+                                <input id="adjOldAmtInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-rose-300 rounded-lg px-2.5 py-1.5 bg-white font-mono font-black text-rose-800 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Diễn giải / hạng mục cũ</label>
+                                <input id="adjOldDescInp" type="text" placeholder="Ghi nội dung cũ trên phiếu..." class="w-full border border-rose-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold">
+                            </div>
+                        </div>
+                        <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
+                            <p class="font-black text-[10.5px] text-emerald-900 uppercase">✅ Số liệu MỚI (Đề nghị điều chỉnh)</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Số lượng đúng</label>
+                                    <input id="adjNewQtyInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-emerald-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
+                                </div>
+                                <div>
+                                    <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Đơn giá đúng (đ)</label>
+                                    <input id="adjNewUnitPriceInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-emerald-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Tổng số tiền đúng (đ)</label>
+                                <input id="adjNewAmtInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-emerald-300 rounded-lg px-2.5 py-1.5 bg-white font-mono font-black text-emerald-800 text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Diễn giải / hạng mục đúng</label>
+                                <input id="adjNewDescInp" type="text" placeholder="Ghi nội dung đúng cần điều chỉnh..." class="w-full border border-emerald-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold">
+                            </div>
+                        </div>
                     </div>
+                    <div id="adjDeltaPreview" class="p-2.5 rounded-xl bg-white border-2 border-slate-200 text-center font-extrabold text-xs text-slate-700">Chênh lệch điều chỉnh: <span class="font-mono">0 đ</span></div>
+                    <label class="flex items-start gap-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-[10.5px] font-bold text-indigo-950 cursor-pointer">
+                        <input id="adjSyncAccountingChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-indigo-700 shrink-0">
+                        <span>Tự động đồng bộ số liệu vào chứng từ gốc, sổ quỹ / tồn kho kế toán &amp; ghi vết điều chỉnh ngay trên hóa đơn gốc khi đủ 2 GĐ duyệt.</span>
+                    </label>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div class="space-y-1">
-                        <label for="adjTargetDocSel" class="block text-[10.5px] font-extrabold text-slate-700">Chọn nhanh chứng từ gốc từ hệ thống</label>
-                        <select id="adjTargetDocSel" onchange="onAdjTargetDocPicked()" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 bg-white font-semibold text-xs">
-                            <option value="">-- Chọn chứng từ (tùy chọn) --</option>
-                        </select>
+
+                <!-- KHỐI YÊU CẦU HỦY CHỨNG TỪ -->
+                <div id="adjVoidOptionsWrap" class="hidden space-y-2">
+                    <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-[11px] font-semibold text-rose-900 leading-relaxed">
+                        ⚠️ <b>Nguyên tắc hủy lưu vết:</b> Chứng từ <b>KHÔNG bị xóa</b> khỏi hệ thống Firestore, vẫn giữ nguyên số mã gốc (không cấp lại cho phiếu mới), được đóng dấu <span class="px-1.5 py-0.5 rounded bg-rose-700 text-white font-extrabold text-[9.5px]">ĐÃ HỦY</span> và loại khỏi doanh thu / chi phí / sổ quỹ <b>sau khi đủ 2 Giám đốc duyệt</b>.
                     </div>
-                    <div class="space-y-1">
-                        <label for="adjBookingKidSel" class="block text-[10.5px] font-extrabold text-slate-700">Gắn mã ID phòng (lưu vết đặt phòng)</label>
-                        <select id="adjBookingKidSel" class="w-full border border-indigo-300 rounded-xl px-2.5 py-2 bg-white font-semibold text-xs">
-                            <option value="">-- Không gắn phòng (hoặc tự động theo phiếu) --</option>
-                        </select>
-                    </div>
+                    <div id="adjVoidCascadeBox" class="hidden"></div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <div class="p-3 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-2">
-                        <p class="font-black text-[10.5px] text-rose-900 uppercase">📌 Số liệu CŨ (Trước điều chỉnh)</p>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Số lượng cũ</label>
-                                <input id="adjOldQtyInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-rose-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Đơn giá cũ (đ)</label>
-                                <input id="adjOldUnitPriceInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-rose-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Tổng số tiền cũ (đ)</label>
-                            <input id="adjOldAmtInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-rose-300 rounded-lg px-2.5 py-1.5 bg-white font-mono font-black text-rose-800 text-xs">
-                        </div>
-                        <div>
-                            <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Diễn giải / hạng mục cũ</label>
-                            <input id="adjOldDescInp" type="text" placeholder="Ghi nội dung cũ trên phiếu..." class="w-full border border-rose-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold">
-                        </div>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-2">
-                        <p class="font-black text-[10.5px] text-emerald-900 uppercase">✅ Số liệu MỚI (Sau điều chỉnh)</p>
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Số lượng đúng</label>
-                                <input id="adjNewQtyInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-emerald-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
-                            </div>
-                            <div>
-                                <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Đơn giá đúng (đ)</label>
-                                <input id="adjNewUnitPriceInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-emerald-200 rounded-lg px-2 py-1.5 bg-white font-mono font-bold text-xs">
-                            </div>
-                        </div>
-                        <div>
-                            <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Tổng số tiền đúng (đ)</label>
-                            <input id="adjNewAmtInp" type="number" step="any" oninput="recalcDocAdjustmentDelta()" placeholder="0" class="w-full border border-emerald-300 rounded-lg px-2.5 py-1.5 bg-white font-mono font-black text-emerald-800 text-xs">
-                        </div>
-                        <div>
-                            <label class="block text-[9.5px] font-bold text-slate-600 mb-0.5">Diễn giải / hạng mục đúng</label>
-                            <input id="adjNewDescInp" type="text" placeholder="Ghi nội dung đúng cần điều chỉnh..." class="w-full border border-emerald-200 rounded-lg px-2.5 py-1.5 bg-white text-xs font-semibold">
-                        </div>
-                    </div>
-                </div>
-                <div id="adjDeltaPreview" class="p-2.5 rounded-xl bg-white border-2 border-slate-200 text-center font-extrabold text-xs text-slate-700">Chênh lệch điều chỉnh: <span class="font-mono">0 đ</span></div>
+
                 <div class="space-y-1.5">
-                    <label for="adjReasonInp" class="block text-[10.5px] font-extrabold text-slate-800">Lý do điều chỉnh <span class="text-rose-600">*</span></label>
-                    <textarea id="adjReasonInp" rows="2" placeholder="Ghi rõ nguyên nhân sai sót & căn cứ điều chỉnh (bắt buộc)..." class="w-full border border-slate-300 focus:border-orange-500 rounded-xl px-3 py-2 bg-white text-xs font-semibold outline-none"></textarea>
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="setAdjQuickReason('Nhập sai số tiền')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Nhập sai số tiền</button>
-                        <button type="button" onclick="setAdjQuickReason('Nhập sai số lượng nhập kho')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Nhập sai số lượng nhập kho</button>
-                        <button type="button" onclick="setAdjQuickReason('Nhập sai đơn giá mua hàng')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Nhập sai đơn giá mua hàng</button>
-                        <button type="button" onclick="setAdjQuickReason('Xuất sai biên lai / loại chứng từ')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Xuất sai biên lai / loại chứng từ</button>
-                        <button type="button" onclick="setAdjQuickReason('Điều chỉnh dịch vụ / phụ thu đặt phòng')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Điều chỉnh dịch vụ / phụ thu đặt phòng</button>
+                    <label for="adjReasonInp" class="block text-[10.5px] font-extrabold text-slate-800">Nội dung giải trình chi tiết (Lý do, nguyên nhân &amp; căn cứ) <span class="text-rose-600">*</span></label>
+                    <textarea id="adjReasonInp" rows="3" placeholder="Giải trình rõ ràng nguyên nhân sai sót, căn cứ đối chiếu và đề nghị hủy/điều chỉnh (tối thiểu 10 ký tự, bắt buộc)..." class="w-full border border-slate-300 focus:border-orange-500 rounded-xl px-3 py-2 bg-white text-xs font-semibold outline-none"></textarea>
+                    <div id="adjQuickReasonsWrap" class="flex flex-wrap gap-1.5">
+                        <button type="button" onclick="setAdjQuickReason('Nhập sai số tiền so với chứng từ chuyển khoản thực tế, đề nghị điều chỉnh khớp sao kê.')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Sai số tiền so với sao kê</button>
+                        <button type="button" onclick="setAdjQuickReason('Nhập sai số lượng / đơn giá khi nhập kho, đề nghị điều chỉnh khớp hóa đơn nhà cung cấp.')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Sai SL / đơn giá nhập kho</button>
+                        <button type="button" onclick="setAdjQuickReason('Lập trùng chứng từ trong cùng một giao dịch thanh toán, đề nghị hủy bản trùng và lưu vết.')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-100 border border-slate-200 text-[10px] font-bold text-slate-700">Lập trùng giao dịch</button>
+                        <button type="button" onclick="setAdjQuickReason('Xuất nhầm loại chứng từ / sai thông tin khách hàng, đề nghị hủy lưu vết để lập lại phiếu đúng.')" class="px-2 py-1 rounded-lg bg-white hover:bg-rose-100 border border-slate-200 text-[10px] font-bold text-slate-700">Xuất nhầm loại chứng từ</button>
+                        <button type="button" onclick="setAdjQuickReason('Điều chỉnh phụ thu / dịch vụ phát sinh của đặt phòng theo xác nhận của khách hàng.')" class="px-2 py-1 rounded-lg bg-white hover:bg-orange-100 border border-slate-200 text-[10px] font-bold text-slate-700">Điều chỉnh dịch vụ đặt phòng</button>
                     </div>
                 </div>
                 <div class="space-y-1">
-                    <label for="adjProofFileInp" class="block text-[10.5px] font-extrabold text-slate-700">📷 Ảnh chứng từ / bằng chứng đính kèm (tuỳ chọn)</label>
+                    <label for="adjProofFileInp" class="block text-[10.5px] font-extrabold text-slate-700">📷 Ảnh chứng từ / sao kê / bằng chứng đính kèm (khuyến nghị)</label>
                     <input id="adjProofFileInp" type="file" accept="image/*" onchange="onAdjProofFileChange(this)" class="w-full text-[10.5px] file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:bg-orange-100 file:text-orange-900 file:font-extrabold">
                     <div id="adjProofPreviewWrap" class="hidden pt-1">
                         <img id="adjProofPreviewImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Ảnh minh chứng" class="max-h-36 mx-auto rounded-xl border border-orange-200 object-contain bg-white p-0.5">
@@ -1348,7 +1372,7 @@
             </div>
             <div class="px-4 py-3 bg-white border-t border-slate-200 flex items-center justify-end gap-2 shrink-0">
                 <button type="button" onclick="closeDocAdjustmentModal()" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button>
-                <button type="button" id="btnSubmitDocAdj" onclick="submitDocAdjustmentForm()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-sm">✏️ Phát hành KĐC/ &amp; Báo 2 Giám đốc</button>
+                <button type="button" id="btnSubmitDocAdj" onclick="submitDocAdjustmentForm()" class="px-4 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs shadow-sm">📤 Gửi Yêu Cầu Trình 2 Giám Đốc Duyệt</button>
             </div>
         </div>
     </div>
@@ -2547,7 +2571,6 @@
                     <span class="font-bold text-xs text-slate-800"><i class="fa-solid fa-print text-indigo-600 mr-1"></i>Xem &amp; In Chứng Từ (A4 / A5 / Bill)</span>
                     <div class="flex items-center gap-1.5 flex-wrap justify-end">
                         <button type="button" id="invoiceAttachBtn" onclick="openCurrentInvoiceAttachment()" class="hidden bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📎 Xem ảnh</button>
-                        <button type="button" id="invoiceVoidDocBtn" onclick="voidCurrentInvoiceModalDoc()" class="hidden bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🚫 Hủy chứng từ</button>
                         <button type="button" onclick="saveInvoiceModalImage()" class="bg-slate-900 hover:bg-slate-950 text-white px-3 py-1.5 rounded-lg text-xs font-bold">📸 Lưu ảnh</button>
                         <button type="button" onclick="openQuickPrintPicker({ source: 'invoiceModal', docCategory: 'invoice', title: 'In Chứng Từ / Hóa Đơn' })" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🖨️ Chọn khổ in</button>
                         <button type="button" onclick="closeInvoiceModal()" class="bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-bold">Đóng</button>
@@ -5990,6 +6013,11 @@
         }
         window.getBookingKid = getBookingKid;
 
+        function normalizeKid(k) {
+            return String(k || '').trim().toUpperCase();
+        }
+        window.normalizeKid = normalizeKid;
+
         function resolveBookingKidById(bkId) {
             if (!bkId) return '';
             const bk = (Array.isArray(bookingsList) ? bookingsList : []).find(b => b.id === bkId || b.groupBookingId === bkId);
@@ -7686,7 +7714,6 @@
                 const unpaidDebt = r.debtDocs.find(d => !d.paid);
                 footEl.innerHTML = `
                     ${unpaidDebt ? `<button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden');openDebtDetailModal('${unpaidDebt.id}')" class="px-3 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold text-xs">Đối chiếu / Thu công nợ</button>` : ''}
-                    <button type="button" onclick="openDocAdjustmentModal({ adjCategory: 'invoice_amount', bkId: '${escHtml(r.primary.id || '')}', bookingKid: '${escHtml(r.kid || '')}', oldDesc: 'Đơn phòng ${escHtml(r.kid || '')} — ${escHtml(String(r.guest || '').replace(/'/g, ''))}' })" class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-extrabold text-xs">✏️ Lập phiếu ĐC (KĐC/)</button>
                     <button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden');closeAllBookingsKidModal();openBookingDetail('${r.primary.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold text-xs">Mở đơn phòng</button>
                     <button type="button" onclick="document.getElementById('allBookingsKidDetailModal').classList.add('hidden')" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs">Đóng</button>
                 `;
@@ -8251,7 +8278,7 @@
             const _ktdVoidBanner = _isKtdVoid
                 ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-[10.5px] font-bold">
                     <p class="font-black uppercase text-rose-800">🚫 HÓA ĐƠN ĐÃ HỦY — LƯU VẾT KIỂM TOÁN (KHÔNG TÍNH VÀO DOANH THU / SỔ QUỸ)</p>
-                    <p class="mt-0.5">Lý do: <b>${escHtml(data.voidReason || '-')}</b>${data.voidedBy ? ` • Người hủy: <b>${escHtml(data.voidedBy)}</b>` : ''}${data.voidedAtText ? ` • ${escHtml(data.voidedAtText)}` : ''}</p>
+                    <p class="mt-0.5">${data.voidKdcCode ? `Phiếu hủy: <b class="font-mono">${escHtml(data.voidKdcCode)}</b> • ` : ''}Lý do: <b>${escHtml(data.voidReason || '-')}</b>${data.voidedBy ? ` • Duyệt hủy: <b>${escHtml(data.voidedBy)}</b>` : ''}${data.voidedAtText ? ` • ${escHtml(data.voidedAtText)}` : ''}</p>
                    </div>`
                 : '';
 
@@ -8315,6 +8342,7 @@
                             </div>
                         </div>` : ''}
 
+                        ${typeof buildDocAdjustmentStampHtml === 'function' ? buildDocAdjustmentStampHtml(data, ktdCode) : ''}
                         <!-- Chữ ký 3 cột & dấu xác nhận -->
                         <div class="pt-3 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700 relative">
                             <div>
@@ -8348,20 +8376,14 @@
             const status = data.status || 'draft';
             const _isKtdVoid = isVoidDoc(data);
             const _ktdRawId = data._archiveRawId || data.id || '';
-            const _canVoidKtd = Boolean(!_isKtdVoid && status !== 'preview' && _ktdRawId && typeof isDirectorOnly === 'function' && isDirectorOnly(getCurrentStaffProfile()));
-            const _voidBtnHtml = _canVoidKtd
-                ? `<button type="button" onclick="openVoidDocModal('KHD', '${escHtml(_ktdRawId)}')" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 font-extrabold text-[11px] no-print">🚫 Hủy Hóa Đơn này (Lưu vết, không xóa số)</button>`
-                : '';
+            const _voidBtnHtml = '';
 
             document.getElementById('ktdModalTitle').innerHTML = `<i class="fa-solid fa-file-invoice-dollar text-amber-300"></i> HÓA ĐƠN THANH TOÁN — ${escHtml(ktdCode)}`;
             document.getElementById('ktdModalSub').innerText = `${kid ? `Mã ${kid} • ` : ''}${data.guestName || '-'} • Phòng ${data.roomLabel || '-'}`;
 
             const remainNowModal = Math.max(0, parseVndNumber(data.remain ?? data.amt ?? 0));
             const isCashKtd = (data.accountCode === 'TM01');
-            const _canAdjKtd = Boolean(!_isKtdVoid && status !== 'preview' && _ktdRawId);
-            const _adjBtnHtml = _canAdjKtd
-                ? `<button type="button" onclick="openDocAdjustmentModal({ refTabKey: 'KHD', refRawId: '${escHtml(_ktdRawId)}', refDocCode: '${escHtml(ktdCode)}', bkId: '${escHtml(data.bkId || '')}', bookingKid: '${escHtml(kid || '')}', oldAmt: ${Number(remainNowModal > 0 ? remainNowModal : (data.total || data.amt || 0))}, oldDesc: 'Hóa đơn ${escHtml(ktdCode)} — ${escHtml(String(data.guestName || '').replace(/'/g, ''))}' })" class="w-full py-2 rounded-xl bg-orange-50 hover:bg-orange-100 border-2 border-orange-300 text-orange-900 font-extrabold text-[11px] no-print">✏️ Lập phiếu điều chỉnh (KĐC/) nếu sai sót</button>`
-                : '';
+            const _adjBtnHtml = '';
             const proofSectionHtml = (!_isKtdVoid && status === 'draft') ? `
                 <div class="mt-2 pt-2 border-t border-slate-200 space-y-1.5 no-print">
                     <label class="block text-[10px] font-extrabold text-slate-700 uppercase">📷 ${remainNowModal > 0 && !isCashKtd ? 'Ảnh biên lai chuyển khoản (BẮT BUỘC khi xác nhận thanh toán): *' : 'Gửi kèm biên lai chuyển khoản (tuỳ chọn khi lưu nháp / tiền mặt)'}</label>
@@ -11002,7 +11024,7 @@
                 ? d.orders
                 : (Array.isArray(_linkedKhd?.orders) ? _linkedKhd.orders : []);
             const _dVoidBanner = _dVoid
-                ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold">🚫 <b>PHIẾU CÔNG NỢ ĐÃ HỦY (LƯU VẾT)</b>${d.voidReason ? ` • Lý do: ${escHtml(d.voidReason)}` : ''}${d.voidedBy ? ` • Người hủy: ${escHtml(d.voidedBy)}` : ''}${d.voidedAtText ? ` (${escHtml(d.voidedAtText)})` : ''}</div>`
+                ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold">🚫 <b>PHIẾU CÔNG NỢ ĐÃ HỦY (LƯU VẾT)</b>${d.voidKdcCode ? ` • Phiếu hủy: <span class="font-mono">${escHtml(d.voidKdcCode)}</span>` : ''}${d.voidReason ? ` • Lý do: ${escHtml(d.voidReason)}` : ''}${d.voidedBy ? ` • Duyệt hủy: ${escHtml(d.voidedBy)}` : ''}${d.voidedAtText ? ` (${escHtml(d.voidedAtText)})` : ''}</div>`
                 : '';
             const _itemsHtml = (_ordersArr.length > 0 || d.note) ? `
                 <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-1 text-[11px]">
@@ -11033,10 +11055,7 @@
             const _footerHtml = !_dVoid ? `
                 <div class="pt-2 border-t border-dashed border-slate-300 space-y-1.5 no-print">
                     ${_qr ? `<p class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">💡 Bấm <b>📸 Lưu ảnh</b> ở góc trên để tải phiếu công nợ kèm mã QR gửi khách chuyển khoản.</p>` : ''}
-                    <div class="flex flex-wrap gap-1.5">
-                        ${(!d.paid && !(typeof isSupplierDebt === 'function' && isSupplierDebt(d))) ? `<button type="button" onclick="closeInvoiceModal();markDebtPaid('${d.id}')" class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">✓ Xác nhận đã thu tiền về</button>` : ''}
-                        <button type="button" onclick="openDocAdjustmentModal({ refTabKey: 'KCN', refRawId: '${escHtml(d.id)}', refDocCode: '${escHtml(debtNo)}', bkId: '${escHtml(d.bkId || '')}', bookingKid: '${escHtml(_kidVal)}', oldAmt: ${Number(d.amt || 0)}, oldDesc: 'Công nợ ${escHtml(debtNo)} — ${_safeGuestAttr}' })" class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-orange-50 hover:bg-orange-100 border border-orange-300 text-orange-900 font-extrabold text-[11px]">✏️ Lập phiếu điều chỉnh (KĐC/)</button>
-                    </div>
+                    ${(!d.paid && !(typeof isSupplierDebt === 'function' && isSupplierDebt(d))) ? `<div class="flex flex-wrap gap-1.5"><button type="button" onclick="closeInvoiceModal();markDebtPaid('${d.id}')" class="flex-1 min-w-[140px] py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[11px]">✓ Xác nhận đã thu tiền về</button></div>` : ''}
                 </div>` : '';
 
             document.getElementById('invoicePrintArea').innerHTML = `<div class="md:col-span-2 max-w-xl mx-auto w-full doc-watermark-wrap border-2 ${_dVoid ? 'border-rose-500' : 'border-purple-700'} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
@@ -11070,6 +11089,7 @@
                         </div>
                         ${Number(d.amt || 0) > 0 ? `<p class="text-[10px] italic text-slate-600">Bằng chữ: ${escHtml(readMoneyVND(Number(d.amt || 0)))}</p>` : ''}
                     </div>
+                    ${typeof buildDocAdjustmentStampHtml === 'function' ? buildDocAdjustmentStampHtml(d, debtNo) : ''}
                     ${_qrBlockHtml}
                     ${_footerHtml}
                 </div>
@@ -19492,6 +19512,15 @@
             const progTxt = `${approvers.length}/${reqCnt} Giám đốc đã ký`;
             const expectedCode = getExpectedApprovalDocCode(a) || 'CHỜ CẤP MÃ';
 
+            if (a.isDocVoidAdjustReq) {
+                if (a.status === 'approved' && a.issuedAdjId && typeof openDocAdjustmentDetailModal === 'function') {
+                    openDocAdjustmentDetailModal(a.issuedAdjId);
+                } else {
+                    openApprovalDetailModal(a.id);
+                }
+                return;
+            }
+
             if (a.isManualDocReq) {
                 if (a.docType === 'KPN' || a.docType === 'KPX') {
                     const isIn = a.docType === 'KPN';
@@ -19775,6 +19804,9 @@
                 const pfx = (typeof _capTypeMeta === 'function' ? _capTypeMeta(a.entryType)?.docPrefix : '') || 'KGV/';
                 return `Sẽ cấp: ${pfx}XXXXX`;
             }
+            if (a.isDocVoidAdjustReq) {
+                return a.issuedDocCode || `Sẽ cấp: KĐC/XXXXX`;
+            }
             if (a.isManualDocReq) {
                 return `Sẽ cấp: ${a.docType || 'KPC'}/XXXXX`;
             }
@@ -19831,8 +19863,8 @@
                 || (a.isCapitalDocReq && ['withdraw', 'loan_repay'].includes(a.entryType))
                 || a.isRefundReq
             );
-            const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
-            const canApproveNow = isPending && exec && !_forbidSelfApprove && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
+            const alreadySignedWelfare = (a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq || a.isDocVoidAdjustReq) && Array.isArray(a.approvedByList) && a.approvedByList.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+            const canApproveNow = isPending && (a.isDocVoidAdjustReq ? (typeof isDirectorOnly === 'function' ? isDirectorOnly(user) : exec) : exec) && !_forbidSelfApprove && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq || a.isDocVoidAdjustReq) ? !alreadySignedWelfare : (!requiresMultiExecApproval() || !isSender));
 
             const header = document.getElementById('appDetailHeader');
             const titleEl = document.getElementById('appDetailTitle');
@@ -19855,7 +19887,83 @@
             document.getElementById('appDetailSub').innerText = statusText;
 
             let settlementDetailHtml = '';
-            if (a.isManualDocReq) {
+            if (a.isDocVoidAdjustReq) {
+                const isVoidReq = a.actionMode === 'void';
+                const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+                const opinions = Array.isArray(a.directorOpinions) ? a.directorOpinions : [];
+                const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const dAmt = Number(a.deltaAmt !== undefined ? a.deltaAmt : (Number(a.newAmt || 0) - Number(a.oldAmt || 0)));
+                const dTxt = dAmt === 0 ? '0 đ' : `${dAmt > 0 ? '+' : '-'}${money(Math.abs(dAmt))}`;
+                const opHtml = opinions.length
+                    ? opinions.map(op => `
+                        <div class="p-2 rounded-xl border ${op.action === 'reject' ? 'bg-rose-50 border-rose-200' : 'bg-emerald-50 border-emerald-200'}">
+                            <div class="flex items-center justify-between text-[10px]">
+                                <b class="${op.action === 'reject' ? 'text-rose-800' : 'text-emerald-800'}">${escHtml(op.name || 'Giám đốc')} (${op.action === 'reject' ? 'Từ chối' : 'Đồng ý'})</b>
+                                <span class="text-slate-400">${escHtml(op.atText || '')}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-800 mt-1 font-semibold">${escHtml(op.opinion || 'Không ghi ý kiến thêm.')}</p>
+                        </div>`).join('')
+                    : `<p class="text-[11px] text-slate-400 italic">Chưa có ý kiến từ Ban Giám đốc.</p>`;
+                const canSignDoc = isPending && (typeof isDirectorOnly === 'function' ? isDirectorOnly(user) : exec) && !approvers.some(x => (uEmailLow && String(x.email || '').toLowerCase() === uEmailLow) || (user?.id && x.id === user.id));
+                const refJump = (a.refTabKey && a.refRawId)
+                    ? `<button type="button" onclick="openArchiveDocument('${escHtml(a.refTabKey)}', '${escHtml(a.refRawId)}')" class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white font-bold text-[9.5px]">Xem gốc &raquo;</button>`
+                    : '';
+                const issuedJump = a.issuedAdjId
+                    ? `<button type="button" onclick="openDocAdjustmentDetailModal('${escHtml(a.issuedAdjId)}')" class="ml-1.5 px-2 py-0.5 rounded bg-emerald-700 text-white font-bold text-[9.5px]">Xem ${escHtml(a.issuedDocCode || 'KĐC/')} &raquo;</button>`
+                    : '';
+                settlementDetailHtml = `
+                    <div class="p-3.5 rounded-2xl bg-white border-2 ${isVoidReq ? 'border-rose-400' : 'border-orange-400'} space-y-2.5 text-xs">
+                        <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                            <span class="font-extrabold ${isVoidReq ? 'text-rose-900' : 'text-orange-900'} uppercase">${isVoidReq ? '🚫 YÊU CẦU HỦY CHỨNG TỪ' : '✏️ YÊU CẦU ĐIỀU CHỈNH CHỨNG TỪ'} ${a.issuedDocCode ? `<span class="font-mono text-emerald-700">${escHtml(a.issuedDocCode)}</span>${issuedJump}` : '<span class="text-amber-700">(Chờ duyệt cấp KĐC/)</span>'}</span>
+                            <span class="${isVoidReq ? 'bg-rose-100 text-rose-900' : 'bg-orange-100 text-orange-900'} text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">${approvers.length}/${reqCnt} GĐ duyệt</span>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 bg-slate-50 p-2 rounded-xl border text-[11px]">
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Người lập yêu cầu</span><b>${escHtml(a.requestedByName || '-')}</b></div>
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Chứng từ gốc</span><b class="font-mono text-indigo-800">${escHtml(a.refDocCode || '-')}</b>${refJump}</div>
+                            <div><span class="text-[9px] text-slate-500 uppercase block">Loại / KID</span><b>${escHtml(a.bookingKid || a.refLabel || '-')}</b></div>
+                        </div>
+                        ${isVoidReq ? `
+                        <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] space-y-1">
+                            <p class="font-black text-rose-900">⚠️ Hủy lưu vết (KHÔNG xóa khỏi hệ thống): <span class="font-mono">${escHtml(a.refDocCode || '')}</span></p>
+                            <p>Giá trị gốc: <b class="font-mono text-rose-800">${escHtml(a.refCurrentAmtText || money(a.oldAmt || 0))}</b> • ${escHtml(a.refCurrentDesc || '-')}</p>
+                            <p class="text-[10px] text-rose-800 font-semibold">${a.doCascade !== false ? '✅ Kèm hoàn tác liên kết (KPT/KCN/Đặt phòng hoặc tồn kho) sau khi đủ 2 GĐ duyệt.' : 'ℹ️ Chỉ hủy riêng chứng từ gốc.'}</p>
+                        </div>` : `
+                        <div class="overflow-x-auto rounded-xl border border-slate-300">
+                            <table class="w-full text-[11px] border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-900 text-white text-[9.5px] uppercase">
+                                        <th class="p-1.5 text-left">Chỉ tiêu</th>
+                                        <th class="p-1.5 text-right bg-rose-900/60">Cũ</th>
+                                        <th class="p-1.5 text-right bg-emerald-900/60">Mới</th>
+                                        <th class="p-1.5 text-right">Chênh lệch</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    ${(a.oldQty || a.newQty) ? `<tr><td class="p-1.5 font-bold">SL</td><td class="p-1.5 text-right font-mono text-rose-700">${a.oldQty || 0}</td><td class="p-1.5 text-right font-mono font-bold text-emerald-700">${a.newQty || 0}</td><td class="p-1.5 text-right font-mono font-black">${(Number(a.newQty || 0) - Number(a.oldQty || 0)) >= 0 ? '+' : ''}${Number(a.newQty || 0) - Number(a.oldQty || 0)}</td></tr>` : ''}
+                                    ${(a.oldUnitPrice || a.newUnitPrice) ? `<tr><td class="p-1.5 font-bold">Đơn giá</td><td class="p-1.5 text-right font-mono text-rose-700">${money(a.oldUnitPrice || 0)}</td><td class="p-1.5 text-right font-mono font-bold text-emerald-700">${money(a.newUnitPrice || 0)}</td><td class="p-1.5 text-right font-mono font-black">${(Number(a.newUnitPrice || 0) - Number(a.oldUnitPrice || 0)) >= 0 ? '+' : '-'}${money(Math.abs(Number(a.newUnitPrice || 0) - Number(a.oldUnitPrice || 0)))}</td></tr>` : ''}
+                                    <tr class="bg-slate-50"><td class="p-1.5 font-extrabold">Số tiền</td><td class="p-1.5 text-right font-mono text-rose-700 line-through">${money(a.oldAmt || 0)}</td><td class="p-1.5 text-right font-mono font-black text-emerald-800">${money(a.newAmt || 0)}</td><td class="p-1.5 text-right font-mono font-black ${dAmt >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${dTxt}</td></tr>
+                                    ${(a.oldDesc || a.newDesc) ? `<tr><td class="p-1.5 font-bold">Diễn giải</td><td class="p-1.5 text-right text-slate-600">${escHtml(a.oldDesc || '-')}</td><td class="p-1.5 text-right font-semibold text-slate-900">${escHtml(a.newDesc || '-')}</td><td class="p-1.5 text-right text-[10px] text-slate-400">ĐC</td></tr>` : ''}
+                                </tbody>
+                            </table>
+                        </div>
+                        <p class="text-[10px] font-bold text-indigo-800">${a.syncAccounting !== false ? '✅ Tự động đồng bộ số liệu & đóng dấu nội dung điều chỉnh lên chứng từ gốc khi 2 GĐ duyệt.' : 'ℹ️ Chỉ phát hành phiếu KĐC/ và đóng dấu tham chiếu.'}</p>`}
+                        <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px]">
+                            <p class="font-extrabold text-amber-950 uppercase text-[10px]">Nội dung giải trình bắt buộc:</p>
+                            <p class="font-semibold text-slate-900 mt-0.5 whitespace-pre-wrap">${escHtml(a.reason || '-')}</p>
+                        </div>
+                        ${a.proofImg ? `<div class="text-center"><img src="${escHtml(a.proofImg)}" alt="Minh chứng" onclick="openProofImageLightbox(this.src, 'Minh chứng ${escHtml(a.refDocCode || '')}', '')" class="max-h-40 mx-auto rounded-xl border border-slate-300 object-contain cursor-pointer"></div>` : ''}
+                        <div class="space-y-1.5 pt-1 border-t border-slate-100">
+                            <b class="text-[10px] uppercase text-slate-600 block">💬 Chữ ký &amp; ý kiến Ban Giám đốc:</b>
+                            ${opHtml}
+                        </div>
+                        ${canSignDoc ? `
+                        <div class="space-y-1 pt-2 border-t border-slate-200">
+                            <label class="text-[10px] font-extrabold uppercase text-indigo-900 block">Ý kiến của Giám đốc (tùy chọn):</label>
+                            <textarea id="proposalDirectorOpinion" rows="2" placeholder="Nhập nhận xét hoặc lý do duyệt / từ chối..." class="w-full border-2 border-indigo-300 rounded-xl p-2 text-xs bg-white"></textarea>
+                        </div>` : ''}
+                    </div>
+                `;
+            } else if (a.isManualDocReq) {
                 const approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
                 const opinions = Array.isArray(a.directorOpinions) ? a.directorOpinions : [];
                 const reqCnt = Number(a.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
@@ -20449,6 +20557,153 @@
                 if (typeof forceSyncInternalCollections === 'function') await forceSyncInternalCollections();
                 if (typeof renderCapitalManagement === 'function') renderCapitalManagement();
                 toast(`✅ Đã duyệt (${existingApprovers.length}/${requiredCount} GĐ) — Phát hành ${issuedAll}!`);
+                if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                return;
+            }
+
+            if (item.isDocVoidAdjustReq) {
+                if (typeof isDirectorOnly === 'function' && !isDirectorOnly(user)) {
+                    toast('⛔ Chỉ Ban Giám Đốc mới có quyền duyệt yêu cầu Hủy / Điều chỉnh chứng từ!');
+                    return;
+                }
+                const existingApprovers = Array.isArray(item.approvedByList) ? item.approvedByList.slice() : [];
+                const alreadyApproved = existingApprovers.some(x => (approverEmail && String(x.email || '').toLowerCase() === approverEmail) || (user?.id && x.id === user.id));
+                if (alreadyApproved) {
+                    toast('🔒 Bạn đã ký duyệt yêu cầu này rồi — Phải chờ Giám đốc còn lại xét duyệt (2/2 GĐ)!');
+                    return;
+                }
+                const opEl = document.getElementById('proposalDirectorOpinion');
+                const opinion = opEl ? opEl.value.trim() : '';
+                const nowObj = new Date();
+                existingApprovers.push({ id: user?.id || '', email: approverEmail, name: approverName, atText: nowText });
+                const existingOpinions = Array.isArray(item.directorOpinions) ? item.directorOpinions.slice() : [];
+                existingOpinions.push({ id: user?.id || '', email: approverEmail, name: approverName, action: 'approve', opinion: opinion || 'Đồng ý duyệt yêu cầu.', atText: nowText });
+                const requiredCount = Number(item.requiredApprovals || (requiresMultiExecApproval() ? 2 : 1));
+                const isFinal = existingApprovers.length >= requiredCount;
+
+                if (!isFinal) {
+                    await updateDoc(pubDoc('operations', id), {
+                        approvedByList: existingApprovers,
+                        directorOpinions: existingOpinions,
+                        status: 'pending_dir2',
+                        lastApprovedByName: approverName,
+                        lastApprovedAtText: nowText
+                    });
+                    Object.assign(item, {
+                        approvedByList: existingApprovers,
+                        directorOpinions: existingOpinions,
+                        status: 'pending_dir2',
+                        lastApprovedByName: approverName,
+                        lastApprovedAtText: nowText
+                    });
+                    if (typeof scheduleInternalRender === 'function') scheduleInternalRender(1);
+                    toast(`✅ Đã ký duyệt (1/${requiredCount} GĐ) — Chờ Giám đốc thứ 2 duyệt mới phát hành KĐC/ & đồng bộ kế toán!`);
+                    if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
+                    return;
+                }
+
+                const bothNames = existingApprovers.map(x => x.name).join(' & ');
+                const kdcCode = await allocateNextDocCode('KĐC/');
+                const isVoidMode = item.actionMode === 'void';
+                const adjPayload = {
+                    kind: 'doc_adjustment',
+                    docCode: kdcCode,
+                    actionMode: isVoidMode ? 'void' : 'adjust',
+                    approvalReqId: id,
+                    adjCategory: item.adjCategory || 'other',
+                    adjCategoryLabel: item.adjCategoryLabel || (isVoidMode ? 'Hủy chứng từ (Lưu vết)' : 'Điều chỉnh chứng từ'),
+                    refDocCode: item.refDocCode || '',
+                    refTabKey: item.refTabKey || '',
+                    refRawId: item.refRawId || '',
+                    bkId: item.bkId || '',
+                    bookingKid: item.bookingKid || '',
+                    roomLabel: item.roomLabel || '',
+                    guestName: item.guestName || '',
+                    oldQty: Number(item.oldQty || 0),
+                    newQty: Number(item.newQty || 0),
+                    oldUnitPrice: Number(item.oldUnitPrice || 0),
+                    newUnitPrice: Number(item.newUnitPrice || 0),
+                    oldAmt: Number(item.oldAmt || 0),
+                    newAmt: Number(item.newAmt || 0),
+                    deltaAmt: Number(item.deltaAmt || 0),
+                    oldDesc: item.oldDesc || '',
+                    newDesc: item.newDesc || '',
+                    reason: item.reason || '',
+                    proofImg: item.proofImg || '',
+                    syncAccounting: item.syncAccounting !== false,
+                    doCascade: item.doCascade !== false,
+                    date: getTodayISO(),
+                    requestedByName: item.requestedByName || item.by || 'Nhân sự',
+                    requestedAtText: item.requestedAtText || item.createdAtText || '',
+                    by: item.requestedByName || item.by || 'Nhân sự',
+                    byEmail: item.requestedByEmail || item.byEmail || '',
+                    approvedByList: existingApprovers,
+                    approvedByName: bothNames,
+                    approvedAtText: nowText,
+                    approvedAtMs: nowObj.getTime(),
+                    directorOpinions: existingOpinions,
+                    createdAt: nowObj.toISOString(),
+                    createdAtText: nowText,
+                    createdAtMs: nowObj.getTime(),
+                    notifiedDirectors: true
+                };
+
+                let savedAdjId = `local_adj_${nowObj.getTime()}`;
+                if (db) {
+                    const adjRef = await addDoc(pubCol('operations'), adjPayload);
+                    savedAdjId = adjRef.id;
+                }
+                const savedAdjObj = { id: savedAdjId, ...adjPayload };
+                if (Array.isArray(operationsList) && !operationsList.some(o => o && o.id === savedAdjId)) {
+                    operationsList.push(savedAdjObj);
+                }
+
+                const execRes = isVoidMode
+                    ? await _applyApprovedVoidDoc(item, kdcCode, bothNames, existingApprovers, nowObj)
+                    : await _applyApprovedAdjustDoc(item, savedAdjId, kdcCode, bothNames, existingApprovers, nowObj);
+                if (execRes && execRes.ok === false) {
+                    toast(`⚠️ ${execRes.error || 'Không thể đồng bộ chứng từ gốc!'}`);
+                }
+
+                const reqDonePatch = {
+                    done: true,
+                    status: 'approved',
+                    approvedByList: existingApprovers,
+                    directorOpinions: existingOpinions,
+                    approvedByName: bothNames,
+                    approvedAtText: nowText,
+                    approvedAtMs: nowObj.getTime(),
+                    issuedDocCode: kdcCode,
+                    issuedAdjId: savedAdjId
+                };
+                if (db) await updateDoc(pubDoc('operations', id), reqDonePatch);
+                Object.assign(item, reqDonePatch);
+
+                await notifyDirectorsDocAdjustment(savedAdjObj);
+                if (db && item.requestedByEmail) {
+                    try {
+                        await addDoc(pubCol('operations'), {
+                            kind: 'welfare_status_notice',
+                            targetEmail: String(item.requestedByEmail).toLowerCase(),
+                            targetId: item.requestedById || '',
+                            title: `✅ Đã duyệt ${isVoidMode ? 'HỦY' : 'ĐIỀU CHỈNH'} ${item.refDocCode || ''} (${kdcCode})`,
+                            detail: `Đủ ${requiredCount}/${requiredCount} Giám đốc duyệt (${bothNames}). Đã đồng bộ chứng từ kế toán.`,
+                            createdAtText: nowText,
+                            read: false,
+                            readBy: [],
+                            createdAtMs: nowObj.getTime()
+                        });
+                    } catch (_) {}
+                }
+
+                if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
+                if (typeof renderDashTab === 'function') renderDashTab();
+                if (typeof renderRoomsTab === 'function') renderRoomsTab();
+                if (typeof renderCalendarMatrix === 'function') renderCalendarMatrix();
+                if (typeof renderDebtReceivablesSection === 'function') renderDebtReceivablesSection();
+                if (typeof renderDirectorPriceAlertsSection === 'function') renderDirectorPriceAlertsSection();
+                if (typeof scheduleInternalRender === 'function') scheduleInternalRender(1);
+                toast(`✅ Đủ ${existingApprovers.length}/${requiredCount} GĐ duyệt — Đã phát hành ${kdcCode} & đồng bộ chứng từ kế toán!`);
                 if (typeof closeApprovalDetailModal === 'function') closeApprovalDetailModal();
                 return;
             }
@@ -21473,7 +21728,7 @@
                     || (approverEmail && item.requestedByEmail && approverEmail === String(item.requestedByEmail).toLowerCase());
                 const rejectLabel = isSelfSender ? `${approverName} (tự thu hồi)` : approverName;
 
-                if (item.isManualDocReq || item.isCapitalDocReq) {
+                if (item.isManualDocReq || item.isCapitalDocReq || item.isDocVoidAdjustReq) {
                     const opEl = document.getElementById('proposalDirectorOpinion');
                     const opinion = opEl ? opEl.value.trim() : '';
                     const existingOpinions = Array.isArray(item.directorOpinions) ? item.directorOpinions.slice() : [];
@@ -22340,7 +22595,7 @@
             const isItemSender = (a) => (user?.id && a.requestedById && user.id === a.requestedById)
                 || (uEmailLowAll && a.requestedByEmail && String(a.requestedByEmail).toLowerCase() === uEmailLowAll);
             const isItemPending = (a) => !a.done && a.status !== 'approved' && a.status !== 'rejected';
-            const isItemSignedByMe = (a) => (a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq)
+            const isItemSignedByMe = (a) => (a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq || a.isDocVoidAdjustReq)
                 && Array.isArray(a.approvedByList)
                 && a.approvedByList.some(x => (uEmailLowAll && String(x.email || '').toLowerCase() === uEmailLowAll) || (user?.id && x.id === user.id));
             const isSelfExpenseBlocked = (a) => requiresMultiExecApproval() && isItemSender(a) && (
@@ -22348,7 +22603,7 @@
                 || (a.isCapitalDocReq && ['withdraw', 'loan_repay'].includes(a.entryType))
                 || a.isRefundReq
             );
-            const canApproveItem = (a) => isItemPending(a) && exec && !isSelfExpenseBlocked(a) && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq) ? !isItemSignedByMe(a) : (!requiresMultiExecApproval() || !isItemSender(a)));
+            const canApproveItem = (a) => isItemPending(a) && (a.isDocVoidAdjustReq ? (typeof isDirectorOnly === 'function' ? isDirectorOnly(user) : exec) : exec) && !isSelfExpenseBlocked(a) && ((a.isWelfareReq || a.isProposalReq || a.isManualDocReq || a.isCapitalDocReq || a.isDocVoidAdjustReq) ? !isItemSignedByMe(a) : (!requiresMultiExecApproval() || !isItemSender(a)));
 
             const needApproveItems = approvalItems
                 .filter(a => canApproveItem(a))
@@ -28100,12 +28355,15 @@
                         ? `Số phiếu: ${data.receiptNo || '-'} • Kiểm tra trước khi xác nhận lưu hệ thống`
                         : `Số biên lai: ${data.receiptNo || '-'} • Lưu ảnh để gửi cho khách`));
 
-            const noteHtml = data.note
+            const _adjStampHtml = (!data.isDraftPreview && typeof buildDocAdjustmentStampHtml === 'function')
+                ? buildDocAdjustmentStampHtml(data, data.receiptNo || '')
+                : '';
+            const noteHtml = (data.note
                 ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-[11px]">
                     <span class="font-extrabold uppercase text-[10px] text-amber-800 block mb-0.5">📝 Ghi chú:</span>
                     <span class="font-medium">${escHtml(data.note)}</span>
                    </div>`
-                : '';
+                : '') + _adjStampHtml;
 
             let detailsHtml = '';
             if (isVoucher) {
@@ -28371,8 +28629,7 @@
                             </button>
                         </div>
                         ${_canUploadProofHere ? `<label class="flex items-center justify-center gap-1.5 w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl font-extrabold text-[11px] cursor-pointer shadow-sm no-print">📎 ${_hasProofHere ? 'Cập nhật / Đổi ảnh biên lai / chứng từ' : 'Bổ sung ảnh biên lai / chứng từ'}<input type="file" accept="image/*" class="hidden" onchange="uploadProofFromDetailModal('${_proofColHere}', '${escHtml(_archId)}', '${_archK}', this)"></label>` : ''}
-                        ${_canAdjHere ? `<button type="button" onclick="openDocAdjustmentModal({ adjCategory: '${_adjCatDef}', refTabKey: '${_archK}', refRawId: '${escHtml(_archId)}', refDocCode: '${_adjSafeNo}', bookingKid: '${escHtml(String(data.bookingKid || '').replace(/'/g, ''))}', oldQty: ${_adjOldQty}, oldUnitPrice: ${_adjOldUnit}, oldAmt: ${_adjOldAmt}, oldDesc: '${_adjSafeDesc}' })" class="w-full bg-orange-50 hover:bg-orange-100 border-2 border-orange-300 text-orange-900 py-2 rounded-xl font-extrabold text-[11px] no-print">✏️ Lập phiếu điều chỉnh (KĐC/) nếu sai sót</button>` : ''}
-                        ${(!isVoidDoc(data) && _archK && _archId && typeof isDirectorOnly === 'function' && isDirectorOnly(getCurrentStaffProfile())) ? `<button type="button" onclick="openVoidDocModal('${escHtml(_archK)}', '${escHtml(_archId)}')" class="w-full bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 text-rose-800 py-2 rounded-xl font-extrabold text-[11px] no-print">🚫 Hủy chứng từ này (Lưu vết, không xóa số)</button>` : ''}
+
                        </div>`;
                     })());
 
@@ -28483,6 +28740,7 @@
                             <span class="font-mono text-[10px] font-bold tracking-widest text-slate-700 bg-slate-100 border border-slate-300 px-2.5 py-1 rounded">${escHtml(data.receiptNo || '-')}</span>
                         </div>
                         ${(data.proofImg || data.photo) ? `<div class="pt-2 border-t border-slate-200 space-y-1 no-print"><p class="text-[10px] font-extrabold text-slate-600 uppercase">📎 Ảnh hóa đơn / chứng từ nhập kho đính kèm:</p><img src="${escHtml(data.proofImg || data.photo)}" alt="Chứng từ ${escHtml(data.receiptNo || '')}" onclick="openProofImageLightbox(this.src, 'Chứng từ ${escHtml(data.receiptNo || '')}', '')" class="max-h-44 mx-auto rounded-xl border border-slate-200 object-contain bg-white cursor-pointer"></div>` : ''}
+                        ${_adjStampHtml}
                         <div class="pt-2 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700 border-t border-slate-200">
                             <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p><div class="h-8"></div></div>
                             <div><p class="font-extrabold text-slate-900">Người giao hàng</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-8"></div></div>
@@ -28551,6 +28809,7 @@
                                 </tbody>
                             </table>
                         </div>
+                        ${_adjStampHtml}
                         <div class="pt-2 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700">
                             <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><p class="font-bold text-slate-800 mt-1">${escHtml(data.staffName || '')}</p></div>
                             <div><p class="font-extrabold text-slate-900">Thủ kho</p><p class="text-[8.5px] text-slate-500">(Ký, họ tên)</p><div class="h-6"></div></div>
@@ -28901,6 +29160,7 @@
                                 </div>
                             </div>`;
                         })() : ''}
+                        ${!isVoucher ? _adjStampHtml : ''}
                         <div class="pt-2 border-t border-slate-200 text-[10px] text-slate-500 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                             <span>Người lập: <b class="text-slate-800">${escHtml(_custCreatorDisplay)}</b></span>
                             <span>Thời gian lập phiếu: <b class="text-slate-800">${escHtml(data.createdAtText || new Date().toLocaleString('vi-VN'))}</b></span>
@@ -28940,7 +29200,7 @@
             if (body && isVoidDoc(data)) {
                 const _vbHtml = `<div class="mb-2.5 p-2.5 rounded-2xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-[11px] font-bold">
                     <p class="font-black text-xs uppercase text-rose-800">🚫 CHỨNG TỪ ĐÃ HỦY — LƯU VẾT KIỂM TOÁN (KHÔNG TÍNH VÀO SỔ QUỸ / BCTC)</p>
-                    <p class="mt-0.5">Lý do: <b>${escHtml(data.voidReason || '-')}</b>${data.voidedBy ? ` • Người hủy: <b>${escHtml(data.voidedBy)}</b>` : ''}${data.voidedAtText ? ` • ${escHtml(data.voidedAtText)}` : ''}</p>
+                    <p class="mt-0.5">${data.voidKdcCode ? `Phiếu hủy: <b class="font-mono">${escHtml(data.voidKdcCode)}</b> • ` : ''}Lý do: <b>${escHtml(data.voidReason || '-')}</b>${data.voidedBy ? ` • Duyệt hủy: <b>${escHtml(data.voidedBy)}</b>` : ''}${data.voidedAtText ? ` • ${escHtml(data.voidedAtText)}` : ''}</p>
                 </div>`;
                 body.insertAdjacentHTML('afterbegin', _vbHtml);
                 const _vCard = body.querySelector('.bg-white.rounded-2xl');
@@ -32352,21 +32612,16 @@
             renderDocSequenceAuditModal
         });
 
-        // ================= HỦY HÓA ĐƠN / CHỨNG TỪ (LƯU VẾT, KHÔNG XÓA) =================
-        let _activeVoidModalTarget = null;
+        // ================= HỦY / ĐIỀU CHỈNH CHỨNG TỪ (BẮT BUỘC XÉT DUYỆT 2 GIÁM ĐỐC) =================
         let _currentInvoiceModalVoidTarget = null;
 
-        function setInvoiceModalVoidTarget(target) {
-            _currentInvoiceModalVoidTarget = target || null;
+        function setInvoiceModalVoidTarget(_target) {
+            _currentInvoiceModalVoidTarget = null;
             const btn = document.getElementById('invoiceVoidDocBtn');
-            if (!btn) return;
-            const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
-            const show = Boolean(target && target.tabKey && target.rawId && typeof isDirectorOnly === 'function' && isDirectorOnly(user));
-            btn.classList.toggle('hidden', !show);
+            if (btn) btn.classList.add('hidden');
         }
         function voidCurrentInvoiceModalDoc() {
-            if (!_currentInvoiceModalVoidTarget) return;
-            openVoidDocModal(_currentInvoiceModalVoidTarget.tabKey, _currentInvoiceModalVoidTarget.rawId);
+            toast('🔒 Đã khóa nút hủy trực tiếp! Vui lòng vào Quản lý chứng từ → Yêu cầu Hủy / Điều chỉnh để trình 2 Giám đốc duyệt.');
         }
         window.setInvoiceModalVoidTarget = setInvoiceModalVoidTarget;
         window.voidCurrentInvoiceModalDoc = voidCurrentInvoiceModalDoc;
@@ -32375,88 +32630,41 @@
             const key = String(tabKey || '').toUpperCase();
             if (key === 'KHD') {
                 const op = (operationsList || []).find(o => o && o.id === rawId && o.kind === 'invoice_ktd');
-                if (op) return { col: 'operations', doc: op, code: op.docCode || 'KHD/', label: 'Hóa Đơn Thanh Toán (KHD/)', amtText: money(op.total || op.amt || op.remain || 0), desc: `${op.guestName || '-'} • ${op.roomLabel || '-'}` };
+                if (op) return { col: 'operations', doc: op, code: op.docCode || 'KHD/', label: 'Hóa Đơn Thanh Toán (KHD/)', amtNum: Number(op.remain > 0 ? op.remain : (op.total || op.amt || 0)), amtText: money(op.total || op.amt || op.remain || 0), desc: `${op.guestName || '-'} • ${op.roomLabel || '-'}` };
                 const iv = (invoicesList || []).find(i => i && i.id === rawId);
-                if (iv) return { col: 'invoices', doc: iv, code: iv.invCode || iv.docCode || 'KHD/', label: 'Hóa Đơn Cũ (KHD/)', amtText: money(iv.total || 0), desc: `${iv.guest || '-'} • ${iv.room || '-'}` };
+                if (iv) return { col: 'invoices', doc: iv, code: iv.invCode || iv.docCode || 'KHD/', label: 'Hóa Đơn Cũ (KHD/)', amtNum: Number(iv.total || 0), amtText: money(iv.total || 0), desc: `${iv.guest || '-'} • ${iv.room || '-'}` };
                 return null;
             }
             if (key === 'KPT' || key === 'KPC') {
                 const l = (ledgerList || []).find(x => x && x.id === rawId);
                 if (!l) return null;
-                return { col: 'ledger', doc: l, code: l.docCode || `${key}/`, label: l.type === 'IN' ? 'Phiếu Thu (KPT/)' : 'Phiếu Chi (KPC/)', amtText: money(l.amt || 0), desc: l.desc || l.cat || '-' };
+                return { col: 'ledger', doc: l, code: l.docCode || `${key}/`, label: l.type === 'IN' ? 'Phiếu Thu (KPT/)' : 'Phiếu Chi (KPC/)', amtNum: Number(l.amt || 0), amtText: money(l.amt || 0), desc: l.desc || l.cat || '-' };
             }
             if (['KBL', 'KCN', 'KĐC', 'PTU', 'KQĐ', 'KYC'].includes(key)) {
                 const op = (operationsList || []).find(o => o && o.id === rawId);
                 if (!op) return null;
-                return { col: 'operations', doc: op, code: op.docCode || op.issuedDocNo || `${key}/`, label: key === 'KĐC' ? 'Phiếu Điều Chỉnh Chứng Từ (KĐC/)' : `Chứng từ (${key}/)`, amtText: money(op.amt || op.amount || op.newAmt || 0), desc: op.guestName || op.guest || op.title || op.text || op.reason || '-' };
+                const amtVal = Number(op.amt || op.amount || op.newAmt || 0);
+                return { col: 'operations', doc: op, code: op.docCode || op.issuedDocNo || `${key}/`, label: key === 'KĐC' ? 'Phiếu Điều Chỉnh Chứng Từ (KĐC/)' : `Chứng từ (${key}/)`, amtNum: amtVal, amtText: money(amtVal), desc: op.guestName || op.guest || op.title || op.text || op.reason || '-' };
             }
             if (key === 'KPN' || key === 'KPX') {
                 const m = (fnbMovementsList || []).find(x => x && x.id === rawId);
                 if (!m) return null;
-                return { col: 'fnb_movements', doc: m, code: m.docCode || `${key}/`, label: key === 'KPN' ? 'Phiếu Nhập / Trả Kho (KPN/)' : 'Phiếu Xuất Kho (KPX/)', amtText: `${m.qty || 0} ${m.unit || ''}`.trim(), desc: m.itemName || m.note || '-' };
+                const mvTot = Number(m.totalCost || m.totalAmt || m.amt || 0);
+                return { col: 'fnb_movements', doc: m, code: m.docCode || `${key}/`, label: key === 'KPN' ? 'Phiếu Nhập / Trả Kho (KPN/)' : 'Phiếu Xuất Kho (KPX/)', amtNum: mvTot, amtText: `${m.qty || 0} ${m.unit || ''}`.trim() + (mvTot > 0 ? ` (${money(mvTot)})` : ''), desc: m.itemName || m.note || '-' };
             }
             if (['KGV', 'KBS', 'KRV', 'KVM'].includes(key)) {
                 const c = (typeof capitalEntriesList !== 'undefined' ? capitalEntriesList : []).find(x => x && x.id === rawId);
                 if (!c) return null;
-                return { col: 'capital_entries', doc: c, code: c.docCode || `${key}/`, label: `Phiếu Vốn (${key}/)`, amtText: money(c.amt || 0), desc: `${c.memberName || '-'} • ${c.note || '-'}` };
+                return { col: 'capital_entries', doc: c, code: c.docCode || `${key}/`, label: `Phiếu Vốn (${key}/)`, amtNum: Number(c.amt || 0), amtText: money(c.amt || 0), desc: `${c.memberName || '-'} • ${c.note || '-'}` };
             }
             return null;
         }
 
+        // Chuyển mọi lời gọi hủy trực tiếp sang Form Yêu Cầu Hủy / Điều Chỉnh trình 2 Giám đốc duyệt
         function openVoidDocModal(tabKey, rawId) {
-            const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
-            if (!isDirectorOnly(user)) {
-                toast('⛔ Chỉ Giám đốc mới có quyền hủy hóa đơn / chứng từ!');
-                return;
-            }
-            const resolved = _resolveDocForVoid(tabKey, rawId);
-            if (!resolved) {
-                toast('⚠️ Không tìm thấy chứng từ để hủy!');
-                return;
-            }
-            if (isVoidDoc(resolved.doc)) {
-                toast(`ℹ️ Chứng từ ${resolved.code} đã ở trạng thái ĐÃ HỦY (lưu vết) trước đó!`);
-                return;
-            }
-            _activeVoidModalTarget = { tabKey: String(tabKey || '').toUpperCase(), rawId, ...resolved };
-            const infoBox = document.getElementById('voidDocInfoBox');
-            if (infoBox) {
-                infoBox.innerHTML = `
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-mono font-black text-sm text-rose-800">${escHtml(resolved.code)}</span>
-                        <span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-bold text-[10px]">${escHtml(resolved.label)}</span>
-                    </div>
-                    <p class="text-[11px] font-bold text-slate-800 mt-1">${escHtml(resolved.desc)}</p>
-                    <p class="text-[11px] font-extrabold text-indigo-800 mt-0.5">Giá trị: ${escHtml(resolved.amtText)}</p>
-                `;
-            }
-            const reasonInp = document.getElementById('voidDocReasonInp');
-            if (reasonInp) reasonInp.value = '';
-
-            const optWrap = document.getElementById('voidDocOptionsWrap');
-            if (optWrap) {
-                const k = _activeVoidModalTarget.tabKey;
-                let optHtml = '';
-                if (k === 'KHD') {
-                    optHtml = `<label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] font-bold text-amber-950 cursor-pointer">
-                        <input id="voidDocCascadeChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 shrink-0">
-                        <span>Đồng thời hủy Phiếu thu (KPT/) / Công nợ (KCN/) đi kèm &amp; gỡ liên kết hóa đơn trên đặt phòng để xuất lại hóa đơn đúng (nếu cần).</span>
-                    </label>`;
-                } else if (k === 'KPN' || k === 'KPX') {
-                    optHtml = `<label class="flex items-start gap-2 p-2.5 rounded-xl bg-sky-50 border border-sky-300 text-[11px] font-bold text-sky-950 cursor-pointer">
-                        <input id="voidDocCascadeChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 shrink-0">
-                        <span>Hoàn ngược số lượng tồn kho tương ứng (${k === 'KPX' ? 'cộng trả lại kho' : 'trừ lại khỏi kho'}).</span>
-                    </label>`;
-                } else if ((k === 'KPT' || k === 'KPC') && resolved.doc.refDebtCode) {
-                    optHtml = `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[10.5px] font-bold text-purple-900">ℹ️ Hệ thống sẽ tự động mở lại trạng thái <b>chưa tất toán</b> trên phiếu công nợ <b>${escHtml(resolved.doc.refDebtCode)}</b> liên kết.</div>`;
-                }
-                optWrap.innerHTML = optHtml;
-                optWrap.classList.toggle('hidden', !optHtml);
-            }
-            document.getElementById('voidDocConfirmModal')?.classList.remove('hidden');
+            openDocAdjustmentModal({ actionMode: 'void', refTabKey: tabKey, refRawId: rawId });
         }
         function closeVoidDocModal() {
-            _activeVoidModalTarget = null;
             document.getElementById('voidDocConfirmModal')?.classList.add('hidden');
         }
         function setVoidDocQuickReason(txt) {
@@ -32464,98 +32672,115 @@
             if (inp) { inp.value = txt; inp.focus(); }
         }
         async function executeVoidDocument() {
-            const target = _activeVoidModalTarget;
-            if (!target) return;
-            const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
-            if (!isDirectorOnly(user)) {
-                toast('⛔ Chỉ Giám đốc mới có quyền hủy chứng từ!');
-                return;
+            toast('🔒 Không cho phép hủy trực tiếp! Vui lòng gửi Yêu cầu Hủy tại Quản lý chứng từ để đủ 2 Giám đốc xét duyệt.');
+            closeVoidDocModal();
+        }
+
+        function _buildVoidCascadeHintHtml(tabKey, docObj) {
+            const k = String(tabKey || '').toUpperCase();
+            if (k === 'KHD') {
+                return `<label class="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[10.5px] font-bold text-amber-950 cursor-pointer">
+                    <input id="adjVoidCascadeChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 shrink-0">
+                    <span>Khi 2 GĐ duyệt: đồng thời hủy Phiếu thu (KPT/) / Công nợ (KCN/) đi kèm &amp; gỡ liên kết hóa đơn trên đặt phòng để xuất lại hóa đơn đúng.</span>
+                </label>`;
             }
-            const reason = String(document.getElementById('voidDocReasonInp')?.value || '').trim();
-            if (!reason) {
-                toast('⚠️ Vui lòng nhập lý do hủy chứng từ để lưu vết kiểm toán!');
-                return;
+            if (k === 'KPN' || k === 'KPX') {
+                return `<label class="flex items-start gap-2 p-2.5 rounded-xl bg-sky-50 border border-sky-300 text-[10.5px] font-bold text-sky-950 cursor-pointer">
+                    <input id="adjVoidCascadeChk" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-rose-600 shrink-0">
+                    <span>Khi 2 GĐ duyệt: hoàn ngược số lượng tồn kho tương ứng (${k === 'KPX' ? 'cộng trả lại kho' : 'trừ lại khỏi kho'}) và hủy lịch sử mua hàng đi kèm.</span>
+                </label>`;
             }
-            const lockKey = `void_doc_${target.col}_${target.rawId}`;
-            if (!tryAcquireSubmitLock(lockKey)) {
-                toast('⏳ Đang xử lý hủy chứng từ, vui lòng đợi...');
-                return;
+            if ((k === 'KPT' || k === 'KPC') && docObj?.refDebtCode) {
+                return `<div class="p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[10.5px] font-bold text-purple-900">ℹ️ Khi 2 GĐ duyệt: tự động mở lại trạng thái <b>chưa tất toán</b> trên phiếu công nợ <b>${escHtml(docObj.refDebtCode)}</b> liên kết.</div>`;
             }
-            const cascadeChk = document.getElementById('voidDocCascadeChk');
-            const doCascade = cascadeChk ? Boolean(cascadeChk.checked) : true;
-            const nowObj = new Date();
+            return '';
+        }
+
+        async function _applyApprovedVoidDoc(item, kdcCode, bothNames, existingApprovers, nowObj) {
+            const resolved = _resolveDocForVoid(item.refTabKey, item.refRawId);
+            if (!resolved) {
+                return { ok: false, error: `Không tìm thấy chứng từ gốc ${item.refDocCode || ''} để hủy!` };
+            }
+            if (isVoidDoc(resolved.doc)) {
+                return { ok: false, error: `Chứng từ ${resolved.code} đã ở trạng thái ĐÃ HỦY trước đó!` };
+            }
+            const nowText = nowObj.toLocaleString('vi-VN', { hour12: false });
+            const doCascade = item.doCascade !== false;
+            const reason = String(item.reason || '').trim();
+            const tabKey = String(item.refTabKey || '').toUpperCase();
             const voidPatch = {
                 isVoided: true,
                 status: 'void',
                 voidReason: reason,
-                voidedBy: user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Giám đốc',
-                voidedByEmail: user?.email || '',
+                voidedBy: bothNames,
+                voidedByEmails: (existingApprovers || []).map(x => x.email).filter(Boolean),
+                voidKdcCode: kdcCode,
+                voidApprovedByList: existingApprovers || [],
                 voidedAt: nowObj.toISOString(),
-                voidedAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
+                voidedAtText: nowText,
                 voidedAtMs: nowObj.getTime()
             };
-            const btn = document.getElementById('btnConfirmVoidDoc');
-            if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang hủy & lưu vết...'; }
-            try {
-                if (db) await updateDoc(pubDoc(target.col, target.rawId), voidPatch);
-                Object.assign(target.doc, voidPatch);
-                const docCodeUp = String(target.code || '').trim().toUpperCase();
+            if (db) await updateDoc(pubDoc(resolved.col, item.refRawId), voidPatch);
+            Object.assign(resolved.doc, voidPatch);
+            const docCodeUp = String(resolved.code || '').trim().toUpperCase();
 
-                if (target.tabKey === 'KHD' && doCascade) {
-                    const invDoc = target.doc;
-                    const linkedKptSet = new Set([
-                        invDoc.linkedKptCode,
-                        ...(Array.isArray(invDoc.linkedKptCodes) ? invDoc.linkedKptCodes : [])
-                    ].filter(Boolean).map(c => String(c).trim().toUpperCase()));
-                    const linkedKpts = (ledgerList || []).filter(l => l && !isVoidDoc(l) && l.type === 'IN' && (
-                        (l.docCode && linkedKptSet.has(String(l.docCode).trim().toUpperCase())) ||
-                        (docCodeUp && String(l.refReceiptCode || '').trim().toUpperCase() === docCodeUp)
-                    ));
-                    for (const lk of linkedKpts) {
-                        const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${target.code}: ${reason}` };
-                        if (db && lk.id) await updateDoc(pubDoc('ledger', lk.id), cp);
-                        Object.assign(lk, cp);
-                    }
-                    const linkedDebtCodeUp = String(invDoc.linkedDebtCode || '').trim().toUpperCase();
-                    const bkIdSet = new Set([invDoc.bkId, invDoc.bookingId, ...(Array.isArray(invDoc.coBkIds) ? invDoc.coBkIds : [])].filter(Boolean));
-                    const invKidUp = normalizeKid(invDoc.bookingKid || '');
-                    const linkedDebts = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && o.debtType !== 'supplier' && (
-                        (linkedDebtCodeUp && String(o.docCode || '').trim().toUpperCase() === linkedDebtCodeUp) ||
-                        (docCodeUp && String(o.linkedKtdCode || '').trim().toUpperCase() === docCodeUp && (
-                            (bkIdSet.size === 0 && !invKidUp) ||
-                            (o.bkId && bkIdSet.has(o.bkId)) ||
-                            (invKidUp && o.bookingKid && normalizeKid(o.bookingKid) === invKidUp)
-                        ))
-                    ));
-                    for (const ld of linkedDebts) {
-                        const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${target.code}: ${reason}` };
-                        if (db && ld.id) await updateDoc(pubDoc('operations', ld.id), cp);
-                        Object.assign(ld, cp);
-                    }
-                    for (const bid of bkIdSet) {
-                        const bkObj = (bookingsList || []).find(b => b && b.id === bid);
-                        if (!bkObj) continue;
-                        const bPatch = { lastVoidedKhdCode: target.code };
-                        if (String(bkObj.checkoutKtdCode || '').trim().toUpperCase() === docCodeUp) bPatch.checkoutKtdCode = '';
-                        if (bkObj.checkoutKptCode && linkedKptSet.has(String(bkObj.checkoutKptCode).trim().toUpperCase())) bPatch.checkoutKptCode = '';
-                        if (bkObj.checkoutDebtCode && linkedDebts.some(d => String(d.docCode || '').toUpperCase() === String(bkObj.checkoutDebtCode).toUpperCase())) bPatch.checkoutDebtCode = '';
-                        if (db) await updateDoc(pubDoc('bookings', bid), bPatch);
-                        Object.assign(bkObj, bPatch);
-                    }
-                } else if ((target.tabKey === 'KPT' || target.tabKey === 'KPC') && target.doc.refDebtCode) {
-                    const rdUp = String(target.doc.refDebtCode || '').trim().toUpperCase();
-                    const debtObj = (operationsList || []).find(o => o && !isVoidDoc(o) && o.kind === 'debt' && String(o.docCode || '').trim().toUpperCase() === rdUp);
-                    if (debtObj && debtObj.paid) {
-                        const reopenPatch = { paid: false, paidDate: '', paidAmt: 0, reopenNote: `Mở lại do hủy ${target.code}: ${reason}` };
-                        if (db && debtObj.id) await updateDoc(pubDoc('operations', debtObj.id), reopenPatch);
-                        Object.assign(debtObj, reopenPatch);
-                    }
-                } else if ((target.tabKey === 'KPN' || target.tabKey === 'KPX') && doCascade) {
-                    const mv = target.doc;
-                    if (mv.fnbId && Number(mv.qty || 0) > 0 && db) {
+            const bkIdSet = new Set([item.bkId, resolved.doc.bkId, resolved.doc.bookingId, ...(Array.isArray(resolved.doc.coBkIds) ? resolved.doc.coBkIds : [])].filter(Boolean));
+            const targetNormKid = normalizeKid(item.bookingKid || resolved.doc.bookingKid || '');
+
+            if (tabKey === 'KHD' && doCascade) {
+                const invDoc = resolved.doc;
+                const linkedKptSet = new Set([
+                    invDoc.linkedKptCode,
+                    ...(Array.isArray(invDoc.linkedKptCodes) ? invDoc.linkedKptCodes : [])
+                ].filter(Boolean).map(c => String(c).trim().toUpperCase()));
+                const linkedKpts = (ledgerList || []).filter(l => l && !isVoidDoc(l) && l.type === 'IN' && (
+                    (l.docCode && linkedKptSet.has(String(l.docCode).trim().toUpperCase())) ||
+                    (docCodeUp && String(l.refReceiptCode || '').trim().toUpperCase() === docCodeUp)
+                ));
+                for (const lk of linkedKpts) {
+                    const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${resolved.code} (${kdcCode}): ${reason}` };
+                    if (db && lk.id) await updateDoc(pubDoc('ledger', lk.id), cp);
+                    Object.assign(lk, cp);
+                }
+                const linkedDebtCodeUp = String(invDoc.linkedDebtCode || '').trim().toUpperCase();
+                const linkedDebts = (operationsList || []).filter(o => o && !isVoidDoc(o) && o.kind === 'debt' && o.debtType !== 'supplier' && (
+                    (linkedDebtCodeUp && String(o.docCode || '').trim().toUpperCase() === linkedDebtCodeUp) ||
+                    (docCodeUp && String(o.linkedKtdCode || '').trim().toUpperCase() === docCodeUp && (
+                        (bkIdSet.size === 0 && !targetNormKid) ||
+                        (o.bkId && bkIdSet.has(o.bkId)) ||
+                        (targetNormKid && o.bookingKid && normalizeKid(o.bookingKid) === targetNormKid)
+                    ))
+                ));
+                for (const ld of linkedDebts) {
+                    const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${resolved.code} (${kdcCode}): ${reason}` };
+                    if (db && ld.id) await updateDoc(pubDoc('operations', ld.id), cp);
+                    Object.assign(ld, cp);
+                }
+                for (const bid of bkIdSet) {
+                    const bkObj = (bookingsList || []).find(b => b && b.id === bid);
+                    if (!bkObj) continue;
+                    const bPatch = { lastVoidedKhdCode: resolved.code };
+                    if (String(bkObj.checkoutKtdCode || '').trim().toUpperCase() === docCodeUp) bPatch.checkoutKtdCode = '';
+                    if (bkObj.checkoutKptCode && linkedKptSet.has(String(bkObj.checkoutKptCode).trim().toUpperCase())) bPatch.checkoutKptCode = '';
+                    if (bkObj.checkoutDebtCode && linkedDebts.some(d => String(d.docCode || '').toUpperCase() === String(bkObj.checkoutDebtCode).toUpperCase())) bPatch.checkoutDebtCode = '';
+                    if (db) await updateDoc(pubDoc('bookings', bid), bPatch);
+                    Object.assign(bkObj, bPatch);
+                }
+            } else if ((tabKey === 'KPT' || tabKey === 'KPC') && resolved.doc.refDebtCode) {
+                const rdUp = String(resolved.doc.refDebtCode || '').trim().toUpperCase();
+                const debtObj = (operationsList || []).find(o => o && !isVoidDoc(o) && o.kind === 'debt' && String(o.docCode || '').trim().toUpperCase() === rdUp);
+                if (debtObj && debtObj.paid) {
+                    const reopenPatch = { paid: false, paidDate: '', paidAmt: 0, reopenNote: `Mở lại do hủy ${resolved.code} (${kdcCode}): ${reason}` };
+                    if (db && debtObj.id) await updateDoc(pubDoc('operations', debtObj.id), reopenPatch);
+                    Object.assign(debtObj, reopenPatch);
+                }
+            } else if ((tabKey === 'KPN' || tabKey === 'KPX') && doCascade) {
+                const mv = resolved.doc;
+                if (mv.fnbId && Number(mv.qty || 0) > 0) {
+                    const delta = mv.type === 'OUT' ? Number(mv.qty || 0) : -Number(mv.qty || 0);
+                    if (db) {
                         try {
                             const fnbRef = pubDoc('fnb_items', mv.fnbId);
-                            const delta = mv.type === 'OUT' ? Number(mv.qty || 0) : -Number(mv.qty || 0);
                             const newQty = await runTransaction(db, async (tx) => {
                                 const snap = await tx.get(fnbRef);
                                 if (!snap.exists()) return null;
@@ -32567,46 +32792,266 @@
                             const localFnb = (fnbList || []).find(f => f && f.id === mv.fnbId);
                             if (localFnb && newQty !== null) localFnb.qty = newQty;
                         } catch (stErr) { console.warn('void stock revert:', stErr); }
+                    } else {
+                        const localFnb = (fnbList || []).find(f => f && f.id === mv.fnbId);
+                        if (localFnb) localFnb.qty = Math.max(0, Number(localFnb.qty ?? localFnb.stock ?? 0) + delta);
                     }
-                    if (target.tabKey === 'KPN' && docCodeUp) {
-                        const linkedBuys = (fnbPurchasesList || []).filter(p => p && !isVoidDoc(p) && String(p.docCode || '').trim().toUpperCase() === docCodeUp);
-                        for (const bp of linkedBuys) {
-                            const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${target.code}: ${reason}` };
-                            if (db && bp.id) await updateDoc(pubDoc('fnb_purchases', bp.id), cp);
-                            Object.assign(bp, cp);
+                }
+                if (tabKey === 'KPN' && docCodeUp) {
+                    const linkedBuys = (fnbPurchasesList || []).filter(p => p && !isVoidDoc(p) && String(p.docCode || '').trim().toUpperCase() === docCodeUp);
+                    for (const bp of linkedBuys) {
+                        const cp = { ...voidPatch, voidReason: `Hủy kèm theo ${resolved.code} (${kdcCode}): ${reason}` };
+                        if (db && bp.id) await updateDoc(pubDoc('fnb_purchases', bp.id), cp);
+                        Object.assign(bp, cp);
+                    }
+                }
+            }
+
+            if (bkIdSet.size > 0 || targetNormKid) {
+                const matchedBks = (bookingsList || []).filter(b =>
+                    b && (bkIdSet.has(b.id) || (targetNormKid && normalizeKid(typeof getBookingKid === 'function' ? getBookingKid(b) : b.bookingKid) === targetNormKid))
+                );
+                const histEntry = {
+                    docCode: kdcCode,
+                    actionMode: 'void',
+                    refDocCode: resolved.code,
+                    adjCategoryLabel: `Hủy chứng từ (${resolved.code})`,
+                    oldAmt: Number(item.oldAmt || resolved.amtNum || 0),
+                    newAmt: 0,
+                    deltaAmt: -Number(item.oldAmt || resolved.amtNum || 0),
+                    reason,
+                    by: item.requestedByName || '',
+                    approvedByName: bothNames,
+                    atText: nowText
+                };
+                for (const mb of matchedBks) {
+                    const nextHist = [...(Array.isArray(mb.adjustmentHistory) ? mb.adjustmentHistory : []), histEntry];
+                    if (db && mb.id) {
+                        try { await updateDoc(pubDoc('bookings', mb.id), { adjustmentHistory: nextHist }); } catch (_) {}
+                    }
+                    mb.adjustmentHistory = nextHist;
+                }
+            }
+            return { ok: true, targetCode: resolved.code };
+        }
+
+        async function _applyApprovedAdjustDoc(item, adjId, kdcCode, bothNames, existingApprovers, nowObj) {
+            const nowText = nowObj.toLocaleString('vi-VN', { hour12: false });
+            const oldQty = Number(item.oldQty || 0);
+            const newQty = Number(item.newQty || 0);
+            const oldUnitPrice = Number(item.oldUnitPrice || 0);
+            const newUnitPrice = Number(item.newUnitPrice || 0);
+            const oldAmt = Number(item.oldAmt || 0);
+            const newAmt = Number(item.newAmt || 0);
+            const deltaAmt = newAmt - oldAmt;
+            const oldDesc = String(item.oldDesc || '').trim();
+            const newDesc = String(item.newDesc || '').trim();
+            const reason = String(item.reason || '').trim();
+            const adjStamp = {
+                docCode: kdcCode,
+                adjId: adjId || '',
+                actionMode: 'adjust',
+                adjCategory: item.adjCategory || 'other',
+                adjCategoryLabel: item.adjCategoryLabel || 'Điều chỉnh chứng từ',
+                refDocCode: item.refDocCode || '',
+                oldQty,
+                newQty,
+                oldUnitPrice,
+                newUnitPrice,
+                oldAmt,
+                newAmt,
+                deltaAmt,
+                oldDesc,
+                newDesc,
+                reason,
+                requestedByName: item.requestedByName || '',
+                approvedByName: bothNames,
+                approvedByList: existingApprovers || [],
+                approvedAtText: nowText,
+                approvedAtMs: nowObj.getTime()
+            };
+
+            const resolved = (item.refTabKey && item.refRawId) ? _resolveDocForVoid(item.refTabKey, item.refRawId) : null;
+            const bkIdSet = new Set([item.bkId, resolved?.doc?.bkId, resolved?.doc?.bookingId].filter(Boolean));
+            const targetNormKid = normalizeKid(item.bookingKid || resolved?.doc?.bookingKid || '');
+
+            if (resolved) {
+                const tDoc = resolved.doc;
+                const tabKey = String(item.refTabKey || '').toUpperCase();
+                const nextRecords = [...(Array.isArray(tDoc.adjustmentRecords) ? tDoc.adjustmentRecords : []), adjStamp];
+                const patch = {
+                    adjustmentRecords: nextRecords,
+                    lastAdjustment: adjStamp
+                };
+
+                if (item.syncAccounting !== false) {
+                    const descChanged = Boolean(newDesc && newDesc !== oldDesc);
+                    const amtChanged = Number.isFinite(newAmt) && newAmt >= 0 && newAmt !== oldAmt;
+                    const noteSuffix = `[ĐC ${kdcCode}: ${reason}]`;
+                    if (resolved.col === 'ledger') {
+                        if (tDoc.originalAmt === undefined) patch.originalAmt = Number(tDoc.amt || 0);
+                        if (amtChanged) patch.amt = newAmt;
+                        if (descChanged) patch.desc = newDesc;
+                        patch.note = tDoc.note ? `${tDoc.note} | ${noteSuffix}` : noteSuffix;
+                    } else if (tabKey === 'KHD' && resolved.col === 'operations') {
+                        if (tDoc.originalTotal === undefined) patch.originalTotal = Number(tDoc.total ?? tDoc.amt ?? 0);
+                        if (tDoc.originalRemain === undefined) patch.originalRemain = Number(tDoc.remain ?? 0);
+                        if (amtChanged) {
+                            patch.amt = newAmt;
+                            patch.total = tDoc.total ? Math.max(0, Number(tDoc.total) + deltaAmt) : newAmt;
+                            if (Number(tDoc.remain || 0) > 0) {
+                                patch.remain = Math.max(0, Number(tDoc.remain || 0) + deltaAmt);
+                            }
+                            if (tDoc.linkedDebtCode) {
+                                const ld = (operationsList || []).find(o => o && !isVoidDoc(o) && o.kind === 'debt' && !o.paid && String(o.docCode || '').toUpperCase() === String(tDoc.linkedDebtCode).toUpperCase());
+                                if (ld && Number(ld.amt || 0) === oldAmt) {
+                                    const ldPatch = {
+                                        originalAmt: ld.originalAmt !== undefined ? ld.originalAmt : Number(ld.amt || 0),
+                                        amt: newAmt,
+                                        adjustmentRecords: [...(Array.isArray(ld.adjustmentRecords) ? ld.adjustmentRecords : []), adjStamp],
+                                        lastAdjustment: adjStamp
+                                    };
+                                    if (db && ld.id) await updateDoc(pubDoc('operations', ld.id), ldPatch);
+                                    Object.assign(ld, ldPatch);
+                                }
+                            }
                         }
+                        if (descChanged) patch.note = tDoc.note ? `${tDoc.note} | ${newDesc} ${noteSuffix}` : `${newDesc} ${noteSuffix}`;
+                    } else if (tabKey === 'KCN' && resolved.col === 'operations') {
+                        if (tDoc.originalAmt === undefined) patch.originalAmt = Number(tDoc.amt || 0);
+                        if (!tDoc.paid && amtChanged) patch.amt = newAmt;
+                        patch.note = tDoc.note ? `${tDoc.note} | ${descChanged ? newDesc + ' ' : ''}${noteSuffix}` : `${descChanged ? newDesc + ' ' : ''}${noteSuffix}`;
+                    } else if (tabKey === 'KBL' && resolved.col === 'operations') {
+                        if (tDoc.originalAmt === undefined) patch.originalAmt = Number(tDoc.amt || 0);
+                        if (amtChanged) patch.amt = newAmt;
+                        patch.note = tDoc.note ? `${tDoc.note} | ${descChanged ? newDesc + ' ' : ''}${noteSuffix}` : `${descChanged ? newDesc + ' ' : ''}${noteSuffix}`;
+                    } else if (resolved.col === 'fnb_movements') {
+                        if (tDoc.originalQty === undefined) patch.originalQty = Number(tDoc.qty || 0);
+                        if (tDoc.originalUnitCost === undefined) patch.originalUnitCost = Number(tDoc.unitCost || tDoc.unitPrice || 0);
+                        if (tDoc.originalTotalCost === undefined) patch.originalTotalCost = Number(tDoc.totalCost || tDoc.amt || 0);
+                        const qtyChanged = newQty > 0 && newQty !== oldQty;
+                        const unitChanged = newUnitPrice > 0 && newUnitPrice !== oldUnitPrice;
+                        if (qtyChanged) patch.qty = newQty;
+                        if (unitChanged) { patch.unitCost = newUnitPrice; patch.unitPrice = newUnitPrice; }
+                        if (amtChanged) { patch.totalCost = newAmt; patch.amt = newAmt; }
+                        if (descChanged) patch.note = `${newDesc} ${noteSuffix}`;
+                        if (qtyChanged && tDoc.fnbId) {
+                            const qtyDelta = newQty - oldQty;
+                            const signedDelta = tDoc.type === 'OUT' ? -qtyDelta : qtyDelta;
+                            if (db) {
+                                try {
+                                    const fnbRef = pubDoc('fnb_items', tDoc.fnbId);
+                                    const nextStock = await runTransaction(db, async (tx) => {
+                                        const snap = await tx.get(fnbRef);
+                                        if (!snap.exists()) return null;
+                                        const cur = Number(snap.data()?.qty ?? snap.data()?.stock ?? 0);
+                                        const next = Math.max(0, cur + signedDelta);
+                                        tx.update(fnbRef, { qty: next });
+                                        return next;
+                                    });
+                                    const localFnb = (fnbList || []).find(f => f && f.id === tDoc.fnbId);
+                                    if (localFnb && nextStock !== null) localFnb.qty = nextStock;
+                                } catch (stErr) { console.warn('adjust stock sync:', stErr); }
+                            } else {
+                                const localFnb = (fnbList || []).find(f => f && f.id === tDoc.fnbId);
+                                if (localFnb) localFnb.qty = Math.max(0, Number(localFnb.qty ?? localFnb.stock ?? 0) + signedDelta);
+                            }
+                        }
+                        if (tabKey === 'KPN' && tDoc.docCode) {
+                            const codeUp = String(tDoc.docCode).trim().toUpperCase();
+                            const linkedBuys = (fnbPurchasesList || []).filter(p => p && !isVoidDoc(p) && String(p.docCode || '').trim().toUpperCase() === codeUp);
+                            for (const bp of linkedBuys) {
+                                const bpPatch = {
+                                    adjustmentRecords: [...(Array.isArray(bp.adjustmentRecords) ? bp.adjustmentRecords : []), adjStamp],
+                                    lastAdjustment: adjStamp
+                                };
+                                if (qtyChanged) bpPatch.qty = newQty;
+                                if (unitChanged) bpPatch.unitCost = newUnitPrice;
+                                if (amtChanged) bpPatch.totalCost = newAmt;
+                                if (db && bp.id) await updateDoc(pubDoc('fnb_purchases', bp.id), bpPatch);
+                                Object.assign(bp, bpPatch);
+                            }
+                        }
+                    } else if (resolved.col === 'capital_entries') {
+                        if (tDoc.originalAmt === undefined) patch.originalAmt = Number(tDoc.amt || 0);
+                        if (amtChanged && newAmt > 0) patch.amt = newAmt;
+                        if (descChanged) patch.note = `${newDesc} ${noteSuffix}`;
                     }
                 }
 
-                closeVoidDocModal();
-                if (typeof closeKtdInvoiceModal === 'function') closeKtdInvoiceModal();
-                if (typeof closePaymentReceiptModal === 'function') closePaymentReceiptModal();
-                if (typeof closeInvoiceModal === 'function') closeInvoiceModal();
-                if (typeof renderDocArchiveList === 'function') renderDocArchiveList();
-                if (typeof renderDashTab === 'function') renderDashTab();
-                if (typeof renderRoomsTab === 'function') renderRoomsTab();
-                if (typeof renderCalendarMatrix === 'function') renderCalendarMatrix();
-                if (typeof renderDebtReceivablesSection === 'function') renderDebtReceivablesSection();
-                const seqModal = document.getElementById('docSequenceAuditModal');
-                if (seqModal && !seqModal.classList.contains('hidden')) renderDocSequenceAuditModal();
-                toast(`🚫 Đã hủy ${target.code} (lưu vết vĩnh viễn, đã loại khỏi sổ quỹ & báo cáo tài chính)!`);
-            } catch (err) {
-                console.error('executeVoidDocument error:', err);
-                toast(`❌ Lỗi hủy chứng từ: ${err?.message || err}`);
-            } finally {
-                if (btn) { btn.disabled = false; btn.innerText = '🚫 Xác Nhận Hủy (Lưu Vết)'; }
-                releaseSubmitLock(lockKey);
+                if (db) await updateDoc(pubDoc(resolved.col, item.refRawId), patch);
+                Object.assign(tDoc, patch);
             }
-        }
-        Object.assign(window, {
-            openVoidDocModal,
-            closeVoidDocModal,
-            setVoidDocQuickReason,
-            executeVoidDocument
-        });
 
-        // ================= BỘ BIỂU MẪU CHỨNG TỪ CHUẨN (17 MẪU RÕ RÀNG — KHÔNG TRÙNG LẶP) =================
-        // ================= PHIẾU ĐIỀU CHỈNH HÓA ĐƠN / CHỨNG TỪ (KĐC/) =================
+            if (bkIdSet.size > 0 || targetNormKid) {
+                const matchedBks = (bookingsList || []).filter(b =>
+                    b && (bkIdSet.has(b.id) || (targetNormKid && normalizeKid(typeof getBookingKid === 'function' ? getBookingKid(b) : b.bookingKid) === targetNormKid))
+                );
+                for (const mb of matchedBks) {
+                    const nextHist = [...(Array.isArray(mb.adjustmentHistory) ? mb.adjustmentHistory : []), adjStamp];
+                    if (db && mb.id) {
+                        try { await updateDoc(pubDoc('bookings', mb.id), { adjustmentHistory: nextHist }); } catch (_) {}
+                    }
+                    mb.adjustmentHistory = nextHist;
+                }
+            }
+            return { ok: true, adjStamp };
+        }
+
+        function buildDocAdjustmentStampHtml(docObj, fallbackCode = '') {
+            if (!docObj && !fallbackCode) return '';
+            const targetId = String(docObj?.id || docObj?._archiveRawId || docObj?.archiveRawId || '').trim();
+            const targetCodeUp = String(docObj?.docCode || docObj?.receiptNo || docObj?.invCode || fallbackCode || '').trim().toUpperCase();
+            const list = [];
+            const seen = new Set();
+            const pushUnique = (rec) => {
+                if (!rec) return;
+                const codeKey = String(rec.docCode || '').trim().toUpperCase();
+                if (!codeKey || seen.has(codeKey)) return;
+                seen.add(codeKey);
+                list.push(rec);
+            };
+            if (Array.isArray(docObj?.adjustmentRecords)) {
+                docObj.adjustmentRecords.forEach(pushUnique);
+            }
+            if (Array.isArray(operationsList)) {
+                operationsList.forEach(o => {
+                    if (!o || o.kind !== 'doc_adjustment' || isVoidDoc(o) || o.actionMode === 'void') return;
+                    const matchId = targetId && o.refRawId && o.refRawId === targetId;
+                    const matchCode = targetCodeUp && o.refDocCode && String(o.refDocCode).trim().toUpperCase() === targetCodeUp;
+                    if (matchId || matchCode) pushUnique(o);
+                });
+            }
+            if (!list.length) return '';
+            return `<div class="space-y-1.5 pt-1">${list.map(r => {
+                const dAmt = Number(r.deltaAmt !== undefined ? r.deltaAmt : (Number(r.newAmt || 0) - Number(r.oldAmt || 0)));
+                const dStr = dAmt === 0 ? '0 đ' : `${dAmt > 0 ? '+' : '-'}${money(Math.abs(dAmt))}`;
+                const qtyLine = (Number(r.oldQty || 0) || Number(r.newQty || 0))
+                    ? ` • SL: <span class="line-through text-rose-700">${r.oldQty || 0}</span> → <b class="text-emerald-800">${r.newQty || 0}</b>`
+                    : '';
+                const jumpBtn = r.adjId || r.id
+                    ? `<button type="button" onclick="openDocAdjustmentDetailModal('${escHtml(r.adjId || r.id)}')" class="px-2 py-0.5 rounded bg-orange-700 hover:bg-orange-800 text-white font-extrabold text-[9.5px] shrink-0 no-print">Xem ${escHtml(r.docCode || 'KĐC/')} &raquo;</button>`
+                    : '';
+                return `<div class="p-2.5 rounded-xl bg-orange-50 border-2 border-orange-400 text-[10.5px] text-orange-950 space-y-1">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <span class="font-black uppercase text-orange-900">📝 ĐÃ ĐIỀU CHỈNH THEO PHIẾU <span class="font-mono underline">${escHtml(r.docCode || 'KĐC/')}</span></span>
+                        ${jumpBtn}
+                    </div>
+                    <p class="font-semibold">
+                        Giá trị: <span class="font-mono line-through text-rose-700">${money(r.oldAmt || 0)}</span> → <b class="font-mono text-emerald-800">${money(r.newAmt || 0)}</b>
+                        <span class="font-mono font-black ${dAmt >= 0 ? 'text-emerald-700' : 'text-rose-700'}">(${dStr})</span>${qtyLine}
+                    </p>
+                    ${r.newDesc ? `<p><b>Nội dung ĐC:</b> ${escHtml(r.newDesc)}</p>` : ''}
+                    <p><b>Giải trình:</b> ${escHtml(r.reason || '-')}</p>
+                    <p class="text-[9.5px] text-orange-800 font-bold">✅ Đã duyệt 2 GĐ: ${escHtml(r.approvedByName || 'Ban Giám Đốc')}${r.approvedAtText ? ` • ${escHtml(r.approvedAtText)}` : ''}</p>
+                </div>`;
+            }).join('')}</div>`;
+        }
+        window.buildDocAdjustmentStampHtml = buildDocAdjustmentStampHtml;
+        window._applyApprovedVoidDoc = _applyApprovedVoidDoc;
+        window._applyApprovedAdjustDoc = _applyApprovedAdjustDoc;
+
+        // ================= PHIẾU YÊU CẦU HỦY / ĐIỀU CHỈNH HÓA ĐƠN & CHỨNG TỪ (KĐC/) =================
         const ADJ_CATEGORY_LABELS = {
             invoice_amount: 'Sai số tiền / nội dung Hóa đơn (KHD/)',
             receipt_error: 'Sai Biên lai (KBL/) / Phiếu thu (KPT/)',
@@ -32615,16 +33060,52 @@
             purchase_error: 'Sai số lượng / đơn giá Mua hàng',
             other: 'Điều chỉnh chứng từ khác'
         };
-        let _activeAdjContext = { refTabKey: '', refRawId: '', bkId: '', bookingKid: '', proofImg: '' };
+        let _activeAdjContext = { actionMode: 'adjust', refTabKey: '', refRawId: '', bkId: '', bookingKid: '', proofImg: '' };
         let _adjDocsCache = [];
 
+        function setAdjActionMode(mode) {
+            const m = mode === 'void' ? 'void' : 'adjust';
+            _activeAdjContext.actionMode = m;
+            const hid = document.getElementById('adjActionModeInp');
+            if (hid) hid.value = m;
+            const btnAdj = document.getElementById('adjModeBtnAdjust');
+            const btnVoid = document.getElementById('adjModeBtnVoid');
+            if (btnAdj) btnAdj.className = m === 'adjust'
+                ? 'py-2 px-3 rounded-xl font-extrabold text-[11px] bg-orange-600 text-white shadow-sm transition'
+                : 'py-2 px-3 rounded-xl font-extrabold text-[11px] text-slate-700 hover:bg-white/70 transition';
+            if (btnVoid) btnVoid.className = m === 'void'
+                ? 'py-2 px-3 rounded-xl font-extrabold text-[11px] bg-rose-700 text-white shadow-sm transition'
+                : 'py-2 px-3 rounded-xl font-extrabold text-[11px] text-slate-700 hover:bg-white/70 transition';
+            const hdr = document.getElementById('docAdjModalHeader');
+            const title = document.getElementById('docAdjModalTitle');
+            const subBtn = document.getElementById('btnSubmitDocAdj');
+            if (hdr) hdr.className = `px-4 py-3 ${m === 'void' ? 'bg-rose-800' : 'bg-orange-700'} text-white flex items-center justify-between gap-2 shrink-0`;
+            if (title) title.innerText = m === 'void' ? '🚫 Yêu Cầu Hủy Chứng Từ (Trình 2 Giám Đốc Duyệt)' : '✏️ Yêu Cầu Điều Chỉnh Chứng Từ (Trình 2 Giám Đốc Duyệt)';
+            if (subBtn) {
+                subBtn.className = `px-4 py-2 rounded-xl ${m === 'void' ? 'bg-rose-700 hover:bg-rose-800' : 'bg-orange-600 hover:bg-orange-700'} text-white font-extrabold text-xs shadow-sm`;
+                subBtn.innerText = m === 'void' ? '📤 Gửi Yêu Cầu Hủy (Chờ 2 GĐ Duyệt)' : '📤 Gửi Yêu Cầu Điều Chỉnh (Chờ 2 GĐ Duyệt)';
+            }
+            document.getElementById('adjAdjustFieldsWrap')?.classList.toggle('hidden', m === 'void');
+            document.getElementById('adjVoidOptionsWrap')?.classList.toggle('hidden', m !== 'void');
+            if (m === 'void') {
+                const resolved = (_activeAdjContext.refTabKey && _activeAdjContext.refRawId)
+                    ? _resolveDocForVoid(_activeAdjContext.refTabKey, _activeAdjContext.refRawId)
+                    : null;
+                const box = document.getElementById('adjVoidCascadeBox');
+                if (box) {
+                    const html = resolved ? _buildVoidCascadeHintHtml(_activeAdjContext.refTabKey, resolved.doc) : '';
+                    box.innerHTML = html;
+                    box.classList.toggle('hidden', !html);
+                }
+            }
+        }
         function setAdjQuickReason(txt) {
             const el = document.getElementById('adjReasonInp');
             if (el) { el.value = txt; el.focus(); }
         }
         function closeDocAdjustmentModal() {
             document.getElementById('docAdjustmentModal')?.classList.add('hidden');
-            _activeAdjContext = { refTabKey: '', refRawId: '', bkId: '', bookingKid: '', proofImg: '' };
+            _activeAdjContext = { actionMode: 'adjust', refTabKey: '', refRawId: '', bkId: '', bookingKid: '', proofImg: '' };
         }
         function onAdjProofFileChange(inputEl) {
             const file = inputEl?.files?.[0];
@@ -32666,7 +33147,15 @@
         function onAdjTargetDocPicked() {
             const sel = document.getElementById('adjTargetDocSel');
             const val = String(sel?.value || '');
-            if (!val) return;
+            const sumBox = document.getElementById('adjTargetSummaryBox');
+            if (!val) {
+                _activeAdjContext.refTabKey = '';
+                _activeAdjContext.refRawId = '';
+                const refInp = document.getElementById('adjRefDocCodeInp');
+                if (refInp) refInp.value = '';
+                if (sumBox) { sumBox.innerHTML = ''; sumBox.classList.add('hidden'); }
+                return;
+            }
             const idx = parseInt(val, 10);
             const d = _adjDocsCache[idx];
             if (!d) return;
@@ -32674,12 +33163,21 @@
             _activeAdjContext.refRawId = d.rawId || '';
             const refInp = document.getElementById('adjRefDocCodeInp');
             if (refInp) refInp.value = d.code || '';
+            const resolved = _resolveDocForVoid(d.tabKey, d.rawId);
+            if (sumBox) {
+                sumBox.classList.remove('hidden');
+                sumBox.innerHTML = `<div class="flex items-center justify-between gap-2"><span class="font-mono font-black text-indigo-900">${escHtml(d.code)}</span><span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 font-bold text-[9.5px]">${escHtml(d.typeLabel || d.tabKey)}</span></div>
+                    <p class="font-semibold text-slate-700">${escHtml(d.content || d.shortContent || '-')}</p>
+                    <p class="font-extrabold text-emerald-800">Ngày: ${escHtml(d.dateDisplay || '-')} • Giá trị hiện tại: ${escHtml(resolved?.amtText || d.amountText || '0đ')}</p>`;
+            }
             const descInp = document.getElementById('adjOldDescInp');
-            if (descInp && !descInp.value) descInp.value = String(d.shortContent || d.content || '').slice(0, 140);
-            const numMatch = String(d.amountText || '').replace(/[^\d]/g, '');
+            if (descInp) descInp.value = String(d.shortContent || d.content || '').slice(0, 140);
             const oldAmtEl = document.getElementById('adjOldAmtInp');
-            if (oldAmtEl && numMatch && !oldAmtEl.value && !['KPN', 'KPX'].includes(d.tabKey)) oldAmtEl.value = Number(numMatch);
-            // Tự động gán danh mục phù hợp
+            const oq = document.getElementById('adjOldQtyInp');
+            const ou = document.getElementById('adjOldUnitPriceInp');
+            if (oq) oq.value = '';
+            if (ou) ou.value = '';
+            if (oldAmtEl) oldAmtEl.value = (resolved && resolved.amtNum > 0) ? resolved.amtNum : (Number(String(d.amountText || '').replace(/[^\d]/g, '')) || '');
             const catSel = document.getElementById('adjCategorySel');
             if (catSel) {
                 if (d.tabKey === 'KHD') catSel.value = 'invoice_amount';
@@ -32687,12 +33185,9 @@
                 else if (d.tabKey === 'KPC' || d.tabKey === 'KCN') catSel.value = 'expense_error';
                 else if (d.tabKey === 'KPN') catSel.value = 'stock_in_qty';
             }
-            // Tự động gán SL / đơn giá / phòng nếu tìm thấy bản ghi gốc
             if (d.tabKey === 'KPN' || d.tabKey === 'KPX') {
                 const mv = (fnbMovementsList || []).find(m => m && m.id === d.rawId);
                 if (mv) {
-                    const oq = document.getElementById('adjOldQtyInp');
-                    const ou = document.getElementById('adjOldUnitPriceInp');
                     if (oq) oq.value = Number(mv.qty || 0) || '';
                     if (ou) ou.value = Number(mv.unitPrice || mv.unitCost || 0) || '';
                     if (oldAmtEl && Number(mv.totalCost || mv.amt || 0) > 0) oldAmtEl.value = Number(mv.totalCost || mv.amt || 0);
@@ -32720,28 +33215,34 @@
                     if (matchOpt) kidSel.value = matchOpt.value;
                 }
             }
+            const cascadeBox = document.getElementById('adjVoidCascadeBox');
+            if (cascadeBox) {
+                const cHtml = resolved ? _buildVoidCascadeHintHtml(d.tabKey, resolved.doc) : '';
+                cascadeBox.innerHTML = cHtml;
+                cascadeBox.classList.toggle('hidden', !cHtml);
+            }
             recalcDocAdjustmentDelta();
         }
         function openDocAdjustmentModal(preset = {}) {
+            const initMode = preset.actionMode === 'void' ? 'void' : 'adjust';
             _activeAdjContext = {
+                actionMode: initMode,
                 refTabKey: String(preset.refTabKey || '').toUpperCase(),
                 refRawId: String(preset.refRawId || ''),
                 bkId: String(preset.bkId || ''),
                 bookingKid: String(preset.bookingKid || ''),
                 proofImg: ''
             };
-            // Đổ danh sách chứng từ (không lấy phiếu đã hủy hoặc chính KĐC nếu không cần)
             const targetSel = document.getElementById('adjTargetDocSel');
             if (targetSel) {
                 const allDocs = (typeof collectAllSystemDocuments === 'function' ? collectAllSystemDocuments() : []).filter(d => d && !d.isVoided && d.tabKey !== 'KĐC');
-                _adjDocsCache = allDocs.slice(0, 250);
-                targetSel.innerHTML = `<option value="">-- Chọn chứng từ gốc (tùy chọn) --</option>` + _adjDocsCache.map((d, i) => `<option value="${i}">${escHtml(d.code)} — ${escHtml(d.shortContent || d.typeLabel)} (${escHtml(d.amountText)})</option>`).join('');
+                _adjDocsCache = allDocs.slice(0, 300);
+                targetSel.innerHTML = `<option value="">-- Bắt buộc chọn chứng từ gốc --</option>` + _adjDocsCache.map((d, i) => `<option value="${i}">${escHtml(d.code)} — ${escHtml(d.shortContent || d.typeLabel)} (${escHtml(d.amountText)})</option>`).join('');
                 if (preset.refRawId) {
                     const hitIdx = _adjDocsCache.findIndex(d => d.rawId === preset.refRawId);
                     if (hitIdx >= 0) targetSel.value = String(hitIdx);
                 }
             }
-            // Đổ danh sách mã ID phòng (bookingKid)
             const kidSel = document.getElementById('adjBookingKidSel');
             if (kidSel) {
                 const recs = (typeof _buildBookingKidRecords === 'function' ? _buildBookingKidRecords() : []).slice(0, 200);
@@ -32766,9 +33267,15 @@
             setVal('adjNewAmtInp', '');
             setVal('adjNewDescInp', '');
             setVal('adjReasonInp', preset.reason || '');
+            const syncChk = document.getElementById('adjSyncAccountingChk');
+            if (syncChk) syncChk.checked = true;
+            const sumBox = document.getElementById('adjTargetSummaryBox');
+            if (sumBox) { sumBox.innerHTML = ''; sumBox.classList.add('hidden'); }
             const pf = document.getElementById('adjProofFileInp');
             if (pf) pf.value = '';
             document.getElementById('adjProofPreviewWrap')?.classList.add('hidden');
+            if (targetSel && targetSel.value !== '') onAdjTargetDocPicked();
+            setAdjActionMode(initMode);
             recalcDocAdjustmentDelta();
             document.getElementById('docAdjustmentModal')?.classList.remove('hidden');
         }
@@ -32777,8 +33284,9 @@
             const now = new Date();
             const dAmt = Number(adjObj.deltaAmt || 0);
             const dStr = dAmt === 0 ? '0đ' : `${dAmt > 0 ? '+' : '-'}${money(Math.abs(dAmt))}`;
-            const targetParts = [adjObj.adjCategoryLabel || 'Điều chỉnh chứng từ'];
-            if (adjObj.refDocCode) targetParts.push(`Chứng từ gốc: ${adjObj.refDocCode}`);
+            const isVoidReq = adjObj.actionMode === 'void';
+            const targetParts = [isVoidReq ? `Hủy chứng từ ${adjObj.refDocCode || ''}` : (adjObj.adjCategoryLabel || 'Điều chỉnh chứng từ')];
+            if (!isVoidReq && adjObj.refDocCode) targetParts.push(`Chứng từ gốc: ${adjObj.refDocCode}`);
             if (adjObj.bookingKid) targetParts.push(`KID: ${adjObj.bookingKid}`);
             try {
                 await addDoc(pubCol('operations'), {
@@ -32789,14 +33297,16 @@
                     refDocCode: adjObj.refDocCode || '',
                     bkId: adjObj.bkId || '',
                     bookingKid: adjObj.bookingKid || '',
-                    scope: `Phiếu điều chỉnh ${adjObj.docCode}`,
+                    scope: isVoidReq ? `Đã duyệt hủy ${adjObj.docCode}` : `Đã duyệt điều chỉnh ${adjObj.docCode}`,
                     targetName: targetParts.join(' • '),
                     oldPrice: Number(adjObj.oldAmt || 0),
-                    newPrice: Number(adjObj.newAmt || 0),
+                    newPrice: isVoidReq ? 0 : Number(adjObj.newAmt || 0),
                     amt: Math.abs(dAmt),
                     reason: adjObj.reason || '',
-                    text: `Điều chỉnh ${adjObj.refDocCode || 'chứng từ'}: ${money(adjObj.oldAmt || 0)} → ${money(adjObj.newAmt || 0)} (${dStr})${(adjObj.oldQty || adjObj.newQty) ? ` | SL: ${adjObj.oldQty || 0} → ${adjObj.newQty || 0}` : ''}. Lý do: ${adjObj.reason || '-'}`,
-                    by: adjObj.by || 'Nhân sự',
+                    text: isVoidReq
+                        ? `Đủ 2 GĐ duyệt HỦY ${adjObj.refDocCode || 'chứng từ'} (${adjObj.docCode}). Duyệt bởi: ${adjObj.approvedByName || '-'}. Giải trình: ${adjObj.reason || '-'}`
+                        : `Đủ 2 GĐ duyệt ĐIỀU CHỈNH ${adjObj.refDocCode || 'chứng từ'} (${adjObj.docCode}): ${money(adjObj.oldAmt || 0)} → ${money(adjObj.newAmt || 0)} (${dStr})${(adjObj.oldQty || adjObj.newQty) ? ` | SL: ${adjObj.oldQty || 0} → ${adjObj.newQty || 0}` : ''}. Duyệt bởi: ${adjObj.approvedByName || '-'}. Giải trình: ${adjObj.reason || '-'}`,
+                    by: adjObj.approvedByName || adjObj.by || 'Ban Giám Đốc',
                     byEmail: adjObj.byEmail || '',
                     readByEmails: [],
                     createdAt: now.toISOString(),
@@ -32808,27 +33318,57 @@
             }
         }
         async function submitDocAdjustmentForm() {
-            const reason = String(document.getElementById('adjReasonInp')?.value || '').trim();
-            if (!reason) {
-                toast('⚠️ Vui lòng nhập lý do điều chỉnh chứng từ (bắt buộc)!');
+            const actionMode = (document.getElementById('adjActionModeInp')?.value === 'void' || _activeAdjContext.actionMode === 'void') ? 'void' : 'adjust';
+            const refTabKey = String(_activeAdjContext.refTabKey || '').toUpperCase();
+            const refRawId = String(_activeAdjContext.refRawId || '').trim();
+            const refDocCode = String(document.getElementById('adjRefDocCodeInp')?.value || '').trim().toUpperCase();
+            if (!refTabKey || !refRawId) {
+                toast('⚠️ Vui lòng chọn chứng từ gốc cần yêu cầu hủy / điều chỉnh!');
                 return;
             }
-            const refDocCode = String(document.getElementById('adjRefDocCodeInp')?.value || '').trim().toUpperCase();
+            const resolved = _resolveDocForVoid(refTabKey, refRawId);
+            if (!resolved) {
+                toast('⚠️ Không tìm thấy chứng từ gốc trong hệ thống!');
+                return;
+            }
+            if (isVoidDoc(resolved.doc)) {
+                toast(`⛔ Chứng từ ${resolved.code} đã bị hủy trước đó rồi!`);
+                return;
+            }
+            const dupPending = (operationsList || []).find(o => o && o.kind === 'approval' && o.isDocVoidAdjustReq && !o.done && o.status !== 'approved' && o.status !== 'rejected' && String(o.refTabKey || '').toUpperCase() === refTabKey && o.refRawId === refRawId);
+            if (dupPending) {
+                toast(`⏳ Chứng từ ${resolved.code} đang có một yêu cầu chờ 2 Giám đốc duyệt rồi!`);
+                return;
+            }
+            const reason = String(document.getElementById('adjReasonInp')?.value || '').trim();
+            if (reason.length < 10) {
+                toast('⚠️ Vui lòng nhập nội dung giải trình rõ ràng (tối thiểu 10 ký tự) trước khi gửi duyệt!');
+                document.getElementById('adjReasonInp')?.focus();
+                return;
+            }
             const adjCategory = String(document.getElementById('adjCategorySel')?.value || 'other');
-            const adjCategoryLabel = ADJ_CATEGORY_LABELS[adjCategory] || 'Điều chỉnh chứng từ khác';
+            const adjCategoryLabel = actionMode === 'void' ? 'Hủy chứng từ (Lưu vết kiểm toán)' : (ADJ_CATEGORY_LABELS[adjCategory] || 'Điều chỉnh chứng từ khác');
             const oldQty = Number(document.getElementById('adjOldQtyInp')?.value || 0);
             const newQty = Number(document.getElementById('adjNewQtyInp')?.value || 0);
             const oldUnitPrice = Number(document.getElementById('adjOldUnitPriceInp')?.value || 0);
             const newUnitPrice = Number(document.getElementById('adjNewUnitPriceInp')?.value || 0);
-            const oldAmt = Number(document.getElementById('adjOldAmtInp')?.value || 0);
-            const newAmt = Number(document.getElementById('adjNewAmtInp')?.value || 0);
+            const oldAmt = actionMode === 'void' ? Number(resolved.amtNum || 0) : Number(document.getElementById('adjOldAmtInp')?.value || 0);
+            const newAmt = actionMode === 'void' ? 0 : Number(document.getElementById('adjNewAmtInp')?.value || 0);
             const deltaAmt = newAmt - oldAmt;
-            const oldDesc = String(document.getElementById('adjOldDescInp')?.value || '').trim();
-            const newDesc = String(document.getElementById('adjNewDescInp')?.value || '').trim();
+            const oldDesc = String(document.getElementById('adjOldDescInp')?.value || resolved.desc || '').trim();
+            const newDesc = actionMode === 'void' ? '' : String(document.getElementById('adjNewDescInp')?.value || '').trim();
+
+            if (actionMode === 'adjust') {
+                const hasChange = (newAmt !== oldAmt) || (newQty !== oldQty) || (newUnitPrice !== oldUnitPrice) || Boolean(newDesc && newDesc !== oldDesc);
+                if (!hasChange) {
+                    toast('⚠️ Vui lòng nhập ít nhất một chỉ tiêu điều chỉnh mới (số tiền / SL / đơn giá / diễn giải) khác với số liệu cũ!');
+                    return;
+                }
+            }
 
             const kidSelVal = String(document.getElementById('adjBookingKidSel')?.value || '');
-            let bkId = _activeAdjContext.bkId || '';
-            let bookingKid = _activeAdjContext.bookingKid || '';
+            let bkId = _activeAdjContext.bkId || resolved.doc.bkId || '';
+            let bookingKid = _activeAdjContext.bookingKid || resolved.doc.bookingKid || '';
             if (kidSelVal && kidSelVal.includes('|')) {
                 const [sBkId, sKid] = kidSelVal.split('|');
                 if (sBkId) bkId = sBkId;
@@ -32839,25 +33379,46 @@
             if (linkedBk && !bkId) bkId = linkedBk.id;
             if (linkedBk && !bookingKid) bookingKid = typeof getBookingKid === 'function' ? getBookingKid(linkedBk) : (linkedBk.bookingKid || '');
 
+            const syncAccounting = Boolean(document.getElementById('adjSyncAccountingChk')?.checked !== false);
+            const cascadeChk = document.getElementById('adjVoidCascadeChk');
+            const doCascade = cascadeChk ? Boolean(cascadeChk.checked) : true;
+
             if (!tryAcquireSubmitLock('doc_adj_submit')) {
-                toast('⏳ Đang phát hành phiếu điều chỉnh, vui lòng đợi...');
+                toast('⏳ Đang gửi yêu cầu xét duyệt, vui lòng đợi...');
                 return;
             }
             const btn = document.getElementById('btnSubmitDocAdj');
-            if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang phát hành KĐC/...'; }
+            if (btn) { btn.disabled = true; btn.innerText = '⏳ Đang gửi trình 2 Giám đốc...'; }
             try {
-                const docCode = await allocateNextDocCode('KĐC/');
                 const user = typeof getCurrentStaffProfile === 'function' ? getCurrentStaffProfile() : null;
                 const nowObj = new Date();
+                const nowText = nowObj.toLocaleString('vi-VN', { hour12: false });
                 const byName = user ? `${ROLE_LABELS[user.role] || ''} ${user.name}`.trim() : 'Nhân sự';
+                const creatorEmail = (user?.email || '').trim().toLowerCase();
+                const reqCnt = (typeof requiresMultiExecApproval === 'function' && requiresMultiExecApproval()) ? 2 : 1;
+                const creatorIsDir = typeof isDirectorOnly === 'function' && isDirectorOnly(user);
+                const preSigned = creatorIsDir && reqCnt >= 2;
+                const approvedByList = preSigned ? [{ id: user?.id || '', email: creatorEmail, name: byName, atText: nowText }] : [];
+                const directorOpinions = preSigned ? [{ id: user?.id || '', email: creatorEmail, name: byName, action: 'approve', opinion: 'Giám đốc lập yêu cầu & ký xác nhận (1/2).', atText: nowText }] : [];
+                const summaryText = actionMode === 'void'
+                    ? `[YÊU CẦU HỦY ${resolved.code}] ${resolved.desc} (${resolved.amtText}) — Giải trình: ${reason}`
+                    : `[YÊU CẦU ĐIỀU CHỈNH ${resolved.code}] ${money(oldAmt)} → ${money(newAmt)}${(oldQty || newQty) ? ` | SL: ${oldQty} → ${newQty}` : ''} — Giải trình: ${reason}`;
+
                 const payload = {
-                    kind: 'doc_adjustment',
-                    docCode,
+                    kind: 'approval',
+                    isDocVoidAdjustReq: true,
+                    actionMode,
+                    docType: 'KĐC',
+                    docTypeName: actionMode === 'void' ? 'Yêu cầu Hủy chứng từ' : 'Yêu cầu Điều chỉnh chứng từ',
+                    refTabKey,
+                    refRawId,
+                    refDocCode: resolved.code || refDocCode,
+                    refCol: resolved.col,
+                    refLabel: resolved.label,
+                    refCurrentAmtText: resolved.amtText,
+                    refCurrentDesc: resolved.desc,
                     adjCategory,
                     adjCategoryLabel,
-                    refDocCode,
-                    refTabKey: _activeAdjContext.refTabKey || '',
-                    refRawId: _activeAdjContext.refRawId || '',
                     bkId,
                     bookingKid,
                     roomLabel: linkedBk ? (linkedBk.isFullHome ? (configState?.fullHomeName || 'Nguyên căn') : getRoomDisplayName(linkedBk.roomId, false)) : '',
@@ -32871,17 +33432,29 @@
                     deltaAmt,
                     oldDesc,
                     newDesc,
+                    syncAccounting,
+                    doCascade,
                     reason,
                     proofImg: _activeAdjContext.proofImg || '',
+                    text: summaryText,
                     date: getTodayISO(),
+                    requestedById: user?.id || '',
+                    requestedByEmail: creatorEmail,
+                    requestedByName: byName,
+                    requestedByCode: user?.staffCode || '',
+                    requestedAtText: nowText,
                     by: byName,
-                    byEmail: user?.email || '',
+                    byEmail: creatorEmail,
+                    requiredApprovals: reqCnt,
+                    approvedByList,
+                    directorOpinions,
+                    status: preSigned ? 'pending_dir2' : 'pending',
+                    done: false,
                     createdAt: nowObj.toISOString(),
-                    createdAtText: nowObj.toLocaleString('vi-VN', { hour12: false }),
-                    createdAtMs: nowObj.getTime(),
-                    notifiedDirectors: true
+                    createdAtText: nowText,
+                    createdAtMs: nowObj.getTime()
                 };
-                let newId = `local_adj_${nowObj.getTime()}`;
+                let newId = `local_adj_req_${nowObj.getTime()}`;
                 if (db) {
                     const ref = await addDoc(pubCol('operations'), payload);
                     newId = ref.id;
@@ -32890,57 +33463,30 @@
                 if (Array.isArray(operationsList) && !operationsList.some(o => o && o.id === newId)) {
                     operationsList.push(savedObj);
                 }
-                await notifyDirectorsDocAdjustment(savedObj);
-
-                // Lưu vết trực tiếp vào ID phòng / các booking cùng đoàn (nếu có liên kết đặt phòng)
-                if (bkId || bookingKid) {
-                    const targetNormKid = normalizeKid(bookingKid || '');
-                    const matchedBks = (bookingsList || []).filter(b =>
-                        b && ((bkId && b.id === bkId) || (targetNormKid && normalizeKid(typeof getBookingKid === 'function' ? getBookingKid(b) : b.bookingKid) === targetNormKid))
-                    );
-                    const histEntry = {
-                        docCode,
-                        adjId: newId,
-                        refDocCode,
-                        adjCategoryLabel,
-                        oldAmt,
-                        newAmt,
-                        deltaAmt,
-                        reason,
-                        by: byName,
-                        atText: payload.createdAtText
-                    };
-                    for (const mb of matchedBks) {
-                        const nextHist = [...(Array.isArray(mb.adjustmentHistory) ? mb.adjustmentHistory : []), histEntry];
-                        if (db && mb.id) {
-                            try { await updateDoc(pubDoc('bookings', mb.id), { adjustmentHistory: nextHist }); } catch (_) {}
-                        }
-                        mb.adjustmentHistory = nextHist;
-                    }
-                }
-
                 closeDocAdjustmentModal();
-                toast(`✅ Đã phát hành ${docCode} & gửi thông báo đến cả 2 Giám đốc!`);
-                if (typeof renderDirectorPriceAlertsSection === 'function') renderDirectorPriceAlertsSection();
-                const archM = document.getElementById('docArchiveModal');
-                if (archM && !archM.classList.contains('hidden') && typeof renderDocArchiveList === 'function') renderDocArchiveList();
-                openDocAdjustmentDetailModal(newId);
+                if (typeof scheduleInternalRender === 'function') scheduleInternalRender(1);
+                if (preSigned) {
+                    toast(`📤 Đã gửi yêu cầu (1/${reqCnt} GĐ) — Chờ Giám đốc thứ 2 xét duyệt mới phát hành KĐC/ & có hiệu lực!`);
+                } else {
+                    toast(`📤 Đã gửi yêu cầu trình ${reqCnt} Giám đốc xét duyệt — Chưa tác động chứng từ gốc cho tới khi được duyệt!`);
+                }
             } catch (e) {
                 console.error('submitDocAdjustmentForm error:', e);
-                toast('⚠️ Lỗi phát hành phiếu điều chỉnh: ' + (e?.message || e?.code || 'thử lại'));
+                toast('⚠️ Lỗi gửi yêu cầu: ' + (e?.message || e?.code || 'thử lại'));
             } finally {
-                if (btn) { btn.disabled = false; btn.innerText = '✏️ Phát hành KĐC/ & Báo 2 Giám đốc'; }
+                if (btn) { btn.disabled = false; btn.innerText = '📤 Gửi Yêu Cầu Trình 2 Giám Đốc Duyệt'; }
                 releaseSubmitLock('doc_adj_submit');
             }
         }
         function openDocAdjustmentDetailModal(adjId) {
             const a = (operationsList || []).find(o => o && o.id === adjId && o.kind === 'doc_adjustment');
-            if (!a) { toast('⚠️ Không tìm thấy phiếu điều chỉnh KĐC/ này!'); return; }
+            if (!a) { toast('⚠️ Không tìm thấy phiếu điều chỉnh / hủy KĐC/ này!'); return; }
             const _aVoid = isVoidDoc(a);
+            const _isVoidMode = a.actionMode === 'void';
             const _dAmt = Number(a.deltaAmt !== undefined ? a.deltaAmt : (Number(a.newAmt || 0) - Number(a.oldAmt || 0)));
             const _dTxt = _dAmt === 0 ? '0 đ' : `${_dAmt > 0 ? '+' : '-'}${money(Math.abs(_dAmt))}`;
             const _voidBanner = _aVoid
-                ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold">🚫 <b>PHIẾU ĐIỀU CHỈNH ĐÃ HỦY (LƯU VẾT)</b>${a.voidReason ? ` • Lý do: ${escHtml(a.voidReason)}` : ''}${a.voidedBy ? ` • Người hủy: ${escHtml(a.voidedBy)}` : ''}${a.voidedAtText ? ` (${escHtml(a.voidedAtText)})` : ''}</div>`
+                ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold">🚫 <b>PHIẾU KĐC/ ĐÃ HỦY (LƯU VẾT)</b>${a.voidKdcCode ? ` • Theo phiếu: <span class="font-mono">${escHtml(a.voidKdcCode)}</span>` : ''}${a.voidReason ? ` • Lý do: ${escHtml(a.voidReason)}` : ''}${a.voidedBy ? ` • Duyệt hủy: ${escHtml(a.voidedBy)}` : ''}</div>`
                 : '';
             const _refJump = (a.refTabKey && a.refRawId)
                 ? `<button type="button" onclick="openArchiveDocument('${escHtml(a.refTabKey)}', '${escHtml(a.refRawId)}')" class="ml-1.5 px-2 py-0.5 rounded bg-indigo-600 text-white font-bold text-[9.5px] no-print">Xem gốc &raquo;</button>`
@@ -32948,19 +33494,28 @@
             const _kidJump = a.bkId
                 ? `<button type="button" onclick="closeInvoiceModal();openBookingDetail('${escHtml(a.bkId)}')" class="ml-1.5 px-2 py-0.5 rounded bg-slate-800 text-white font-bold text-[9.5px] no-print">Mở phòng &raquo;</button>`
                 : '';
+            const _approvers = Array.isArray(a.approvedByList) ? a.approvedByList : [];
+            const _dir1 = _approvers[0];
+            const _dir2 = _approvers[1];
 
-            document.getElementById('invoicePrintArea').innerHTML = `<div class="md:col-span-2 max-w-xl mx-auto w-full doc-watermark-wrap border-2 ${_aVoid ? 'border-rose-500' : 'border-orange-600'} p-4 rounded-2xl bg-white space-y-3 text-xs">
+            document.getElementById('invoicePrintArea').innerHTML = `<div class="md:col-span-2 max-w-xl mx-auto w-full doc-watermark-wrap border-2 ${_aVoid || _isVoidMode ? 'border-rose-600' : 'border-orange-600'} p-4 rounded-2xl bg-white space-y-3 text-xs">
                 ${typeof buildDocWatermarkHtml === 'function' ? buildDocWatermarkHtml() : ''}
                 <div class="doc-watermark-content space-y-3">
                     ${_voidBanner}
-                    ${buildUnifiedDocHeaderHtml(a.docCode || 'KĐC/', fmtVNDate(a.date || TODAY_STR), a.createdAtText || '', 'PHIẾU ĐIỀU CHỈNH HÓA ĐƠN / CHỨNG TỪ', _aVoid ? 'text-rose-700 line-through' : 'text-orange-800')}
-                    <div class="bg-orange-50/70 p-2.5 rounded-xl border border-orange-200 space-y-1 text-[11px]">
-                        <p><b>Loại điều chỉnh:</b> <span class="text-orange-950 font-extrabold">${escHtml(a.adjCategoryLabel || 'Điều chỉnh chứng từ')}</span></p>
+                    ${buildUnifiedDocHeaderHtml(a.docCode || 'KĐC/', fmtVNDate(a.date || TODAY_STR), a.createdAtText || '', _isVoidMode ? 'PHIẾU HỦY CHỨNG TỪ (ĐÃ DUYỆT 2 GĐ)' : 'PHIẾU ĐIỀU CHỈNH HÓA ĐƠN / CHỨNG TỪ', (_aVoid || _isVoidMode) ? 'text-rose-800' : 'text-orange-800')}
+                    <div class="${_isVoidMode ? 'bg-rose-50/70 border-rose-200' : 'bg-orange-50/70 border-orange-200'} p-2.5 rounded-xl border space-y-1 text-[11px]">
+                        <p><b>Loại nghiệp vụ:</b> <span class="font-extrabold ${_isVoidMode ? 'text-rose-950' : 'text-orange-950'}">${escHtml(a.adjCategoryLabel || (_isVoidMode ? 'Hủy chứng từ (Lưu vết)' : 'Điều chỉnh chứng từ'))}</span></p>
                         ${a.refDocCode ? `<p><b>Chứng từ gốc:</b> <span class="font-mono font-black text-indigo-900">${escHtml(a.refDocCode)}</span>${_refJump}</p>` : ''}
                         ${a.bookingKid ? `<p><b>Mã ID phòng (lưu vết):</b> <span class="font-mono font-black text-indigo-900">${escHtml(a.bookingKid)}</span>${a.guestName ? ` • ${escHtml(a.guestName)}` : ''}${a.roomLabel ? ` (${escHtml(a.roomLabel)})` : ''}${_kidJump}</p>` : ''}
-                        <p><b>Người lập phiếu:</b> <b>${escHtml(a.by || 'Nhân sự')}</b>${a.byEmail ? ` (${escHtml(a.byEmail)})` : ''}</p>
-                        <p><b>Thông báo Ban GĐ:</b> <span class="text-emerald-800 font-bold">✅ Đã gửi cảnh báo tới cả 2 Giám đốc</span></p>
+                        <p><b>Người lập yêu cầu:</b> <b>${escHtml(a.requestedByName || a.by || 'Nhân sự')}</b>${a.byEmail ? ` (${escHtml(a.byEmail)})` : ''}</p>
+                        <p><b>Trạng thái phê duyệt:</b> <span class="text-emerald-800 font-bold">✅ Đã duyệt bởi ${escHtml(a.approvedByName || 'Ban Giám Đốc')}${a.approvedAtText ? ` (${escHtml(a.approvedAtText)})` : ''}</span></p>
                     </div>
+                    ${_isVoidMode ? `
+                    <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-[11px] space-y-1">
+                        <p class="font-black text-rose-900 uppercase">🚫 Chứng từ bị hủy lưu vết:</p>
+                        <p>Giá trị gốc trước hủy: <b class="font-mono text-rose-800 line-through">${money(a.oldAmt || 0)}</b> → Hiệu lực sau hủy: <b class="font-mono text-emerald-800">0 đ</b></p>
+                        <p class="text-[10px] text-rose-800 font-semibold">Đã giữ nguyên số mã gốc trong kho kiểm toán &amp; loại khỏi doanh thu / chi phí / sổ quỹ.</p>
+                    </div>` : `
                     <div class="overflow-x-auto rounded-xl border border-slate-300">
                         <table class="w-full text-[11px] border-collapse">
                             <thead>
@@ -32978,23 +33533,28 @@
                                 ${(a.oldDesc || a.newDesc) ? `<tr><td class="p-2 font-bold">Diễn giải</td><td class="p-2 text-right text-slate-600">${escHtml(a.oldDesc || '-')}</td><td class="p-2 text-right font-semibold text-slate-900">${escHtml(a.newDesc || '-')}</td><td class="p-2 text-right text-[10px] text-slate-400">Cập nhật</td></tr>` : ''}
                             </tbody>
                         </table>
-                    </div>
+                    </div>`}
                     <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px]">
-                        <p class="font-extrabold text-amber-950 uppercase text-[10px]">Lý do / Căn cứ điều chỉnh:</p>
+                        <p class="font-extrabold text-amber-950 uppercase text-[10px]">Nội dung giải trình / Căn cứ phê duyệt:</p>
                         <p class="font-semibold text-slate-900 mt-0.5 whitespace-pre-wrap">${escHtml(a.reason || '-')}</p>
                     </div>
                     ${a.proofImg ? `<div class="pt-1 text-center no-print"><p class="text-[10px] font-extrabold text-slate-600 uppercase mb-1">📎 Ảnh minh chứng đính kèm:</p><img src="${escHtml(a.proofImg)}" alt="Minh chứng ${escHtml(a.docCode || '')}" onclick="openProofImageLightbox(this.src, 'Minh chứng ${escHtml(a.docCode || '')}', '')" class="max-h-44 mx-auto rounded-xl border border-slate-300 object-contain cursor-pointer"></div>` : ''}
                     <div class="pt-3 border-t border-slate-200 grid grid-cols-3 gap-2 text-center text-[9.5px] text-slate-700">
-                        <div><p class="font-extrabold text-slate-900">Người lập phiếu</p><p class="text-[8.5px] text-slate-500">(Ký, ghi rõ họ tên)</p><div class="h-10 flex items-end justify-center font-bold text-slate-800">${escHtml(a.by || '')}</div></div>
-                        <div><p class="font-extrabold text-slate-900">Giám đốc 1</p><p class="text-[8.5px] text-slate-500">(Đã nhận thông báo)</p><div class="h-10"></div></div>
-                        <div><p class="font-extrabold text-slate-900">Giám đốc 2</p><p class="text-[8.5px] text-slate-500">(Đã nhận thông báo)</p><div class="h-10"></div></div>
+                        <div><p class="font-extrabold text-slate-900">Người lập yêu cầu</p><p class="text-[8.5px] text-slate-500">(${escHtml(a.requestedAtText || a.createdAtText || '')})</p><div class="h-10 flex items-end justify-center font-bold text-slate-800">${escHtml(a.requestedByName || a.by || '')}</div></div>
+                        <div><p class="font-extrabold text-slate-900">Giám đốc 1 duyệt</p><p class="text-[8.5px] text-emerald-700 font-bold">${_dir1 ? `✅ ${escHtml(_dir1.atText || '')}` : '(Chưa ký)'}</p><div class="h-10 flex items-end justify-center font-bold text-emerald-900">${escHtml(_dir1?.name || '')}</div></div>
+                        <div><p class="font-extrabold text-slate-900">Giám đốc 2 duyệt</p><p class="text-[8.5px] text-emerald-700 font-bold">${_dir2 ? `✅ ${escHtml(_dir2.atText || '')}` : '(Đã duyệt)'}</p><div class="h-10 flex items-end justify-center font-bold text-emerald-900">${escHtml(_dir2?.name || (!_dir1 ? (a.approvedByName || '') : ''))}</div></div>
                     </div>
                 </div>
             </div>`;
-            if (typeof setInvoiceModalVoidTarget === 'function') setInvoiceModalVoidTarget(_aVoid ? null : { tabKey: 'KĐC', rawId: a.id });
+            setInvoiceModalVoidTarget(null);
             document.getElementById('invoiceModal').classList.remove('hidden');
         }
         Object.assign(window, {
+            openVoidDocModal,
+            closeVoidDocModal,
+            setVoidDocQuickReason,
+            executeVoidDocument,
+            setAdjActionMode,
             openDocAdjustmentModal,
             closeDocAdjustmentModal,
             onAdjTargetDocPicked,
@@ -33006,6 +33566,7 @@
             openDocAdjustmentDetailModal
         });
 
+        // ================= BỘ BIỂU MẪU CHỨNG TỪ CHUẨN (17 MẪU RÕ RÀNG — KHÔNG TRÙNG LẶP) =================
         const DOC_TEMPLATE_CATALOG = [
             {
                 key: 'kbl_deposit', group: 'FIN', prefix: 'KBL/', badgeCls: 'bg-emerald-100 text-emerald-800 border-emerald-200',
@@ -33962,7 +34523,7 @@
                 if (!c) { toast('⚠️ Không tìm thấy phiếu vốn này!'); return; }
                 const m = _capTypeMeta(c.entryType);
                 const _capVoidBanner = isVoidDoc(c)
-                    ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold mb-2">🚫 <b>CHỨNG TỪ ĐÃ HỦY (LƯU VẾT)</b>${c.voidReason ? ` • Lý do: ${escHtml(c.voidReason)}` : ''}${c.voidedBy ? ` • Người hủy: ${escHtml(c.voidedBy)}` : ''}${c.voidedAtText ? ` (${escHtml(c.voidedAtText)})` : ''}</div>`
+                    ? `<div class="p-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-rose-900 text-[11px] font-bold mb-2">🚫 <b>CHỨNG TỪ ĐÃ HỦY (LƯU VẾT)</b>${c.voidKdcCode ? ` • Phiếu hủy: <span class="font-mono">${escHtml(c.voidKdcCode)}</span>` : ''}${c.voidReason ? ` • Lý do: ${escHtml(c.voidReason)}` : ''}${c.voidedBy ? ` • Duyệt hủy: ${escHtml(c.voidedBy)}` : ''}${c.voidedAtText ? ` (${escHtml(c.voidedAtText)})` : ''}</div>`
                     : '';
                 document.getElementById('invoicePrintArea').innerHTML = `<div class="doc-watermark-wrap border-2 ${isVoidDoc(c) ? 'border-rose-500' : 'border-fuchsia-700'} p-3.5 rounded-2xl bg-white space-y-2.5 text-xs">
                     ${buildDocWatermarkHtml()}
@@ -33985,6 +34546,7 @@
                             <div class="flex justify-between font-extrabold text-sm pt-1 border-t ${isVoidDoc(c) ? 'text-rose-500 line-through' : (m.dir === 'IN' ? 'text-emerald-700' : 'text-rose-700')}"><span>SỐ TIỀN:</span><span>${money(c.amt || 0)}</span></div>
                             ${Number(c.interestAmt || 0) > 0 ? `<div class="flex justify-between font-bold text-amber-800"><span>Lãi vay đi kèm (CP43):</span><span>${money(c.interestAmt)}</span></div>` : ''}
                         </div>
+                        ${typeof buildDocAdjustmentStampHtml === 'function' ? buildDocAdjustmentStampHtml(c, c.docCode || '') : ''}
                     </div>
                 </div>`;
                 setInvoiceAttachment(c.proofImg || '', `Chứng từ ${c.docCode || m.docPrefix}`, `${c.memberName || ''} • ${fmtVNDate(c.date)}`);
@@ -34112,7 +34674,9 @@
                     isVoided: _isKblVoid,
                     voidReason: r.voidReason || '',
                     voidedBy: r.voidedBy || '',
-                    voidedAtText: r.voidedAtText || ''
+                    voidedAtText: r.voidedAtText || '',
+                    voidKdcCode: r.voidKdcCode || '',
+                    adjustmentRecords: Array.isArray(r.adjustmentRecords) ? r.adjustmentRecords : []
                 }, _kblWorkflow);
                 return;
             }
@@ -34252,7 +34816,9 @@
                     isVoided: isVoidDoc(l),
                     voidReason: l.voidReason || '',
                     voidedBy: l.voidedBy || '',
-                    voidedAtText: l.voidedAtText || ''
+                    voidedAtText: l.voidedAtText || '',
+                    voidKdcCode: l.voidKdcCode || '',
+                    adjustmentRecords: Array.isArray(l.adjustmentRecords) ? l.adjustmentRecords : []
                 });
                 return;
             }
@@ -34351,7 +34917,9 @@
                     isVoided: isVoidDoc(m),
                     voidReason: m.voidReason || '',
                     voidedBy: m.voidedBy || '',
-                    voidedAtText: m.voidedAtText || ''
+                    voidedAtText: m.voidedAtText || '',
+                    voidKdcCode: m.voidKdcCode || '',
+                    adjustmentRecords: Array.isArray(m.adjustmentRecords) ? m.adjustmentRecords : []
                 });
             }
         }
@@ -36361,7 +36929,7 @@
                 }
             });
 
-            ops.filter(o => !o.done && o.status !== 'approved' && o.status !== 'rejected' && (o.isManualDocReq || o.isWelfareReq || o.isProposalReq || o.pendingApproval)).forEach(o => {
+            ops.filter(o => !o.done && o.status !== 'approved' && o.status !== 'rejected' && (o.isManualDocReq || o.isWelfareReq || o.isProposalReq || o.isDocVoidAdjustReq || o.pendingApproval)).forEach(o => {
                 const dMs = o.createdAtMs || 0;
                 const ageH = dMs ? Math.floor((nowMs - dMs) / 3600000) : 0;
                 if (ageH >= cfg.pendingApprovalHours) {
