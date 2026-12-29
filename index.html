@@ -16,6 +16,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
     <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
     <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png">
+    <link rel="preload" as="image" href="./kdasar-hero.jpg" fetchpriority="high">
     <meta name="description" content="K' Dasar Homestay | Biệt thự giữa rừng thông Đạ Sar - Tiểu khu 144A, Đạ Sar, Lạc Dương, Lâm Đồng.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://kdasarhomestay.com/">
@@ -81,7 +82,19 @@
             box-shadow: 0 18px 32px -10px rgba(14, 51, 38, 0.16);
         }
         .img-zoom {
-            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease;
+        }
+        @keyframes kdasarShimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .kdasar-img-skeleton {
+            background: linear-gradient(110deg, #0e3326 8%, #185740 24%, #0e3326 40%);
+            background-size: 200% 100%;
+            animation: kdasarShimmer 1.6s linear infinite;
+        }
+        .kdasar-img-fallback {
+            background: radial-gradient(circle at center, #185740 0%, #0e3326 70%, #071d15 100%);
         }
         .group:hover .img-zoom {
             transform: scale(1.06);
@@ -244,7 +257,7 @@
         </header>
 
         <!-- HERO BANNER & THANH TÍNH GIÁ NHANH -->
-        <section id="home" class="hero-bg tet-hero-overlay min-h-[92vh] pt-32 pb-14 sm:pt-40 sm:pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-between relative">
+        <section id="home" data-current-bg="./kdasar-hero.jpg" style="background-image: linear-gradient(to bottom, rgba(7, 29, 21, 0.50), rgba(7, 29, 21, 0.36), rgba(7, 29, 21, 0.85)), url('./kdasar-hero.jpg');" class="hero-bg tet-hero-overlay min-h-[92vh] pt-32 pb-14 sm:pt-40 sm:pb-20 px-4 sm:px-6 lg:px-8 flex flex-col justify-between relative">
             <!-- Cánh hoa mai vàng & đào hồng rơi nhẹ (Trang trí Tết 2027) -->
             <div class="tet-petals-layer" aria-hidden="true">
                 <span class="tet-petal mai" style="left:6%;animation-duration:13s;animation-delay:0s;width:9px;height:9px"></span>
@@ -398,12 +411,14 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
                 <div class="lg:col-span-6 relative">
                     <div class="grid grid-cols-12 gap-3 sm:gap-4 items-center">
-                        <div class="col-span-7 overflow-hidden rounded-3xl shadow-xl relative bg-pine-950/10">
-                            <img id="aboutImg1" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.src='https://placehold.co/600x800/144534/ffffff?text=KDasar+Homestay'" alt="Không gian gỗ K'Dasar Homestay" class="w-full h-72 sm:h-96 object-cover hover:scale-105 transition duration-500">
+                        <div id="aboutImg1Wrap" class="col-span-7 overflow-hidden rounded-3xl shadow-xl relative bg-pine-900">
+                            <img id="aboutImg1" src="./kdasar-gate.jpg" decoding="async" onerror="if(this.getAttribute('src')!=='./kdasar-gate.jpg')this.src='./kdasar-gate.jpg';" alt="Cổng gỗ K'Dasar Homestay giữa sân cỏ hoa" class="w-full h-72 sm:h-96 object-cover hover:scale-105 transition duration-500">
+                            <div class="pointer-events-none hidden absolute inset-0 flex items-center justify-center p-4" id="aboutImg1Logo"><img src="./logo-kdasar.png" alt="K' Dasar" class="h-10 w-auto opacity-30 brightness-0 invert"></div>
                         </div>
                         <div class="col-span-5 space-y-3 sm:space-y-4">
-                            <div class="overflow-hidden rounded-3xl shadow-lg relative bg-pine-950/10">
-                                <img id="aboutImg2" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" onerror="this.src='https://placehold.co/500x400/1f6e50/ffffff?text=Rung+Thong+Da+Sar'" alt="View rừng thông sáng sớm" class="w-full h-36 sm:h-48 object-cover hover:scale-105 transition duration-500">
+                            <div id="aboutImg2Wrap" class="overflow-hidden rounded-3xl shadow-lg relative bg-pine-900">
+                                <img id="aboutImg2" src="./kdasar-bbq.jpg" decoding="async" onerror="if(this.getAttribute('src')!=='./kdasar-bbq.jpg')this.src='./kdasar-bbq.jpg';" alt="Khu lửa trại & BBQ view đồi thông K'Dasar" class="w-full h-36 sm:h-48 object-cover hover:scale-105 transition duration-500">
+                                <div class="pointer-events-none hidden absolute inset-0 flex items-center justify-center p-3" id="aboutImg2Logo"><img src="./logo-kdasar.png" alt="K' Dasar" class="h-7 w-auto opacity-30 brightness-0 invert"></div>
                             </div>
                             <div class="bg-pine-900 text-white p-4 sm:p-5 rounded-3xl shadow-xl">
                                 <p id="aboutStatNum" class="font-serif text-2xl sm:text-3xl font-extrabold text-amber-300">100%</p>
@@ -950,7 +965,7 @@
                 checkOutTime: 'Trước 12:00 trưa'
             },
             hero: {
-                bgImage: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1920&q=85',
+                bgImage: './kdasar-hero.jpg',
                 badge: 'Ẩn mình giữa rừng thông Đạ Sar • Tiểu khu 144A, Lạc Dương',
                 title: 'Nơi Bình Yên Giữa Đại Ngàn Thông Reo',
                 subtitle: 'Tận hưởng không gian nhà gỗ ấm áp lên đèn lung linh giữa đồi thông Đạ Sar với 6 phòng riêng biệt & gói thuê nguyên căn, sân vườn tiệc nướng BBQ ngoài trời và hồ cá đá tự nhiên.'
@@ -960,8 +975,8 @@
                 heading: 'Ngôi Nhà Gỗ Nhỏ Bình Yên Nép Mình Dưới Tán Thông Đạ Sar',
                 para1: "Tọa lạc tại Tiểu khu 144A, xã Đạ Sar, huyện Lạc Dương, tỉnh Lâm Đồng, K'Dasar Homestay được thiết kế theo phong cách nhà gỗ mộc mạc kết hợp sân vườn cỏ xanh, hồ cá đá tự nhiên và view mở rộng ra rừng thông nguyên sinh.",
                 para2: "Dù bạn đang tìm kiếm một góc nhỏ lãng mạn cho chuyến đi 2 người, kỳ nghỉ ấm áp bên gia đình hay một không gian nguyên căn riêng tư để tổ chức tiệc BBQ sân vườn, đốt lửa trại và giao lưu Bida cùng hội bạn thân, đội ngũ quản gia tại K'Dasar luôn sẵn sàng chăm chút từng chi tiết nhỏ nhất.",
-                img1: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80',
-                img2: 'https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&fit=crop&w=700&q=80',
+                img1: './kdasar-gate.jpg',
+                img2: './kdasar-bbq.jpg',
                 statNum: '100%',
                 statTitle: 'Không gian xanh giữa đồi thông',
                 statSub: 'Không khí trong lành, yên tĩnh tuyệt đối để tái tạo năng lượng.'
@@ -971,7 +986,7 @@
                     id: 'single', badge: 'Phổ biến cho Cặp đôi', badgeColor: 'bg-emerald-100 text-emerald-800',
                     code: 'P.01 • P.02 • P.03', name: 'Phòng 1 Giường Tiêu Chuẩn', price: 400000,
                     capacity: '2 Người lớn', area: '22 m² • View vườn thông',
-                    image: 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=900&q=80',
+                    image: './kdasar-room-1bed.jpg',
                     desc: 'Không gian ốp gỗ ấm áp, cửa kính đón ánh nắng bình minh xuyên qua tán thông Đạ Sar. Đầy đủ máy nước nóng, Wi-Fi, nước suối và trà miễn phí.',
                     amenities: ['1 Giường đôi ấm áp', 'View rừng thông', 'Nước suối & trà miễn phí', 'Phòng tắm riêng nước nóng']
                 },
@@ -979,7 +994,7 @@
                     id: 'double', badge: 'Gia đình & Nhóm nhỏ', badgeColor: 'bg-sky-100 text-sky-800',
                     code: 'P.04 • P.05', name: 'Phòng 2 Giường Gia Đình', price: 700000,
                     capacity: '4 Người lớn', area: '32 m² • Cửa sổ rộng thoáng',
-                    image: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80',
+                    image: './kdasar-room-2bed.jpg',
                     desc: 'Thiết kế rộng rãi với 2 giường lớn êm ái, phù hợp cho gia đình nhỏ hoặc nhóm 4 bạn thân muốn quây quần cùng nhau trong tiết trời se lạnh.',
                     amenities: ['2 Giường lớn tiêu chuẩn', 'Không gian thoáng đãng', 'Bàn trà & Minibar sẵn có', 'Sân vườn BBQ ngay trước hiên']
                 },
@@ -987,7 +1002,7 @@
                     id: 'vip', badge: 'Hạng Sang • Có Bàn Bida', badgeColor: 'bg-amber-100 text-amber-800',
                     code: 'P.06 VIP', name: 'Phòng Lớn VIP Bida', price: 900000,
                     capacity: '2 – 4 Khách', area: '45 m² • Tích hợp bàn Bida',
-                    image: 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=900&q=80',
+                    image: './kdasar-room-vip.jpg',
                     desc: "Căn phòng đẳng cấp nhất tại K'Dasar với diện tích vượt trội, tích hợp bàn Bida giải trí riêng và bộ sofa tiếp khách sang trọng.",
                     amenities: ['Tích hợp bàn Bida riêng', 'Bộ Sofa thư giãn rộng', 'Tầm nhìn đồi thông đẹp nhất', 'Ưu tiên setup BBQ sân vườn']
                 },
@@ -995,20 +1010,22 @@
                     id: 'fullhome', badge: 'Tiết kiệm nhất cho Đoàn', badgeColor: 'bg-rose-600 text-white',
                     code: 'TRỌN GÓI 6 PHÒNG', name: 'Thuê Nguyên Căn 6 Phòng', price: 2700000,
                     capacity: '12 – 16 Khách', area: 'Toàn khu Villa & Sân vườn',
-                    image: 'https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=900&q=80',
+                    image: './kdasar-villa.jpg',
                     desc: "Bao trọn toàn bộ K'Dasar Homestay với 6 phòng ngủ riêng biệt, phòng VIP Bida, khu bếp tự nấu và sân vườn tiệc nướng BBQ riêng tư tuyệt đối.",
                     amenities: ['Bao trọn cả 6 phòng ngủ', 'Sân BBQ & Lửa trại riêng', 'Sử dụng phòng Bida tự do', 'Tiết kiệm >700k so với đặt lẻ']
                 }
             ],
             gallery: [
-                { cat: 'nature', title: "Ngôi nhà gỗ K'Dasar lên đèn ấm áp giữa rừng thông", sub: 'Không gian & Rừng thông', url: 'https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'room', title: 'Phòng 1 Giường Tiêu Chuẩn ốp gỗ ấm cúng', sub: 'Nội thất Phòng nghỉ', url: 'https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'activity', title: 'Tiệc nướng BBQ sân vườn & Đèn vàng buổi tối', sub: 'Sân BBQ & Giải trí', url: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'nature', title: 'Hồ cá đá tự nhiên & Tiểu cảnh sân vườn xanh mát', sub: 'Không gian & Rừng thông', url: 'https://images.unsplash.com/photo-1542718610-a1d656d1884c?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'room', title: 'Phòng 2 Giường Gia Đình rộng rãi', sub: 'Nội thất Phòng nghỉ', url: 'https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'room', title: 'Không gian Phòng Lớn VIP Bida', sub: 'Nội thất Phòng nghỉ', url: 'https://images.unsplash.com/photo-1566665797739-1674de7a421a?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'activity', title: 'Khu lửa trại ghế gỗ & Bếp nướng ngoài trời view đồi', sub: 'Sân BBQ & Giải trí', url: 'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=900&q=80' },
-                { cat: 'nature', title: "Cổng chào K'Dasar & Con đường đá dẫn vào nhà gỗ", sub: 'Không gian & Rừng thông', url: 'https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=900&q=80' }
+                { cat: 'nature', title: "Nhà gỗ K'Dasar rực rỡ ánh hoàng hôn giữa đồi thông Đạ Sar", sub: 'Không gian & Rừng thông', url: './kdasar-hero.jpg' },
+                { cat: 'nature', title: "Cổng gỗ dây leo & đèn vàng giữa sân cỏ hoa K'Dasar", sub: 'Không gian & Rừng thông', url: './kdasar-gate.jpg' },
+                { cat: 'activity', title: 'Khu lửa trại ghế gỗ & bếp nướng BBQ view đồi thông', sub: 'Sân BBQ & Giải trí', url: './kdasar-bbq.jpg' },
+                { cat: 'nature', title: "Toàn cảnh căn nhà K'Dasar ban ngày & giỏ hoa treo", sub: 'Không gian & Rừng thông', url: './kdasar-villa.jpg' },
+                { cat: 'room', title: 'Phòng 1 Giường Tiêu Chuẩn cửa kính lớn view rừng thông', sub: 'Nội thất Phòng nghỉ', url: './kdasar-room-1bed.jpg' },
+                { cat: 'room', title: 'Phòng 2 Giường Gia Đình ấm cúng trần gỗ', sub: 'Nội thất Phòng nghỉ', url: './kdasar-room-2bed.jpg' },
+                { cat: 'room', title: 'Phòng Lớn VIP tích hợp bàn Bida, sofa & bếp riêng', sub: 'Nội thất Phòng nghỉ', url: './kdasar-room-vip.jpg' },
+                { cat: 'activity', title: 'Bàn gỗ nguyên tấm tiếp khách nhìn thẳng ra sân vườn', sub: 'Sân BBQ & Giải trí', url: './kdasar-dining.jpg' },
+                { cat: 'activity', title: 'Khu bếp gỗ đầy đủ tiện nghi nấu nướng gia đình', sub: 'Sân BBQ & Giải trí', url: './kdasar-kitchen.jpg' },
+                { cat: 'room', title: 'Góc phòng mở cửa ra hiên gạch & đồi xanh mát mắt', sub: 'Nội thất Phòng nghỉ', url: './kdasar-room-view.jpg' }
             ],
             rooms: [{ id: 'P.01' }, { id: 'P.02' }, { id: 'P.03' }, { id: 'P.04' }, { id: 'P.05' }, { id: 'P.06' }],
             holidayPolicies: [],
@@ -1016,8 +1033,24 @@
         };
 
         let configState = JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG));
+        const WEB_IDB_NAME = 'kdasar_web_media_idb_v1';
+        const WEB_IDB_STORE = 'cache';
+        const EMPTY_PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        function isStockPlaceholderUrl(url) {
+            const s = String(url || '').trim().toLowerCase();
+            if (!s) return true;
+            return s.includes('images.unsplash.com') || s.includes('unsplash.com/photo') || s.includes('placehold.co') || s.includes('via.placeholder.com');
+        }
+        function sanitizeWebImgUrl(url) {
+            const s = String(url || '').trim();
+            return isStockPlaceholderUrl(s) ? '' : s;
+        }
         let hasLocalWebCache = false;
         let cloudWebLoaded = !db;
+        let webConfigLoaded = !db;
+        let webMediaLoaded = !db;
+        let webRoomsLoaded = !db;
+        let webGalleryLoaded = !db;
         let webMediaDocs = {};
         let webRoomsDocs = [];
         let webGalleryDocs = [];
@@ -1064,36 +1097,122 @@
             document.body.removeChild(ta);
         }
 
+        function applyCachedWebPayload(cached) {
+            if (!cached || typeof cached !== 'object') return false;
+            if (cached.brand) configState.brand = { ...configState.brand, ...cached.brand };
+            const defRoomImg = (id) => (CLEAN_DEFAULT_CONFIG.webRooms.find(d => d.id === id)?.image || './kdasar-villa.jpg');
+            if (cached.hero) {
+                configState.hero = { ...configState.hero, ...cached.hero, bgImage: sanitizeWebImgUrl(cached.hero.bgImage) || CLEAN_DEFAULT_CONFIG.hero.bgImage };
+            }
+            if (cached.about) {
+                configState.about = {
+                    ...configState.about,
+                    ...cached.about,
+                    img1: sanitizeWebImgUrl(cached.about.img1) || CLEAN_DEFAULT_CONFIG.about.img1,
+                    img2: sanitizeWebImgUrl(cached.about.img2) || CLEAN_DEFAULT_CONFIG.about.img2
+                };
+            }
+            if (Array.isArray(cached.webRooms) && cached.webRooms.length > 0) {
+                configState.webRooms = cached.webRooms.map(r => ({ ...r, image: sanitizeWebImgUrl(r?.image) || defRoomImg(r?.id) }));
+            }
+            if (Array.isArray(cached.gallery) && cached.gallery.length > 0) {
+                configState.gallery = cached.gallery.filter(g => g && sanitizeWebImgUrl(g.url));
+            }
+            if (Array.isArray(cached.holidayPolicies)) configState.holidayPolicies = cached.holidayPolicies;
+            if (Array.isArray(cached.deletedWebRoomIds)) configState.deletedWebRoomIds = cached.deletedWebRoomIds;
+            hasLocalWebCache = true;
+            return true;
+        }
+        function openWebMediaIdb() {
+            return new Promise((resolve) => {
+                if (typeof indexedDB === 'undefined') { resolve(null); return; }
+                try {
+                    const req = indexedDB.open(WEB_IDB_NAME, 1);
+                    req.onupgradeneeded = () => {
+                        const dbObj = req.result;
+                        if (!dbObj.objectStoreNames.contains(WEB_IDB_STORE)) dbObj.createObjectStore(WEB_IDB_STORE);
+                    };
+                    req.onsuccess = () => resolve(req.result);
+                    req.onerror = () => resolve(null);
+                } catch (e) { resolve(null); }
+            });
+        }
+        async function loadWebCacheFromIDB() {
+            const idb = await openWebMediaIdb();
+            if (!idb) return false;
+            return new Promise((resolve) => {
+                try {
+                    const tx = idb.transaction(WEB_IDB_STORE, 'readonly');
+                    const req = tx.objectStore(WEB_IDB_STORE).get('public_web_v2');
+                    req.onsuccess = () => {
+                        const data = req.result;
+                        if (!data) { resolve(false); return; }
+                        // Only hydrate fields not already freshly loaded from cloud
+                        if (!webMediaLoaded && data.hero?.url) configState.hero.bgImage = sanitizeWebImgUrl(data.hero.url);
+                        if (!webMediaLoaded && data.about?.img1) configState.about.img1 = sanitizeWebImgUrl(data.about.img1);
+                        if (!webMediaLoaded && data.about?.img2) configState.about.img2 = sanitizeWebImgUrl(data.about.img2);
+                        if (!webRoomsLoaded && Array.isArray(data.webRooms) && data.webRooms.length > 0) {
+                            configState.webRooms = data.webRooms.map(r => ({ ...r, image: sanitizeWebImgUrl(r?.image) }));
+                        }
+                        if (!webGalleryLoaded && Array.isArray(data.gallery) && data.gallery.length > 0) {
+                            configState.gallery = data.gallery.filter(g => g && sanitizeWebImgUrl(g.url));
+                        }
+                        if (!webConfigLoaded && data.brand) configState.brand = { ...configState.brand, ...data.brand };
+                        if (!webConfigLoaded && data.hero) configState.hero = { ...configState.hero, ...data.hero, bgImage: configState.hero.bgImage || sanitizeWebImgUrl(data.hero.bgImage) };
+                        if (!webConfigLoaded && data.about) configState.about = { ...configState.about, ...data.about, img1: configState.about.img1 || sanitizeWebImgUrl(data.about.img1), img2: configState.about.img2 || sanitizeWebImgUrl(data.about.img2) };
+                        hasLocalWebCache = true;
+                        resolve(true);
+                    };
+                    req.onerror = () => resolve(false);
+                } catch (e) { resolve(false); }
+            });
+        }
+        async function saveWebCacheToIDB(payload) {
+            const idb = await openWebMediaIdb();
+            if (!idb) return;
+            try {
+                const tx = idb.transaction(WEB_IDB_STORE, 'readwrite');
+                tx.objectStore(WEB_IDB_STORE).put(payload, 'public_web_v2');
+            } catch (e) {}
+        }
         function loadWebCacheFromLocal() {
             try {
                 const raw = localStorage.getItem(WEB_LOCAL_CACHE_KEY);
                 if (!raw) return false;
                 const cached = JSON.parse(raw);
-                if (!cached || typeof cached !== 'object') return false;
-                if (cached.brand) configState.brand = { ...configState.brand, ...cached.brand };
-                if (cached.hero) configState.hero = { ...configState.hero, ...cached.hero };
-                if (cached.about) configState.about = { ...configState.about, ...cached.about };
-                if (Array.isArray(cached.webRooms) && cached.webRooms.length > 0) configState.webRooms = cached.webRooms;
-                if (Array.isArray(cached.gallery) && cached.gallery.length > 0) configState.gallery = cached.gallery;
-                if (Array.isArray(cached.holidayPolicies)) configState.holidayPolicies = cached.holidayPolicies;
-                if (Array.isArray(cached.deletedWebRoomIds)) configState.deletedWebRoomIds = cached.deletedWebRoomIds;
-                hasLocalWebCache = true;
-                return true;
+                return applyCachedWebPayload(cached);
             } catch (e) { return false; }
         }
         function saveWebCacheToLocal() {
+            const fullPayload = {
+                brand: configState.brand,
+                hero: { ...configState.hero, bgImage: sanitizeWebImgUrl(configState.hero?.bgImage) },
+                about: { ...configState.about, img1: sanitizeWebImgUrl(configState.about?.img1), img2: sanitizeWebImgUrl(configState.about?.img2) },
+                webRooms: (configState.webRooms || []).map(r => ({ ...r, image: sanitizeWebImgUrl(r?.image) })),
+                gallery: (configState.gallery || []).filter(g => g && sanitizeWebImgUrl(g.url)),
+                holidayPolicies: configState.holidayPolicies || [],
+                deletedWebRoomIds: configState.deletedWebRoomIds || []
+            };
+            // Always persist full high-res real photos to IndexedDB (no 5MB localStorage limit!)
+            saveWebCacheToIDB(fullPayload);
             try {
-                localStorage.setItem(WEB_LOCAL_CACHE_KEY, JSON.stringify({
-                    brand: configState.brand,
-                    hero: configState.hero,
-                    about: configState.about,
-                    webRooms: configState.webRooms,
-                    gallery: configState.gallery,
-                    holidayPolicies: configState.holidayPolicies || [],
-                    deletedWebRoomIds: configState.deletedWebRoomIds || []
-                }));
+                localStorage.setItem(WEB_LOCAL_CACHE_KEY, JSON.stringify(fullPayload));
                 hasLocalWebCache = true;
-            } catch (e) {}
+            } catch (e) {
+                // Quota exceeded -> save lean payload (text + hero + about, rooms/gallery stay in IndexedDB)
+                try {
+                    localStorage.setItem(WEB_LOCAL_CACHE_KEY, JSON.stringify({
+                        brand: fullPayload.brand,
+                        hero: fullPayload.hero,
+                        about: fullPayload.about,
+                        webRooms: fullPayload.webRooms.map(r => ({ ...r, image: (r.image && r.image.length < 300000) ? r.image : '' })),
+                        gallery: [],
+                        holidayPolicies: fullPayload.holidayPolicies,
+                        deletedWebRoomIds: fullPayload.deletedWebRoomIds
+                    }));
+                    hasLocalWebCache = true;
+                } catch (_e2) {}
+            }
         }
         function schedulePublicRender(delay = 120) {
             clearTimeout(_publicRenderTimer);
@@ -1105,26 +1224,34 @@
         }
 
         function rebuildEffectiveWebLists() {
-            if (webMediaDocs.hero?.url) configState.hero.bgImage = webMediaDocs.hero.url;
-            if (webMediaDocs.about1?.url) configState.about.img1 = webMediaDocs.about1.url;
-            if (webMediaDocs.about2?.url) configState.about.img2 = webMediaDocs.about2.url;
+            if (sanitizeWebImgUrl(webMediaDocs.hero?.url)) configState.hero.bgImage = sanitizeWebImgUrl(webMediaDocs.hero.url);
+            if (sanitizeWebImgUrl(webMediaDocs.about1?.url)) configState.about.img1 = sanitizeWebImgUrl(webMediaDocs.about1.url);
+            if (sanitizeWebImgUrl(webMediaDocs.about2?.url)) configState.about.img2 = sanitizeWebImgUrl(webMediaDocs.about2.url);
             const deletedIds = new Set(Array.isArray(configState.deletedWebRoomIds) ? configState.deletedWebRoomIds : []);
             if (webRoomsDocs.length > 0) {
-                const byId = new Map(webRoomsDocs.map(r => [r.id, r]));
+                const byId = new Map(webRoomsDocs.map(r => [r.id, { ...r, image: sanitizeWebImgUrl(r.image) }]));
                 const merged = [];
                 CLEAN_DEFAULT_CONFIG.webRooms.forEach(defR => {
                     if (deletedIds.has(defR.id) && !byId.has(defR.id)) return;
-                    merged.push(byId.has(defR.id) ? { ...defR, ...byId.get(defR.id) } : defR);
+                    if (byId.has(defR.id)) {
+                        const cloudR = byId.get(defR.id);
+                        merged.push({ ...defR, ...cloudR, image: sanitizeWebImgUrl(cloudR.image) || defR.image });
+                    } else {
+                        merged.push(defR);
+                    }
                 });
                 webRoomsDocs.forEach(docR => {
-                    if (!CLEAN_DEFAULT_CONFIG.webRooms.some(d => d.id === docR.id)) merged.push(docR);
+                    if (!CLEAN_DEFAULT_CONFIG.webRooms.some(d => d.id === docR.id)) merged.push({ ...docR, image: sanitizeWebImgUrl(docR.image) });
                 });
                 configState.webRooms = merged.sort((a, b) => (a.order ?? 99) - (b.order ?? 99));
             } else if (deletedIds.size > 0 && Array.isArray(configState.webRooms)) {
                 configState.webRooms = configState.webRooms.filter(r => !deletedIds.has(r.id));
             }
             if (webGalleryDocs.length > 0) {
-                configState.gallery = [...webGalleryDocs].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+                configState.gallery = [...webGalleryDocs]
+                    .filter(g => g && sanitizeWebImgUrl(g.url))
+                    .map(g => ({ ...g, url: sanitizeWebImgUrl(g.url) }))
+                    .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
             }
         }
 
@@ -1189,19 +1316,44 @@
         }
 
         function attachPublicListeners() {
-            if (!db) { cloudWebLoaded = true; renderPublicWebsite(); return; }
+            if (!db) {
+                webConfigLoaded = webMediaLoaded = webRoomsLoaded = webGalleryLoaded = cloudWebLoaded = true;
+                renderPublicWebsite();
+                return;
+            }
             onSnapshot(cfgDocRef(), snap => {
-                cloudWebLoaded = true;
+                webConfigLoaded = true;
+                cloudWebLoaded = webConfigLoaded && webMediaLoaded && webRoomsLoaded && webGalleryLoaded;
                 if (snap.exists()) {
                     const data = snap.data();
+                    const prevHeroImg = sanitizeWebImgUrl(configState.hero?.bgImage);
+                    const prevAbout1 = sanitizeWebImgUrl(configState.about?.img1);
+                    const prevAbout2 = sanitizeWebImgUrl(configState.about?.img2);
+                    const prevRooms = Array.isArray(configState.webRooms) ? configState.webRooms : [];
+                    const prevGallery = Array.isArray(configState.gallery) ? configState.gallery : [];
+                    const dataRooms = Array.isArray(data.webRooms) && data.webRooms.length
+                        ? data.webRooms.map(r => ({ ...r, image: sanitizeWebImgUrl(r?.image) }))
+                        : [];
+                    const dataGallery = Array.isArray(data.gallery) && data.gallery.length
+                        ? data.gallery.filter(g => g && sanitizeWebImgUrl(g.url)).map(g => ({ ...g, url: sanitizeWebImgUrl(g.url) }))
+                        : [];
                     configState = {
                         ...JSON.parse(JSON.stringify(CLEAN_DEFAULT_CONFIG)),
                         ...data,
                         brand: { ...CLEAN_DEFAULT_CONFIG.brand, ...(data.brand || {}) },
-                        hero: { ...CLEAN_DEFAULT_CONFIG.hero, ...(data.hero || {}), bgImage: webMediaDocs.hero?.url || data.hero?.bgImage || CLEAN_DEFAULT_CONFIG.hero.bgImage },
-                        about: { ...CLEAN_DEFAULT_CONFIG.about, ...(data.about || {}), img1: webMediaDocs.about1?.url || data.about?.img1 || CLEAN_DEFAULT_CONFIG.about.img1, img2: webMediaDocs.about2?.url || data.about?.img2 || CLEAN_DEFAULT_CONFIG.about.img2 },
-                        webRooms: webRoomsDocs.length ? webRoomsDocs : (Array.isArray(data.webRooms) && data.webRooms.length ? data.webRooms : CLEAN_DEFAULT_CONFIG.webRooms),
-                        gallery: webGalleryDocs.length ? webGalleryDocs : (Array.isArray(data.gallery) && data.gallery.length ? data.gallery : CLEAN_DEFAULT_CONFIG.gallery),
+                        hero: {
+                            ...CLEAN_DEFAULT_CONFIG.hero,
+                            ...(data.hero || {}),
+                            bgImage: sanitizeWebImgUrl(webMediaDocs.hero?.url) || sanitizeWebImgUrl(data.hero?.bgImage) || prevHeroImg || CLEAN_DEFAULT_CONFIG.hero.bgImage
+                        },
+                        about: {
+                            ...CLEAN_DEFAULT_CONFIG.about,
+                            ...(data.about || {}),
+                            img1: sanitizeWebImgUrl(webMediaDocs.about1?.url) || sanitizeWebImgUrl(data.about?.img1) || prevAbout1 || CLEAN_DEFAULT_CONFIG.about.img1,
+                            img2: sanitizeWebImgUrl(webMediaDocs.about2?.url) || sanitizeWebImgUrl(data.about?.img2) || prevAbout2 || CLEAN_DEFAULT_CONFIG.about.img2
+                        },
+                        webRooms: webRoomsDocs.length ? webRoomsDocs : (dataRooms.length ? dataRooms : (prevRooms.length ? prevRooms : CLEAN_DEFAULT_CONFIG.webRooms)),
+                        gallery: webGalleryDocs.length ? webGalleryDocs : (dataGallery.length ? dataGallery : (prevGallery.length ? prevGallery : CLEAN_DEFAULT_CONFIG.gallery)),
                         rooms: Array.isArray(data.rooms) && data.rooms.length ? data.rooms : CLEAN_DEFAULT_CONFIG.rooms,
                         holidayPolicies: Array.isArray(data.holidayPolicies) ? data.holidayPolicies : [],
                         deletedWebRoomIds: Array.isArray(data.deletedWebRoomIds) ? data.deletedWebRoomIds : []
@@ -1209,33 +1361,36 @@
                 }
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
-                schedulePublicRender();
-            }, () => { cloudWebLoaded = true; renderPublicWebsite(); });
+                schedulePublicRender(30);
+            }, () => { webConfigLoaded = true; schedulePublicRender(30); });
 
             onSnapshot(pubCol('web_media'), snap => {
-                cloudWebLoaded = true;
+                webMediaLoaded = true;
+                cloudWebLoaded = webConfigLoaded && webMediaLoaded && webRoomsLoaded && webGalleryLoaded;
                 webMediaDocs = {};
                 snap.docs.forEach(d => { webMediaDocs[d.id] = d.data(); });
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
-                schedulePublicRender();
-            }, () => {});
+                schedulePublicRender(30);
+            }, () => { webMediaLoaded = true; schedulePublicRender(30); });
 
             onSnapshot(pubCol('web_rooms'), snap => {
-                cloudWebLoaded = true;
+                webRoomsLoaded = true;
+                cloudWebLoaded = webConfigLoaded && webMediaLoaded && webRoomsLoaded && webGalleryLoaded;
                 webRoomsDocs = snap.docs.map(d => ({ ...d.data(), id: d.id }));
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
-                schedulePublicRender();
-            }, () => {});
+                schedulePublicRender(30);
+            }, () => { webRoomsLoaded = true; schedulePublicRender(30); });
 
             onSnapshot(pubCol('web_gallery'), snap => {
-                cloudWebLoaded = true;
+                webGalleryLoaded = true;
+                cloudWebLoaded = webConfigLoaded && webMediaLoaded && webRoomsLoaded && webGalleryLoaded;
                 webGalleryDocs = snap.docs.map(d => ({ ...d.data(), docId: d.id }));
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
-                schedulePublicRender();
-            }, () => {});
+                schedulePublicRender(30);
+            }, () => { webGalleryLoaded = true; schedulePublicRender(30); });
         }
 
         function detectVisitorDevice() {
@@ -1353,10 +1508,11 @@
             setText('ftrCheckTimes', `Check-in: ${b.checkInTime} • Check-out: ${b.checkOutTime}`);
             setText('ftrCopyrightYear', String(new Date().getFullYear()));
 
-            const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
+            const heroImg = sanitizeWebImgUrl(h.bgImage) || CLEAN_DEFAULT_CONFIG.hero.bgImage;
             const heroEl = document.getElementById('home');
-            if (heroEl && h.bgImage && readyToRenderImages) {
-                heroEl.style.backgroundImage = `linear-gradient(to bottom, rgba(7, 29, 21, 0.55), rgba(7, 29, 21, 0.42), rgba(7, 29, 21, 0.88)), url('${h.bgImage}')`;
+            if (heroEl && heroImg && heroEl.dataset.currentBg !== heroImg) {
+                heroEl.dataset.currentBg = heroImg;
+                heroEl.style.backgroundImage = `linear-gradient(to bottom, rgba(7, 29, 21, 0.50), rgba(7, 29, 21, 0.36), rgba(7, 29, 21, 0.85)), url('${heroImg}')`;
             }
             setText('heroBadgeText', h.badge);
             setText('heroTitleDisplay', h.title);
@@ -1375,11 +1531,23 @@
             setText('aboutHeading', ab.heading);
             setText('aboutPara1', ab.para1);
             setText('aboutPara2', ab.para2);
-            if (readyToRenderImages) {
-                const img1 = document.getElementById('aboutImg1');
-                const img2 = document.getElementById('aboutImg2');
-                if (img1) img1.src = ab.img1;
-                if (img2) img2.src = ab.img2;
+            const abImg1 = sanitizeWebImgUrl(ab.img1);
+            const abImg2 = sanitizeWebImgUrl(ab.img2);
+            const img1 = document.getElementById('aboutImg1');
+            const img2 = document.getElementById('aboutImg2');
+            if (img1 && abImg1 && img1.getAttribute('src') !== abImg1) {
+                img1.src = abImg1;
+                document.getElementById('aboutImg1Logo')?.classList.add('hidden');
+            } else if (img1 && !abImg1 && webMediaLoaded && webConfigLoaded) {
+                document.getElementById('aboutImg1Wrap')?.classList.remove('kdasar-img-skeleton');
+                document.getElementById('aboutImg1Wrap')?.classList.add('kdasar-img-fallback');
+            }
+            if (img2 && abImg2 && img2.getAttribute('src') !== abImg2) {
+                img2.src = abImg2;
+                document.getElementById('aboutImg2Logo')?.classList.add('hidden');
+            } else if (img2 && !abImg2 && webMediaLoaded && webConfigLoaded) {
+                document.getElementById('aboutImg2Wrap')?.classList.remove('kdasar-img-skeleton');
+                document.getElementById('aboutImg2Wrap')?.classList.add('kdasar-img-fallback');
             }
             setText('aboutStatNum', ab.statNum);
             setText('aboutStatTitle', ab.statTitle);
@@ -1420,18 +1588,21 @@
         function renderPublicRoomsGrid() {
             const grid = document.getElementById('roomsShowcaseGrid');
             if (!grid) return;
-            const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
             const today = getTodayISO();
             const pkgEnd = addDaysISO(today, priceMultiplier);
             grid.innerHTML = configState.webRooms.map((rm, idx) => {
                 const hpInfo = calcHolidayAdjustedUnitPrice(Number(rm.price || 0), today, pkgEnd);
                 const displayTotal = hpInfo.totalPrice;
                 const origTotal = Number(rm.price || 0) * priceMultiplier;
-                const roomImgSrc = readyToRenderImages ? rm.image : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+                const defRmImg = (CLEAN_DEFAULT_CONFIG.webRooms.find(d => d.id === rm.id)?.image) || './kdasar-villa.jpg';
+                const roomImgSrc = sanitizeWebImgUrl(rm.image) || defRmImg;
+                const hasRealRoomImg = Boolean(roomImgSrc);
                 return `<article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm card-hover flex flex-col justify-between">
                     <div>
-                        <div class="relative h-60 sm:h-64 overflow-hidden group bg-pine-950/15">
-                            <img src="${escHtml(roomImgSrc)}" onerror="this.src='https://placehold.co/800x500/144534/ffffff?text=${encodeURIComponent(rm.name)}'" alt="${escHtml(rm.name)}" class="w-full h-full object-cover img-zoom">
+                        <div class="relative h-60 sm:h-64 overflow-hidden group ${hasRealRoomImg ? 'bg-pine-900' : (webRoomsLoaded ? 'kdasar-img-fallback' : 'kdasar-img-skeleton')}">
+                            ${hasRealRoomImg
+                                ? `<img src="${escHtml(roomImgSrc)}" decoding="async" onerror="this.style.opacity='0';this.parentElement.classList.add('kdasar-img-fallback');" alt="${escHtml(rm.name)}" class="w-full h-full object-cover img-zoom">`
+                                : `<div class="absolute inset-0 flex items-center justify-center"><img src="./logo-kdasar.png" alt="K' Dasar" class="h-10 w-auto opacity-30 brightness-0 invert"></div>`}
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
                             <span class="absolute top-4 left-4 ${rm.badgeColor || 'bg-emerald-100 text-emerald-800'} text-[11px] font-extrabold px-3 py-1 rounded-full shadow">${escHtml(rm.badge)}</span>
                             <span class="absolute top-4 right-4 bg-slate-950/75 text-white text-[11px] font-bold px-3 py-1 rounded-full">${escHtml(rm.code)}</span>
@@ -1482,15 +1653,23 @@
         function renderPublicGalleryGrid() {
             const grid = document.getElementById('galleryGrid');
             const galAllBtn = document.getElementById('galBtnAll');
-            if (galAllBtn) galAllBtn.innerText = `Tất cả ảnh (${configState.gallery.length})`;
+            const validGal = configState.gallery.filter(g => g && sanitizeWebImgUrl(g.url));
+            if (galAllBtn) galAllBtn.innerText = `Tất cả ảnh (${validGal.length})`;
             if (!grid) return;
-            const readyToRenderImages = hasLocalWebCache || cloudWebLoaded;
-            const filtered = getFilteredGalleryList();
+            const filtered = getFilteredGalleryList().filter(item => item && sanitizeWebImgUrl(item.url));
+            if (!filtered.length) {
+                if (!webGalleryLoaded && !hasLocalWebCache) {
+                    grid.innerHTML = [0,1,2,3].map(i => `<div class="${i === 0 ? 'md:col-span-2 md:row-span-2 h-52 sm:h-72 md:h-full' : 'h-44 sm:h-56'} relative rounded-2xl sm:rounded-3xl overflow-hidden kdasar-img-skeleton flex items-center justify-center"><img src="./logo-kdasar.png" alt="K' Dasar" class="h-9 w-auto opacity-30 brightness-0 invert"></div>`).join('');
+                } else {
+                    grid.innerHTML = `<div class="col-span-full py-12 rounded-3xl kdasar-img-fallback text-center text-pine-100 text-xs font-bold flex flex-col items-center justify-center gap-2"><img src="./logo-kdasar.png" alt="K' Dasar" class="h-10 w-auto opacity-60 brightness-0 invert"><span>Đang cập nhật thư viện ảnh thực tế K' Dasar Homestay...</span></div>`;
+                }
+                return;
+            }
             grid.innerHTML = filtered.map((item, i) => {
                 const spanClass = (currentGalleryFilter === 'all' && (i === 0 || i === 5)) ? 'md:col-span-2 md:row-span-2 h-52 sm:h-72 md:h-full' : 'h-44 sm:h-56';
-                const galImgSrc = readyToRenderImages ? item.url : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-                return `<div onclick="openLightbox(${item.origIndex})" class="${spanClass} relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer group shadow-sm border border-slate-200/60 bg-pine-950/15">
-                    <img src="${escHtml(galImgSrc)}" onerror="this.src='https://placehold.co/600x450/144534/ffffff?text=KDasar'" alt="${escHtml(item.title)}" class="w-full h-full object-cover img-zoom">
+                const galImgSrc = sanitizeWebImgUrl(item.url);
+                return `<div onclick="openLightbox(${item.origIndex})" class="${spanClass} relative rounded-2xl sm:rounded-3xl overflow-hidden cursor-pointer group shadow-sm border border-slate-200/60 bg-pine-900">
+                    <img src="${escHtml(galImgSrc)}" decoding="async" onerror="this.style.opacity='0';this.parentElement.classList.add('kdasar-img-fallback');" alt="${escHtml(item.title)}" class="w-full h-full object-cover img-zoom">
                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent opacity-85"></div>
                     <div class="absolute bottom-3 left-3 right-3 text-white">
                         <span class="text-[10px] font-bold text-amber-300 uppercase tracking-wider block">${escHtml(item.sub)}</span>
@@ -1859,13 +2038,8 @@
             });
             loadWebCacheFromLocal();
             renderPublicWebsite();
+            loadWebCacheFromIDB().then(hit => { if (hit) renderPublicWebsite(); });
             attachPublicListeners();
-            setTimeout(() => {
-                if (!cloudWebLoaded && !hasLocalWebCache) {
-                    cloudWebLoaded = true;
-                    renderPublicWebsite();
-                }
-            }, 2200);
             setTimeout(() => trackWebEvent('visit', "Truy cập Website K' Dasar Homestay"), 800);
             if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
                 navigator.serviceWorker.register('./service-worker.js').catch(() => {});
