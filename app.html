@@ -4360,6 +4360,7 @@
                     webRooms: []
                 };
                 await setDoc(cfgDocRef(), leanPayload, { merge: true });
+                scheduleSyncPublicAvailability(600);
                 return true;
             } catch (e) {
                 console.error('Lỗi lưu cấu hình:', e);
@@ -4367,6 +4368,114 @@
                 return false;
             }
         }
+
+        // ================= ĐỒNG BỘ LỊCH PHÒNG TRỐNG ẨN DANH LÊN WEBSITE (web_media/availability) =================
+        let _bookingsSnapshotLoaded = false;
+        let _publicAvailSyncTimer = null;
+        let _lastSyncedPublicAvailSig = '';
+
+        function _normAvailRoomToken(raw) {
+            const s = String(raw || '').trim().toUpperCase();
+            if (!s) return '';
+            if (s === 'FULL' || s === 'NGUYEN CAN' || s === 'NGUYÊN CĂN') return 'FULL';
+            return s.replace(/^P\.?\s*0*(\d+)$/, '$1').replace(/^0+(\d+)$/, '$1');
+        }
+
+        function _classifyPhysicalRoomTier(rm, webRooms) {
+            const rId = String(rm?.id || '').trim();
+            const rTok = _normAvailRoomToken(rId);
+            const tiers = (Array.isArray(webRooms) ? webRooms : []).filter(wr => wr && wr.id && wr.id !== 'fullhome');
+            for (const wr of tiers) {
+                const codeTokens = String(wr.code || '').split(/[,•·|/+\-\s]+/).map(t => t.trim()).filter(Boolean);
+                if (codeTokens.some(t => t.toUpperCase() === rId.toUpperCase() || (_normAvailRoomToken(t) && _normAvailRoomToken(t) === rTok))) {
+                    return wr.id;
+                }
+            }
+            const nm = String(rm?.name || '');
+            if (/vip|bida|billiards|suite/i.test(nm)) return 'vip';
+            if (/2\s*giường|gia\s*đình|family|double|đôi\s*lớn|4\s*khách/i.test(nm)) return 'double';
+            if (/1\s*giường|đơn|single|tiêu\s*chuẩn|cặp\s*đôi|2\s*khách/i.test(nm)) return 'single';
+            const rPrice = Number(rm?.price || 0);
+            if (rPrice > 0 && tiers.length) {
+                let best = tiers[0];
+                let bestDiff = Math.abs(Number(best.price || 0) - rPrice);
+                for (let i = 1; i < tiers.length; i++) {
+                    const diff = Math.abs(Number(tiers[i].price || 0) - rPrice);
+                    if (diff < bestDiff) { best = tiers[i]; bestDiff = diff; }
+                }
+                if (best && best.id) return best.id;
+            }
+            return rPrice >= 800000 ? 'vip' : (rPrice >= 550000 ? 'double' : 'single');
+        }
+
+        function buildPublicAvailabilityPayload() {
+            const todayIso = (typeof getTodayISO === 'function') ? getTodayISO() : new Date().toISOString().slice(0, 10);
+            const rooms = Array.isArray(configState?.rooms) ? configState.rooms.filter(r => r && r.id && String(r.id).trim().toUpperCase() !== 'FULL') : [];
+            const webRooms = Array.isArray(configState?.webRooms) ? configState.webRooms : [];
+            const roomDefs = rooms.map(r => ({
+                id: String(r.id),
+                tier: _classifyPhysicalRoomTier(r, webRooms)
+            }));
+            const slots = [];
+            (Array.isArray(bookingsList) ? bookingsList : []).forEach(b => {
+                if (!b || b.status === 'cancelled' || b.status === 'web_pending' || b.status === 'checked_out') return;
+                const ci = String(b.checkIn || '').slice(0, 10);
+                const co = String(b.checkOut || '').slice(0, 10);
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(ci) || !/^\d{4}-\d{2}-\d{2}$/.test(co) || ci >= co || co <= todayIso) return;
+                const isFull = Boolean(b.isFullHome || String(b.roomId || '').trim().toUpperCase() === 'FULL');
+                let matchedRoomId = 'FULL';
+                if (!isFull) {
+                    const found = rooms.find(r => (typeof isSameRoomId === 'function' ? isSameRoomId(r.id, b.roomId) : String(r.id) === String(b.roomId)));
+                    matchedRoomId = found ? String(found.id) : String(b.roomId || '').trim();
+                    if (!matchedRoomId) return;
+                }
+                // TUYỆT ĐỐI ẩn danh: chỉ đồng bộ mã phòng & khoảng ngày, KHÔNG chứa tên khách/SĐT/giá/ghi chú/ID đơn
+                slots.push({
+                    roomId: isFull ? 'FULL' : matchedRoomId,
+                    checkIn: ci,
+                    checkOut: co,
+                    isFullHome: isFull
+                });
+            });
+            slots.sort((a, b) => a.checkIn.localeCompare(b.checkIn) || a.checkOut.localeCompare(b.checkOut) || a.roomId.localeCompare(b.roomId));
+            return {
+                kind: 'availability',
+                version: 1,
+                updatedAt: new Date().toISOString(),
+                updatedAtMs: Date.now(),
+                totalRooms: roomDefs.length,
+                fullHomeName: configState?.fullHomeName || 'Thuê Nguyên Căn',
+                roomDefs,
+                slots
+            };
+        }
+
+        async function syncPublicAvailabilityToCloud(force = false) {
+            try {
+                if (!db || !auth?.currentUser || auth.currentUser.isAnonymous) return false;
+                if (!_bookingsSnapshotLoaded) return false;
+                const payload = buildPublicAvailabilityPayload();
+                if (!payload.roomDefs.length) return false;
+                const sig = JSON.stringify({ roomDefs: payload.roomDefs, slots: payload.slots, fullHomeName: payload.fullHomeName });
+                if (!force && sig === _lastSyncedPublicAvailSig) return true;
+                await setDoc(pubDoc('web_media', 'availability'), payload);
+                _lastSyncedPublicAvailSig = sig;
+                return true;
+            } catch (e) {
+                console.warn('Đồng bộ lịch phòng trống lên website:', e?.code || e?.message || e);
+                return false;
+            }
+        }
+        window.syncPublicAvailabilityToCloud = syncPublicAvailabilityToCloud;
+
+        function scheduleSyncPublicAvailability(delay = 700) {
+            clearTimeout(_publicAvailSyncTimer);
+            _publicAvailSyncTimer = setTimeout(() => {
+                _publicAvailSyncTimer = null;
+                syncPublicAvailabilityToCloud(false);
+            }, delay);
+        }
+        window.scheduleSyncPublicAvailability = scheduleSyncPublicAvailability;
 
         // ================= DEBOUNCE RENDER CHỐNG ĐỨNG MÁY REALTIME =================
         let _internalRenderTimer = null;
@@ -4547,6 +4656,7 @@
                 rebuildEffectiveWebLists();
                 scheduleSaveWebCache();
                 schedulePublicRender();
+                scheduleSyncPublicAvailability(800);
                 if (!_isSavingWebsiteCms && isInternalSession && activeTab === 'webcms') populateWebsiteCmsEditor();
             }, err => console.warn('Snapshot web_rooms:', err.code || err.message)));
 
@@ -4619,6 +4729,7 @@
                 if (typeof refreshAttendanceQuickCard === 'function') refreshAttendanceQuickCard();
                 if (typeof syncFeatureFlagsUI === 'function') syncFeatureFlagsUI();
                 scheduleInternalRender();
+                scheduleSyncPublicAvailability(800);
             }, err => {
                 cloudWebLoaded = true;
                 console.warn('Snapshot config:', err.code || err.message);
@@ -4632,8 +4743,10 @@
 
             regSub(onSnapshot(pubCol('bookings'), snap => {
                 bookingsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                _bookingsSnapshotLoaded = true;
                 _bumpDataVer('bookings');
                 scheduleInternalRender(100);
+                scheduleSyncPublicAvailability(600);
                 if (typeof refreshOpenBookingDetailIfVisible === 'function') refreshOpenBookingDetailIfVisible();
             }, err => console.warn('Snapshot bookings:', err.code || err.message)));
 
@@ -9105,10 +9218,14 @@
                 if (c.includes('dịch vụ tại quầy') || c.includes('f&b') || d.includes('f&b')) return 'DT06';
                 if (c.includes('phụ thu')) return 'DT07';
                 if (c.includes('thu trước') || d.includes('thu trước') || c.includes('nhận phòng')) return 'DC02';
+                if (c.includes('hoàn cọc thuê') || c.includes('thu lại cọc thuê') || d.includes('hoàn cọc thuê nhà') || d.includes('thu lại cọc thuê') || d.includes('hoàn cọc mặt bằng')) return 'PT08';
+                if (c.includes('hoàn cọc ncc') || c.includes('hoàn cọc nhà cung cấp') || d.includes('hoàn cọc ncc')) return 'PT06';
                 if (c.includes('cọc') || d.includes('đặt cọc')) return 'DC01';
                 return 'DT08';
             } else {
                 if (c.includes('trả cọc')) return 'DC01';
+                if (c.includes('cọc thuê') || c.includes('ký quỹ') || d.includes('cọc thuê nhà') || d.includes('đặt cọc thuê') || d.includes('cọc mặt bằng')) return 'PT08';
+                if (c.includes('cọc ncc') || c.includes('đặt cọc ncc') || c.includes('cọc nhà cung cấp') || c.includes('đặt cọc hàng') || d.includes('đặt cọc ncc') || d.includes('cọc nhà cung cấp')) return 'PT06';
                 if (c.includes('trả nợ ncc') || c.includes('nhà cung cấp') || extraFields.acctCode === 'PP01') return 'PP01';
                 if (c.includes('lương')) return 'CP04';
                 if (c.includes('phụ cấp') || d.includes('phụ cấp')) return 'CP06';
@@ -35463,7 +35580,7 @@
                 { key: 'resell_goods', label: 'Mua hàng bán lại (HH/GV02)', prefixes: ['HH'], codes: ['GV02'] },
                 { key: 'asset', label: 'Mua Tài sản / CCDC (TS/CC)', prefixes: ['TS', 'CC'] },
                 { key: 'payable', label: 'Trả nợ NCC (PP)', prefixes: ['PP'] },
-                { key: 'deposit_out', label: 'Đặt cọc / Phải thu (PT)', codes: ['PT08', 'PT06', 'PT07'] },
+                { key: 'deposit_out', label: 'Đặt cọc thuê nhà / NCC (PT)', codes: ['PT08', 'PT06', 'PT07'] },
                 { key: 'advance', label: 'Tạm ứng NV (TM06)', codes: ['TM06'] },
                 { key: 'loan_repay', label: 'Trả nợ vay (Gốc+Lãi)', codes: ['NV06'] },
                 { key: 'capital_out', label: 'Chủ rút vốn (NV07)', codes: ['NV07'] },
@@ -37334,13 +37451,18 @@
 
         function openFinReportDetailModal(code, detailName, isCash) {
             const store = window._lastFinReportDetails || {};
-            const items = (isCash ? (store.cashDetails || {}) : (store.bucketDetails || {}))[code] || [];
+            const isBalance = isCash === 'balance';
+            const items = (isBalance
+                ? (store.balanceDetails || {})
+                : (isCash ? (store.cashDetails || {}) : (store.bucketDetails || {})))[code] || [];
             const titleEl = document.getElementById('finDetailTitle');
             const subEl = document.getElementById('finDetailSub');
             const sumEl = document.getElementById('finDetailSummary');
             const bodyEl = document.getElementById('finDetailBody');
             if (titleEl) titleEl.innerText = `${code} — ${detailName || ''}`;
-            if (subEl) subEl.innerText = `${store.periodLabel || ''} • ${items.length} khoản phát sinh • Bấm mã phiếu để xem gốc`;
+            if (subEl) subEl.innerText = isBalance
+                ? `Lũy kế đến cuối kỳ (${store.periodLabel || ''}) • ${items.length} chứng từ • Bấm mã phiếu để xem gốc`
+                : `${store.periodLabel || ''} • ${items.length} khoản phát sinh • Bấm mã phiếu để xem gốc`;
 
             const sorted = [...items].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ms - b.ms));
             const sumIn = sorted.filter(x => x.signedAmt > 0).reduce((s, x) => s + x.signedAmt, 0);
@@ -38400,6 +38522,10 @@
                 TM02: parseVndNumber(initOb.TM02 || 0),
                 TM03: parseVndNumber(initOb.TM03 || 0)
             };
+            const closingPtOtherByCode = { PT05: 0, PT06: 0, PT07: 0, PT08: 0 };
+            const closingPtOtherDetails = [];
+            let closingTsCcTotal = 0;
+            const closingTsCcDetails = [];
             (ledgerList || []).forEach(l => {
                 if (!l || isVoidDoc(l)) return;
                 const d = String(l.date || l.createdAt || '').slice(0, 10);
@@ -38415,7 +38541,49 @@
                 if (!openingCashByAcc[acc]) openingCashByAcc[acc] = 0;
                 const delta = l.type === 'IN' ? amt : -amt;
                 if (filterMode !== 'ALL' && d < _startISO) openingCashByAcc[acc] += delta;
-                if (filterMode === 'ALL' || d <= _endISO) closingCashByAcc[acc] += delta;
+                if (filterMode === 'ALL' || d <= _endISO) {
+                    closingCashByAcc[acc] += delta;
+                    let effCode = rawCode;
+                    const _lcC = String(l.cat || '').toLowerCase();
+                    const _lcD = String(l.desc || '').toLowerCase();
+                    if (l.type === 'OUT' && effCode === 'GT03' && (_lcC.includes('trả cọc') || _lcD.includes('trả lại cọc'))) effCode = 'DC01';
+                    if (!effCode || /^TM0[1-5]$/i.test(effCode)) {
+                        effCode = typeof inferAcctCodeFromLedger === 'function'
+                            ? inferAcctCodeFromLedger(l.type, l.cat, l.desc, { ...l, acctCode: '' })
+                            : (l.type === 'IN' ? 'DT08' : 'CP46');
+                    }
+                    if (/^PT0[5-8]$/.test(effCode)) {
+                        const signedPt = (l.type === 'OUT') ? amt : -amt;
+                        closingPtOtherByCode[effCode] = (closingPtOtherByCode[effCode] || 0) + signedPt;
+                        closingPtOtherDetails.push({
+                            date: d,
+                            ms: Number(l.createdAtMs || Date.parse(l.createdAt || l.date || '') || 0),
+                            docCode: l.docCode || (l.type === 'IN' ? 'KPT' : 'KPC'),
+                            tabKey: l.type === 'IN' ? 'KPT' : 'KPC',
+                            rawId: l.id || '',
+                            bookingKid: l.bookingKid || '',
+                            acctCode: effCode,
+                            cat: l.cat || (catMetaMap[effCode]?.detail || effCode),
+                            desc: l.desc || '-',
+                            signedAmt: signedPt
+                        });
+                    } else if (/^(TS|CC)\d+/i.test(effCode)) {
+                        const signedTs = (l.type === 'OUT') ? amt : -amt;
+                        closingTsCcTotal += signedTs;
+                        closingTsCcDetails.push({
+                            date: d,
+                            ms: Number(l.createdAtMs || Date.parse(l.createdAt || l.date || '') || 0),
+                            docCode: l.docCode || (l.type === 'IN' ? 'KPT' : 'KPC'),
+                            tabKey: l.type === 'IN' ? 'KPT' : 'KPC',
+                            rawId: l.id || '',
+                            bookingKid: l.bookingKid || '',
+                            acctCode: effCode,
+                            cat: l.cat || (catMetaMap[effCode]?.detail || effCode),
+                            desc: l.desc || '-',
+                            signedAmt: signedTs
+                        });
+                    }
+                }
             });
 
             // Công nợ AR/AP hiện hành
@@ -38543,8 +38711,8 @@
             const totalDepositsHeld = depositsHeldRows.reduce((s, r) => s + r.total, 0);
 
             const capSummary = typeof _calcCapitalStats === 'function' ? _calcCapitalStats() : { m1Eq: 0, m2Eq: 0, totalEq: 0, totalDebt: 0, stats: { M1: { profitShare: 0 }, M2: { profitShare: 0 } } };
-            const totalTsCcAssets = sumRows(tsCcRows);
-            const totalPtOther = Number(bucket['PT05'] || 0) + Number(bucket['PT06'] || 0) + Number(bucket['PT07'] || 0) + Number(bucket['PT08'] || 0);
+            const totalTsCcAssets = closingTsCcTotal;
+            const totalPtOther = (closingPtOtherByCode.PT05 || 0) + (closingPtOtherByCode.PT06 || 0) + (closingPtOtherByCode.PT07 || 0) + (closingPtOtherByCode.PT08 || 0);
             const totalProfitDistributed = (capSummary.stats?.M1?.profitShare || 0) + (capSummary.stats?.M2?.profitShare || 0);
             const totalCashClosing = (closingCashByAcc.TM01 || 0) + (closingCashByAcc.TM02 || 0) + (closingCashByAcc.TM03 || 0);
             const bsAssetsBeforeCheck = totalCashClosing + totalInventoryValue + totalTsCcAssets + totalAdvancesOpen + arOtaTotal + arGuestTotal + totalPtOther;
@@ -38568,6 +38736,9 @@
                 cashChronoRows: cashChronoRows.sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ms - b.ms)),
                 openingCashByAcc,
                 closingCashByAcc,
+                closingPtOtherByCode,
+                closingPtOtherDetails,
+                closingTsCcDetails,
                 catMetaMap,
                 dtRows, gtRows, gvRows, cpRows, dcRows, ptRows, ppRows, hhVtRows, tsCcRows, nvRows, advTm06Rows, tmRows,
                 pnlOrderRows,
@@ -38637,6 +38808,11 @@
             window._lastFinReportDetails = {
                 bucketDetails: ds.bucketDetails,
                 cashDetails: ds.cashDetails,
+                balanceDetails: {
+                    'PT05-08': ds.closingPtOtherDetails || [],
+                    'PT08': (ds.closingPtOtherDetails || []).filter(x => x.acctCode === 'PT08'),
+                    'TS/CC': ds.closingTsCcDetails || []
+                },
                 periodLabel: `${ds.periodLabel} (${ds.periodRangeText})`,
                 dataset: ds
             };
@@ -38763,13 +38939,16 @@
             } else if (_finReportTab === 'balance') {
                 const cashAll = (ds.closingCashByAcc.TM01 || 0) + (ds.closingCashByAcc.TM02 || 0) + (ds.closingCashByAcc.TM03 || 0);
                 const arAll = ds.arOtaTotal + ds.arGuestTotal;
-                const totalAssets = cashAll + ds.totalInventoryValue + ds.totalAdvancesOpen + arAll;
+                const ptOtherDetails = Array.isArray(ds.closingPtOtherDetails) ? ds.closingPtOtherDetails : [];
+                const tsCcDetails = Array.isArray(ds.closingTsCcDetails) ? ds.closingTsCcDetails : [];
+                const totalAssets = cashAll + ds.totalInventoryValue + (ds.totalTsCcAssets || 0) + ds.totalAdvancesOpen + arAll + (ds.totalPtOther || 0);
                 const totalLiab = ds.totalDepositsHeld + ds.apTotal + (ds.capSummary.totalDebt || 0);
                 const totalEquity = (ds.capSummary.totalEq || 0) - ((ds.capSummary.stats?.M1?.profitShare || 0) + (ds.capSummary.stats?.M2?.profitShare || 0));
+                const ptOtherSorted = [...ptOtherDetails].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.ms - b.ms));
                 html = `
                     ${bannerHtml}
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-300"><span class="text-[9.5px] font-bold text-emerald-800 uppercase block">Tổng Tài Sản Lưu Động</span><b class="text-sm font-black text-emerald-950 font-mono">${money(totalAssets)}</b></div>
+                        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-300"><span class="text-[9.5px] font-bold text-emerald-800 uppercase block">Tổng Tài Sản (Lưu Động &amp; Dài Hạn)</span><b class="text-sm font-black text-emerald-950 font-mono">${money(totalAssets)}</b></div>
                         <div class="p-3 rounded-2xl bg-rose-50 border border-rose-300"><span class="text-[9.5px] font-bold text-rose-800 uppercase block">Tổng Nợ Phải Trả + Cọc Giữ</span><b class="text-sm font-black text-rose-950 font-mono">${money(totalLiab)}</b></div>
                         <div class="p-3 rounded-2xl bg-fuchsia-50 border border-fuchsia-300"><span class="text-[9.5px] font-bold text-fuchsia-800 uppercase block">Vốn Chủ Ròng (Sau chia LN NV09)</span><b class="text-sm font-black text-fuchsia-950 font-mono">${money(totalEquity)}</b></div>
                     </div>
@@ -38781,8 +38960,10 @@
                                 <div class="flex justify-between"><span>🏦 Ngân hàng (TM02)</span><b class="font-mono">${money(ds.closingCashByAcc.TM02 || 0)}</b></div>
                                 <div class="flex justify-between"><span>📱 Ví điện tử (TM03)</span><b class="font-mono">${money(ds.closingCashByAcc.TM03 || 0)}</b></div>
                                 <div class="flex justify-between"><span>📦 Giá trị tồn kho (HH / VT)</span><b class="font-mono">${money(ds.totalInventoryValue)}</b></div>
+                                <button type="button" onclick="openFinReportDetailModal('TS/CC', 'Tài sản cố định & CCDC (Lũy kế)', 'balance')" class="w-full flex justify-between items-center text-left hover:bg-teal-50 rounded-lg px-1 -mx-1 py-0.5 transition"><span>🛠️ Tài sản cố định &amp; CCDC (TS/CC)${tsCcDetails.length ? ` <span class="text-[9.5px] text-teal-700 font-bold">(${tsCcDetails.length} phiếu)</span>` : ''}</span><b class="font-mono">${money(ds.totalTsCcAssets)}</b></button>
                                 <div class="flex justify-between"><span>🧾 Tạm ứng nhân viên đang mở (TM06)</span><b class="font-mono">${money(ds.totalAdvancesOpen)}</b></div>
                                 <div class="flex justify-between"><span>📋 Phải thu Khách &amp; OTA (PT01–04)</span><b class="font-mono">${money(arAll)}</b></div>
+                                <button type="button" onclick="openFinReportDetailModal('PT05-08', 'Đặt cọc thuê nhà / Đặt cọc NCC & Phải thu khác (Lũy kế)', 'balance')" class="w-full flex justify-between items-center text-left hover:bg-indigo-50 rounded-lg px-1 -mx-1 py-0.5 transition"><span>🏠 Đặt cọc thuê nhà / Cọc NCC (PT05–08)${ptOtherDetails.length ? ` <span class="text-[9.5px] text-indigo-600 font-bold">(${ptOtherDetails.length} phiếu)</span>` : ''}</span><b class="font-mono text-indigo-900">${money(ds.totalPtOther)}</b></button>
                                 <div class="flex justify-between pt-2 border-t font-black text-emerald-900"><span>TỔNG CỘNG TÀI SẢN</span><span class="font-mono">${money(totalAssets)}</span></div>
                             </div>
                         </div>
@@ -38797,6 +38978,35 @@
                             </div>
                         </div>
                     </div>
+                    ${ptOtherSorted.length ? `
+                    <div class="bg-white rounded-2xl border border-indigo-200 overflow-hidden shadow-sm">
+                        <div class="px-3 py-2 bg-indigo-50 border-b border-indigo-200 font-extrabold text-[11px] uppercase text-indigo-950 flex justify-between items-center gap-2">
+                            <span>4C. Theo Dõi Khoản Đặt Cọc Thuê Nhà / Cọc NCC Đang Mở (PT05–08 — Lũy Kế)</span>
+                            <span class="font-mono">${money(ds.totalPtOther)}</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-[11px] border-collapse">
+                                <thead class="bg-slate-100 text-[10px] uppercase text-slate-600">
+                                    <tr><th class="p-2 text-left">Số phiếu</th><th class="p-2 text-left">Mã KT</th><th class="p-2 text-left">Ngày chi/thu</th><th class="p-2 text-left">Nội dung</th><th class="p-2 text-right">Số tiền (+/-)</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${ptOtherSorted.map(it => {
+                                        const isOutPos = it.signedAmt >= 0;
+                                        const docCell = (it.rawId && it.tabKey)
+                                            ? `<button type="button" onclick="openArchiveDocument('${escHtml(it.tabKey)}', '${escHtml(it.rawId)}')" class="px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-mono text-[10px] font-extrabold">${escHtml(it.docCode || it.tabKey)}</button>`
+                                            : `<span class="font-mono font-bold text-slate-700">${escHtml(it.docCode || '-')}</span>`;
+                                        return `<tr class="hover:bg-indigo-50/50">
+                                            <td class="p-2 whitespace-nowrap">${docCell}</td>
+                                            <td class="p-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded bg-slate-100 border font-mono text-[10px] font-bold">${escHtml(it.acctCode)}</span></td>
+                                            <td class="p-2 whitespace-nowrap text-slate-600">${it.date ? fmtVNDate(it.date) : '-'}</td>
+                                            <td class="p-2 text-slate-800">${escHtml(it.desc || it.cat || '-')}</td>
+                                            <td class="p-2 text-right font-mono font-extrabold whitespace-nowrap ${isOutPos ? 'text-indigo-900' : 'text-emerald-700'}">${isOutPos ? '+' : '−'}${money(Math.abs(it.signedAmt))}</td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>` : ''}
                     ${renderSection('Tạm ứng nhân sự trong kỳ (TM06)', ds.advTm06Rows, '', 0, 'bg-teal-50 text-teal-950 border-teal-200')}
                     ${renderSection('Vốn chủ, Khoản vay & Chia lợi nhuận phát sinh trong kỳ (NV)', ds.nvRows, 'Biến động nguồn vốn kỳ', ds.nvRows.reduce((s, r) => s + r.amt, 0), 'bg-fuchsia-50 text-fuchsia-950 border-fuchsia-200')}`;
             } else if (_finReportTab === 'roomkpi') {

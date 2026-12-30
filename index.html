@@ -396,12 +396,13 @@
                             <select id="heroRoomSelect" onchange="updateHeroEstimate()" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-3 text-xs sm:text-sm font-bold text-pine-950 focus:border-pine-700 outline-none"></select>
                         </div>
                         <div class="lg:col-span-3">
-                            <button type="button" onclick="applyHeroToModal()" class="w-full bg-pine-900 hover:bg-pine-800 active:scale-[0.99] text-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-extrabold shadow-lg transition flex flex-col items-center justify-center leading-tight">
-                                <span>Đặt Phòng Ngay</span>
+                            <button id="heroBookBtn" type="button" onclick="applyHeroToModal()" class="w-full bg-pine-900 hover:bg-pine-800 active:scale-[0.99] text-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-extrabold shadow-lg transition flex flex-col items-center justify-center leading-tight">
+                                <span id="heroBookBtnLabel">Đặt Phòng Ngay</span>
                                 <span id="heroEstimateText" class="text-[11px] font-semibold text-amber-300 mt-0.5">Tạm tính: 1 đêm</span>
                             </button>
                         </div>
                     </div>
+                    <div id="heroAvailBanner" class="mt-3 hidden"></div>
                 </div>
             </div>
         </section>
@@ -540,6 +541,24 @@
                     <button type="button" onclick="setPriceMultiplier(2)" id="multBtn_2" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Gói 2 đêm</button>
                     <button type="button" onclick="setPriceMultiplier(3)" id="multBtn_3" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">Gói 3 đêm</button>
                 </div>
+            </div>
+
+            <div id="roomsDateBar" class="bg-white border border-slate-200/90 rounded-2xl p-3.5 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <span class="text-xs font-extrabold text-pine-900 flex items-center gap-1.5">
+                        <i class="fa-regular fa-calendar-days text-pine-700"></i>Kiểm tra phòng trống:
+                    </span>
+                    <div class="flex items-center gap-1.5">
+                        <label for="roomsCheckIn" class="text-[11px] font-bold text-slate-500">Nhận</label>
+                        <input id="roomsCheckIn" type="date" onchange="onRoomsDateBarChanged('in')" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-pine-700 outline-none">
+                    </div>
+                    <span class="text-slate-400 text-xs font-bold">→</span>
+                    <div class="flex items-center gap-1.5">
+                        <label for="roomsCheckOut" class="text-[11px] font-bold text-slate-500">Trả</label>
+                        <input id="roomsCheckOut" type="date" onchange="onRoomsDateBarChanged('out')" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 focus:border-pine-700 outline-none">
+                    </div>
+                </div>
+                <div id="roomsAvailSummary" class="text-xs font-bold text-slate-600">Đang đồng bộ lịch phòng trực tiếp...</div>
             </div>
 
             <div id="roomsShowcaseGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8"></div>
@@ -723,6 +742,8 @@
                                 </div>
                             </div>
 
+                            <div id="cntAvailBanner" class="hidden"></div>
+
                             <div>
                                 <label for="cntNote" class="block text-xs font-bold text-slate-700 mb-1">Ghi chú &amp; Dịch vụ muốn đặt thêm</label>
                                 <textarea id="cntNote" rows="2" placeholder="VD: Đặt thêm tiệc nướng BBQ buổi tối, thuê xe máy..." class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 focus:border-pine-700 outline-none"></textarea>
@@ -815,6 +836,8 @@
                         <input id="mdlCheckOut" type="date" required onchange="updateGuestModalCalc('out')" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 font-semibold">
                     </div>
                 </div>
+
+                <div id="mdlAvailBanner" class="hidden"></div>
 
                 <div class="bg-sky-50 border border-sky-200 rounded-xl px-3 py-2 text-[11px] font-bold text-sky-950 flex items-center justify-between gap-2">
                     <span>Quy định: <b>Check-in <span id="mdlCheckInTime">Từ 14:00</span></b></span>
@@ -1052,6 +1075,7 @@
         let webRoomsLoaded = !db;
         let webGalleryLoaded = !db;
         let webMediaDocs = {};
+        let publicAvailability = null;
         let webRoomsDocs = [];
         let webGalleryDocs = [];
         let priceMultiplier = 1;
@@ -1120,6 +1144,9 @@
             }
             if (Array.isArray(cached.holidayPolicies)) configState.holidayPolicies = cached.holidayPolicies;
             if (Array.isArray(cached.deletedWebRoomIds)) configState.deletedWebRoomIds = cached.deletedWebRoomIds;
+            if (!webMediaLoaded && cached.availability && Array.isArray(cached.availability.slots)) {
+                publicAvailability = cached.availability;
+            }
             hasLocalWebCache = true;
             return true;
         }
@@ -1160,6 +1187,9 @@
                         if (!webConfigLoaded && data.brand) configState.brand = { ...configState.brand, ...data.brand };
                         if (!webConfigLoaded && data.hero) configState.hero = { ...configState.hero, ...data.hero, bgImage: configState.hero.bgImage || sanitizeWebImgUrl(data.hero.bgImage) };
                         if (!webConfigLoaded && data.about) configState.about = { ...configState.about, ...data.about, img1: configState.about.img1 || sanitizeWebImgUrl(data.about.img1), img2: configState.about.img2 || sanitizeWebImgUrl(data.about.img2) };
+                        if (!webMediaLoaded && data.availability && Array.isArray(data.availability.slots)) {
+                            publicAvailability = data.availability;
+                        }
                         hasLocalWebCache = true;
                         resolve(true);
                     };
@@ -1191,7 +1221,8 @@
                 webRooms: (configState.webRooms || []).map(r => ({ ...r, image: sanitizeWebImgUrl(r?.image) })),
                 gallery: (configState.gallery || []).filter(g => g && sanitizeWebImgUrl(g.url)),
                 holidayPolicies: configState.holidayPolicies || [],
-                deletedWebRoomIds: configState.deletedWebRoomIds || []
+                deletedWebRoomIds: configState.deletedWebRoomIds || [],
+                availability: publicAvailability || null
             };
             // Always persist full high-res real photos to IndexedDB (no 5MB localStorage limit!)
             saveWebCacheToIDB(fullPayload);
@@ -1208,7 +1239,8 @@
                         webRooms: fullPayload.webRooms.map(r => ({ ...r, image: (r.image && r.image.length < 300000) ? r.image : '' })),
                         gallery: [],
                         holidayPolicies: fullPayload.holidayPolicies,
-                        deletedWebRoomIds: fullPayload.deletedWebRoomIds
+                        deletedWebRoomIds: fullPayload.deletedWebRoomIds,
+                        availability: fullPayload.availability
                     }));
                     hasLocalWebCache = true;
                 } catch (_e2) {}
@@ -1227,6 +1259,9 @@
             if (sanitizeWebImgUrl(webMediaDocs.hero?.url)) configState.hero.bgImage = sanitizeWebImgUrl(webMediaDocs.hero.url);
             if (sanitizeWebImgUrl(webMediaDocs.about1?.url)) configState.about.img1 = sanitizeWebImgUrl(webMediaDocs.about1.url);
             if (sanitizeWebImgUrl(webMediaDocs.about2?.url)) configState.about.img2 = sanitizeWebImgUrl(webMediaDocs.about2.url);
+            if (webMediaDocs.availability && Array.isArray(webMediaDocs.availability.slots)) {
+                publicAvailability = webMediaDocs.availability;
+            }
             const deletedIds = new Set(Array.isArray(configState.deletedWebRoomIds) ? configState.deletedWebRoomIds : []);
             if (webRoomsDocs.length > 0) {
                 const byId = new Map(webRoomsDocs.map(r => [r.id, { ...r, image: sanitizeWebImgUrl(r.image) }]));
@@ -1482,6 +1517,239 @@
             document.getElementById('mobileMenuIcon')?.classList.replace('fa-xmark', 'fa-bars');
         }
 
+        function normRoomToken(raw) {
+            const s = String(raw || '').trim().toUpperCase();
+            if (!s) return '';
+            if (s === 'FULL' || s === 'NGUYEN CAN' || s === 'NGUYÊN CĂN') return 'FULL';
+            return s.replace(/^P\.?\s*0*(\d+)$/, '$1').replace(/^0+(\d+)$/, '$1');
+        }
+        function classifyWebRoomTier(rm) {
+            const rId = String(rm?.id || '').trim();
+            const rTok = normRoomToken(rId);
+            const tiers = (Array.isArray(configState?.webRooms) ? configState.webRooms : []).filter(wr => wr && wr.id && wr.id !== 'fullhome');
+            for (const wr of tiers) {
+                const codeTokens = String(wr.code || '').split(/[,•·|/+\-\s]+/).map(t => t.trim()).filter(Boolean);
+                if (codeTokens.some(t => t.toUpperCase() === rId.toUpperCase() || (normRoomToken(t) && normRoomToken(t) === rTok))) {
+                    return wr.id;
+                }
+            }
+            const nm = String(rm?.name || '');
+            if (/vip|bida|billiards|suite/i.test(nm)) return 'vip';
+            if (/2\s*giường|gia\s*đình|family|double|đôi\s*lớn|4\s*khách/i.test(nm)) return 'double';
+            if (/1\s*giường|đơn|single|tiêu\s*chuẩn|cặp\s*đôi|2\s*khách/i.test(nm)) return 'single';
+            const rPrice = Number(rm?.price || 0);
+            if (rPrice > 0 && tiers.length) {
+                let best = tiers[0];
+                let bestDiff = Math.abs(Number(best.price || 0) - rPrice);
+                for (let i = 1; i < tiers.length; i++) {
+                    const diff = Math.abs(Number(tiers[i].price || 0) - rPrice);
+                    if (diff < bestDiff) { best = tiers[i]; bestDiff = diff; }
+                }
+                if (best && best.id) return best.id;
+            }
+            return rPrice >= 800000 ? 'vip' : (rPrice >= 550000 ? 'double' : 'single');
+        }
+        function getEffectiveRoomDefs() {
+            if (publicAvailability && Array.isArray(publicAvailability.roomDefs) && publicAvailability.roomDefs.length) {
+                return publicAvailability.roomDefs
+                    .filter(r => r && r.id && String(r.id).trim().toUpperCase() !== 'FULL')
+                    .map(r => ({ id: String(r.id), tier: String(r.tier || classifyWebRoomTier(r)) }));
+            }
+            const rooms = Array.isArray(configState?.rooms) ? configState.rooms : [];
+            return rooms
+                .filter(r => r && r.id && String(r.id).trim().toUpperCase() !== 'FULL')
+                .map(r => ({ id: String(r.id), tier: classifyWebRoomTier(r) }));
+        }
+        function isRoomOccupiedOnNight(roomId, nightIso, slots) {
+            const targetTok = normRoomToken(roomId);
+            for (const slot of slots) {
+                if (!slot || !slot.checkIn || !slot.checkOut) continue;
+                if (!(slot.checkIn <= nightIso && nightIso < slot.checkOut)) continue;
+                if (slot.isFullHome || String(slot.roomId || '').trim().toUpperCase() === 'FULL') return true;
+                if (normRoomToken(slot.roomId) === targetTok) return true;
+            }
+            return false;
+        }
+        function getAvailabilityForRange(ci, co) {
+            const safeCi = ci || getTodayISO();
+            const safeCo = (co && co > safeCi) ? co : addDaysISO(safeCi, 1);
+            const nights = Math.max(1, Math.min(60, calcNights(safeCi, safeCo)));
+            const roomDefs = getEffectiveRoomDefs();
+            if (!publicAvailability || !Array.isArray(publicAvailability.slots)) {
+                return {
+                    synced: false,
+                    ci: safeCi,
+                    co: safeCo,
+                    nights,
+                    totalPhysicalRooms: roomDefs.length,
+                    totalFreePhysicalRooms: roomDefs.length,
+                    allSoldOut: false,
+                    byTier: {},
+                    updatedAt: ''
+                };
+            }
+            const slots = publicAvailability.slots;
+            const nightsArr = [];
+            for (let k = 0; k < nights; k++) nightsArr.push(addDaysISO(safeCi, k));
+
+            const freePhysicalRooms = roomDefs.filter(r => nightsArr.every(d => !isRoomOccupiedOnNight(r.id, d, slots)));
+            const freeAllCount = freePhysicalRooms.length;
+            const byTier = {};
+            const tierIds = new Set();
+            roomDefs.forEach(r => tierIds.add(r.tier));
+            (configState?.webRooms || []).forEach(wr => { if (wr && wr.id && wr.id !== 'fullhome') tierIds.add(wr.id); });
+
+            tierIds.forEach(tid => {
+                const tierRooms = roomDefs.filter(r => r.tier === tid);
+                const freeRoomIds = tierRooms
+                    .filter(r => nightsArr.every(d => !isRoomOccupiedOnNight(r.id, d, slots)))
+                    .map(r => r.id);
+                const soldOutDates = nightsArr.filter(d => tierRooms.length > 0 && tierRooms.every(r => isRoomOccupiedOnNight(r.id, d, slots)));
+                byTier[tid] = {
+                    totalRooms: tierRooms.length,
+                    freeRoomIds,
+                    freeCount: freeRoomIds.length,
+                    isSoldOut: tierRooms.length > 0 && freeRoomIds.length === 0,
+                    soldOutDates
+                };
+            });
+
+            const fullSoldOutDates = nightsArr.filter(d => roomDefs.some(r => isRoomOccupiedOnNight(r.id, d, slots)));
+            const fullFree = roomDefs.length > 0 && freeAllCount === roomDefs.length;
+            byTier.fullhome = {
+                totalRooms: 1,
+                freeRoomIds: fullFree ? ['FULL'] : [],
+                freeCount: fullFree ? 1 : 0,
+                isSoldOut: roomDefs.length > 0 && !fullFree,
+                soldOutDates: fullSoldOutDates
+            };
+
+            return {
+                synced: true,
+                ci: safeCi,
+                co: safeCo,
+                nights,
+                totalPhysicalRooms: roomDefs.length,
+                totalFreePhysicalRooms: freeAllCount,
+                allSoldOut: roomDefs.length > 0 && freeAllCount === 0,
+                byTier,
+                updatedAt: publicAvailability.updatedAt || ''
+            };
+        }
+        function findNearestAvailableRange(tierId, fromCi, nights = 1, maxDays = 45) {
+            if (!publicAvailability || !Array.isArray(publicAvailability.slots)) return null;
+            const stay = Math.max(1, Number(nights || 1));
+            const baseCi = fromCi || getTodayISO();
+            for (let offset = 1; offset <= maxDays; offset++) {
+                const candCi = addDaysISO(baseCi, offset);
+                const candCo = addDaysISO(candCi, stay);
+                const av = getAvailabilityForRange(candCi, candCo);
+                if (!av.synced) return null;
+                if (tierId === 'ANY') {
+                    if (!av.allSoldOut) return { ci: candCi, co: candCo, freeCount: av.totalFreePhysicalRooms };
+                } else {
+                    const ti = av.byTier[tierId];
+                    if (!av.allSoldOut && (!ti || !ti.isSoldOut)) {
+                        return { ci: candCi, co: candCo, freeCount: ti ? ti.freeCount : av.totalFreePhysicalRooms };
+                    }
+                }
+            }
+            return null;
+        }
+        function refreshRoomSelectWithAvailability(selectId, ci, co) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            const avail = getAvailabilityForRange(ci, co);
+            Array.from(sel.options).forEach(opt => {
+                const [name, priceStr, tierId] = String(opt.value || '').split('|');
+                const price = Number(priceStr || 0);
+                let suffix = '';
+                if (avail.synced) {
+                    const ti = avail.byTier[tierId];
+                    if (avail.allSoldOut || (ti && ti.isSoldOut)) {
+                        suffix = ' — ❌ HẾT PHÒNG';
+                    } else if (tierId === 'fullhome') {
+                        suffix = ' — ✅ Còn nguyên căn';
+                    } else if (ti && ti.totalRooms > 0) {
+                        suffix = ` — ✅ Còn ${ti.freeCount}/${ti.totalRooms} phòng`;
+                    }
+                }
+                opt.textContent = `${name} (${money(price)}/đêm)${suffix}`;
+            });
+        }
+        function buildAvailBannerHtml(avail, tierId, tierName, jumpFnName) {
+            if (!avail || !avail.synced) return '';
+            const ti = avail.byTier[tierId];
+            const dateRangeTxt = `${fmtVNDate(avail.ci)} → ${fmtVNDate(avail.co)}`;
+            const phone = String(configState?.brand?.phone || '0367.079.249');
+            const telClean = phone.replace(/[^0-9+]/g, '');
+            if (avail.allSoldOut) {
+                const nearest = findNearestAvailableRange(tierId, avail.ci, avail.nights) || findNearestAvailableRange('ANY', avail.ci, avail.nights);
+                return `<div class="rounded-2xl bg-rose-50 border border-rose-300 text-rose-950 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-bold">🔴 Ngày <b>${dateRangeTxt}</b> đã <b>HẾT PHÒNG toàn khu</b> (0/${avail.totalPhysicalRooms} phòng trống). <a href="tel:${escHtml(telClean)}" class="underline text-rose-800 ml-1">Gọi ${escHtml(phone)}</a> để chờ hủy.</div>
+                    ${nearest ? `<button type="button" onclick="${jumpFnName}('${nearest.ci}','${nearest.co}')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shrink-0 transition">Chọn ngày trống gần nhất: ${fmtVNDate(nearest.ci)}</button>` : ''}
+                </div>`;
+            }
+            if (ti && ti.isSoldOut) {
+                const nearest = findNearestAvailableRange(tierId, avail.ci, avail.nights);
+                const soldStr = ti.soldOutDates?.length ? ` (kín đêm ${ti.soldOutDates.slice(0, 3).map(fmtVNDate).join(', ')})` : '';
+                return `<div class="rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 px-3.5 py-2.5 text-xs flex flex-wrap items-center justify-between gap-2">
+                    <div class="font-bold">⚠️ Hạng <b>"${escHtml(tierName || tierId)}"</b> đã <b>HẾT PHÒNG</b> ${dateRangeTxt}${soldStr}. Khu vẫn còn <b>${avail.totalFreePhysicalRooms}/${avail.totalPhysicalRooms}</b> phòng ở hạng khác.</div>
+                    ${nearest ? `<button type="button" onclick="${jumpFnName}('${nearest.ci}','${nearest.co}')" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl font-extrabold text-[11px] shrink-0 transition">Ngày trống gần nhất: ${fmtVNDate(nearest.ci)}</button>` : ''}
+                </div>`;
+            }
+            if (tierId === 'fullhome') {
+                return `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 text-xs font-bold">🟢 Lịch thực tế: Còn <b>Nguyên Căn</b> trống (${avail.totalFreePhysicalRooms}/${avail.totalPhysicalRooms} phòng) cho ${dateRangeTxt}.</div>`;
+            }
+            if (ti && ti.totalRooms > 0) {
+                return `<div class="rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-3.5 py-2 text-xs font-bold">🟢 Lịch thực tế: Còn <b>${ti.freeCount}/${ti.totalRooms} phòng trống</b> hạng này cho ${dateRangeTxt}.</div>`;
+            }
+            return '';
+        }
+        function syncRoomsDateBarInputs(ci, co) {
+            const rIn = document.getElementById('roomsCheckIn');
+            const rOut = document.getElementById('roomsCheckOut');
+            const today = getTodayISO();
+            if (rIn) { rIn.min = today; rIn.value = ci; }
+            if (rOut) { rOut.min = addDaysISO(ci, 1); rOut.value = co; }
+        }
+        function onRoomsDateBarChanged(changedWhich) {
+            const { ci, co } = enforceGuestDatePair('roomsCheckIn', 'roomsCheckOut', changedWhich);
+            const hIn = document.getElementById('heroCheckIn');
+            const hOut = document.getElementById('heroCheckOut');
+            if (hIn) hIn.value = ci;
+            if (hOut) hOut.value = co;
+            updateHeroEstimate();
+            renderPublicRoomsGrid();
+        }
+        function jumpHeroToDates(ci, co) {
+            const hIn = document.getElementById('heroCheckIn');
+            const hOut = document.getElementById('heroCheckOut');
+            if (hIn) hIn.value = ci;
+            if (hOut) hOut.value = co;
+            syncRoomsDateBarInputs(ci, co);
+            updateHeroEstimate();
+            renderPublicRoomsGrid();
+        }
+        function jumpRoomsToDates(ci, co) {
+            jumpHeroToDates(ci, co);
+            document.getElementById('roomsDateBar')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        function jumpModalToDates(ci, co) {
+            const mIn = document.getElementById('mdlCheckIn');
+            const mOut = document.getElementById('mdlCheckOut');
+            if (mIn) mIn.value = ci;
+            if (mOut) mOut.value = co;
+            updateGuestModalCalc();
+        }
+        function jumpContactToDates(ci, co) {
+            const cIn = document.getElementById('cntCheckIn');
+            const cOut = document.getElementById('cntCheckOut');
+            if (cIn) cIn.value = ci;
+            if (cOut) cOut.value = co;
+            updateContactPriceCalc();
+        }
+
         function renderPublicWebsite() {
             const b = configState.brand;
             const h = configState.hero;
@@ -1566,6 +1834,9 @@
             renderPublicGalleryGrid();
             updateHeroEstimate();
             updateContactPriceCalc();
+            if (!document.getElementById('guestBookingModal')?.classList.contains('hidden')) {
+                updateGuestModalCalc();
+            }
         }
 
         function setPriceMultiplier(n) {
@@ -1576,37 +1847,93 @@
                     ? 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-pine-900 text-white transition'
                     : 'px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
             });
+            const today = getTodayISO();
+            const hIn = document.getElementById('heroCheckIn');
+            const hOut = document.getElementById('heroCheckOut');
+            const baseCi = (hIn?.value && hIn.value >= today) ? hIn.value : today;
+            const newCo = addDaysISO(baseCi, n);
+            if (hIn) hIn.value = baseCi;
+            if (hOut) hOut.value = newCo;
+            syncRoomsDateBarInputs(baseCi, newCo);
+            updateHeroEstimate();
             renderPublicRoomsGrid();
         }
 
         function openGuestBookingModalByRoomIndex(idx) {
             const rm = configState.webRooms[idx];
             if (!rm) { openGuestBookingModal(''); return; }
-            openGuestBookingModal(`${rm.name}|${rm.price}|${rm.id}`);
+            const today = getTodayISO();
+            const ci = document.getElementById('roomsCheckIn')?.value || document.getElementById('heroCheckIn')?.value || today;
+            const co = document.getElementById('roomsCheckOut')?.value || document.getElementById('heroCheckOut')?.value || addDaysISO(ci, priceMultiplier);
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.byTier[rm.id];
+            if (avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut))) {
+                const nearest = findNearestAvailableRange(avail.allSoldOut ? 'ANY' : rm.id, ci, avail.nights);
+                toast(nearest
+                    ? `🔴 "${rm.name}" đã hết phòng ${fmtVNDate(ci)} → ${fmtVNDate(co)}. Gợi ý ngày trống gần nhất: ${fmtVNDate(nearest.ci)}!`
+                    : `🔴 "${rm.name}" đã hết phòng ${fmtVNDate(ci)} → ${fmtVNDate(co)}. Vui lòng chọn ngày khác hoặc gọi Hotline!`);
+                if (nearest) {
+                    openGuestBookingModal(`${rm.name}|${rm.price}|${rm.id}`, ci, co);
+                }
+                return;
+            }
+            openGuestBookingModal(`${rm.name}|${rm.price}|${rm.id}`, ci, co);
         }
 
         function renderPublicRoomsGrid() {
             const grid = document.getElementById('roomsShowcaseGrid');
             if (!grid) return;
             const today = getTodayISO();
-            const pkgEnd = addDaysISO(today, priceMultiplier);
+            const rawCi = document.getElementById('roomsCheckIn')?.value || document.getElementById('heroCheckIn')?.value || today;
+            const safeCi = rawCi < today ? today : rawCi;
+            const rawCo = document.getElementById('roomsCheckOut')?.value || document.getElementById('heroCheckOut')?.value || addDaysISO(safeCi, priceMultiplier);
+            const safeCo = rawCo <= safeCi ? addDaysISO(safeCi, priceMultiplier) : rawCo;
+            syncRoomsDateBarInputs(safeCi, safeCo);
+
+            const avail = getAvailabilityForRange(safeCi, safeCo);
+            const nightsCount = avail.nights;
+            const sumEl = document.getElementById('roomsAvailSummary');
+            if (sumEl) {
+                if (!avail.synced) {
+                    sumEl.innerHTML = `<span class="text-slate-500">Đang đồng bộ lịch phòng trực tiếp...</span>`;
+                } else if (avail.allSoldOut) {
+                    const nearest = findNearestAvailableRange('ANY', safeCi, nightsCount);
+                    sumEl.innerHTML = `<span class="inline-flex flex-wrap items-center gap-2 text-rose-700 font-extrabold"><span>🔴 ĐÃ HẾT PHÒNG ${fmtVNDate(safeCi)} → ${fmtVNDate(safeCo)} (0/${avail.totalPhysicalRooms} trống)</span>${nearest ? `<button type="button" onclick="jumpRoomsToDates('${nearest.ci}','${nearest.co}')" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-extrabold">Trống gần nhất: ${fmtVNDate(nearest.ci)}</button>` : ''}</span>`;
+                } else {
+                    sumEl.innerHTML = `<span class="text-emerald-700 font-extrabold">🟢 Còn ${avail.totalFreePhysicalRooms}/${avail.totalPhysicalRooms} phòng trống (${fmtVNDate(safeCi)} → ${fmtVNDate(safeCo)} • ${nightsCount} đêm)</span>`;
+                }
+            }
+
             grid.innerHTML = configState.webRooms.map((rm, idx) => {
-                const hpInfo = calcHolidayAdjustedUnitPrice(Number(rm.price || 0), today, pkgEnd);
+                const hpInfo = calcHolidayAdjustedUnitPrice(Number(rm.price || 0), safeCi, safeCo);
                 const displayTotal = hpInfo.totalPrice;
-                const origTotal = Number(rm.price || 0) * priceMultiplier;
+                const origTotal = Number(rm.price || 0) * nightsCount;
                 const defRmImg = (CLEAN_DEFAULT_CONFIG.webRooms.find(d => d.id === rm.id)?.image) || './kdasar-villa.jpg';
                 const roomImgSrc = sanitizeWebImgUrl(rm.image) || defRmImg;
                 const hasRealRoomImg = Boolean(roomImgSrc);
-                return `<article class="bg-white rounded-3xl overflow-hidden border border-slate-200/90 shadow-sm card-hover flex flex-col justify-between">
+                const ti = avail.synced ? avail.byTier[rm.id] : null;
+                const isSoldOut = Boolean(avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut)));
+                const availChipHtml = avail.synced
+                    ? (isSoldOut
+                        ? `<span class="inline-flex items-center gap-1 bg-rose-600 text-white text-[10.5px] font-extrabold px-2.5 py-1 rounded-full shadow">🔴 HẾT PHÒNG (${fmtVNDate(safeCi)})</span>`
+                        : (rm.id === 'fullhome'
+                            ? `<span class="inline-flex items-center gap-1 bg-emerald-600 text-white text-[10.5px] font-extrabold px-2.5 py-1 rounded-full shadow">🟢 Còn nguyên căn</span>`
+                            : (ti && ti.totalRooms > 0
+                                ? `<span class="inline-flex items-center gap-1 bg-emerald-600 text-white text-[10.5px] font-extrabold px-2.5 py-1 rounded-full shadow">🟢 Còn ${ti.freeCount}/${ti.totalRooms} phòng</span>`
+                                : '')))
+                    : '';
+                return `<article class="bg-white rounded-3xl overflow-hidden border ${isSoldOut ? 'border-rose-200' : 'border-slate-200/90'} shadow-sm card-hover flex flex-col justify-between">
                     <div>
                         <div class="relative h-60 sm:h-64 overflow-hidden group ${hasRealRoomImg ? 'bg-pine-900' : (webRoomsLoaded ? 'kdasar-img-fallback' : 'kdasar-img-skeleton')}">
                             ${hasRealRoomImg
-                                ? `<img src="${escHtml(roomImgSrc)}" decoding="async" onerror="this.style.opacity='0';this.parentElement.classList.add('kdasar-img-fallback');" alt="${escHtml(rm.name)}" class="w-full h-full object-cover img-zoom">`
+                                ? `<img src="${escHtml(roomImgSrc)}" decoding="async" onerror="this.style.opacity='0';this.parentElement.classList.add('kdasar-img-fallback');" alt="${escHtml(rm.name)}" class="w-full h-full object-cover img-zoom ${isSoldOut ? 'grayscale-[35%]' : ''}">`
                                 : `<div class="absolute inset-0 flex items-center justify-center"><img src="./logo-kdasar.png" alt="K' Dasar" class="h-10 w-auto opacity-30 brightness-0 invert"></div>`}
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent"></div>
                             <span class="absolute top-4 left-4 ${rm.badgeColor || 'bg-emerald-100 text-emerald-800'} text-[11px] font-extrabold px-3 py-1 rounded-full shadow">${escHtml(rm.badge)}</span>
                             <span class="absolute top-4 right-4 bg-slate-950/75 text-white text-[11px] font-bold px-3 py-1 rounded-full">${escHtml(rm.code)}</span>
+                            ${isSoldOut ? `<div class="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-rose-600/92 text-white text-center py-2 text-xs sm:text-sm font-black uppercase tracking-wider shadow-lg">HẾT PHÒNG ${fmtVNDate(safeCi)} → ${fmtVNDate(safeCo)}</div>` : ''}
                             <div class="absolute bottom-4 left-4 right-4 text-white">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">${availChipHtml}</div>
                                 <h3 class="font-serif text-xl sm:text-2xl font-extrabold leading-tight">${escHtml(rm.name)}</h3>
                                 <p class="text-xs text-slate-200 mt-0.5"><i class="fa-solid fa-user-group mr-1 text-amber-300"></i>${escHtml(rm.capacity)} • ${escHtml(rm.area)}</p>
                             </div>
@@ -1625,11 +1952,11 @@
                     </div>
                     <div class="px-5 pb-5 sm:px-6 sm:pb-6 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
                         <div>
-                            <span class="text-[11px] font-bold text-slate-400 uppercase block">${priceMultiplier === 1 ? 'Giá niêm yết / đêm' : `Tổng gói ${priceMultiplier} đêm`}${hpInfo.isAdjusted ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${hpInfo.deltaPct > 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${escHtml(hpInfo.label)}</span>` : ''}</span>
+                            <span class="text-[11px] font-bold text-slate-400 uppercase block">${nightsCount === 1 ? 'Giá niêm yết / đêm' : `Tổng gói ${nightsCount} đêm`}${hpInfo.isAdjusted ? ` <span class="ml-1 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${hpInfo.deltaPct > 0 ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800'}">${escHtml(hpInfo.label)}</span>` : ''}</span>
                             <span class="text-xl sm:text-2xl font-extrabold text-pine-900">${money(displayTotal)}</span>${hpInfo.isAdjusted && displayTotal !== origTotal ? ` <span class="text-xs text-slate-400 line-through font-semibold ml-1">${money(origTotal)}</span>` : ''}
                         </div>
-                        <button type="button" onclick="openGuestBookingModalByRoomIndex(${idx})" class="bg-pine-900 hover:bg-pine-800 text-white font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-md transition shrink-0">
-                            Đặt phòng này
+                        <button type="button" onclick="openGuestBookingModalByRoomIndex(${idx})" class="${isSoldOut ? 'bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300' : 'bg-pine-900 hover:bg-pine-800 text-white shadow-md'} font-extrabold text-xs sm:text-sm px-5 py-3 rounded-2xl transition shrink-0">
+                            ${isSoldOut ? 'Hết phòng ngày này' : 'Đặt phòng này'}
                         </button>
                     </div>
                 </article>`;
@@ -1732,19 +2059,53 @@
 
         function updateHeroEstimate(changedWhich) {
             const { ci, co } = enforceGuestDatePair('heroCheckIn', 'heroCheckOut', changedWhich);
+            refreshRoomSelectWithAvailability('heroRoomSelect', ci, co);
             const val = document.getElementById('heroRoomSelect')?.value || '';
-            const basePrice = Number(val.split('|')[1] || 400000);
+            const [tierName, priceStr, tierId] = val.split('|');
+            const basePrice = Number(priceStr || 400000);
             const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
             const nights = hpInfo.nights;
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.synced ? avail.byTier[tierId] : null;
+            const isSoldOut = Boolean(avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut)));
+
             const el = document.getElementById('heroEstimateText');
-            if (el) el.innerText = `Tạm tính: ${nights} đêm • ${money(hpInfo.totalPrice)}${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+            if (el) el.innerText = isSoldOut
+                ? `Hết phòng ${fmtVNDate(ci)} → ${fmtVNDate(co)}`
+                : `Tạm tính: ${nights} đêm • ${money(hpInfo.totalPrice)}${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
+
+            const btnEl = document.getElementById('heroBookBtn');
+            const lblEl = document.getElementById('heroBookBtnLabel');
+            if (btnEl) {
+                btnEl.className = isSoldOut
+                    ? 'w-full bg-rose-700 hover:bg-rose-800 active:scale-[0.99] text-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-extrabold shadow-lg transition flex flex-col items-center justify-center leading-tight'
+                    : 'w-full bg-pine-900 hover:bg-pine-800 active:scale-[0.99] text-white rounded-2xl px-4 py-3 text-xs sm:text-sm font-extrabold shadow-lg transition flex flex-col items-center justify-center leading-tight';
+            }
+            if (lblEl) lblEl.innerText = isSoldOut ? 'Hết Phòng • Xem Ngày Khác' : 'Đặt Phòng Ngay';
+
+            const bannerEl = document.getElementById('heroAvailBanner');
+            if (bannerEl) {
+                const bannerHtml = buildAvailBannerHtml(avail, tierId, tierName, 'jumpHeroToDates');
+                bannerEl.innerHTML = bannerHtml;
+                bannerEl.classList.toggle('hidden', !bannerHtml);
+            }
+            syncRoomsDateBarInputs(ci, co);
+            if (changedWhich) renderPublicRoomsGrid();
         }
         function applyHeroToModal() {
-            openGuestBookingModal(
-                document.getElementById('heroRoomSelect')?.value || '',
-                document.getElementById('heroCheckIn')?.value || '',
-                document.getElementById('heroCheckOut')?.value || ''
-            );
+            const val = document.getElementById('heroRoomSelect')?.value || '';
+            const [tierName, , tierId] = val.split('|');
+            const ci = document.getElementById('heroCheckIn')?.value || '';
+            const co = document.getElementById('heroCheckOut')?.value || '';
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.synced ? avail.byTier[tierId] : null;
+            if (avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut))) {
+                const nearest = findNearestAvailableRange(avail.allSoldOut ? 'ANY' : tierId, ci, avail.nights);
+                toast(nearest
+                    ? `🔴 ${avail.allSoldOut ? 'Toàn khu' : `"${tierName}"`} đã hết phòng ${fmtVNDate(ci)} → ${fmtVNDate(co)}. Gợi ý trống gần nhất: ${fmtVNDate(nearest.ci)}!`
+                    : `🔴 ${avail.allSoldOut ? 'Toàn khu' : `"${tierName}"`} đã hết phòng ${fmtVNDate(ci)} → ${fmtVNDate(co)}. Vui lòng chọn ngày khác!`);
+            }
+            openGuestBookingModal(val, ci, co);
         }
         function openGuestBookingModal(optVal, customCi, customCo) {
             const today = getTodayISO();
@@ -1764,8 +2125,10 @@
         function closeGuestBookingModal() { document.getElementById('guestBookingModal')?.classList.add('hidden'); }
         function updateGuestModalCalc(changedWhich) {
             const { ci, co } = enforceGuestDatePair('mdlCheckIn', 'mdlCheckOut', changedWhich);
+            refreshRoomSelectWithAvailability('mdlRoom', ci, co);
             const val = document.getElementById('mdlRoom')?.value || '';
-            const basePrice = Number(val.split('|')[1] || 400000);
+            const [tierName, priceStr, tierId] = val.split('|');
+            const basePrice = Number(priceStr || 400000);
             const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
             const nights = hpInfo.nights;
             const avgTxt = hpInfo.isAdjusted && hpInfo.holidayNights < nights
@@ -1773,11 +2136,31 @@
                 : `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
             document.getElementById('mdlNightsLabel').innerText = avgTxt;
             document.getElementById('mdlTotalPrice').innerText = money(hpInfo.totalPrice);
+
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.synced ? avail.byTier[tierId] : null;
+            const isSoldOut = Boolean(avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut)));
+            const bannerEl = document.getElementById('mdlAvailBanner');
+            if (bannerEl) {
+                const bannerHtml = buildAvailBannerHtml(avail, tierId, tierName, 'jumpModalToDates');
+                bannerEl.innerHTML = bannerHtml;
+                bannerEl.classList.toggle('hidden', !bannerHtml);
+            }
+            const btn = document.getElementById('mdlSubmitBtn');
+            if (btn) {
+                btn.disabled = isSoldOut;
+                btn.className = isSoldOut
+                    ? 'w-2/3 bg-slate-300 text-slate-600 cursor-not-allowed font-extrabold py-3 rounded-xl'
+                    : 'w-2/3 bg-pine-900 hover:bg-pine-800 text-white font-extrabold py-3 rounded-xl shadow-lg';
+                btn.innerText = isSoldOut ? '❌ Hết phòng ngày đã chọn' : 'Gửi Yêu Cầu Đặt Phòng';
+            }
         }
         function updateContactPriceCalc(changedWhich) {
             const { ci, co } = enforceGuestDatePair('cntCheckIn', 'cntCheckOut', changedWhich);
+            refreshRoomSelectWithAvailability('cntRoom', ci, co);
             const val = document.getElementById('cntRoom')?.value || '';
-            const basePrice = Number(val.split('|')[1] || 400000);
+            const [tierName, priceStr, tierId] = val.split('|');
+            const basePrice = Number(priceStr || 400000);
             const hpInfo = calcHolidayAdjustedUnitPrice(basePrice, ci, co);
             const nights = hpInfo.nights;
             const avgTxt = hpInfo.isAdjusted && hpInfo.holidayNights < nights
@@ -1785,10 +2168,35 @@
                 : `${nights} đêm × ${money(hpInfo.unitPrice)}/đêm${hpInfo.isAdjusted ? ` (${hpInfo.label})` : ''}`;
             document.getElementById('cntCalcDetail').innerText = avgTxt;
             document.getElementById('cntCalcTotal').innerText = money(hpInfo.totalPrice);
+
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.synced ? avail.byTier[tierId] : null;
+            const isSoldOut = Boolean(avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut)));
+            const bannerEl = document.getElementById('cntAvailBanner');
+            if (bannerEl) {
+                const bannerHtml = buildAvailBannerHtml(avail, tierId, tierName, 'jumpContactToDates');
+                bannerEl.innerHTML = bannerHtml;
+                bannerEl.classList.toggle('hidden', !bannerHtml);
+            }
+            const btn = document.getElementById('cntSubmitBtn');
+            if (btn) {
+                btn.disabled = isSoldOut;
+                btn.className = isSoldOut
+                    ? 'w-full bg-slate-300 text-slate-600 cursor-not-allowed font-extrabold py-4 rounded-2xl text-sm uppercase tracking-wider flex items-center justify-center gap-2'
+                    : 'w-full bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-pine-950 font-extrabold py-4 rounded-2xl text-sm uppercase tracking-wider shadow-lg transition flex items-center justify-center gap-2';
+                btn.innerHTML = isSoldOut
+                    ? '<i class="fa-solid fa-ban"></i><span>Hết phòng ngày đã chọn — Vui lòng đổi ngày</span>'
+                    : '<i class="fa-solid fa-paper-plane"></i><span>Gửi Yêu Cầu Đặt Phòng Ngay</span>';
+            }
         }
 
-        function mapTierToRoomId(tierId) {
+        function mapTierToRoomId(tierId, ci, co) {
             if (tierId === 'fullhome') return 'FULL';
+            if (ci && co) {
+                const avail = getAvailabilityForRange(ci, co);
+                const freeIds = avail.synced ? (avail.byTier[tierId]?.freeRoomIds || []) : [];
+                if (freeIds.length > 0) return freeIds[0];
+            }
             const rooms = Array.isArray(configState.rooms) ? configState.rooms : [];
             const has = (id) => rooms.some(r => r && r.id === id);
             if (tierId === 'vip') {
@@ -1847,7 +2255,7 @@
 
         async function saveGuestWebBookingRequest(payload) {
             const isFull = payload.tierId === 'fullhome';
-            const mappedRoomId = mapTierToRoomId(payload.tierId);
+            const mappedRoomId = mapTierToRoomId(payload.tierId, payload.ci, payload.co);
             const nowStr = new Date().toLocaleString('vi-VN');
             if (auth && !auth.currentUser) {
                 try { await signInAnonymously(auth); } catch (e) {}
@@ -1934,6 +2342,13 @@
             if (!name || !isValidVnPhone(phone)) { toast('⚠️ Vui lòng nhập đầy đủ họ tên và SĐT Việt Nam hợp lệ (VD: 09xxxxxxxx)!'); return; }
             if (!ci || ci < today) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
             if (!co || co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!'); return; }
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.synced ? avail.byTier[tierId] : null;
+            if (avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut))) {
+                updateGuestModalCalc();
+                toast('🔴 Rất tiếc, hạng phòng này đã hết phòng cho ngày đã chọn. Vui lòng chọn ngày trống khác!');
+                return;
+            }
             const hp = calcHolidayAdjustedUnitPrice(Number(unitPriceStr || 400000), ci, co);
             const btn = document.getElementById('mdlSubmitBtn');
             btn.disabled = true;
@@ -1971,6 +2386,13 @@
             if (!name || !isValidVnPhone(phone)) { toast('⚠️ Vui lòng nhập đầy đủ họ tên và SĐT Việt Nam hợp lệ (VD: 09xxxxxxxx)!'); return; }
             if (!ci || ci < today) { toast('⚠️ Không thể đặt ngày lùi về trước hôm nay!'); return; }
             if (!co || co <= ci) { toast('⚠️ Ngày trả phòng phải sau ngày nhận phòng (tối thiểu 1 đêm)!'); return; }
+            const avail = getAvailabilityForRange(ci, co);
+            const ti = avail.synced ? avail.byTier[tierId] : null;
+            if (avail.synced && (avail.allSoldOut || (ti && ti.isSoldOut))) {
+                updateContactPriceCalc();
+                toast('🔴 Rất tiếc, hạng phòng này đã hết phòng cho ngày đã chọn. Vui lòng chọn ngày trống khác!');
+                return;
+            }
             const hp = calcHolidayAdjustedUnitPrice(Number(unitPriceStr || 400000), ci, co);
             const btn = document.getElementById('cntSubmitBtn');
             btn.disabled = true;
@@ -2020,6 +2442,11 @@
             updateContactPriceCalc,
             confirmGuestModalBooking,
             submitContactBooking,
+            onRoomsDateBarChanged,
+            jumpHeroToDates,
+            jumpRoomsToDates,
+            jumpModalToDates,
+            jumpContactToDates,
             copyHotline,
             copyBookingReceipt,
             trackWebEvent
@@ -2028,11 +2455,11 @@
         function bootstrapPublicWebsite() {
             const today = getTodayISO();
             const tomorrow = addDaysISO(today, 1);
-            ['heroCheckIn', 'cntCheckIn', 'mdlCheckIn'].forEach(id => {
+            ['heroCheckIn', 'roomsCheckIn', 'cntCheckIn', 'mdlCheckIn'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) { el.min = today; el.value = today; }
             });
-            ['heroCheckOut', 'cntCheckOut', 'mdlCheckOut'].forEach(id => {
+            ['heroCheckOut', 'roomsCheckOut', 'cntCheckOut', 'mdlCheckOut'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) { el.min = tomorrow; el.value = tomorrow; }
             });
