@@ -3917,14 +3917,20 @@
             str = str.replace(/[đĐ₫\s]|vnd/gi, '');
             if (!str) return 0;
             let num = 0;
-            if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(str)) {
+            if (str.includes('.') && str.includes(',')) {
+                const decPos = Math.max(str.lastIndexOf('.'), str.lastIndexOf(','));
+                const decPart = str.slice(decPos + 1);
+                if (/^\d{1,2}$/.test(decPart)) {
+                    const intPart = str.slice(0, decPos).replace(/[^0-9]/g, '');
+                    num = Math.round(parseFloat((intPart || '0') + '.' + decPart));
+                } else {
+                    const digitsOnly = str.replace(/[^0-9]/g, '');
+                    num = digitsOnly ? Number(digitsOnly) : 0;
+                }
+            } else if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(str)) {
                 num = Math.round(parseFloat(str.replace(/\./g, '').replace(',', '.')));
-            } else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(str)) {
+            } else if (/^\d{1,3}(,\d{3})+(\.\d{1,2})?$/.test(str)) {
                 num = Math.round(parseFloat(str.replace(/,/g, '')));
-            } else if (/^\d+(\.\d+)?$/.test(str)) {
-                num = Math.round(parseFloat(str));
-            } else if (/^\d+,\d+$/.test(str)) {
-                num = Math.round(parseFloat(str.replace(',', '.')));
             } else {
                 const digitsOnly = str.replace(/[^0-9]/g, '');
                 num = digitsOnly ? Number(digitsOnly) : 0;
@@ -3934,22 +3940,32 @@
         }
 
         function formatVndDots(val) {
-            const digits = String(val ?? '').replace(/\D/g, '');
-            if (!digits) return '';
-            return Number(digits).toLocaleString('vi-VN');
+            if (val === undefined || val === null || String(val).trim() === '') return '';
+            const num = parseVndNumber(val);
+            const neg = num < 0 ? '-' : '';
+            return neg + String(Math.abs(num)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         }
 
         function formatVndInput(el) {
             if (!el) return;
-            const raw = el.value;
-            const digits = raw.replace(/\D/g, '');
+            const raw = String(el.value ?? '');
+            const hasBothSep = raw.includes('.') && raw.includes(',');
+            let digits = '';
+            if (hasBothSep) {
+                const rawDigits = raw.replace(/\D/g, '');
+                digits = rawDigits ? String(Math.max(0, parseVndNumber(raw))) : '';
+            } else {
+                digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+            }
             if (!digits) {
                 el.value = '';
                 return;
             }
             const selStart = el.selectionStart || 0;
-            const digitsBeforeCursor = raw.slice(0, selStart).replace(/\D/g, '').length;
-            const formatted = Number(digits).toLocaleString('vi-VN');
+            const digitsBeforeCursor = hasBothSep
+                ? digits.length
+                : raw.slice(0, selStart).replace(/\D/g, '').length;
+            const formatted = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
             el.value = formatted;
             if (document.activeElement === el && typeof el.setSelectionRange === 'function') {
                 let pos = 0, seen = 0;
@@ -3964,6 +3980,11 @@
         document.addEventListener('input', (e) => {
             if (e.target && e.target.matches && e.target.matches('input[data-vnd="1"]')) {
                 formatVndInput(e.target);
+            }
+        }, true);
+        document.addEventListener('focusin', (e) => {
+            if (e.target && e.target.matches && e.target.matches('input[data-vnd="1"]') && e.target.value === '0') {
+                try { e.target.select(); } catch (_) {}
             }
         });
         function money(v) { return Math.round(Number(v || 0)).toLocaleString('vi-VN') + 'đ'; }
@@ -9676,8 +9697,10 @@
             const otaComm = parseVndNumber(document.getElementById('bookOtaComm')?.value || 0);
             const otaTax = parseVndNumber(document.getElementById('bookOtaTax')?.value || 0);
             const otaWithholdingTax = parseVndNumber(document.getElementById('bookOtaWhtTax')?.value || 0);
-            const net = Math.max(0, roomCost - otaDisc - otaComm - otaTax - otaWithholdingTax);
-            el.innerText = `${money(net)} (Giá phòng ${nights} đêm: ${money(roomCost)})`;
+            const totalDeduct = otaDisc + otaComm + otaTax + otaWithholdingTax;
+            const net = Math.max(0, roomCost - totalDeduct);
+            const deductTxt = totalDeduct > 0 ? ` • Tổng trừ: -${money(totalDeduct)}` : '';
+            el.innerText = `${money(net)} (Giá phòng ${nights} đêm: ${money(roomCost)}${deductTxt})`;
         }
 
         function calcBookingBilling(bk) {
@@ -12973,6 +12996,7 @@
                     : 'bg-rose-50/70 border-slate-200 text-slate-800');
             const _remainVal = remain;
             const _canEditPrice = isDir && !isOta && bk.status !== 'checked_out' && bk.status !== 'cancelled';
+            const _canEditOta = isDir && isOta && bk.status !== 'checked_out' && bk.status !== 'cancelled';
             const _showFullGuestInfo = (bk.status === 'checked_in') || isExecutive(user);
             const _displayGuestName = _showFullGuestInfo ? (bk.guest || '-') : mask(bk.guest);
             const _cleanGuestPhone = String(bk.phone || '').trim();
@@ -13078,7 +13102,10 @@
                 <div class="bg-gradient-to-br from-purple-50/90 to-indigo-50/60 border border-purple-200 rounded-2xl p-3 shadow-sm space-y-2.5">
                     <div class="flex items-center justify-between gap-2 flex-wrap">
                         <span class="font-extrabold text-purple-950 text-[12px] flex items-center gap-1.5">🌐 Đơn sàn OTA</span>
-                        <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/95 border border-purple-200 text-purple-800 font-bold text-[10px] shadow-sm">${escHtml(bk.source || '')}${bk.otaCode ? ` • Mã: ${escHtml(bk.otaCode)}` : ''}</span>
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/95 border border-purple-200 text-purple-800 font-bold text-[10px] shadow-sm">${escHtml(bk.source || '')}${bk.otaCode ? ` • Mã: ${escHtml(bk.otaCode)}` : ''}</span>
+                            ${_canEditOta ? `<button type="button" id="editBkOtaViewBtn" onclick="toggleEditBkOtaMode(true)" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-purple-100 border border-purple-300 text-purple-900 font-bold text-[10px] shadow-sm">✏️ Sửa giá/thuế OTA</button>` : ''}
+                        </div>
                     </div>
                     <div class="flex flex-wrap gap-1.5 text-[10px] text-slate-700">
                         <span class="px-2.5 py-1 rounded-lg bg-white border border-slate-200/90 shadow-sm">Giá phòng: <b class="text-slate-900">${money(roomCost)}</b></span>
@@ -13094,6 +13121,39 @@
                         </div>
                         <span class="px-2.5 py-0.5 rounded-full bg-amber-100/70 border border-amber-200 text-[9px] font-bold text-amber-900 whitespace-nowrap">(Chuyển Công nợ phải thu khi trả phòng)</span>
                     </div>
+                    ${_canEditOta ? `
+                    <div id="editBkOtaBox" class="hidden pt-2.5 border-t border-purple-200 space-y-2">
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[10px]">
+                            <div>
+                                <label class="font-bold text-indigo-900 uppercase block mb-0.5">Giá phòng OTA/đêm</label>
+                                <input id="editBkOtaUnitInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(unitPrice)}" oninput="updateEditBkOtaPreview(${nights})" class="w-full border-2 border-indigo-400 rounded-xl px-2 py-1.5 text-xs font-extrabold bg-white text-indigo-950">
+                            </div>
+                            <div>
+                                <label class="font-bold text-purple-800 uppercase block mb-0.5">Giảm giá OTA</label>
+                                <input id="editBkOtaDiscInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(otaDiscount)}" oninput="updateEditBkOtaPreview(${nights})" class="w-full border border-purple-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white">
+                            </div>
+                            <div>
+                                <label class="font-bold text-purple-800 uppercase block mb-0.5">Hoa hồng OTA trừ</label>
+                                <input id="editBkOtaCommInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(otaCommission)}" oninput="updateEditBkOtaPreview(${nights})" class="w-full border border-purple-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white text-rose-700">
+                            </div>
+                            <div>
+                                <label class="font-bold text-purple-800 uppercase block mb-0.5">Thuế OTA trừ</label>
+                                <input id="editBkOtaTaxInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(otaTax)}" oninput="updateEditBkOtaPreview(${nights})" class="w-full border border-purple-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white text-rose-700">
+                            </div>
+                            <div>
+                                <label class="font-bold text-purple-800 uppercase block mb-0.5">Thuế khấu lưu</label>
+                                <input id="editBkOtaWhtInp" type="text" inputmode="numeric" data-vnd="1" value="${formatVndDots(otaWithholdingTax)}" oninput="updateEditBkOtaPreview(${nights})" class="w-full border border-purple-300 rounded-xl px-2 py-1.5 text-xs font-bold bg-white text-rose-700">
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-xl border border-purple-200 text-[11px]">
+                            <span class="font-bold text-slate-600">Thực nhận OTA sau sửa:</span>
+                            <b id="editBkOtaNetPrev" class="text-purple-800">${money(otaNetRoom)}</b>
+                        </div>
+                        <div class="flex gap-1.5 justify-end">
+                            <button type="button" onclick="toggleEditBkOtaMode(false)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-xl font-bold text-[11px]">Hủy</button>
+                            <button type="button" onclick="saveBookingOtaDeductions('${bk.id}')" class="bg-purple-700 hover:bg-purple-800 text-white px-3.5 py-1.5 rounded-xl font-extrabold text-[11px]">Lưu điều chỉnh OTA</button>
+                        </div>
+                    </div>` : ''}
                 </div>` : ''}
 
                 ${bk.status === 'checked_in' ? `
@@ -13435,6 +13495,54 @@
             renderRoomsTab();
             toast(`✅ Đã điều chỉnh giá phòng còn ${money(val)}/đêm & gửi thông báo vào Hộp thư Giám đốc!`);
         }
+
+        function toggleEditBkOtaMode(isEdit) {
+            const box = document.getElementById('editBkOtaBox');
+            const btn = document.getElementById('editBkOtaViewBtn');
+            const taxInp = document.getElementById('editBkOtaTaxInp');
+            if (!box) return;
+            box.classList.toggle('hidden', !isEdit);
+            if (btn) btn.classList.toggle('hidden', isEdit);
+            if (isEdit && taxInp) setTimeout(() => { taxInp.focus(); taxInp.select(); }, 30);
+        }
+        window.toggleEditBkOtaMode = toggleEditBkOtaMode;
+
+        function updateEditBkOtaPreview(nights) {
+            const el = document.getElementById('editBkOtaNetPrev');
+            if (!el) return;
+            const n = Math.max(1, Number(nights || 1));
+            const unit = parseVndNumber(document.getElementById('editBkOtaUnitInp')?.value || 0);
+            const disc = parseVndNumber(document.getElementById('editBkOtaDiscInp')?.value || 0);
+            const comm = parseVndNumber(document.getElementById('editBkOtaCommInp')?.value || 0);
+            const tax = parseVndNumber(document.getElementById('editBkOtaTaxInp')?.value || 0);
+            const wht = parseVndNumber(document.getElementById('editBkOtaWhtInp')?.value || 0);
+            const baseCost = unit * n;
+            const totalDeduct = disc + comm + tax + wht;
+            const net = Math.max(0, baseCost - totalDeduct);
+            el.innerText = `${money(net)}${totalDeduct > 0 ? ` (Trừ ${money(totalDeduct)})` : ''}`;
+        }
+        window.updateEditBkOtaPreview = updateEditBkOtaPreview;
+
+        async function saveBookingOtaDeductions(bkId) {
+            const user = getCurrentStaffProfile();
+            if (!isDirectorOnly(user)) { toast('⛔ Chỉ Giám đốc mới được quyền sửa giá/thuế OTA!'); return; }
+            const bk = bookingsList.find(b => b.id === bkId);
+            if (!bk) { toast('⚠️ Không tìm thấy đơn đặt phòng!'); return; }
+            const customPrice = Math.max(0, parseVndNumber(document.getElementById('editBkOtaUnitInp')?.value || 0));
+            const otaDiscount = Math.max(0, parseVndNumber(document.getElementById('editBkOtaDiscInp')?.value || 0));
+            const otaCommission = Math.max(0, parseVndNumber(document.getElementById('editBkOtaCommInp')?.value || 0));
+            const otaTax = Math.max(0, parseVndNumber(document.getElementById('editBkOtaTaxInp')?.value || 0));
+            const otaWithholdingTax = Math.max(0, parseVndNumber(document.getElementById('editBkOtaWhtInp')?.value || 0));
+            const patch = { customPrice, otaDiscount, otaCommission, otaTax, otaWithholdingTax };
+            await updateDoc(pubDoc('bookings', bkId), patch);
+            Object.assign(bk, patch);
+            const nights = calcNights(bk.checkIn, bk.checkOut);
+            const newNet = Math.max(0, (customPrice * nights) - otaDiscount - otaCommission - otaTax - otaWithholdingTax);
+            openBookingDetail(bkId);
+            renderRoomsTab();
+            toast(`✅ Đã cập nhật OTA! Thực nhận mới: ${money(newNet)} (Thuế: -${money(otaTax)}${otaWithholdingTax > 0 ? `, Khấu lưu: -${money(otaWithholdingTax)}` : ''})`);
+        }
+        window.saveBookingOtaDeductions = saveBookingOtaDeductions;
         function updatePrepaidQrPreview() {
             const box = document.getElementById('prepaidQrPreviewBox');
             if (!box) return;
